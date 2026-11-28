@@ -16,6 +16,10 @@ let fails = 0;
 const check = (ok, what, extra = '') => { if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + what + (extra ? '  ' + extra : '')); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const EXE = !!process.env.BS_CDP;
+/** Examples the 1.0.0 live view offered the kick although they are no balanced oscillators (K1's scan of every example):
+ *  driven by a source in time (a 100 kHz gate pulse, a sine), or at rest waiting for a touch (the kick dies away). */
+const DRIVEN = ['transformers/flyback-three-outputs-multi-winding.bsc', 'audio/all-pass-phase-shifter-op-amp-90-degrees.bsc',
+  'audio/linkwitz-riley-4th-order-active-low-pass-subwoofer-80hz.bsc', 'interface/touch-lamp-ttp223-npn-driver.bsc'];
 
 /** A symmetric 3-stage CMOS ring (MOSFET inverters, 1 µF on each node, no initial conditions), from the operating point. */
 function ringOps() {
@@ -39,6 +43,25 @@ function ringOps() {
   ops.push({ op: 'probe', probe: { label: 'N0', kind: 'v', at: [66, 40] } });
   ops.push({ op: 'set', id: '$doc', key: 'sim.start', value: 'op' });
   return ops;
+}
+
+/** K1: an op-amp Schmitt relaxation oscillator (in+ on R1/R2 from the output, in- on the timing capacitor, ideal
+ *  rails) from its operating point, where every node sits at 0 V: a balanced oscillator that must still be offered. */
+function relaxOps() {
+  return [
+    { op: 'add', part: { id: 'U1', type: 'opamp', pins: [[10, 10], [10, 14], [16, 12]], p: {} } },
+    { op: 'label', name: 'P', at: [10, 10] }, { op: 'label', name: 'N', at: [10, 14] }, { op: 'label', name: 'OUT', at: [16, 12] },
+    { op: 'add', part: { id: 'R', type: 'res', pins: [[20, 0], [24, 0]], p: { r: 1e4 } } },
+    { op: 'label', name: 'N', at: [20, 0] }, { op: 'label', name: 'OUT', at: [24, 0] },
+    { op: 'add', part: { id: 'C1', type: 'cap', pins: [[30, 0], [30, 4]], p: { c: 1e-7 } } },
+    { op: 'label', name: 'N', at: [30, 0] }, { op: 'add', part: { id: 'G1', type: 'gnd', pins: [[30, 4]] } },
+    { op: 'add', part: { id: 'R1', type: 'res', pins: [[40, 0], [44, 0]], p: { r: 1e4 } } },
+    { op: 'label', name: 'P', at: [40, 0] }, { op: 'label', name: 'OUT', at: [44, 0] },
+    { op: 'add', part: { id: 'R2', type: 'res', pins: [[50, 0], [50, 4]], p: { r: 1e4 } } },
+    { op: 'label', name: 'P', at: [50, 0] }, { op: 'add', part: { id: 'G2', type: 'gnd', pins: [[50, 4]] } },
+    { op: 'probe', probe: { label: 'OUT', kind: 'v', at: [16, 12] } },
+    { op: 'set', id: '$doc', key: 'sim.start', value: 'op' },
+  ];
 }
 
 async function open(dir) {
@@ -152,6 +175,35 @@ try {
   await sleep(2500);
   const sc = await swing(ev);
   check(offC && sc.swing < 0.1 && !(await offer()), 'control: with Not now it is still near the balance at the moment the kicked one swings rail to rail (the kick is what starts it)', `swing ${sc.swing.toExponential(2)} V at t = ${(sc.t * 1e3).toFixed(2)} ms`);
+
+  // 1.0.1 (K1): circuits driven in time, opened right after another circuit (the engine still sends a frame or two of
+  // the old one), are never offered the kick: the flyback example was watched on its 24 V supply alone and got the bar
+  // "M1 sits exactly balanced" while M1 switched at 100 kHz. A circuit at rest (a touch switch not touched) sits still
+  // for real, but its trial kick dies away: no offer either.
+  for (const ex of DRIVEN) {
+    await ev(async p => { await window.__bs.openExamplePath(p); }, ex);
+    await sleep(300);
+    await ev(() => { const S = window.__bsState.S; S.reset(); S.play(); });
+    const k0d = (await kickState(ev)).kicks;
+    let offD = false, kd = null;
+    for (let i = 0; (i < 16 || (kd.phase === 'trial' && i < 60)) && !offD; i++) { await sleep(250); offD = await offer(); kd = await kickState(ev); }
+    const tD = await ev(() => window.__bsState.S.time.value);
+    check(!offD && !kd.offer && kd.kicks === k0d && (kd.phase === 'watch' || kd.phase === 'done'), `${ex}: no balanced oscillator, no kick offered while it runs`, `phase ${kd.phase}, offer ${JSON.stringify(kd.offer)}, t = ${(tD * 1e3).toFixed(3)} ms`);
+    if (ex === DRIVEN[0]) await shot('k1-flyback-no-offer');
+  }
+
+  // the trial before the offer keeps the real cases: the op-amp relaxation oscillator at its balance is still offered
+  {
+    await ev(() => window.__bs.run('file.new'));
+    await sleep(500);
+    await ev(ops => window.__bsState.C.applyOps(ops), relaxOps());
+    await ev(() => { const S = window.__bsState.S; S.setSpeed(1e-3); S.reset(); S.play(); });
+    let offR = false, kr = null;
+    for (let i = 0; i < 60 && !offR; i++) { await sleep(100); offR = await offer(); }
+    kr = await kickState(ev);
+    check(offR && /U1 sits exactly balanced/.test(kr.offer?.words ?? ''), 'a balanced op-amp relaxation oscillator (from its operating point) is offered the kick', JSON.stringify(kr));
+    if (offR) await ev(() => [...document.querySelectorAll('[data-testid="live-kick-offer"] button')].find(b => b.textContent === 'Not now').click());
+  }
 
   // Always kick oscillators: no offer, the kick at once, a note saying so
   await ev(() => window.__bs.run('analysis.kickAlways'));

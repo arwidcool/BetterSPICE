@@ -1126,6 +1126,9 @@ startEngine();
 if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
 
 /* ------------------------------------------------------------ readouts */
+/** The engine's own net of every grid point of the document it runs (liveDoc()), for the frame just published: the
+ *  frame's netOfPoint is the sheet on screen's, and for a moment after a load it is still the old circuit's. */
+export const liveNetOfPoint = (): Map<string, number> => raw.netOfPoint;
 /** Voltage at a grid point (NaN if not on a net). */
 export function pointV(at: Pt, f: Frame | null = frame.peek()): number {
   if (!f) return NaN;

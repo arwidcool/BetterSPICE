@@ -629,12 +629,16 @@ starts is never changed. **Simulate > Simulate with a start-up kick** asks for a
 kick oscillators** is the saved setting.
 
 The live view does the same. When it sits still for a second (no node moves more than 100 µV over a second at the
-timebase) in a circuit with something that has gain and something that stores energy, a bar over the schematic offers
-the kick once per circuit, with the same choices: **Kick it** puts the same 5 µV pulse, one live step long, on the
+timebase) in a circuit with something that has gain and something that stores energy, and a trial run of the kicked
+circuit, off screen, shows that the kick starts it, a bar over the schematic offers the kick once per circuit, with the
+same choices: **Kick it** puts the same 5 µV pulse, one live step long, on the
 control input of the part with gain, at the present time of the live view. **Always kick oscillators** does that from
 now on without asking, and **Not now** leaves the circuit alone. One offer serves both: a circuit offered the kick in the
 live view is not offered it again after Simulate, and Kick it in one kicks it in the other. A live view that moves is
-never kicked. A circuit whose kick dies away is stable and is not tried again until it changes. The kick is added to the
+never kicked, and neither is a circuit driven in time: a pulse, sine, square or function generator source, a PWL
+source that has not reached its last point, an MCU or another clocked part moves it, so it is not waiting for noise. A
+circuit at rest that waits for a touch, a switch or a signal lets the trial kick die away and gets no offer. A circuit
+whose kick dies away is stable and is not tried again until it changes. The kick is added to the
 circuit the engine runs, never to your file, and it is taken out again once it has fired, so the WASM, native and JS
 engines all run the same kick. A live step too coarse for the oscillation (a fast oscillator at a slow timebase) can
 hold it still even after the kick: a slower timebase gives the live view the finer step it needs.

@@ -21,6 +21,33 @@ test('a circuit with gain and storage may oscillate; a filter of passives or a p
   assert.equal(K.mayOscillate([part('N1', 'not', {}, [1, 2]), part('N2', 'not', {}, [2, 3]), part('N3', 'not', {}, [3, 1])]), true);
 });
 
+// 1.0.1 (K1): a circuit driven in time is not waiting for noise. The flyback example (M1's gate on a 100 kHz pulse
+// source, a transformer, capacitors on the outputs) was offered the live kick while it switched.
+test('a circuit driven by a pulse, sine, function generator, MCU or a PWL that still moves may not "oscillate on its own"', () => {
+  const flyback = [
+    part('V1', 'vdc', { v: 24 }, [1, 0]), part('VG', 'vpulse', { v1: 0, v2: 10, width: 4e-6, period: 1e-5 }, [2, 0]),
+    part('M1', 'nmos', {}, [3, 2, 0]), part('T1', 'xfmr_wdg', {}, [1, 3, 4, 0]), part('D1', 'diode', {}, [4, 5]),
+    part('C1', 'cap', { c: 4.7e-5 }, [5, 0]), part('R1', 'res', { r: 24 }, [5, 0]), part('GND1', 'gnd', {}, [0]),
+  ];
+  assert.equal(K.drivenBy(flyback), 'VG');
+  assert.equal(K.mayOscillate(flyback), false);
+  // the same circuit without its gate drive could (gain and storage)
+  assert.equal(K.mayOscillate(flyback.filter(p => p.id !== 'VG')), true);
+  // a sine into an amplifier, a function generator, an MCU
+  assert.equal(K.mayOscillate([...relax, part('VS', 'vsin', { amp: 0.1, freq: 1e3 }, [3, 0])]), false);
+  assert.equal(K.mayOscillate([...relax, part('FG', 'vfunc', {}, [3, 0])]), false);
+  assert.equal(K.mayOscillate([...relax, part('U2', 'mcu', {}, [3, 0])]), false);
+  // a source that does not move is no drive: a pulse with equal levels, a sine of 0 V, a flat PWL
+  assert.equal(K.drivenBy([part('VP', 'vpulse', { v1: 5, v2: 5 }, [1, 0]), part('VS', 'vsin', { amp: 0 }, [1, 0]), part('VW', 'vpwl', { points: [[0, 3], [1e-3, 3]] }, [1, 0])]), null);
+  // a PWL power-up ramp drives the circuit until its last point (plus td), for good with a repeat
+  const ramp = part('VR', 'vpwl', { points: [[0, 0], [1e-3, 5]], td: 1e-4 }, [1, 0]);
+  assert.equal(K.mayOscillate([...relax, ramp], 1e-3), false);
+  assert.equal(K.mayOscillate([...relax, ramp], 1.2e-3), true);
+  assert.equal(K.mayOscillate([...relax, { ...ramp, p: { ...ramp.p, r: 0 } }], 1), false);
+  // the kick's own source is not a drive
+  assert.equal(K.drivenBy([part(K.KICK_ID, 'ifunc', { ipp: 1e-9 }, [1, 0])]), null);
+});
+
 test('the kick goes on the control input of the first part with gain, sized for a few microvolts', () => {
   const plan = K.planKick(relax, 2e-5);
   assert.equal(plan.part, 'U1');

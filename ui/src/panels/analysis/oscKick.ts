@@ -44,8 +44,40 @@ export function gainParts<T extends { type: string }>(parts: T[]): T[] {
   return parts.filter(p => p.type in CONTROL_PINS);
 }
 
-/** Could the circuit oscillate on its own: something with gain and something that stores energy (or a delay). */
-export function mayOscillate(parts: { type: string; p?: Record<string, unknown> }[]): boolean {
+/** Parts that run on a clock or a program of their own: they move the circuit in time whatever it does. */
+const CLOCKED = new Set(['mcu', 'ctrl', 'pwmgen', 'pwmctl', 'vco', 'xo', 'fsm', 'hdl', 'buckic', 'boostic']);
+const numOr = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? v : d);
+
+/** The first part that still moves the circuit in time at or after `t` (s): a sine, pulse, square or function
+ *  generator source, a PWL source until its last point (for good with a repeat), an MCU or another clocked block.
+ *  Such a circuit is driven, not waiting for noise. Null when nothing does. The kick's own source is not counted. */
+export function drivenBy(parts: { id?: string; type: string; p?: Record<string, unknown> }[], t = 0): string | null {
+  for (const q of parts) {
+    if (q.id === KICK_ID) continue;
+    const p = q.p ?? {};
+    switch (q.type) {
+      case 'vsin': case 'isin': if (numOr(p.amp, 1) !== 0) return q.id ?? q.type; break;
+      case 'vpulse': if (numOr(p.v1, 0) !== numOr(p.v2, 5)) return q.id ?? q.type; break;
+      case 'vsquare': if (numOr(p.vlo, 0) !== numOr(p.vhi, 5)) return q.id ?? q.type; break;
+      case 'vfunc': case 'ifunc': if (numOr(q.type === 'vfunc' ? p.vpp : p.ipp, 1) !== 0) return q.id ?? q.type; break;
+      case 'vpwl': {
+        const pts = Array.isArray(p.points) ? (p.points as unknown[]).filter((x): x is number[] => Array.isArray(x) && typeof x[0] === 'number' && typeof x[1] === 'number') : [];
+        if (pts.length < 2 || pts.every(x => x[1] === pts[0][1])) break;
+        const end = numOr(p.td, 0) + Math.max(...pts.map(x => x[0]));
+        if (typeof p.r === 'number' || t < end) return q.id ?? q.type;
+        break;
+      }
+      default: if (CLOCKED.has(q.type)) return q.id ?? q.type;
+    }
+  }
+  return null;
+}
+
+/** Could the circuit oscillate on its own: something with gain and something that stores energy (or a delay), and no
+ *  source or clocked part that moves it in time at or after `t` (drivenBy: a driven circuit that stands still is not
+ *  waiting for noise). */
+export function mayOscillate(parts: { id?: string; type: string; p?: Record<string, unknown> }[], t = 0): boolean {
+  if (drivenBy(parts, t)) return false;
   const gain = gainParts(parts);
   if (!gain.length) return false;
   return parts.some(p => p.type === 'cap' || p.type === 'ind' || p.type === 'xtal' || p.type === 'crystal') || gain.some(g => g.type === 'not' && gain.length >= 3);

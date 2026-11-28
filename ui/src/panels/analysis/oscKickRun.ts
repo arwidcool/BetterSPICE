@@ -92,7 +92,8 @@ export function asKicked(r: AnalysisResult, plan: KickPlan, growing: boolean, as
 export async function afterTran(r: AnalysisResult, doc: BscDoc, maxStep: number, stop: number, rerun: (k: KickRequest) => Promise<AnalysisResult>): Promise<AnalysisResult> {
   if (r.kind !== 'tran') return r;
   const all = r.waves.all, t = all ? (r.waves.allT ?? r.waves.t) : r.waves.t;
-  if (!satStill(t, all ?? r.waves.series) || !mayOscillate(doc.parts)) return r;
+  // (a source that still moves in the second half, the part satStill looks at, drives it: not waiting for noise)
+  if (!satStill(t, all ?? r.waves.series) || !mayOscillate(doc.parts, t.length ? (Number(t[0]) + Number(t[t.length - 1])) / 2 : 0)) return r;
   const key = circuitKey(), auto = alwaysKick.peek() || accepted.has(key);
   // shown once: a circuit whose offer was passed over is left alone (Simulate with a start-up kick still kicks it)
   if (!auto && offered.has(key)) return r;
