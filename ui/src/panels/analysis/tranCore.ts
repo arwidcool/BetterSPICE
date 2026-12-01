@@ -17,6 +17,9 @@ export const ALL_BUDGET = 3e7;
 
 export class TranError extends Error {}
 
+/** A full transient the engine could not hand over (an older WASM pkg without tranArrays, past the JSON text limit). */
+export const TOO_BIG = 'The run finished, but every signal at every step is too much to hand over in one piece. Use a shorter stop time or a larger maximum step (Setup, F6).';
+
 /** What a run plots: the circuit's probes, then the extra (cross-probed) traces not already among them; with `only`,
  *  just the extras. No probes and no extras means nothing to plot (the view says how to add one), never every net. */
 export function plotted(d: BscDoc, extra: BscProbe[], only = false): BscProbe[] {
@@ -169,12 +172,17 @@ function fmtTime(s: number): string {
 function rustTranAll(m: any, job: TranJob, json: string, map: NetMap, probes: BscProbe[], progress?: (p: number) => void): TranOut {
   const fail = (e: unknown): never => { const ds = toDiags(e); const x = ds.find(q => q.severity === 'error') ?? ds[0]; throw new TranError(x ? `${x.message}${x.fix ? ' ' + x.fix : ''}` : String(e)); };
   let r: any;
-  try { r = m.tran(json, job.stop, job.maxStep, progress); } catch (e) { fail(e); }
-  const tt = Float64Array.from(r.t as ArrayLike<number>);
+  // tranArrays hands every signal over as typed arrays. `tran` (an older pkg) goes through one JSON text, which a long
+  // run of a large circuit outgrows (some 25 million values): it then came back null and the run failed with "Cannot
+  // read properties of null (reading 't')" (B2)
+  try { r = typeof m.tranArrays === 'function' ? m.tranArrays(json, job.stop, job.maxStep, progress) : m.tran(json, job.stop, job.maxStep, progress); } catch (e) { fail(e); }
+  if (!r || !r.t || !Array.isArray(r.series)) throw new TranError(TOO_BIG);
+  const f64 = (v: ArrayLike<number>) => (v instanceof Float64Array ? v : Float64Array.from(v));
+  const tt = f64(r.t as ArrayLike<number>);
   const i0 = job.start > 0 ? tt.findIndex(x => x + 1e-15 >= job.start) : 0;
   const from = i0 < 0 ? tt.length : i0;
   const t = tt.slice(from);
-  const all = (r.series as { name: string; unit: string; values: ArrayLike<number> }[]).map(s => ({ name: s.name, unit: s.unit, values: Float64Array.from(s.values).slice(from) }));
+  const all = (r.series as { name: string; unit: string; values: ArrayLike<number> }[]).map(s => ({ name: s.name, unit: s.unit, values: from > 0 ? f64(s.values).slice(from) : f64(s.values) }));
   const byName = new Map(all.map(s => [s.name, s.values]));
   const find = (name: string) => name.endsWith('.') ? all.find(s => s.name.startsWith(name))?.values : byName.get(name);
   const allNames = all.map(s => s.name);

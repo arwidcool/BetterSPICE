@@ -132,11 +132,12 @@ export async function run(it) {
     const nat = native(tsv);
     for (const r of runs) {
       const w0 = performance.now(); let wh;
-      try { const wr = m.tran(readText(r.f), r.stop, r.maxStep); wh = wr ? tranHash(wr) : 'TOOBIG'; } catch (e) { wh = 'ERR ' + (e.diags?.[0]?.code ?? String(e.message).slice(0, 40)); }
+      try { const wr = m.tran(readText(r.f), r.stop, r.maxStep); wh = wr ? tranHash(wr) : 'TOOBIG'; } catch (e) { const code = e.diags?.[0]?.code; wh = code === 'E_RESULT_SIZE' ? 'TOOBIG' : 'ERR ' + (code ?? String(e.message).slice(0, 40)); }
       const nf = nat.get(`tran\t${r.f}`) ?? []; const nh = nf[2] ?? 'MISSING';
       const bothErr = wh.startsWith('ERR') && nh.startsWith('ERR');
       // wasm's full `tran` turns its result into a JS object with JSON.parse: a run of hundreds of thousands of points over every
-      // net and part current is too big for it and comes back null (the app reads such runs through tran_pick, with names): not comparable here
+      // net and part current is too big for it: null from an older pkg, E_RESULT_SIZE since 1.0.1 (the app reads such runs with
+      // tranArrays or tranPick): not comparable here
       if (wh === 'TOOBIG') { res.push(check(`LV-ID3:${short(r.f)}`, true, `wasm's full tran result is too big for JSON.parse (null); native ${nh} ${nf[4] ?? ''}: not comparable`, performance.now() - w0, true)); continue; }
       res.push(check(`LV-ID3:${short(r.f)}`, wh === nh || bothErr, `wasm ${wh} native ${nh} ${nf[4] ?? ''}`, performance.now() - w0));
     }
@@ -171,7 +172,7 @@ export function liveEqualsSimulate(m, liveJson, simJson, maxStep, stop) {
   // number itself, so the live run landed one unit in the last place off (LV3: 7 examples, the last 1 or 2 steps)
   stop = Number(stop.toPrecision(15));
   let w;
-  try { w = m.tran(simJson, stop, maxStep); } catch (e) { return { skip: `Simulate refuses it (${e.diags?.[0]?.code ?? 'error'}): nothing to compare` }; }
+  try { w = m.tran(simJson, stop, maxStep); } catch (e) { if (e.diags?.[0]?.code === 'E_RESULT_SIZE') w = null; else return { skip: `Simulate refuses it (${e.diags?.[0]?.code ?? 'error'}): nothing to compare` }; }
   if (!w || !w.series) return { skip: "Simulate's full tran result is too big for wasm's JSON.parse (null): nothing to compare" };
   let e;
   const doc = JSON.parse(liveJson);

@@ -19,7 +19,7 @@
 //! eng.diags();                              // Diag[]: load warnings + diags of the last advance
 //! eng.netOfPoint();                         // { "x,y": netId }   (changes only on edit)
 //! eng.netNames(); eng.partIds();
-//! op(json); tran(json, stop, maxStep); tranPick(json, stop, maxStep, names); netMap(json); ac(json, source, fStart, fStop, ptsPerDec);
+//! op(json); tran(json, stop, maxStep); tranArrays(json, stop, maxStep); tranPick(json, stop, maxStep, names); netMap(json); ac(json, source, fStart, fStop, ptsPerDec);
 //! dcSweep(json, source, start, stop, step, names?); validate(json)  // plain JS objects; analyses throw EngineError
 //! ```
 //!
@@ -490,7 +490,41 @@ mod imp {
     }
     pub fn tran(json: &str, stop: f64, max_step: f64, progress: Option<js_sys::Function>) -> Result<JsValue, JsValue> {
         let c = load(json)?;
-        reporting(progress, || e::analysis::tran(&c, stop, max_step)).map(|r| to_js(&r)).map_err(|d| throw(&d))
+        let w = reporting(progress, || e::analysis::tran(&c, stop, max_step)).map_err(|d| throw(&d))?;
+        // the result goes over as one JSON text: past about 500 MB of text (some 25 million values) the browser cannot
+        // make it a string and to_js gives null. Said as an error, never handed back as a null result (B2)
+        let v = to_js(&w);
+        if v.is_null() {
+            let n = w.t.len();
+            let d = e::Diag::error(
+                "E_RESULT_SIZE",
+                format!("The transient made {n} points of {} signals, too much to hand over as one JSON text.", w.series.len()),
+                "Read it with tranArrays (every signal as typed arrays) or tranPick (named signals), or use a shorter stop time or a larger maximum step.",
+            );
+            return Err(throw(&[d]));
+        }
+        Ok(v)
+    }
+    /// `tran` with the waveforms as typed arrays (no JSON text, so no size limit but memory): `{ t: Float64Array,
+    /// series: [{ name, unit, values: Float64Array }], x_name, diags }`. Each series is freed on the engine side once
+    /// it is copied.
+    pub fn tran_arrays(json: &str, stop: f64, max_step: f64, progress: Option<js_sys::Function>) -> Result<JsValue, JsValue> {
+        let c = load(json)?;
+        let w = reporting(progress, || e::analysis::tran(&c, stop, max_step)).map_err(|d| throw(&d))?;
+        let o = Object::new();
+        set(&o, "t", &Float64Array::from(&w.t[..]).into());
+        set(&o, "x_name", &JsValue::from_str(&w.x_name));
+        set(&o, "diags", &to_js(&w.diags));
+        let list = Array::new();
+        for s in w.series {
+            let x = Object::new();
+            set(&x, "name", &JsValue::from_str(&s.name));
+            set(&x, "unit", &JsValue::from_str(&s.unit));
+            set(&x, "values", &Float64Array::from(&s.values[..]).into());
+            list.push(&x.into());
+        }
+        set(&o, "series", &list.into());
+        Ok(o.into())
     }
     pub fn tran_pick(json: &str, stop: f64, max_step: f64, names: &Array, progress: Option<js_sys::Function>, thin: Option<u32>) -> Result<JsValue, JsValue> {
         let c = load(json)?;
@@ -733,6 +767,9 @@ mod imp {
     pub fn tran(_j: &str, _a: f64, _b: f64, _p: Option<js_sys::Function>) -> Result<JsValue, JsValue> {
         Err(missing())
     }
+    pub fn tran_arrays(_j: &str, _a: f64, _b: f64, _p: Option<js_sys::Function>) -> Result<JsValue, JsValue> {
+        Err(missing())
+    }
     pub fn tran_pick(_j: &str, _a: f64, _b: f64, _n: &Array, _p: Option<js_sys::Function>, _t: Option<u32>) -> Result<JsValue, JsValue> {
         Err(missing())
     }
@@ -774,10 +811,18 @@ pub fn op(bsc_json: &str) -> Result<JsValue, JsValue> {
 }
 
 /// Transient 0..stop (Waves). `progress(fraction)`, when given, is called at most every 100 ms; a throw from it
-/// cancels the run. Throws EngineError.
+/// cancels the run. Throws EngineError (E_RESULT_SIZE when the result is too big for one JSON text: use `tranArrays`).
 #[wasm_bindgen]
 pub fn tran(bsc_json: &str, stop: f64, max_step: f64, progress: Option<js_sys::Function>) -> Result<JsValue, JsValue> {
     imp::tran(bsc_json, stop, max_step, progress)
+}
+
+/// Every signal of a transient like `tran`, as typed arrays instead of one JSON text: `{ t: Float64Array, series:
+/// [{ name, unit, values: Float64Array }], x_name, diags }`. A long run of a large circuit (hundreds of thousands of
+/// points over every net and part current) is too big for JSON.parse; this hands it over whole. Throws EngineError.
+#[wasm_bindgen(js_name = tranArrays)]
+pub fn tran_arrays(bsc_json: &str, stop: f64, max_step: f64, progress: Option<js_sys::Function>) -> Result<JsValue, JsValue> {
+    imp::tran_arrays(bsc_json, stop, max_step, progress)
 }
 
 /// Transient 0..stop like `tran`, returning only the named series (`"V(OUT)"`, `"I(R1)"`) as typed

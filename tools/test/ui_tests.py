@@ -2,7 +2,7 @@
 """Run ui/tests/*.test.mjs through `node --test` from a list in ui-tests.json.
 
   python tools/test/ui_tests.py quick     every file except the heavy ones and the sharded one
-  python tools/test/ui_tests.py heavy     only the heavy files (calc-*, h1-fuzz, examples-text)
+  python tools/test/ui_tests.py heavy     only the heavy files (calc-*, h1-fuzz, examples-text, tran-all-big)
   python tools/test/ui_tests.py all       every file except the sharded one (those run as shards: H1_SHARD=k/6)
   python tools/test/ui_tests.py shard k/n   the sharded file, shard k of n
 Skipped tests (t.skip) show up as "skipped" in the node summary and are counted as skips by run_tier.py.

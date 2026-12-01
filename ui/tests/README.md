@@ -209,6 +209,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `tour-integrity.test.mjs` | The tours are data with unique shaped step ids, titles, bodies and wait texts for every Try-it step. |
 | `trace-record.test.mjs` | The scope's recording: reads at any zoom cost a screenful, zooming loses no detail and memory stays bounded. |
 | `trace-stats-uneven.test.mjs` | The mean of a fast logic signal in the scope statistics is time-weighted and independent of step spacing. |
+| `tran-all-big.test.mjs` | A full transient past the JSON text limit (about 28 million values) gives every signal at every step, and `tranArrays` matches `tran` bit for bit. |
 | `tran-frame.test.mjs` | The readouts' frame out of a finished transient: interpolated at the playhead, NaN when not saved. |
 | `ts-hooks.mjs` | Module hook for the tests: lets plain node load `src/*.ts` files whose imports have no extension. |
 | `turn-four.test.mjs` | Four quarter turns of a whole selection put every part, wire and label back where it was. |
