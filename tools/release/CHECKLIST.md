@@ -71,6 +71,8 @@ in the release, not later.
 
 ## 6. Website
 
+- [ ] Voice check: `node tools/voice/check.mjs website` gives 0 hits (with `BS_SITE_SRC` set to a staging copy; deploy.sh check and live run it too)
+- [ ] After the live deploy from a staging copy, the staging copy goes back into the site source, so the source matches what is live
 - [ ] Release banner "BetterSPICE <version> is out" on every page, through the chrome script (sync_chrome.py), and the version badge in the nav
 - [ ] Footer, home note with the release date, JSON-LD softwareVersion on every page that has it
 - [ ] Home page "What's new in <version>", features page, comparison and article pages: tool version and dated facts
