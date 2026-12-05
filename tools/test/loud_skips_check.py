@@ -59,7 +59,13 @@ def main():
         if not ok:
             bad.append('without the switch the tests must skip loudly (exit 0 and SKIPPED lines)')
     if '--with-ngspice' in sys.argv:
-        rc, out = run(exe, REPO, {'BS_REQUIRE_ALL': '1'})
+        vendor = os.path.join(REPO, 'vendor', 'ngspice', 'bin')
+        extra = {'BS_REQUIRE_ALL': '1'}
+        if os.path.isdir(vendor) and not os.environ.get('BSPICE_NGSPICE'):
+            extra['BSPICE_NGSPICE'] = vendor  # a test binary in a target folder outside the checkout does not find it by itself
+        if os.environ.get('BSPICE_NGSPICE'):
+            extra['BSPICE_NGSPICE'] = os.environ['BSPICE_NGSPICE']
+        rc, out = run(exe, REPO, extra)
         ok = rc == 0 and 'SKIPPED' not in out
         print(f'require-all, ngspice present: exit {rc}, {"no skips" if "SKIPPED" not in out else "SKIPS FOUND"}')
         if not ok:
