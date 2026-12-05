@@ -196,6 +196,9 @@ pub fn normalize_wires(doc: &mut Value) {
             pts.push(a);
         }
     }
+    // power flags, globals, ports and sheet pins are connection points too, as in the editor (docops.ts connPoints): a
+    // wire drawn through a power flag was split there in the app and not headless, so the same file had another netlist
+    pts.extend(crate::reroute::conn_points(doc));
     pts.sort();
     pts.dedup();
     let mut out = vec![];
@@ -251,78 +254,159 @@ fn selection_points(doc: &Value, ids: &HashSet<String>) -> Vec<Pt> {
     v
 }
 
-fn center(pts: &[Pt]) -> Pt {
-    let (mut x0, mut y0, mut x1, mut y1) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
-    for p in pts {
-        x0 = x0.min(p[0]);
-        y0 = y0.min(p[1]);
-        x1 = x1.max(p[0]);
-        y1 = y1.max(p[1]);
-    }
-    [((x0 + x1) as f64 / 2.0).round() as i64, ((y0 + y1) as f64 / 2.0).round() as i64]
-}
-
-/// Move/rotate/mirror the selected elements; wires attached to moved points follow (rubber band, with an L bend).
+/// Move/rotate/mirror the selected elements, keeping every net (ui/src/editor/docops.ts transformSelection, see
+/// reroute.rs). Wires with a moved end, and pins or labels that touched a moved point, follow by a rubber-band wire that
+/// touches nothing of another net (net labels tie the ends when no route is free), and a moved part that lands on a wire
+/// goes in series with it. The plain L bend used before shorted nets (a turned series part, a wire run along another
+/// net's wire) and left a pin that touched a moved pin behind, open.
 fn transform(doc: &mut Value, ids: &HashSet<String>, f: &dyn Fn(Pt) -> Pt) {
+    use crate::reroute as rr;
+    let topo = rr::topology(doc);
+    // original point -> new point, and the order the points were met in (the routes are laid in that order)
     let mut moved: HashMap<Pt, Pt> = HashMap::new();
+    let mut order: Vec<Pt> = vec![];
+    let mut put_moved = |k: Pt, n: Pt, moved: &mut HashMap<Pt, Pt>| {
+        if moved.insert(k, n).is_none() {
+            order.push(k);
+        }
+    };
+    let mut sel_parts: HashSet<String> = HashSet::new();
+    let mut stay: HashSet<Pt> = HashSet::new();
     if let Some(parts) = doc["parts"].as_array_mut() {
         for p in parts.iter_mut() {
-            if ids.contains(p["id"].as_str().unwrap_or("")) {
-                let pins: Vec<Pt> = part_pins(p);
-                let np: Vec<Pt> = pins.iter().map(|q| {
-                    let n = f(*q);
-                    moved.insert(*q, n);
-                    n
-                }).collect();
+            let id = p["id"].as_str().unwrap_or("").to_string();
+            let pins: Vec<Pt> = part_pins(p);
+            if ids.contains(&id) {
+                let np: Vec<Pt> = pins
+                    .iter()
+                    .map(|q| {
+                        let n = f(*q);
+                        put_moved(*q, n, &mut moved);
+                        n
+                    })
+                    .collect();
                 p["pins"] = pts_json(&np);
+                sel_parts.insert(id);
+            } else {
+                stay.extend(pins);
             }
         }
     }
     let wires = wires_of(doc);
     for w in &wires {
         if ids.contains(&wire_id(*w)) {
-            moved.insert([w[0], w[1]], f([w[0], w[1]]));
-            moved.insert([w[2], w[3]], f([w[2], w[3]]));
+            put_moved([w[0], w[1]], f([w[0], w[1]]), &mut moved);
+            put_moved([w[2], w[3]], f([w[2], w[3]]), &mut moved);
         }
     }
+    // every label: its place after the edit and the net of its place before
+    let mut label_nets: Vec<(Pt, i64)> = vec![];
     if let Some(labels) = doc["labels"].as_array_mut() {
         for l in labels.iter_mut() {
             if let (Some(n), Some(a)) = (l["name"].as_str().map(|s| s.to_string()), l.get("at").and_then(pt)) {
                 if ids.contains(&label_id(&n, a)) {
                     let na = f(a);
-                    moved.insert(a, na);
+                    put_moved(a, na, &mut moved);
                     l["at"] = json!(na);
+                    label_nets.push((na, topo.net(a)));
+                } else {
+                    stay.insert(a);
+                    label_nets.push((a, topo.net(a)));
                 }
             }
         }
     }
-    let mut out = vec![];
-    for w in wires {
-        if ids.contains(&wire_id(w)) {
-            let a = f([w[0], w[1]]);
-            let b = f([w[2], w[3]]);
-            out.push([a[0], a[1], b[0], b[1]]);
+    let conn = rr::conn_points(doc);
+    stay.extend(conn.iter().copied());
+    // the wires that stay (selected ones moved) with their nets, and the rubber bands: (fixed end, moved end, first run
+    // horizontal, net)
+    let mut kept: Vec<([i64; 4], i64)> = vec![];
+    let mut bends: Vec<(Pt, Pt, bool, i64)> = vec![];
+    for w in &wires {
+        let (a, b) = ([w[0], w[1]], [w[2], w[3]]);
+        let net = topo.net(a);
+        if ids.contains(&wire_id(*w)) {
+            let (fa, fb) = (f(a), f(b));
+            kept.push(([fa[0], fa[1], fb[0], fb[1]], net));
             continue;
         }
-        let ma = moved.get(&[w[0], w[1]]).copied();
-        let mb = moved.get(&[w[2], w[3]]).copied();
+        let (ma, mb) = (moved.get(&a).copied(), moved.get(&b).copied());
         if ma.is_none() && mb.is_none() {
-            out.push(w);
+            kept.push((*w, net));
             continue;
         }
-        let a = ma.unwrap_or([w[0], w[1]]);
-        let b = mb.unwrap_or([w[2], w[3]]);
-        if a[0] == b[0] || a[1] == b[1] {
-            out.push([a[0], a[1], b[0], b[1]]);
+        let (a2, b2) = (ma.unwrap_or(a), mb.unwrap_or(b));
+        if a2 == b2 {
             continue;
         }
-        let horiz = w[1] == w[3];
-        let (fixed, mov) = if ma.is_some() { (b, a) } else { (a, b) };
-        let corner = if horiz { [mov[0], fixed[1]] } else { [fixed[0], mov[1]] };
-        out.push([fixed[0], fixed[1], corner[0], corner[1]]);
-        out.push([corner[0], corner[1], mov[0], mov[1]]);
+        // a straight stretch is routed too: it may now run over a pin of another net
+        let (fixed, mov) = if ma.is_some() { (b2, a2) } else { (a2, b2) };
+        bends.push((fixed, mov, w[1] == w[3], net));
     }
-    set_wires(doc, out);
+    // a pin or a label that stays on a moved point keeps its connection through a new wire
+    for k in &order {
+        let np = moved[k];
+        if stay.contains(k) && *k != np {
+            bends.push((*k, np, k[0] != np[0] || k[1] == np[1], topo.net(*k)));
+        }
+    }
+    let mut routed: Vec<[i64; 4]> = vec![];
+    let mut tie: Vec<(i64, [Pt; 2])> = vec![];
+    if !bends.is_empty() {
+        // every connection point with the net it carries (-1 where points of two nets meet). Pins of moved parts are
+        // foreign even to their own net (a route through one would be cut by the splice)
+        let mut pts: HashMap<Pt, i64> = HashMap::new();
+        let put = |q: Pt, n: i64, pts: &mut HashMap<Pt, i64>| {
+            let v = match pts.get(&q) {
+                None => n,
+                Some(&o) if o == n => n,
+                _ => -1,
+            };
+            pts.insert(q, v);
+        };
+        let mut bodies: Vec<[i64; 4]> = vec![];
+        for p in doc["parts"].as_array().into_iter().flatten() {
+            let sel = sel_parts.contains(p["id"].as_str().unwrap_or(""));
+            let q = part_pins(p);
+            for &x in &q {
+                put(x, if sel { -1 } else { topo.net(x) }, &mut pts);
+            }
+            // the line between the two pins of a moved part: a wire along it would run through the symbol
+            if sel && q.len() == 2 && (q[0][0] == q[1][0] || q[0][1] == q[1][1]) {
+                bodies.push([q[0][0], q[0][1], q[1][0], q[1][1]]);
+            }
+        }
+        for &(q, n) in &label_nets {
+            put(q, n, &mut pts);
+        }
+        for &q in &conn {
+            put(q, topo.net(q), &mut pts);
+        }
+        for &(fixed, _, _, n) in &bends {
+            put(fixed, n, &mut pts); // a route must not run through another wire's fixed end
+        }
+        let mut nw = kept.clone();
+        for &(fixed, mov, hv, net) in &bends {
+            match rr::route_wire(fixed, mov, hv, &nw, &pts, &bodies, net) {
+                Some(route) => {
+                    for s in route.windows(2) {
+                        let w = [s[0][0], s[0][1], s[1][0], s[1][1]];
+                        routed.push(w);
+                        nw.push((w, net));
+                    }
+                }
+                // every route blocked: net labels tie the two ends instead of a wire that would short two nets
+                None => tie.push((net, [fixed, mov])),
+            }
+        }
+    }
+    let drawn: Vec<[i64; 4]> = kept.iter().map(|k| k.0).chain(routed).collect();
+    set_wires(doc, drawn.clone());
+    if !tie.is_empty() {
+        let labels: Vec<Value> = doc["labels"].as_array().cloned().unwrap_or_default();
+        let add = rr::tie_labels(doc, &labels, &tie, &topo);
+        doc["labels"].as_array_mut().unwrap().extend(add);
+    }
     if let Some(probes) = doc["probes"].as_array_mut() {
         for pr in probes.iter_mut() {
             for k in ["at", "ref"] {
@@ -335,6 +419,61 @@ fn transform(doc: &mut Value, ids: &HashSet<String>, f: &dyn Fn(Pt) -> Pt) {
         }
     }
     normalize_wires(doc);
+    rr::splice_parts(doc, &sel_parts, &drawn);
+}
+
+/// The quarter turn or the mirror of the selection in place (docops.ts turnMap and selectionMap): about the exact
+/// centre of the selection when that keeps grid points on the grid, else about its first point, so four turns or two
+/// mirrors give the selection back where it was (a rounded centre moved it with every turn). A turn or a flip is not a
+/// drop: when it would put a pin on something of another net, the selection steps aside until nothing joins. None when
+/// nothing is selected.
+fn turn(doc: &Value, ids: &HashSet<String>, rotate: bool, dir: i64) -> Option<Box<dyn Fn(Pt) -> Pt>> {
+    let pts = selection_points(doc, ids);
+    let first = *pts.first()?;
+    let (mut x0, mut y0, mut x1, mut y1) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+    for p in &pts {
+        x0 = x0.min(p[0]);
+        y0 = y0.min(p[1]);
+        x1 = x1.max(p[0]);
+        y1 = y1.max(p[1]);
+    }
+    let base: std::rc::Rc<dyn Fn(Pt) -> Pt> = if !rotate {
+        let sx = x0 + x1;
+        std::rc::Rc::new(move |q: Pt| [sx - q[0], q[1]])
+    } else {
+        // the centre doubled: a quarter turn keeps the grid when both its coordinates are whole or both half
+        let (cx2, cy2) = if (x0 + x1).rem_euclid(2) == (y0 + y1).rem_euclid(2) { (x0 + x1, y0 + y1) } else { (2 * first[0], 2 * first[1]) };
+        if dir > 0 {
+            std::rc::Rc::new(move |q: Pt| [(cx2 + cy2 - 2 * q[1]) / 2, (cy2 - cx2 + 2 * q[0]) / 2])
+        } else {
+            std::rc::Rc::new(move |q: Pt| [(cx2 - cy2 + 2 * q[1]) / 2, (cy2 + cx2 - 2 * q[0]) / 2])
+        }
+    };
+    let topo = crate::reroute::topology(doc);
+    let sel_label = |l: &Value| match (l["name"].as_str(), l.get("at").and_then(pt)) {
+        (Some(n), Some(a)) => ids.contains(&label_id(n, a)),
+        _ => false,
+    };
+    let lands = |g: &dyn Fn(Pt) -> Pt| crate::reroute::lands_on_other_net(doc, &topo, &|id| ids.contains(id), &sel_label, &|w| ids.contains(&wire_id(w)), g);
+    let shifted = |sx: i64, sy: i64| {
+        let b = base.clone();
+        move |q: Pt| {
+            let r = b(q);
+            [r[0] + sx, r[1] + sy]
+        }
+    };
+    if !lands(&*base) {
+        return Some(Box::new(shifted(0, 0)));
+    }
+    for d in (2..=60).step_by(2) {
+        for (sx, sy) in [(0, -d), (0, d), (-d, 0), (d, 0)] {
+            let g = shifted(sx, sy);
+            if !lands(&g) {
+                return Some(Box::new(g));
+            }
+        }
+    }
+    Some(Box::new(shifted(0, 0)))
 }
 
 fn ids_of(op: &Value) -> Result<HashSet<String>, String> {
@@ -571,8 +710,14 @@ pub fn apply_op(doc: &mut Value, op: &Value) -> Result<OpOutcome, String> {
                     part.insert(k.clone(), v.clone());
                 }
             }
+            let drawn = wires_of(doc);
             doc["parts"].as_array_mut().unwrap().push(Value::Object(part));
             normalize_wires(doc);
+            // a two-pin part added onto a wire goes in series with it, as the app's add op puts it, and `splice: false` (a
+            // copy) leaves the wire (docops.ts applyOp add)
+            if op.get("splice").and_then(|v| v.as_bool()) != Some(false) {
+                crate::reroute::splice_parts(doc, &HashSet::from([id.clone()]), &drawn);
+            }
             Ok(OpOutcome { summary: format!("Added {id}"), part_ids: vec![id.clone()], added: vec![id] })
         }
         "wire" => {
@@ -605,17 +750,11 @@ pub fn apply_op(doc: &mut Value, op: &Value) -> Result<OpOutcome, String> {
         "rotate" | "mirror" => {
             let ids = ids_of(op)?;
             check_ids(doc, &ids)?;
-            let pts = selection_points(doc, &ids);
-            if pts.is_empty() {
-                return Ok(out(format!("Nothing to {kind}"), vec![]));
-            }
-            let [cx, cy] = center(&pts);
             let dir = op.get("dir").and_then(|v| v.as_i64()).unwrap_or(1);
-            if kind == "rotate" {
-                transform(doc, &ids, &|q| if dir > 0 { [cx - (q[1] - cy), cy + (q[0] - cx)] } else { [cx + (q[1] - cy), cy - (q[0] - cx)] });
-            } else {
-                transform(doc, &ids, &|q| [2 * cx - q[0], q[1]]);
-            }
+            let Some(g) = turn(doc, &ids, kind == "rotate", dir) else {
+                return Ok(out(format!("Nothing to {kind}"), vec![]));
+            };
+            transform(doc, &ids, &*g);
             check_range(doc, &format!("This {kind}"))?;
             let verb = if kind == "rotate" { "Rotated" } else { "Mirrored" };
             Ok(out(format!("{verb} {}", describe(&ids)), ids.into_iter().filter(|i| !i.contains(':')).collect()))

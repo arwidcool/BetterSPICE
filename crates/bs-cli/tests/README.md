@@ -9,6 +9,7 @@ Tests of the `bspice` program and the `bs_cli` library. Tests that compare with 
 | `app_cli.rs` | Every `bspice app` command runs headless and forwards to a fake app, auth failure, a relay without a window, and that each MCP tool has a command and a test. |
 | `cli.rs` | The binary end to end: validate, tran, render, MCP handshake and the control API hub. |
 | `fuse_parts_datasheet.rs` | Library fuse and resettable fuse parts reach their datasheet opening-time points within the stated tolerance. |
+| `geometry_nets_headless.rs` | Headless move, rotate, mirror and add keep every net, as the editor does: a turned series part is not shorted, a rubber-band wire never runs along another net, a flip never lands a pin on another net, four turns are the identity, a part added onto a wire goes in series. Nets read by the engine's netlister. |
 | `hd_cli.rs` | Command line behaviours checked against the docs, such as SI suffixes in `parts quick`. |
 | `loopgain_ref.rs` | The loop gain analysis against a hand-derived result and against ngspice with Middlebrook injections. |
 | `noise_pz_ngspice.rs` | The engine's noise and pole-zero analyses against ngspice on the same circuits. |

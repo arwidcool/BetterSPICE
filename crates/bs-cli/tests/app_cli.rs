@@ -228,7 +228,7 @@ fn headless_cases() -> Vec<(&'static str, Vec<&'static str>, i32, &'static str)>
         ("open_circuit", vec!["open-circuit", "{rc}"], 0, "\"opened\""),
         ("get_circuit", vec!["--file", "{rc}", "get-circuit"], 0, "RC step"),
         ("save_circuit", vec!["--file", "{rc}", "save-circuit", "{dir}/saved.bsc"], 0, "\"saved\":true"),
-        ("apply", vec!["--file", "{rc}", "apply", "--ops", "[{\"op\":\"rotate\",\"ids\":[\"R1\"]}]"], 0, "\"applied\":true"),
+        ("apply", vec!["--file", "{rc}", "apply", "--ops", "[{\"op\":\"rotate\",\"ids\":[\"R1\"]}]", "--justify", "test fixture: the turned R1 is wired along C1"], 0, "\"applied\":true"),
         ("add_part", vec!["--file", "{rc}", "add-part", "res", "--at", "10,0", "--p", "r=2200"], 0, "\"added\":[\"R2\"]"),
         ("add_wire", vec!["--file", "{rc}", "add-wire", "--a", "6,0", "--b", "10,0"], 0, "\"applied\":true"),
         ("set_param", vec!["--file", "{rc}", "set-param", "R1", "r", "2200"], 0, "\"applied\":true"),
@@ -480,10 +480,22 @@ fn headless_flag_batch_and_stdin() {
     env.run(&["batch", "no/such/batch.txt"]).expect(2);
 
     // apply --ops - reads stdin; -o writes the JSON result to a file
-    let o = env.run_in(&["--file", &rc, "apply", "--ops", "-", "-o", &env.path("apply.json"), "--pretty"], Some("[{\"op\":\"rotate\",\"ids\":[\"R1\"]}]"), &[]);
+    // (justify: the wire that keeps the turned R1 joined to C1 runs along C1's body, which the drawing check refuses)
+    let o = env.run_in(&["--file", &rc, "apply", "--ops", "-", "-o", &env.path("apply.json"), "--pretty", "--justify", "test fixture: the turned R1 is wired along C1"], Some("[{\"op\":\"rotate\",\"ids\":[\"R1\"]}]"), &[]);
     o.expect(0);
     assert!(o.json()["written"].as_str().unwrap().ends_with("apply.json"));
     assert!(std::fs::read_to_string(env.path("apply.json")).unwrap().contains("\"applied\": true"));
+    // the turned R1 still sits between V1 and C1 (the rotate used to drop its connections)
+    let text = std::fs::read_to_string(&rc).unwrap();
+    let d: Value = serde_json::from_str(&text).unwrap();
+    let c = bs_engine::circuit::netlist(bs_engine::circuit::parse_file(&text).unwrap());
+    let pin = |id: &str, k: usize| {
+        let p = d["parts"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap();
+        c.net_at([p["pins"][k][0].as_i64().unwrap() as i32, p["pins"][k][1].as_i64().unwrap() as i32])
+    };
+    let r1 = BTreeSet::from([pin("R1", 0), pin("R1", 1)]);
+    assert!(pin("V1", 0).is_some() && pin("C1", 0).is_some() && pin("V1", 0) != pin("C1", 0), "{}", d["wires"]);
+    assert_eq!(r1, BTreeSet::from([pin("V1", 0), pin("C1", 0)]), "R1 shares a net with V1 and with C1: {}", d["wires"]);
     // the global options also go before the command
     let o = env.run(&["--headless", "--pretty", "status"]);
     o.expect(0);

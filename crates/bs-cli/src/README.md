@@ -28,6 +28,7 @@
 | `placement.rs` | Placement rules for a catalog model added headless, the same as the app applies. |
 | `probenames.rs` | Maps a probe's own and automatic names to engine signal names for the agent tools. |
 | `relay.rs` | `bspice serve`: the control API relay for the browser UI in dev mode. |
+| `reroute.rs` | The editor's wire routing for headless edits (port of `ui/src/editor/docops.ts`): nets of a sheet, the rubber-band route that touches nothing of another net, net-label ties when no route is free, the step-aside of a turn, and splicing a part into the wire it lands on. `doc.rs` move, rotate, mirror and add use it so a headless edit keeps the same nets as the same edit in the window. |
 | `render.rs` | Headless schematic picture as PNG, drawn with `tiny-skia`. |
 | `report.rs` | `bspice report`: the schematic picture plus the verification report. |
 | `sim.rs` | The engine adapter: JSON in, JSON out, used by the CLI, MCP and the app's `simulate`. |

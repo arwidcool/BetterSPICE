@@ -19,6 +19,7 @@ pub mod parts_cmd;
 pub mod placement;
 pub mod probenames;
 pub mod relay;
+pub mod reroute;
 pub mod render;
 pub mod report;
 pub mod sim;
