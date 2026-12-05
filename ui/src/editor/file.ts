@@ -109,11 +109,10 @@ export async function saveFile(saveAs = false): Promise<string | null> {
       const path = await D.saveFile(text, at, name, FILTERS);
       if (path) {
         // file-based child sheets that were opened are saved in the root file's folder (never to a path with a drive,
-        // share or root: C.sheetFilePath)
-        for (const sf of sheets) {
-          const at = C.sheetFilePath(path, sf.file);
-          if (at !== null) await D.writeText(at, sf.text);
-        }
+        // share or root: C.sheetFilePath), and a Save As copy never over another design's file of the same name
+        const kept = await C.writeSheetFiles(path, cur, sheets, { read: D.readText, write: D.writeText });
+        // the copy is not complete: the tab stays unsaved
+        if (kept.length) { showToast(`Module not saved: ${kept.join(', ')} already exists.`, 8000, { kind: 'error' }); return path; }
         C.markSaved(path, r, tab);
       }
       return path;

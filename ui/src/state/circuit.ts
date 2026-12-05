@@ -525,9 +525,10 @@ export function reloadDoc(json: string | object, author: Author = 'file'): strin
 }
 
 /** The document as pretty .bsc JSON. Sheets kept in their own .bsc file are left as references unless `embedSheets`
- *  (the autosave copy keeps them: edits inside such a sheet were lost on crash recovery). */
-export function serialize(d: BscDoc = root.peek(), embedSheets = false): string {
-  if (!embedSheets && d.sheets && d.sheets.some(sh => sheetFileBacked(sh))) d = { ...d, sheets: d.sheets.map(sh => (sheetFileBacked(sh) ? (({ doc: _drop, ...rest }) => rest)(sh) as typeof sh : sh)) };
+ *  (the autosave copy keeps them: edits inside such a sheet were lost on crash recovery). `dir`: the folder of `d`'s own
+ *  file relative to the top circuit's (a module's), `files`: the tab's module files. */
+export function serialize(d: BscDoc = root.peek(), embedSheets = false, dir = '', files: Map<string, BscDoc> = loadedSheetFiles): string {
+  if (!embedSheets && d.sheets && d.sheets.some(sh => sheetFileBacked(sh, dir, files))) d = { ...d, sheets: d.sheets.map(sh => (sheetFileBacked(sh, dir, files) ? (({ doc: _drop, ...rest }) => rest)(sh) as typeof sh : sh)) };
   // compact arrays of numbers on one line for readable diffs
   const s = JSON.stringify(d, null, 2);
   // anchored on real line breaks: pretty JSON puts every array element on its own line, and a JSON string never holds a raw
@@ -909,6 +910,38 @@ export function sheetFilePath(circuitPath: string | null, file: string): string 
   return dir ? dir + '/' + file : file;
 }
 const notRelative = (file: string) => `${file} is a path with a drive, share or root, and a module file is named relative to the circuit's folder`;
+/** `file` named in the folder `dir` (relative to the top circuit's folder, '' = that folder), as one path relative to the
+ *  top circuit's folder: `.` and `x/..` folded. A module's sheet files are named relative to the module's own file, as
+ *  bs-engine hier.rs reads them (docs/ARCHITECTURE.md): read relative to the top circuit, a module inside a module in a
+ *  subfolder was not found, and Save wrote it beside the top circuit. A top-level name is kept as written. */
+export function sheetFileKey(dir: string, file: string): string {
+  if (!dir) return file;
+  const out: string[] = [];
+  for (const seg of (dir + '/' + file).split(/[\\/]+/)) {
+    if (seg === '.' || seg === '') continue;
+    if (seg === '..' && out.length && out[out.length - 1] !== '..') out.pop();
+    else out.push(seg);
+  }
+  return out.join('/');
+}
+/** The folder the sheet files inside sheet `sh` are named from, for a sheet in folder `dir`: a sheet with a relative
+ *  `file` moves it to that file's folder (hier.rs `child_base`). */
+function sheetDir(dir: string, sh: { file?: string }): string {
+  if (!sh.file || !sheetFileIsRelative(sh.file)) return dir;
+  const k = sheetFileKey(dir, sh.file), i = k.search(/[\\/][^\\/]*$/);
+  return i < 0 ? '' : k.slice(0, i);
+}
+/** The folder of the sheet at `path` (relative to the top circuit's folder). */
+function pathDir(r: BscDoc, path: SheetRef[]): string {
+  let d: BscDoc | undefined = r, dir = '';
+  for (const p of path) {
+    const sh = d?.sheets?.find(s => s.id === p.id);
+    if (!sh) break;
+    dir = sheetDir(dir, sh);
+    d = sh.doc as BscDoc | undefined;
+  }
+  return dir;
+}
 
 /** Read the files of the modules kept in their own file, at every level, as soon as the circuit opens: the live view and
  *  Simulate ran without them (the flat circuit just had no such module) until the module was opened by double-click, and
@@ -918,21 +951,21 @@ export async function loadSheetFiles(): Promise<boolean> {
   const tab = activeDoc.peek(), start = root.peek(), base = filePath.peek();
   const own = (base ?? '').split(/[\\/]/).pop()?.toLowerCase() ?? '';
   const out = (sh: { id: string; name?: string; file?: string }, why: string) => pushDocDiag({ severity: 'warning', code: 'E_FILE', message: `Module ${sh.id}${sh.name ? ` (${sh.name})` : ''} is left out of the simulation: ${why}`, fix: sheetReader ? 'Check that the file is next to the circuit, or embed the module.' : 'Open the design in the desktop app, or embed the module.', parts: [], at: [], time: null, source: 'editor' });
-  const fill = async (d: BscDoc, chain: string[]): Promise<BscDoc> => {
+  const fill = async (d: BscDoc, chain: string[], dir: string): Promise<BscDoc> => {
     let changed = false;
     const sheets = [];
     for (const sh of d.sheets || []) {
       let next = sh;
-      if (sh.doc) { const c = await fill(sh.doc as BscDoc, chain); if (c !== sh.doc) next = { ...sh, doc: c }; }
+      if (sh.doc) { const c = await fill(sh.doc as BscDoc, chain, sheetDir(dir, sh)); if (c !== sh.doc) next = { ...sh, doc: c }; }
       else if (sh.file && /\.bsc$/i.test(sh.file)) {
-        const key = sh.file.split(/[\\/]/).pop()!.toLowerCase();
+        const file = sheetFileKey(dir, sh.file), key = sheetFileKey('.', file).toLowerCase();
         if (!sheetReader) out(sh, `its file ${sh.file} cannot be read here.`);
         else if (!sheetFileIsRelative(sh.file)) out(sh, `${notRelative(sh.file)}. It is not read.`);
         else if (chain.includes(key)) out(sh, `its file ${sh.file} holds a circuit that contains it (a module cannot contain itself).`);
         else {
           try {
-            const child = await fill(normalizeDoc(JSON.parse(await sheetReader(sh.file))), [...chain, key]);
-            loadedSheetFiles.set(sh.file, child);
+            const child = await fill(normalizeDoc(JSON.parse(await sheetReader(file))), [...chain, key], sheetDir(dir, sh));
+            loadedSheetFiles.set(file, child);
             next = { ...sh, doc: child };
           } catch (e) { out(sh, `${sh.file} could not be read (${e instanceof Error ? e.message : e}).`); }
         }
@@ -942,7 +975,7 @@ export async function loadSheetFiles(): Promise<boolean> {
     }
     return changed ? { ...d, sheets } : d;
   };
-  const r = await fill(start, own ? [own] : []);
+  const r = await fill(start, own ? [own] : [], '');
   // the user moved on while the files were read (another tab, an edit): leave that alone
   if (r === start || activeDoc.peek() !== tab || root.peek() !== start) return false;
   const prev = doc.peek();
@@ -968,6 +1001,7 @@ export async function openSheet(sheetId: string, loader: ((file: string) => Prom
   const path = [...sheetPath.peek(), { id: sh.id, name: sh.name }];
   let child = sh.doc as BscDoc | undefined;
   let r = root.peek();
+  const file = sh.file ? sheetFileKey(pathDir(r, sheetPath.peek()), sh.file) : '';
   if (!child) {
     if (!sh.file || !loader) {
       pushDocDiag({ severity: 'error', code: 'E_FILE', message: `Sheet ${sh.id} (${sh.name}) has no embedded circuit${sh.file ? ` and ${sh.file} cannot be read here` : ''}.`, fix: sh.file ? 'Open the design in the desktop app, or embed the sheet.' : 'Create the sheet contents with "Create subcircuit from selection".', parts: [], at: [], time: null, source: 'editor' });
@@ -978,12 +1012,12 @@ export async function openSheet(sheetId: string, loader: ((file: string) => Prom
       return false;
     }
     try {
-      child = normalizeDoc(JSON.parse(await loader(sh.file)));
+      child = normalizeDoc(JSON.parse(await loader(file)));
     } catch (e) {
       pushDocDiag({ severity: 'error', code: 'E_FILE', message: `Cannot open sheet file ${sh.file}: ${e instanceof Error ? e.message : e}`, fix: 'Check that the file exists next to the design.', parts: [], at: [], time: null, source: 'editor' });
       return false;
     }
-    loadedSheetFiles.set(sh.file, child);
+    loadedSheetFiles.set(file, child);
     // keep the loaded child in memory (not an edit); serialize() leaves file-backed sheets as references
     const withChild: BscDoc = { ...cur, sheets: (cur.sheets || []).map(s => (s.id === sh.id ? { ...s, doc: child } : s)) };
     const was = r;
@@ -1007,15 +1041,33 @@ export function gotoSheetLevel(level: number) {
 }
 /** A sheet whose child lives in its own .bsc file (loaded by openSheet): saved there, referenced from the parent.
  *  Any other sheet with a `doc` stays embedded, whatever its `file` says (imports used `file` for the KiCad source). */
-function sheetFileBacked(sh: { file?: string; doc?: unknown }, files: Map<string, BscDoc> = loadedSheetFiles): boolean {
-  return !!(sh.file && sh.doc && /\.bsc$/i.test(sh.file) && sheetFileIsRelative(sh.file) && files.has(sh.file));
+function sheetFileBacked(sh: { file?: string; doc?: unknown }, dir: string, files: Map<string, BscDoc> = loadedSheetFiles): boolean {
+  return !!(sh.file && sh.doc && /\.bsc$/i.test(sh.file) && sheetFileIsRelative(sh.file) && files.has(sheetFileKey(dir, sh.file)));
 }
-/** Child sheet files edited in this session (file name -> .bsc text), for saving next to the root file. */
+/** Child sheet files edited in this session (file relative to the root file's folder -> .bsc text), for saving there. */
 export function sheetFilesToSave(r: BscDoc = root.peek(), files: Map<string, BscDoc> = loadedSheetFiles): { file: string; text: string }[] {
   const out: { file: string; text: string }[] = [];
-  const walk = (d: BscDoc) => { for (const sh of d.sheets || []) { if (sh.doc) { if (sheetFileBacked(sh, files)) out.push({ file: sh.file!, text: serialize(sh.doc as BscDoc) }); walk(sh.doc as BscDoc); } } };
-  walk(r);
+  const walk = (d: BscDoc, dir: string) => { for (const sh of d.sheets || []) { if (sh.doc) { if (sheetFileBacked(sh, dir, files)) out.push({ file: sheetFileKey(dir, sh.file!), text: serialize(sh.doc as BscDoc, false, sheetDir(dir, sh), files) }); walk(sh.doc as BscDoc, sheetDir(dir, sh)); } } };
+  walk(r, '');
   return out;
+}
+/** Write the module files `sheets` (from {@link sheetFilesToSave}) for the circuit just saved at `path`, which was at
+ *  `from` before. Each goes beside it ({@link sheetFilePath}). A save into another folder (Save As) writes copies there,
+ *  but never over a file already there with other contents: that one belongs to another design, it is left alone and
+ *  named in the result. A module's own file (where it was read from) is always written. */
+export async function writeSheetFiles(path: string, from: string | null, sheets: { file: string; text: string }[], io: { read: (p: string) => Promise<string>; write: (p: string, text: string) => Promise<void> }): Promise<string[]> {
+  const same = (a: string | null, b: string | null) => !!a && !!b && a.replace(/\\/g, '/').toLowerCase() === b.replace(/\\/g, '/').toLowerCase();
+  const kept: string[] = [];
+  for (const sf of sheets) {
+    const to = sheetFilePath(path, sf.file);
+    if (to === null) continue;
+    if (!same(to, sheetFilePath(from, sf.file))) {
+      const there = await io.read(to).then(t => t, () => null);
+      if (there !== null && there !== sf.text) { kept.push(to); continue; }
+    }
+    await io.write(to, sf.text);
+  }
+  return kept;
 }
 
 /** Names of the pins of the module that is open (the sheet on screen is its inside): a net label of such a name ties the pin. */
@@ -1189,8 +1241,8 @@ export function sessionDocs(): { id: number; title: string; path: string | null;
 /** A recovered autosave copy of the active document: its sheets named in `files` are file-backed again (Save writes them). */
 export function adoptSheetFiles(files: string[]) {
   const want = new Set(files);
-  const walk = (d: BscDoc) => { for (const sh of d.sheets || []) { if (sh.doc && typeof sh.doc === 'object') { if (sh.file && want.has(sh.file)) loadedSheetFiles.set(sh.file, sh.doc as BscDoc); walk(sh.doc as BscDoc); } } };
-  walk(root.peek());
+  const walk = (d: BscDoc, dir: string) => { for (const sh of d.sheets || []) { if (sh.doc && typeof sh.doc === 'object') { const f = sh.file ? sheetFileKey(dir, sh.file) : ''; if (f && want.has(f)) loadedSheetFiles.set(f, sh.doc as BscDoc); walk(sh.doc as BscDoc, sheetDir(dir, sh)); } } };
+  walk(root.peek(), '');
 }
 
 /** Open a document in a new tab (examples, imports). Returns the tab id, or null when the document is invalid. */
