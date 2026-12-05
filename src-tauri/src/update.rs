@@ -605,15 +605,21 @@ mod tests {
         let a = app();
         let (port, n) = serve(401, br#"{"message":"Bad credentials"}"#.to_vec());
         std::env::set_var("BS_UPDATE_API", format!("http://127.0.0.1:{port}"));
+        // the check asks the project's site first (M3): the test's own server stands in for it too, so the test never
+        // reaches the real site, whose latest.json answers (live since 1.0.0) and made this check succeed (item 2.10)
+        std::env::set_var("BS_UPDATE_SITE", format!("http://127.0.0.1:{port}/site"));
         std::env::set_var("BS_UPDATE_TOKEN", "ghp_APPSIDE_TOKEN_do_not_print");
         let r = tauri::async_runtime::block_on(update_check(a.handle().clone(), None)).unwrap();
         assert!(!r.ok && r.error.contains("token expired or was deleted"), "{}", r.error);
         assert!(!serde_json::to_string(&r).unwrap().contains("ghp_APPSIDE"), "the token is in the answer");
-        assert_eq!(n.load(Ordering::SeqCst), 1);
+        assert!(!r.error.contains("ghp_APPSIDE"), "the token is in the error");
+        // the site's latest.json, then one GitHub request
+        assert_eq!(n.load(Ordering::SeqCst), 2);
         assert!(a.state::<UpdateState>().found.lock().unwrap().is_none());
         let e = tauri::async_runtime::block_on(update_install(a.handle().clone())).unwrap_err();
         assert!(e.contains("no update was found"), "{e}");
         std::env::remove_var("BS_UPDATE_API");
+        std::env::remove_var("BS_UPDATE_SITE");
         std::env::remove_var("BS_UPDATE_TOKEN");
     }
 
