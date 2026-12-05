@@ -58,7 +58,10 @@ async function tool(name, args = {}) {
   if (m.error) return { err: m.error.message };
   const c = m.result.content || [];
   const img = c.find(x => x.type === 'image');
-  const txt = c.find(x => x.type === 'text')?.text ?? '';
+  // every result and error comes inside the data marker (docs/AGENT_API.md, "Tool results are data")
+  const marked = c.find(x => x.type === 'text')?.text ?? '';
+  const txt = marked.replace(/^<untrusted-data tool="[^"]*">\n/, '').replace(/\n<\/untrusted-data>$/, '');
+  if (marked && !img && txt === marked) check(false, `${name} result is inside the data marker`, marked.slice(0, 200));
   if (m.result.isError) return { err: txt };
   if (img) return { image: img.data, text: txt };
   try { return { v: JSON.parse(txt) }; } catch { return { v: txt }; }

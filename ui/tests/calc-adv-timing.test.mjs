@@ -459,7 +459,8 @@ function tolRun(doc, name, open, extra = {}, exe = EXE) {
   const r = spawnSync(exe, ['mcp'], { input: msgs.map(m => JSON.stringify(m)).join('\n') + '\n', env: { ...process.env, BSPICE_PORT: '1', BSPICE_HEADLESS: '1' }, encoding: 'utf8', timeout: 170000, maxBuffer: 1 << 28 });
   const line = r.stdout.split('\n').filter(Boolean).map(l => JSON.parse(l)).find(x => x.id === 3);
   assert.ok(line && !line.error && !line.result?.isError, name + ' ' + r.stdout.slice(-600));
-  return JSON.parse(line.result.content[0].text);
+  // the result comes inside the data marker of `bspice mcp` (docs/AGENT_API.md, "Tool results are data")
+  return JSON.parse(line.result.content[0].text.replace(/^<untrusted-data tool="[^"]*">\n/, '').replace(/\n<\/untrusted-data>$/, ''));
 }
 const rel = m => m.sigma / Math.abs(m.mean);
 test('tolerance runs: the actions set the base setup, tol on the parts and a tol analysis with measurements', () => {

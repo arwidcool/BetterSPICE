@@ -14,6 +14,7 @@ Tests of the `bspice` program and the `bs_cli` library. Tests that compare with 
 | `geometry_nets_headless.rs` | Headless move, rotate, mirror and add keep every net, as the editor does: a turned series part is not shorted, a rubber-band wire never runs along another net, a flip never lands a pin on another net, four turns are the identity, a part added onto a wire goes in series. Nets read by the engine's netlister. |
 | `hd_cli.rs` | Command line behaviours checked against the docs, such as SI suffixes in `parts quick`. |
 | `loopgain_ref.rs` | The loop gain analysis against a hand-derived result and against ngspice with Middlebrook injections. |
+| `mcp_canaries.rs` | Text from circuits, part and symbol files, models, examples and imported files comes back from every MCP tool family inside the data marker (`<untrusted-data>`), cannot close it early, is capped in length, and nothing it asks for happens. |
 | `noise_pz_ngspice.rs` | The engine's noise and pole-zero analyses against ngspice on the same circuits. |
 | `p2_ngspice.rs` | Junction self-heating and per-source AC magnitude against ngspice. |
 | `probe_colour_headless.rs` | A probe added headless gets the first free trace colour and removing a probe recolours no other. |
