@@ -270,10 +270,11 @@ fn validate(opts: &[(String, String)], flags: &[String]) -> i32 {
                 if let Some(j) = by_id.get(&o.id) {
                     pool_enc.push(j.clone());
                 }
-                // the PSpice phase decides it; until then keep the verdict PSpice gave before
-                if status.get(&o.id).is_some_and(|v| v.get("sim").and_then(|x| x.as_str()) == Some("pspice")) {
-                    return;
-                }
+            }
+            // the PSpice phase decides an encrypted model PSpice judged before, and a job no worker ran says nothing
+            // about the model: either way the verdict stored before stays
+            if pool::keeps_stored(status.get(&o.id), &o) {
+                return;
             }
             match pool::params_record(&o) {
                 Some(p) => {

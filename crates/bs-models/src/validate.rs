@@ -96,6 +96,10 @@ pub struct Outcome {
     /// worker with `Job::raw_failed`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub retry: bool,
+    /// No run happened for this model (the worker process could not start, or died before it took the job): the outcome
+    /// says nothing about the model, and `models validate` keeps a verdict it stored before (`pool::keeps_stored`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_verdict: bool,
     /// The simulator the benches ran in when it is not ngspice: "pspice" for Cadence-encrypted models
     /// (`crate::pspice_validate`).
     #[serde(default, skip_serializing_if = "String::is_empty")]
