@@ -1329,9 +1329,14 @@ class Bjt extends Dev {
     rb: { def: 0, min: 0 }, re: { def: 0, min: 0 }, rc: { def: 0, min: 0 },
     cje: { def: 0, min: 0 }, vje: { def: 0.75, gt: 0 }, mje: { def: 0.33, min: 0 }, cjc: { def: 0, min: 0 }, vjc: { def: 0.75, gt: 0 }, mjc: { def: 0.33, min: 0 },
     fc: { def: 0.5, min: 0 }, tf: { def: 0, min: 0 }, tr: { def: 0, min: 0 },
+    // variant prebias (DTC114 / MMUN2211, DEVICES_EXT.md): R1 in the base lead, R2 from the inner base to the emitter
+    r1: { def: 10e3, min: 0 }, r2: { def: 10e3, min: 0 },
   };
   nl = true; iter = true;
   pol = 1;
+  /** variant prebias as bjt.rs PreBias: the transistor's base is an inner node behind R1 (rb not used), R2 (0 = none)
+   *  from it to the emitter pin. The JS model ran the plain transistor, without either resistor (the 1.6 parity run). */
+  pb = false; g1 = 0; g2 = 0;
   be = new Junction(); bc = new Junction();
   cbe = new JCapState(); cbc = new JCapState();
   ivaf = 0; ivar = 0; iikf = 0; iikr = 0;
@@ -1354,15 +1359,17 @@ class Bjt extends Dev {
     this.p.fc = Math.min(this.p.fc, 0.9999);
     this.be.set(this.p.is, this.p.nf, Infinity); this.bc.set(this.p.is, this.p.nr, Infinity);
     this.vcritB = VT * Math.log(VT / (Math.SQRT2 * this.p.is));
-    this.nInternal = (this.p.rc > 0 ? 1 : 0) + (this.p.rb > 0 ? 1 : 0) + (this.p.re > 0 ? 1 : 0);
+    this.pb = this.part.variant === 'prebias';
+    if (this.pb) { this.g1 = 1 / Math.max(this.p.r1, 1e-3); this.g2 = this.p.r2 > 0 ? 1 / this.p.r2 : 0; }
+    this.nInternal = (this.p.rc > 0 ? 1 : 0) + (this.p.rb > 0 && !this.pb ? 1 : 0) + (this.p.re > 0 ? 1 : 0) + (this.pb ? 1 : 0);
   }
   /** the intrinsic collector, base and emitter (internal nodes behind RC, RB, RE) */
   nodes(): [number, number, number] {
     let k = 0;
     const c = this.p.rc > 0 ? this.internal[k++] : this.n[0];
-    const b = this.p.rb > 0 ? this.internal[k++] : this.n[1];
+    const b = this.pb ? -1 : this.p.rb > 0 ? this.internal[k++] : this.n[1];
     const e = this.p.re > 0 ? this.internal[k++] : this.n[2];
-    return [c, b, e];
+    return [c, this.pb ? this.internal[k] : b, e];
   }
   /** bjt.rs eval: collector and base currents, their derivatives and the charges at the junction voltages (polarity frame) */
   op(vbe: number, vbc: number) {
@@ -1394,7 +1401,8 @@ class Bjt extends Dev {
   stampA(c: Ctx) {
     const [ci, bi, ei] = this.nodes();
     if (this.p.rc > 0) stG(c, this.n[0], ci, 1 / this.p.rc);
-    if (this.p.rb > 0) stG(c, this.n[1], bi, 1 / this.p.rb);
+    if (this.pb) { stG(c, this.n[1], bi, this.g1); if (this.g2 > 0) stG(c, bi, this.n[2], this.g2); }
+    else if (this.p.rb > 0) stG(c, this.n[1], bi, 1 / this.p.rb);
     if (this.p.re > 0) stG(c, this.n[2], ei, 1 / this.p.re);
   }
   stampNL(c: Ctx) {
@@ -1459,6 +1467,8 @@ class Bjt extends Dev {
     }
     // pin currents into the part (the series resistances carry the same currents)
     this.pinI = [P * (o.cc - ibc), P * (o.cb + ibe + ibc), -P * (o.cc + o.cb + ibe)];
+    // prebias: the base pin carries R1's current, the emitter pin also R2's (bjt.rs PreBias pin_currents)
+    if (this.pb) { const vbi = nv(c, nb), i2 = this.g2 * (vbi - nv(c, this.n[2])); this.pinI[1] = this.g1 * (nv(c, this.n[1]) - vbi); this.pinI[2] -= i2; }
   }
   lte(c: Ctx, out: LteRec) {
     if (!this.hasQ()) return;
@@ -4145,7 +4155,9 @@ class TlHist {
   nextBp(t: number) { for (const x of this.bps) if (x > t) return x; return Infinity; }
 }
 class TLine extends Dev {
-  spec: ParamSpec = { len: { def: undefined }, z0: { def: undefined }, td: { def: 0, min: 0 }, vf: { def: 0.66 }, r: { def: 0, min: 0 }, g: { def: 0, min: 0 }, rref: { def: 1e-3, min: 0 } };
+  // len 1 m and z0 50 Ohm when not given (DEVICES_EXT.md, tline_geom.rs defaults for ideal): the JS line was left open
+  // without them while the WASM engine ran the default line (the 1.6 parity run)
+  spec: ParamSpec = { len: { def: 1 }, z0: { def: 50 }, td: { def: 0, min: 0 }, vf: { def: 0.66 }, r: { def: 0, min: 0 }, g: { def: 0, min: 0 }, rref: { def: 1e-3, min: 0 } };
   perStep = true;
   ok = false; z0 = 50; td = 1e-9;
   hist = new TlHist(1e-9, 1e-9);

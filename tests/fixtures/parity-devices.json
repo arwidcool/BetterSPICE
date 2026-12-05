@@ -1,0 +1,150 @@
+{
+ "about": "Reference circuits of the JS and WASM device parity test (ui/tests/parity-devices.test.mjs).",
+ "tol": {
+  "op": 1e-06,
+  "tran": 1e-05
+ },
+ "devices": {
+  "sw/dip7": {
+   "why": "the editor has no dip7 symbol (engine-only variant): its 14 pins com1, a1, ... are given here",
+   "pins": [
+    "com1",
+    "a1",
+    "com2",
+    "a2",
+    "com3",
+    "a3",
+    "com4",
+    "a4",
+    "com5",
+    "a5",
+    "com6",
+    "a6",
+    "com7",
+    "a7"
+   ]
+  },
+  "sw/dip9": {
+   "why": "the editor has no dip9 symbol (engine-only variant): its 18 pins com1, a1, ... are given here",
+   "pins": [
+    "com1",
+    "a1",
+    "com2",
+    "a2",
+    "com3",
+    "a3",
+    "com4",
+    "a4",
+    "com5",
+    "a5",
+    "com6",
+    "a6",
+    "com7",
+    "a7",
+    "com8",
+    "a8",
+    "com9",
+    "a9"
+   ]
+  },
+  "reg/buck": {
+   "why": "a buck block in its own circuit: 12 V in, a 1 kOhm load on out (the default drove out from a source)",
+   "levels": [
+    12,
+    0,
+    0
+   ]
+  },
+  "bldc/hall": {
+   "why": "Hall outputs are open drain from hvcc/hgnd: 5 V on hvcc and on the Hall pull-ups, hgnd at 0, the phases about 0 V",
+   "levels": [
+    0,
+    0,
+    0,
+    5,
+    5,
+    5,
+    5,
+    0
+   ]
+  },
+  "net_tie": {
+   "why": "a net tie joins its two nets into one, which the WASM engine names after one label (P1): that net is compared",
+   "nets": [
+    "P1"
+   ]
+  }
+ },
+ "tol_why": "the engines agree to 1e-9 V on most parts; a planted 5 % beta change in the JS transistor moved a node by 2.8e-4 V, which the old 1e-3 V let through",
+ "open_why": "Found by this run and not yet fixed (audit item 1.6, report w3g-parity.md): each is printed on every run, fails when its difference grows past worst (or a halt appears or goes), and fails when it agrees.",
+ "open": {
+  "bldc/hall": {
+   "why": "the JS engine does not converge at t = 0 where the WASM engine does",
+   "halts": true
+  },
+  "dcmotor/fan": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 0.00015
+  },
+  "inamp": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 0.00083
+  },
+  "inamp/rg": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 0.00083
+  },
+  "isolator": {
+   "why": "1.2e-6 V at the operating point on the output side; not analysed",
+   "worst": 1.2e-06
+  },
+  "isolator/2ch": {
+   "why": "1.2e-6 V at the operating point on the output side; not analysed",
+   "worst": 1.2e-06
+  },
+  "isolator/i2c": {
+   "why": "equal to 1e-5 V until 0.47 ms, then a bus line switches at another step; not analysed",
+   "worst": 0.3
+  },
+  "ldo/adj5": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 0.00014
+  },
+  "loadsw/ideal_diode": {
+   "why": "operating point in the 20 mV conduction knee: the JS point satisfies power.rs lsw_i to 3e-8 A, the WASM point leaves 1e-4 A at OUT (suspect the WASM block Jacobian and convergence test); not fixed",
+   "worst": 8.7e-05
+  },
+  "offline": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 0.0012
+  },
+  "offline/buck": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 0.0012
+  },
+  "offline/flyback": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 0.0015
+  },
+  "ota": {
+   "why": "the JS engine does not converge at t = 0 where the WASM engine does",
+   "halts": true
+  },
+  "pwmctl/pfc_tm": {
+   "why": "equal to 1e-5 V until 1.37 ms, then the gate switches at another step; not analysed",
+   "worst": 4.9
+  },
+  "reg/buck": {
+   "why": "the JS engine stops on Newton at 0.79 ms (12 V in, 1 kOhm load) where the WASM engine runs on",
+   "halts": true
+  },
+  "reg/iso": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 7.2e-05
+  },
+  "tline/cpwg": {
+   "why": "transient difference with the operating point equal; not analysed",
+   "worst": 1.5e-05
+  }
+ }
+}
