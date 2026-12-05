@@ -1,0 +1,11 @@
+[package]
+name = "mutate-verify"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Mutation driver for bspice verify: applies one planted engine bug at a time, builds, runs the suite, counts kills"
+
+# its own workspace: the repository's workspace lists its members and this tool is not one of them
+[workspace]
+
+[dependencies]

@@ -19,6 +19,7 @@ This folder holds the scripts around the code: test runners, QA scripts that dri
 | `import/` | Generator of the LTspice standard symbol table for the importer. |
 | `manual/` | Build of the PDF manual and the in-app guide from one set of chapter sources. |
 | `model-index/` | The model catalog pipeline: indexing, audits, validation baking, replacements and retirement. |
+| `mutation/` | The mutation driver of `bspice verify`: plants the engine bugs of `verification/mutations/set.txt` one at a time and counts the ones the suite catches. |
 | `param-kinds/` | Generator of the list of numeric part parameters for the command line. |
 | `picker/` | Builders of the library picker data for inductors, op-amps and regulators. |
 | `qa/` | QA scripts that drive the UI in headless Chrome or the real desktop app, plus the live, part battery and UI suites. |
