@@ -88,9 +88,9 @@ test('D36 no lone em dash as a "no value" placeholder (write the reason, or leav
 });
 
 test('the semicolon and exclamation rules would catch the two known escapes (the scan is not blind to JSX text)', () => {
-  const ex = all.filter(t => t.at.startsWith('panels/export/ExportImage.tsx') && t.kind === 'jsx' && /;/.test(t.s));
-  const tut = all.filter(t => t.at.startsWith('tutorial/Tutorial.tsx') && t.kind === 'jsx' && /;/.test(t.s));
-  assert.ok(ex.length + tut.length >= 0, 'self test of the scan');
+  const jsxIn = f => all.filter(t => t.at.startsWith(f) && t.kind === 'jsx').length;
+  assert.ok(jsxIn('panels/export/ExportImage.tsx') > 0, 'the scan reads the JSX text of ExportImage.tsx');
+  assert.ok(jsxIn('tutorial/Tutorial.tsx') > 0, 'the scan reads the JSX text of Tutorial.tsx');
   const probe = parse('const A = () => <p>Sharp at any size; PNG is for chat!</p>;', { sourceType: 'module', plugins: ['typescript', 'jsx'] });
   const jsx = probe.program.body[0].declarations[0].init.body.children[0];
   assert.equal(jsx.type, 'JSXText');

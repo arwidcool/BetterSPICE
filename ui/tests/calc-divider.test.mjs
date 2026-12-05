@@ -212,7 +212,7 @@ test('engineering input: 4k7, 10k, 1.5M, 3V3 (the unit letter as the decimal poi
   assert.equal(p('4k7', 'Ω'), 4700); assert.equal(p('10k', 'Ω'), 10000); assert.equal(p('1.5M', 'Ω'), 1.5e6); assert.equal(p('1M5', 'Ω'), 1.5e6);
   assert.equal(p('3V3', 'V'), 3.3); assert.equal(p('3v3', 'V'), 3.3); assert.equal(p('12V', 'V'), 12); assert.equal(p('5', 'V'), 5); assert.equal(p('3.3', 'V'), 3.3);
   assert.equal(p('2.2 kΩ', 'Ω'), 2200); assert.equal(p('1e3', 'Ω'), 1000); assert.equal(p('4R7', 'Ω'), 4.7); assert.equal(p('33m', 'V'), 0.033);
-  assert.equal(p('1V5', ''), p('1V5', '')); // no unit: left to the plain parser, not a number
+  assert.equal(p('1V5', ''), parseEng('1V5')); // no unit: left to the plain parser, not a number
   assert.ok(Number.isNaN(p('1V5', '')), 'a V is no decimal point in a field without that unit');
   assert.ok(Number.isNaN(p('abc', 'V'))); assert.ok(Number.isNaN(p('3V3V', 'V'))); assert.ok(Number.isNaN(p('', 'V')));
   assert.equal(p('-3V3', 'V'), -3.3, 'a negative value parses (the calculator then says why it cannot use it)');

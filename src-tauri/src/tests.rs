@@ -451,7 +451,9 @@ fn accurate_mode_commands_reject_malformed_input() {
     let r = block(models::simulate_accurate("{".into(), "op".into(), None, None));
     assert!(r.is_err());
     let r = block(models::simulate_accurate(RC.into(), "bogus".into(), Some(json!({"stop": "x"})), Some("Z:/nope".into())));
-    assert!(r.is_err() || r.is_ok(), "must return, not panic");
+    let e = r.expect_err("an unknown analysis is refused");
+    assert_eq!(e[0]["code"], "E_PARAM", "{e}");
+    assert!(e[0]["message"].as_str().unwrap().contains("Unknown analysis `bogus`"), "{e}");
     // a vendor-model part whose model file is missing: the error names the part and the file
     let missing = r#"{"bsc":1,"name":"m","parts":[
       {"id":"V1","type":"vdc","pins":[[0,0],[0,4]],"p":{"v":1}},
