@@ -7,8 +7,7 @@
 #
 # One-time setup in Codemagic (codemagic.io, Apps > Add application > GitHub > this repo, "codemagic.yaml"):
 #   Teams > Global variables and secrets (or the app's Environment variables): a group named `GithubBetterSpiceCompile` with the secret
-#   GH_TOKEN = a GitHub fine-grained token for this repo only, Contents: Read and write (it downloads the catalog and the
-#   model library from the build-inputs release and uploads the packages to mac-builds).
+#   GH_TOKEN = a GitHub fine-grained token for this repo only, Contents: Read and write (it downloads the model library from the build-inputs release and uploads the packages to mac-builds).
 # Start a build: Start new build > workflow "macOS build" > branch main. Optional variables when starting it:
 #   RUN_TESTS=true    the engine tests (about 12 minutes more)
 #   UPDATE_TEST=true  install an older build and let it update itself from the newest published release (about 8 minutes)
@@ -59,12 +58,9 @@ workflows:
             bash scripts/installer/build-ngspice-macos.sh vendor/ngspice/bin 3
             touch vendor/ngspice/bin/.built-47-$H
           fi
-      - name: The current catalog (not in git, kept on the private build-inputs release)
+      - name: The catalog (committed in git under ui/public/catalog, nothing to download)
         script: |
-          T=$(mktemp -d)
-          gh release download build-inputs -R "$GH_REPO" -p catalog.tar.gz -D "$T"
-          rm -rf ui/public/catalog
-          tar xzf "$T/catalog.tar.gz" -C ui/public
+          test -f ui/public/catalog/categories.json
           ls ui/public/catalog | wc -l
       - name: An empty update.json (the read token never goes in a package)
         script: |
