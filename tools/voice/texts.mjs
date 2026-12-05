@@ -180,11 +180,13 @@ export function exampleTexts() {
 /** The website's source pages (the design mockup, not in git: the list is empty in a checkout without it). The online
  *  manual under manual/ is generated from tools/manual/content (linted as `manual`) and left out. */
 export function websiteFiles() {
-  const site = path.join(root, 'ui-mockups', 'website-v4');
+  // BS_SITE_SRC: a staging copy of the site (deploy.sh SRC=...), so the deploy gate checks what it publishes
+  const site = process.env.BS_SITE_SRC ? path.resolve(process.env.BS_SITE_SRC) : path.join(root, 'ui-mockups', 'website-v4');
   if (!fs.existsSync(site)) return [];
   const top = fs.readdirSync(site).filter(f => f.endsWith('.html')).map(f => path.join(site, f));
   const calc = walkFiles(path.join(site, 'calculators'), p => p.endsWith('.html'));
-  return [...top, ...calc, path.join(site, 'calc', 'index.html'), path.join(site, 'view', 'index.html')].filter(f => fs.existsSync(f));
+  // llms.txt and robots.txt: read by AI crawlers and search engines, so held to the same rules
+  return [...top, ...calc, path.join(site, 'calc', 'index.html'), path.join(site, 'view', 'index.html'), path.join(site, 'llms.txt'), path.join(site, 'robots.txt')].filter(f => fs.existsSync(f));
 }
 
 /** The What's new entries (ui/src/shell/whatsnew.ts), title and text, as the dialog shows them. */

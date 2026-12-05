@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { lintText, lintMarkdown, proseOf } from './lint.mjs';
 import { checkReadmes } from '../codedocs/check.mjs';
 import { uiTexts, pageTexts, rustTexts, docFiles, jsTexts, looksProse, root, exampleTexts, websiteFiles, whatsNewTexts, agentTexts, agentDocFiles, installerTexts, installerDocFiles, userDocFiles, refDocFiles } from './texts.mjs';
@@ -108,23 +109,155 @@ export const ALLOW_WEBSITE = [
   [/calculators\/impedance\.html$/, ['LT4'], /εeff → εr/, 'a limit written in a formula list (εeff tends to εr), not a decorative arrow'],
   [/license\.html$/, ['P3'], /Remote Network Interaction; Use with the GNU General Public License/, 'the title of section 13 of the AGPL, quoted as the licence writes it'],
 ];
-/** Lint and P3 over the website source pages. license.html wraps the verbatim AGPL text in lint: off (legal text, as published). */
+const unent = s => String(s).replace(/&amp;/g, '&').replace(/&#x27;|&#39;|&rsquo;/g, '’').replace(/&quot;/g, '"').replace(/&[a-z]+;|&#\d+;/g, ' ');
+
+/** Attributes a visitor, a screen reader or a crawler reads besides the body text. */
+const SITE_ATTRS = /\b(title|alt|aria-label|aria-description|placeholder|data-label|data-cap|data-alt|data-tip)="([^"]+)"/g;
+/** The meta tags whose content is shown in search results, link previews and AI answers (any attribute order). */
+const SITE_META = /^(description|og:description|twitter:description|og:title|twitter:title|og:image:alt|twitter:image:alt|og:site_name)$/;
+/** JSON-LD keys whose values are not prose. */
+const LD_SKIP = /^(@context|@type|@id|url|image|logo|sameAs|item|contentUrl|downloadUrl|thumbnailUrl|embedUrl|inLanguage|datePublished|dateModified|uploadDate|encodingFormat|fileSize|priceCurrency|price|softwareVersion|operatingSystem|applicationCategory|license|email|telephone|duration)$/;
+
+/** Every piece of text a person or a crawler reads on one site file, each with its line: the prose lines, the attributes,
+ *  the meta tags and every JSON-LD string (FAQ answers, descriptions), which search engines and AI assistants quote most. */
+export function siteTexts(html) {
+  const lineOf = i => html.slice(0, i).split('\n').length;
+  const out = proseOf(html).split('\n').map((s, i) => ({ s, line: i + 1, kind: 'prose' }));
+  for (const m of html.matchAll(SITE_ATTRS)) out.push({ s: unent(m[2]), line: lineOf(m.index), kind: m[1] });
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const a = Object.fromEntries([...m[0].matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)].map(x => [x[1].toLowerCase(), x[2]]));
+    const key = a.name ?? a.property;
+    if (key && SITE_META.test(key) && a.content) out.push({ s: unent(a.content), line: lineOf(m.index), kind: `meta ${key}` });
+  }
+  for (const m of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data;
+    try { data = JSON.parse(m[1]); } catch { out.push({ s: '', line: lineOf(m.index), kind: 'json-ld', bad: true }); continue; }
+    const line = lineOf(m.index);
+    (function walk(v, k) {
+      if (typeof v === 'string') { if (!LD_SKIP.test(k) && /\s/.test(v.trim())) out.push({ s: unent(v), line, kind: `json-ld ${k}` }); }
+      else if (Array.isArray(v)) v.forEach(x => walk(x, k));
+      else if (v && typeof v === 'object') for (const [kk, vv] of Object.entries(v)) walk(vv, kk);
+    })(data, '');
+  }
+  return out;
+}
+
+/** Names that keep their capitals inside a sentence-case title (W2). */
+const PROPER = new Set(('BetterSPICE SPICE KiCad LTspice PSpice ngspice Multisim Live Windows Mac macOS Linux Arch Ubuntu Debian NixOS Nix ' +
+  'EasyEDA Pro Altium Designer Claude Code Monte Carlo Google Chrome Edge Firefox Safari Apple Silicon GitHub Texas Instruments ' +
+  'Analog Devices Microchip Infineon Arduino AGPL GNU Affero General Public License Commons Clause AppImage Standard Qucs Xyce ' +
+  'TINA Proteus CircuitLab Micro-Cap MCP Bode Fourier Thevenin Norton Ohm Kirchhoff Schmitt Wheatstone Wien Colpitts ' +
+  'Hartley Butterworth Chebyshev Bessel Sallen-Key Darlington Zener Schottky Hall Miller Nyquist Laplace Ebers-Moll Gummel-Poon ' +
+  'National Instruments Cadence Keysight Autodesk Fusion Eagle OrCAD Allegro Mentor Siemens Wayland Intel AMD ARM RISC-V').split(' '));
+/** VOICE.md AI23: a heading or title in Title Case (two or more ordinary words capitalized after the first word). */
+function titleCase(s) {
+  for (const part of String(s).split(/\s+[|·–—-]\s+/)) {
+    const words = part.replace(/\([^)]*\)/g, ' ').split(/\s+/).slice(1).map(w => w.replace(/^[^A-Za-z]+|[^A-Za-z-]+$/g, '')).filter(w => w.length >= 4 && !PROPER.has(w));
+    const caps = words.filter(w => /^[A-Z][a-z]+(-[A-Za-z][a-z]*)?$/.test(w));
+    if (caps.length >= 2 && caps.length * 2 >= words.length) return caps.join(', ');
+  }
+  return null;
+}
+
+/** Faults that are not a word or a pattern on one line: generator artefacts (W1), Title Case titles and headings (W2), one
+ *  quote style per page (P5, W3), a hyphen for a minus sign (N8, W4). */
+function pageRules(rel, html, texts) {
+  const out = [];
+  for (const t of texts) {
+    if (t.bad) { out.push(`${rel}:${t.line} W0 a JSON-LD block that does not parse (search engines skip it)`); continue; }
+    const m = t.s.match(/\.html\.html|\bundefined\b|\bNaN\b|\[object Object\]|\$\{[^}]*\}/);
+    if (m) out.push(`${rel}:${t.line} W1 '${m[0]}' in "${t.s.slice(Math.max(0, m.index - 50), m.index + 30).replace(/\s+/g, ' ').trim()}" (a generator fault: the text was not filled in)`);
+  }
+  if (/\.html?$/.test(rel)) {
+    const lineOf = i => html.slice(0, i).split('\n').length;
+    const live = html.replace(/<!--\s*lint:\s*off\s*-->[\s\S]*?(<!--\s*lint:\s*on\s*-->|$)/g, t => t.replace(/[^\n]/g, ' '));
+    for (const m of live.matchAll(/<(title|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+      const s = unent(m[2].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+      const tc = titleCase(s);
+      if (tc) out.push(`${rel}:${lineOf(m.index)} W2 <${m[1]}> in Title Case "${s.slice(0, 80)}" (${tc}: sentence case, VOICE.md AI23)`);
+    }
+  }
+  const prose = texts.filter(t => t.kind === 'prose').map(t => t.s).join('\n');
+  const straight = (prose.match(/[A-Za-z]'[A-Za-z]/g) ?? []).length, curly = (prose.match(/[A-Za-z]’[A-Za-z]/g) ?? []).length;
+  if (straight && curly) out.push(`${rel} W3 apostrophes mixed: ${straight} straight (') and ${curly} curly (’) (one style per page, VOICE.md P5)`);
+  texts.filter(t => t.kind === 'prose').forEach(t => {
+    for (const m of t.s.matchAll(/(?<=[\s(=]|^)-(?=\d)/g)) out.push(`${rel}:${t.line} W4 '-${t.s.slice(m.index + 1).match(/^[\d.,]+/)[0]}' in "${t.s.slice(Math.max(0, m.index - 40), m.index + 30).trim()}" (a true minus sign −, VOICE.md N8)`);
+  });
+  return out;
+}
+
+const relOf = f => path.relative(root, f).split(path.sep).join('/');
+const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
+const num = s => NUM[String(s).toLowerCase()] ?? Number(String(s).replace(/,/g, ''));
+
+/** Checks across all pages (VOICE.md V10 and AI7: one number and one name for one thing everywhere):
+ *  W5 a term spelled two ways on the site, W6 the author as both "I" and "we",
+ *  W7 a figure that disagrees with what it counts (features, manual pages, calculators) or with itself (Mac sizes). */
+function siteRules(pages) {
+  const out = [];
+  const site = process.env.BS_SITE_SRC ? path.resolve(process.env.BS_SITE_SRC) : path.join(root, 'ui-mockups', 'website-v4');
+  const scan = (re, kinds = /^(prose|meta|json-ld)/) => pages.flatMap(p => p.texts.filter(t => kinds.test(t.kind)).flatMap(t => [...t.s.matchAll(re)].map(m => ({ rel: p.rel, line: t.line, m, s: t.s }))));
+  // W5: term pairs. The form used less often is the one to change.
+  for (const [a, b, why] of [[/\bcatalog(s)?\b/g, /\bcatalogue(s)?\b/g, 'catalog'], [/\bI2C\b/g, /\bI²C\b/g, 'I2C'], [/\bopen[- ]source\b/gi, /\bsource-available\b/gi, 'the licence wording']]) {
+    const ha = scan(a), hb = scan(b);
+    if (ha.length && hb.length) for (const h of (ha.length >= hb.length ? hb : ha)) out.push(`${h.rel}:${h.line} W5 '${h.m[0]}' (${ha.length} '${ha[0].m[0]}' against ${hb.length} '${hb[0].m[0]}' on the site: one name for ${why}, VOICE.md AI7)`);
+  }
+  // W6: the author is one person. "we" and "our" against "I" as the subject of what the maker did.
+  const we = scan(/\b(we|we're|we've|our|ours)\b/gi, /^prose/), me = scan(/\bI (make|made|built|build|wrote|write|test|tested|use|used|started|work|run|ran|check|checked|added|fixed|am|have|'m|'ve|’m|’ve)\b|\bI['’](m|ve)\b/g, /^prose/);
+  if (we.length && me.length) for (const h of (we.length <= me.length ? we : me)) out.push(`${h.rel}:${h.line} W6 '${h.m[0]}' in "${h.s.slice(Math.max(0, h.m.index - 40), h.m.index + 40).trim()}" (the site says "I" ${me.length} times and "we" ${we.length} times: one voice for one author)`);
+  // W7 figures
+  const feat = path.join(site, 'features.html');
+  if (fs.existsSync(feat)) {
+    const html = fs.readFileSync(feat, 'utf8');
+    const rows = (html.match(/<details\b/g) ?? []).length;
+    const fig = (k) => html.match(new RegExp(`>${k}</div>\\s*<div class="v">([\\d,]+)<`))?.[1];
+    if (rows && fig('Features') && num(fig('Features')) !== rows) out.push(`${relOf(feat)} W7 the Features counter says ${fig('Features')}, the page has ${rows} feature rows`);
+    if (rows) for (const h of scan(/\b(\d+) features\b/g)) if (num(h.m[1]) !== rows) out.push(`${h.rel}:${h.line} W7 '${h.m[0]}' but features.html has ${rows} feature rows`);
+  }
+  const pdf = path.join(site, 'docs', 'BetterSPICE-User-Manual.pdf');
+  if (fs.existsSync(pdf)) {
+    // the page tree sits in compressed object streams, so ask Poppler's pdfinfo; without it the check is skipped
+    let n = (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Pages\b[^>]*?\/Count\s+(\d+)/) ?? [])[1];
+    if (!n) { const r = spawnSync('pdfinfo', [pdf], { encoding: 'utf8', timeout: 15000 }); n = (r.stdout ?? '').match(/^Pages:\s+(\d+)/m)?.[1]; }
+    if (n) {
+      for (const h of scan(/\b([\d,]+)-page manual\b/g)) if (num(h.m[1]) !== +n) out.push(`${h.rel}:${h.line} W7 '${h.m[0]}' but the manual PDF has ${n} pages`);
+      const c = fs.existsSync(feat) && fs.readFileSync(feat, 'utf8').match(/>Manual pages<\/div>\s*<div class="v">([\d,]+)</)?.[1];
+      if (c && num(c) !== +n) out.push(`${relOf(feat)} W7 the Manual pages counter says ${c}, the PDF has ${n} pages`);
+    }
+  }
+  const calcs = fs.existsSync(path.join(site, 'calculators')) ? fs.readdirSync(path.join(site, 'calculators')).filter(f => f.endsWith('.html')).length : 0;
+  if (calcs) for (const h of scan(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)( design)? calculators\b|\b(\w+) of the calculators\b/gi))
+    if (num(h.m[1] ?? h.m[3]) !== calcs && !Number.isNaN(num(h.m[1] ?? h.m[3]))) out.push(`${h.rel}:${h.line} W7 '${h.m[0]}' but the site has ${calcs} calculator pages`);
+  // Mac sizes: every page gives the same .dmg and Full installer sizes
+  for (const [label, re] of [['.dmg', /\.dmg\b[^.<\n]{0,60}?\(?([\d,]+) MB/gi], ['Mac full installer', /\bfull installer\b[^.<\n]{0,30}?([\d,]+) MB/gi]]) {
+    const hits = scan(re, /^plain$/);
+    const vals = [...new Set(hits.map(h => h.m[1]))];
+    if (vals.length > 1) for (const h of hits) out.push(`${h.rel}:${h.line} W7 ${label} size ${h.m[1]} MB (the site gives ${vals.join(' and ')} MB: one size everywhere)`);
+  }
+  return out;
+}
+
+/** Lint and P3 over the website source pages and llms.txt / robots.txt, over every text a visitor or a crawler reads
+ *  (siteTexts), plus the page rules W0 to W4 and the site rules W5 to W7. license.html wraps the verbatim AGPL text in
+ *  lint: off (legal text, as published). */
 export function websiteHits(files = websiteFiles()) {
   const out = [];
+  const pages = [];
   for (const f of files) {
     const rel = path.relative(root, f).replace(/\\/g, '/');
     const html = fs.readFileSync(f, 'utf8');
     const raw = html.split('\n');
-    const lineOf = i => html.slice(0, i).split('\n').length;
-    // what a visitor reads besides the page body: title, alt, aria-label, placeholder and the page descriptions
-    const attrs = [...html.matchAll(/\b(title|alt|aria-label|placeholder)="([^"]+)"|<meta[^>]+(?:name|property)="(?:description|og:description|twitter:description|og:title|twitter:title)"[^>]*content="([^"]+)"/g)]
-      .map(m => ({ s: (m[2] ?? m[3]).replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, '’').replace(/&[a-z]+;/g, ' '), line: lineOf(m.index) }));
-    const lines = proseOf(html).split('\n').map((s, i) => ({ s, line: i + 1 }));
-    for (const t of [...lines, ...attrs]) for (const h of [...lintText(t.s), ...semis(t.s)]) {
+    const texts = siteTexts(html);
+    // the page as plain text, code included (a size or a file name inside <code> is still a figure the visitor reads)
+    const plain = unent(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, m => m.replace(/[^\n]/g, ' ')).replace(/<[^>\n]*>/g, ' '));
+    pages.push({ rel, texts: [...texts, ...plain.split('\n').map((s, i) => ({ s, line: i + 1, kind: 'plain' }))] });
+    for (const t of texts) for (const h of [...lintText(t.s), ...semis(t.s)]) {
       if (ALLOW_WEBSITE.some(([re, ids, ctx]) => re.test(rel) && ids.includes(h.id) && ctx.test(raw[t.line - 1] ?? ''))) continue;
       out.push(`${rel}:${t.line} ${h.id} '${h.match}' in "${t.s.slice(Math.max(0, h.index - 40), h.index + 50).replace(/\s+/g, ' ').trim()}" (${h.instead})`);
     }
+    out.push(...pageRules(rel, html, texts).filter(l => !ALLOW_WEBSITE.some(([re, ids, ctx]) => re.test(rel) && ids.some(id => l.includes(` ${id} `)) && ctx.test(l))));
   }
+  if (files.length > 1) out.push(...siteRules(pages));
   return out;
 }
 

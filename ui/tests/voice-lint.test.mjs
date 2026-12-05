@@ -7,6 +7,9 @@
 // Run: node --test ui/tests/voice-lint.test.mjs     See the hits: node tools/voice/check.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { lintText, lintMarkdown, RULES } from '../../tools/voice/lint.mjs';
 import { uiTexts, pageTexts, rustTexts, docFiles } from '../../tools/voice/texts.mjs';
 import { codeHits, docHits } from '../../tools/voice/check.mjs';
@@ -75,6 +78,32 @@ test('the website source pages: zero lint hits and no semicolon in their prose',
   const f = websiteFiles();
   assert.ok(f.length >= 39, `${f.length} pages`);
   assert.deepEqual(websiteHits(f), []);
+});
+
+// The website check reads what search engines and AI assistants quote, not just the body (audit of 6 Dec 2026): a hype
+// word in JSON-LD, an og:image:alt, a meta tag written content-first and a data-tip, a sentence-start "Moreover," inside
+// a <p>, a generator artefact, a Title Case title, mixed apostrophes and a hyphen for a minus sign are all caught.
+test('the website check is not blind (JSON-LD, meta, data-*, LT74 in HTML, page rules)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-voice-'));
+  const f = path.join(dir, 'probe.html');
+  fs.writeFileSync(f, [
+    '<html><head><title>Free Circuit Simulator With Live View</title>',
+    '<meta content="A groundbreaking tool" name="description">',
+    '<meta property="og:image:alt" content="A robust editor">',
+    '<script type="application/ld+json">{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is it fast?","acceptedAnswer":{"@type":"Answer","text":"Yes, a seamless run."}}]}</script>',
+    '</head><body>',
+    '<p>Moreover, it works.</p>',
+    '<p>It runs. Overall, it scales.</p>',
+    '<span data-tip="A cutting-edge knob">k</span>',
+    '<p>See Manual 30.html.html for more. It doesn\'t stop, it isn’t slow. The rail is -12 V.</p>',
+    '</body></html>'].join('\n'));
+  try {
+    const ids = websiteHits([f]).map(l => l.split(' ')[1]);
+    for (const id of ['W2', 'LT74', 'W1', 'W3', 'W4']) assert.ok(ids.includes(id), `${id} caught: ${ids.join(',')}`);
+    assert.equal(ids.filter(i => i === 'LT74').length, 2, 'LT74 at a line start and after a full stop');
+    // groundbreaking (meta, content-first), robust (og:image:alt), seamless (JSON-LD), cutting-edge (data-tip)
+    assert.ok(ids.filter(i => /^LT\d+$/.test(i) && i !== 'LT74').length >= 4, ids.join(','));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("What's new: zero lint hits and no semicolon", () => {
