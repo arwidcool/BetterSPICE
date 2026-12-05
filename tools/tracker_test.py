@@ -53,6 +53,15 @@ class _Base(unittest.TestCase):
         with open(self.file, encoding='utf-8') as f:
             return json.load(f)
 
+    def edit(self, fn):
+        D = self.data()
+        fn(D)
+        with open(self.file, 'w', encoding='utf-8') as f:
+            json.dump(D, f)
+
+    def setitem(self, iid, **kw):
+        self.edit(lambda D: next(i for i in D['items'] if i['id'] == iid).update(kw))
+
     def it(self, iid):
         return next(i for i in self.data()['items'] if i['id'] == iid)
 
@@ -175,15 +184,6 @@ class TrackerTest(_Base):
 
 class PlanTest(_Base):
     """Plan check, ready list, writes and decision authority. Each test plants one fault on a TRACKER_FILE copy."""
-
-    def edit(self, fn):
-        D = self.data()
-        fn(D)
-        with open(self.file, 'w', encoding='utf-8') as f:
-            json.dump(D, f)
-
-    def setitem(self, iid, **kw):
-        self.edit(lambda D: next(i for i in D['items'] if i['id'] == iid).update(kw))
 
     def test_check_clean_copy_passes(self):
         code, out = self.run_t('check')
@@ -352,6 +352,140 @@ class PlanTest(_Base):
         self.assertNotIn('src/README.md', log.split('WARN', 1)[1])
         self.assertIn('other/b.rs', r.stdout)
         self.assertIn('PASS', log)
+
+
+class TraceTest(_Base):
+    """Requirements, checks, gates and failure paths (the plan template's traceability)."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok = lambda *a: self.assertEqual(self.run_t(*a)[0], 0, self.run_t(*a)[1])
+        self.ok('req', 'add', 'R01', '--text', 'Trust the numbers', '--why', 'claims')
+        self.ok('check-def', 'add', 'V01', '--text', 'rate', '--how', 'run it', '--pass', 'detection_rate >= 0.9 ratio and survivors == 0')
+        self.ok('req', 'edit', 'R01', '--checks', 'V01')
+        self.ok('link', '1.1', '--gates', 'V01')
+
+    def prove(self, iid):
+        self.run_t('proof', iid, '--agent', 'A', '--before', 'fail', '--after', 'pass', '--test', 't')
+        self.run_t('commit', iid, 'abc1234def', '--agent', 'A')
+
+    def test_seeded_data_checks_clean(self):
+        code, out = self.run_t('check')
+        self.assertEqual(code, 0, out)
+        self.assertIn('1 requirements, 1 checks, 1 gates', out)
+        self.assertEqual(self.data()['checks'][0]['metrics']['detection_rate'], {'op': '>=', 'threshold': 0.9, 'unit': 'ratio'})
+
+    def test_requirement_with_no_check_is_an_error(self):
+        self.ok('req', 'add', 'R02', '--text', 'Nothing proves this')
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('R02: no check', out)
+
+    def test_check_no_item_closes_is_an_error(self):
+        self.ok('check-def', 'add', 'V02', '--text', 'orphan', '--how', 'x', '--pass', 'n == 0')
+        self.ok('req', 'edit', 'R01', '--checks', 'V01,V02')
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('V02: no item gates on it', out)
+
+    def test_dangling_ids_are_errors(self):
+        def plant(D):
+            D['requirements'][0]['checks'].append('V77')
+            D['items'][0]['contributes_to'] = ['V88']
+        self.edit(plant)
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('V77', out)
+        self.assertIn('V88', out)
+
+    def test_check_without_numeric_rule_is_an_error_unless_human(self):
+        self.edit(lambda D: D['checks'][0].update({'pass': 'looks fine'}))
+        self.assertIn('no numeric pass rule', self.run_t('check')[1])
+        self.assertEqual(self.run_t('check-def', 'add', 'V03', '--text', 't', '--how', 'h')[0], 2)  # no rule, not human
+        self.ok('check-def', 'add', 'V04', '--text', 'screenshot', '--how', 'look', '--kind', 'human_required')
+
+    def test_done_needs_the_gated_check_passed(self):
+        self.prove('1.1')
+        code, out = self.run_t('done', '1.1', '--agent', 'A')
+        self.assertEqual(code, 1, out)
+        self.assertIn('check V01 is open', out)
+        self.run_t('measure', 'V01', '--agent', 'A', '--metric', 'detection_rate=0.5', '--metric', 'survivors=3', '--commit', 'abc1234def')
+        self.assertEqual(self.data()['checks'][0]['state'], 'failed')
+        self.assertIn('check V01 is failed', self.run_t('done', '1.1', '--agent', 'A')[1])
+        code, out = self.run_t('measure', 'V01', '--agent', 'A', '--metric', 'detection_rate=1', '--metric', 'survivors=0', '--commit', 'abc1234def')
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.data()['checks'][0]['state'], 'passed')
+        self.assertEqual(self.data()['checks'][0]['evidence']['commit'], 'abc1234de')
+        self.assertEqual(self.run_t('done', '1.1', '--agent', 'A')[0], 0)
+
+    def test_measure_needs_every_metric_and_a_commit_and_cannot_move_a_threshold(self):
+        self.assertEqual(self.run_t('measure', 'V01', '--agent', 'A', '--metric', 'survivors=0', '--commit', 'abc1234def')[0], 2)
+        self.assertEqual(self.run_t('measure', 'V01', '--agent', 'A', '--metric', 'detection_rate=1', '--metric', 'survivors=0')[0], 2)
+        self.run_t('measure', 'V01', '--agent', 'A', '--metric', 'detection_rate=0.2', '--metric', 'survivors=0', '--commit', 'abc1234def',
+                   '--metric', 'detection_rate_min=0.1')  # a made-up lower bar changes nothing
+        c = self.data()['checks'][0]
+        self.assertEqual((c['state'], c['pass']), ('failed', 'detection_rate >= 0.9 ratio and survivors == 0'))
+
+    def test_threshold_changes_only_by_the_owner(self):
+        before = self.data()['checks'][0]['pass']
+        code, out = self.run_t('check-def', 'edit', 'V01', '--threshold', 'detection_rate=0.1', '--agent', 'A')
+        self.assertEqual(code, 1, out)
+        self.assertIn('owner', out)
+        self.assertEqual(self.run_t('check-def', 'edit', 'V01', '--pass', 'detection_rate >= 0.1', '--by', 'lead')[0], 1)
+        self.assertEqual(self.data()['checks'][0]['pass'], before)
+        self.run_t('measure', 'V01', '--agent', 'A', '--metric', 'detection_rate=1', '--metric', 'survivors=0', '--commit', 'abc1234def')
+        self.assertEqual(self.data()['checks'][0]['state'], 'passed')
+        self.ok('check-def', 'edit', 'V01', '--threshold', 'detection_rate=0.95', '--by', 'owner')
+        c = self.data()['checks'][0]
+        self.assertEqual((c['state'], c['metrics']['detection_rate']['threshold']), ('open', 0.95))  # old evidence no longer counts
+        self.assertIn('owner', c['threshold_changed']['by'])
+
+    def test_hand_edited_threshold_is_caught(self):
+        self.edit(lambda D: D['checks'][0]['metrics']['detection_rate'].update(threshold=0.1))
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('differ from its pass rule', out)
+
+    def test_human_and_mixed_checks_need_the_owner(self):
+        self.ok('check-def', 'add', 'V04', '--text', 'screenshot', '--how', 'look', '--kind', 'human_required')
+        code, out = self.run_t('measure', 'V04', '--agent', 'A', '--no-commit', 'screenshot', '--result', 'pass')
+        self.assertEqual(code, 1, out)
+        self.assertIn('pending', out)
+        self.ok('measure', 'V04', '--agent', 'A', '--no-commit', 'screenshot', '--result', 'pass', '--by', 'owner')
+        self.assertEqual(self.data()['checks'][1]['state'], 'passed')
+        self.ok('check-def', 'add', 'V05', '--text', 'm', '--how', 'h', '--kind', 'mixed', '--pass', 'n == 0')
+        self.ok('measure', 'V05', '--agent', 'A', '--metric', 'n=0', '--no-commit', 'x')
+        self.assertEqual(self.data()['checks'][2]['state'], 'open')  # numbers fine, owner has not signed
+
+    def test_ready_waits_for_a_needed_check(self):
+        self.setitem('Q1', needs=['V01'])
+        self.setitem('Q2', needs=['1.1'])
+        self.setitem('1.1', status='done', commits=['abc1234de'])
+        out = self.run_t('ready')[1]
+        self.assertNotIn('Q1 ', out)
+        self.assertNotIn('Q2 ', out)  # 1.1 is Done but the check it gates on is not passed
+        self.run_t('measure', 'V01', '--agent', 'A', '--metric', 'detection_rate=1', '--metric', 'survivors=0', '--commit', 'abc1234def')
+        out = self.run_t('ready')[1]
+        self.assertIn('Q1 ', out)
+        self.assertIn('Q2 ', out)
+
+    def test_failure_paths_warn_when_missing(self):
+        code, out = self.run_t('check')
+        self.assertEqual(code, 0, out)
+        self.assertIn('open items have no failure path', out)
+        self.assertIn('open items gate on no check', out)
+        self.ok('fail-path', '1.1', '--if', 'a model is wrong', '--then', 'fix it', '--holds', '1.2', '--proceeds', 'Q1')
+        self.assertEqual(self.run_t('fail-path', '1.1', '--if', 'x', '--then', 'y', '--holds', '9.9')[0], 4)
+        fp = self.it('1.1')['failure_paths'][0]
+        self.assertEqual((fp['holds'], fp['proceeds']), (['1.2'], ['Q1']))
+        self.assertNotIn('1.1,', self.run_t('check')[1].split('no failure path')[1].split('\n')[0].split(':')[1][:6])
+
+    def test_link_remove_and_unknown_check(self):
+        self.assertEqual(self.run_t('link', '1.2', '--gates', 'V99')[0], 4)
+        self.ok('link', '1.2', '--contributes', 'V01')
+        self.assertEqual(self.it('1.2')['contributes_to'], ['V01'])
+        self.ok('link', '1.2', '--contributes', 'V01', '--remove')
+        self.assertEqual(self.it('1.2')['contributes_to'], [])
 
 
 if __name__ == '__main__':

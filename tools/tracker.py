@@ -13,7 +13,8 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
   commit ITEM SHA --agent NAME [--note TEXT]       record a commit on the item
   done ITEM --agent NAME [--note TEXT] [--no-commit REASON]
         refused unless the proof failed before (or has no before check, with --reason given to proof), passes after,
-        and the item has a commit (items marked no_code may give --no-commit REASON instead)
+        the item has a commit (items marked no_code may give --no-commit REASON instead) and every check in its
+        gates_on is passed (tracker.py measure)
   block ITEM --agent NAME --waits X --note TEXT    blocked, waiting for X (an item, a decision or anything else)
   unblock ITEM --agent NAME [--note TEXT]
   note ITEM|- --agent NAME --note TEXT              a note on an item, or a general note with -
@@ -26,6 +27,15 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
   plan-start YYYY-MM-DD [--agent NAME]              date of wave 1 (the plan runs in waves, not calendar days)
   wave open|close N [--agent NAME] [--note TEXT]    the lead opens a wave (a batch of agents run together) and closes it after review
   tier ITEM haiku|sonnet|opus [--agent NAME] [--note TEXT]   the model tier of an item; raising it records the escalation
+  req add|edit R## [--text T] [--why T] [--checks V01,V02]   a requirement: what the owner must get and the checks that prove it
+  check-def add|edit V## [--text T] [--how T] [--kind automated|human_required|mixed] [--pass RULE]
+        a check: its command or procedure and a numeric pass rule over named metrics, e.g. "detection_rate >= 0.9 ratio".
+        Changing the rule or a number (--pass, --threshold name=value) needs --by owner and resets the check to open
+  measure V## --metric name=value [--metric ...] (--commit SHA | --no-commit REASON) [--by owner --result pass|fail]
+        records what was measured, computes passed or failed from the rule, never edits a threshold. A human_required
+        check is passed only by --by owner; a mixed check also needs --by owner on top of its numbers
+  link ITEM --gates V## [--gates ...] | --contributes V## [--remove]   checks the item must make pass (done needs them) or feeds
+  fail-path ITEM --if TEXT --then TEXT [--holds A,B] [--proceeds C,D]   what to do when an item fails and what holds or goes on
   check                                             validate the plan: dangling needs, cycles, wave order, proof text, decisions, writes; exit 1 on an error
   ready [--wave N]                                  items that can start now (To do, needs Done, no open decision, no writes overlap)
   writes ITEM --add GLOB [--add GLOB ...] [--remove]   the files an item may change (globs, repo-relative); --remove takes them off
@@ -343,6 +353,19 @@ def done_problems(i, no_commit):
     return bad
 
 
+def gate_problems(D, i):
+    """Checks in gates_on that are not passed (an unknown id counts)."""
+    cs = {c['id']: c for c in D.get('checks') or []}
+    bad = []
+    for v in i.get('gates_on') or []:
+        c = cs.get(v)
+        if not c:
+            bad.append(f'it gates on {v}, which does not exist')
+        elif c['state'] != 'passed':
+            bad.append(f"check {v} is {c['state']} ({c['text'][:60]}): tracker.py measure {v} --metric ... --commit SHA")
+    return bad
+
+
 def c_done(D, a):
     who = need_agent(a)
     i = item(D, a.item)
@@ -350,7 +373,7 @@ def c_done(D, a):
     if i['status'] == 'done':
         print(f"{i['id']} is already Done")
         return False
-    bad = done_problems(i, a.no_commit)
+    bad = done_problems(i, a.no_commit) + gate_problems(D, i)
     if bad:
         raise Refused(f"{i['id']} cannot be Done yet:\n  - " + '\n  - '.join(bad))
     i['status'] = 'done'
@@ -539,10 +562,24 @@ def split_needs(D, i):
     """Entries of i['needs'] as (items, decisions, external, unknown)."""
     its = {x['id'] for x in D['items']}
     ds = {x['id'] for x in D['decisions']}
+    cs = {x['id'] for x in D.get('checks') or []}
     out = ([], [], [], [])
     for n in i.get('needs') or []:
+        if n in cs:
+            continue  # a check id: see check_needs
         out[0 if n in its else 1 if n in ds else 2 if n.startswith('ext:') else 3].append(n)
     return out
+
+
+def check_needs(D, i):
+    """Check ids in i['needs'] plus the checks the items it needs gate on."""
+    cs = {x['id'] for x in D.get('checks') or []}
+    by = {x['id']: x for x in D['items']}
+    out = [n for n in i.get('needs') or [] if n in cs]
+    for n in split_needs(D, i)[0]:
+        for k in (by[n].get('children') or [n]):
+            out += [v for v in by[k].get('gates_on') or [] if v in cs]
+    return sorted(set(out))
 
 
 def wave_span(i):
@@ -682,7 +719,8 @@ def plan_problems(D):
                 if ov:
                     errs.append(f'{i["id"]} and {j["id"]} overlap in writes ({ov[0][0]} and {ov[0][1]}' + (f', {len(ov) - 1} more' if len(ov) > 1 else '') +
                                 ') and can run at the same time: separate the files or make one need the other')
-    return errs, warns
+    e2, w2 = trace_problems(D)
+    return errs + e2, warns + w2
 
 
 def c_check(D, a):
@@ -706,6 +744,8 @@ def c_check(D, a):
         chain.reverse()
     print(f'{len(real)} items, {len(D["decisions"])} decisions, {sum(len(i.get("needs") or []) for i in D["items"])} needs, '
           f'{sum(1 for i in real.values() if i.get("writes"))} items with writes.')
+    print(f'{len(D.get("requirements") or [])} requirements, {len(D.get("checks") or [])} checks, '
+          f'{sum(len(i.get("gates_on") or []) for i in D["items"])} gates, {sum(len(i.get("failure_paths") or []) for i in D["items"])} failure paths.')
     if chain:
         print(f'Longest chain: {len(chain)} items: ' + ' -> '.join(chain))
     per = {}
@@ -727,6 +767,7 @@ def c_check(D, a):
 def ready_items(D, wave=None):
     by = {i['id']: i for i in D['items']}
     ds = {d['id']: d for d in D['decisions']}
+    cs = {c['id']: c for c in D.get('checks') or []}
     busy = [i for i in real_items(D) if i['status'] in ('doing', 'proving') and i.get('writes')]
     out = []
     for i in real_items(D):
@@ -739,6 +780,8 @@ def ready_items(D, wave=None):
         if unk or any(by[n]['status'] != 'done' for n in its) or ext:
             continue
         if any(ds[n]['state'] != 'decided' for n in decs):
+            continue
+        if any(cs[v]['state'] != 'passed' for v in check_needs(D, i)):
             continue
         if any(i['id'] in (d.get('blocks') or []) and d['state'] != 'decided' for d in D['decisions']):
             continue
@@ -913,6 +956,289 @@ def c_check_agent(D, a):
     return False
 
 
+# ---------- requirements, checks, links, failure paths (the plan template's traceability) ----------
+
+CLAUSE = re.compile(r'^\s*([A-Za-z_]\w*)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*(.*?)\s*$')
+OPS = {'>=': lambda x, y: x >= y, '<=': lambda x, y: x <= y, '==': lambda x, y: x == y, '!=': lambda x, y: x != y,
+       '>': lambda x, y: x > y, '<': lambda x, y: x < y}
+
+
+def parse_rule(rule):
+    """'detection_rate >= 0.9 ratio and survivors == 0' -> [(name, op, number, unit)]; ValueError when it is not numeric."""
+    out = []
+    for part in re.split(r'\s+and\s+', rule or ''):
+        m = CLAUSE.match(part)
+        if not m:
+            raise ValueError(f'{part.strip()!r} is not "name OP number [unit]" (OP is >= <= == != > <)')
+        n, op, num, unit = m.groups()
+        out.append((n, op, float(num) if re.search(r'[.eE]', num) else int(num), unit))
+    if not out:
+        raise ValueError('empty rule')
+    if len({c[0] for c in out}) != len(out):
+        raise ValueError('a metric appears twice in the rule')
+    return out
+
+
+def metrics_of(rule):
+    return {n: {'op': op, 'threshold': num, 'unit': unit} for n, op, num, unit in parse_rule(rule)}
+
+
+def fmt_num(x):
+    return str(int(x)) if float(x).is_integer() else str(x)
+
+
+def unparse(cl):
+    return ' and '.join(f'{n} {op} {fmt_num(num)}' + (f' {u}' if u else '') for n, op, num, u in cl)
+
+
+KINDS = ('automated', 'human_required', 'mixed')
+
+
+def need_owner(a, what):
+    if a.by != 'owner':
+        raise Refused(f'{what} is the owner\'s: it changes only with --by owner, after the owner has said so in chat. '
+                      'Agents never move a threshold to make a check pass')
+
+
+def c_req(D, a):
+    who = a.agent or 'lead'
+    D.setdefault('requirements', [])
+    if not re.fullmatch(r'R\d\d+', a.id):
+        raise Refused('a requirement id looks like R01', 2)
+    cur = next((r for r in D['requirements'] if r['id'] == a.id), None)
+    if a.what == 'add':
+        if cur:
+            raise Refused(f'{a.id} exists: use req edit')
+        if not a.text:
+            raise Refused('give --text (what the owner must get)', 2)
+        cur = {'id': a.id, 'text': '', 'why': '', 'checks': []}
+        D['requirements'].append(cur)
+    elif a.what == 'edit':
+        if not cur:
+            raise Refused(f'unknown requirement {a.id!r}', 4)
+    else:
+        raise Refused('req takes add or edit', 2)
+    if a.text:
+        cur['text'] = a.text
+    if a.why is not None:
+        cur['why'] = a.why
+    if a.checks is not None:
+        ids = [x.strip() for x in a.checks.split(',') if x.strip()]
+        known = {c['id'] for c in D.get('checks') or []}
+        bad = [v for v in ids if v not in known]
+        if bad:
+            raise Refused(f'unknown check {", ".join(bad)}. Define it first: check-def add', 4)
+        cur['checks'] = ids
+    log(D, who, None, 'plan', f'Requirement {a.id} {a.what}: {cur["text"][:100]} (checks {", ".join(cur["checks"]) or "none"})')
+    print(f'{a.id} {a.what}ed' if a.what == 'edit' else f'{a.id} added')
+    return True
+
+
+def c_check_def(D, a):
+    who = a.agent or 'lead'
+    D.setdefault('checks', [])
+    if not re.fullmatch(r'V\d\d+', a.id):
+        raise Refused('a check id looks like V01', 2)
+    cur = next((c for c in D['checks'] if c['id'] == a.id), None)
+    if a.kind and a.kind not in KINDS:
+        raise Refused('--kind is automated, human_required or mixed', 2)
+    if a.what == 'add':
+        if cur:
+            raise Refused(f'{a.id} exists: use check-def edit')
+        if not a.text or not a.how:
+            raise Refused('give --text (what it proves) and --how (the command or procedure)', 2)
+        kind = a.kind or 'automated'
+        if kind != 'human_required' and not a.pass_rule:
+            raise Refused('give --pass "name OP number [unit]" (a numeric rule), unless the kind is human_required', 2)
+        cur = {'id': a.id, 'text': a.text, 'how': a.how, 'metrics': {}, 'pass': '', 'kind': kind, 'state': 'open',
+               'evidence': None, 'history': []}
+        D['checks'].append(cur)
+        if a.pass_rule:
+            try:
+                cur['metrics'] = metrics_of(a.pass_rule)
+            except ValueError as e:
+                D['checks'].remove(cur)
+                raise Refused(f'--pass: {e}', 2)
+            cur['pass'] = unparse(parse_rule(a.pass_rule))
+        msg = f'Check {a.id} defined: {a.text[:80]}' + (f' [{cur["pass"]}]' if cur['pass'] else ' [human]')
+    elif a.what == 'edit':
+        if not cur:
+            raise Refused(f'unknown check {a.id!r}', 4)
+        if a.threshold or a.pass_rule:
+            need_owner(a, f'the threshold of {a.id}')
+            cl = parse_rule(a.pass_rule or cur['pass'])
+            if a.threshold:
+                for t in a.threshold:
+                    n, _, v = t.partition('=')
+                    try:
+                        v = float(v) if re.search(r'[.eE]', v) else int(v)
+                    except ValueError:
+                        raise Refused(f'--threshold wants name=number, got {t!r}', 2)
+                    if n not in [c[0] for c in cl]:
+                        raise Refused(f'{n!r} is no metric of {a.id} ({", ".join(c[0] for c in cl)})', 2)
+                    cl = [(x, op, v if x == n else num, u) for x, op, num, u in cl]
+            old = cur['pass']
+            cur['pass'], cur['metrics'] = unparse(cl), metrics_of(unparse(cl))
+            cur['state'] = 'open'  # the old evidence was against the old number
+            cur['threshold_changed'] = {'at': now(), 'by': 'owner', 'from': old, 'to': cur['pass']}
+            log(D, 'owner', None, 'plan', f'Threshold of {a.id} changed by the owner: "{old}" -> "{cur["pass"]}"; the check is open again')
+        if a.text:
+            cur['text'] = a.text
+        if a.how:
+            cur['how'] = a.how
+        if a.kind:
+            if a.kind != cur['kind'] and a.kind != 'human_required' and not cur['pass']:
+                raise Refused('a check with no numeric rule stays human_required (set the rule with --pass --by owner)')
+            cur['kind'] = a.kind
+        msg = f'Check {a.id} edited'
+    else:
+        raise Refused('check-def takes add or edit', 2)
+    log(D, who, None, 'plan', msg)
+    print(msg)
+    return True
+
+
+def c_measure(D, a):
+    who = need_agent(a)
+    c = find(D.get('checks') or [], a.id, 'check')
+    vals = {}
+    for m in a.metric or []:
+        n, eq, v = m.partition('=')
+        try:
+            vals[n.strip()] = float(v) if re.search(r'[.eE]', v) else int(v)
+        except ValueError:
+            raise Refused(f'--metric wants name=number, got {m!r}', 2)
+    if not (a.commit or a.no_commit):
+        raise Refused('give --commit SHA (the commit the numbers were measured on), or --no-commit REASON (a measure with no code)', 2)
+    short = None
+    if a.commit:
+        short, _ = resolve_sha(a.commit)
+    owner = a.by == 'owner'
+    if c['kind'] == 'human_required':
+        if not owner:
+            raise Refused(f'{a.id} is human_required: only the owner passes it (--by owner --result pass|fail, after saying so in chat). '
+                          'Until then it is pending_human')
+        if a.result not in ('pass', 'fail'):
+            raise Refused('give --result pass|fail', 2)
+        ok = a.result == 'pass'
+        pending = False
+    else:
+        cl = parse_rule(c['pass'])
+        miss = [n for n, *_ in cl if n not in vals]
+        if miss:
+            raise Refused(f'give --metric for every number in the rule "{c["pass"]}": missing {", ".join(miss)}', 2)
+        ok = all(OPS[op](vals[n], num) for n, op, num, u in cl)  # thresholds come from the stored rule, never from the call
+        pending = ok and c['kind'] == 'mixed' and not owner
+    ev = {'values': vals, 'commit': short, 'no_commit': a.no_commit, 'at': now(), 'by': who if not owner else 'owner',
+          'result': 'pass' if ok else 'fail', 'rule': c['pass'], 'note': a.note}
+    c['evidence'] = ev
+    c.setdefault('history', []).append(ev)
+    c['state'] = 'passed' if ok and not pending else 'failed' if not ok else 'open'
+    txt = f'Check {a.id} measured: ' + ', '.join(f'{n}={fmt_num(v)}' for n, v in vals.items()) + f' -> {c["state"]}' + \
+        (' (pending the owner: a mixed check)' if pending else '') + (f' at {short}' if short else f' ({a.no_commit})')
+    log(D, who, None, 'measure', txt)
+    print(txt)
+    return True
+
+
+def c_link(D, a):
+    who = a.agent or 'lead'
+    i = item(D, a.item)
+    no_umbrella(i)
+    known = {c['id'] for c in D.get('checks') or []}
+    for key, ids in (('gates_on', a.gates), ('contributes_to', a.contributes)):
+        if not ids:
+            continue
+        for v in ids:
+            if v not in known:
+                raise Refused(f'unknown check {v!r}. Known: ' + ', '.join(sorted(known)), 4)
+        cur = i.setdefault(key, [])
+        i[key] = sorted((set(cur) - set(ids)) if a.remove else (set(cur) | set(ids)))
+        log(D, who, i['id'], 'plan', f'{key} {"minus" if a.remove else "plus"} {", ".join(ids)} -> {", ".join(i[key]) or "none"}')
+    if not (a.gates or a.contributes):
+        raise Refused('give --gates V## or --contributes V##', 2)
+    print(f"{i['id']} gates_on {', '.join(i.get('gates_on') or []) or '-'}; contributes_to {', '.join(i.get('contributes_to') or []) or '-'}")
+    return True
+
+
+def c_fail_path(D, a):
+    who = a.agent or 'lead'
+    i = item(D, a.item)
+    no_umbrella(i)
+    ids = {x['id'] for x in D['items']}
+    out = {}
+    for k in ('holds', 'proceeds'):
+        v = [x.strip() for x in (getattr(a, k) or '').split(',') if x.strip()]
+        v = [norm_item(x) for x in v]
+        bad = [x for x in v if x not in ids]
+        if bad:
+            raise Refused(f'--{k}: no such item {", ".join(bad)}', 4)
+        out[k] = v
+    p = {'if': a.if_, 'then': a.then, 'holds': out['holds'], 'proceeds': out['proceeds']}
+    i.setdefault('failure_paths', []).append(p)
+    touch(i, who)
+    log(D, who, i['id'], 'plan', f'Failure path: if {a.if_[:70]}; holds {", ".join(out["holds"]) or "nothing"}; proceeds {", ".join(out["proceeds"]) or "nothing"}')
+    print(f"{i['id']} has {len(i['failure_paths'])} failure path(s)")
+    return True
+
+
+def trace_problems(D):
+    """Errors and warnings of the requirement, check, gate and failure-path data."""
+    errs, warns = [], []
+    reqs, chks = D.get('requirements') or [], D.get('checks') or []
+    cid = {c['id'] for c in chks}
+    by = {i['id']: i for i in D['items']}
+    listed = set()
+    for r in reqs:
+        if not r.get('checks'):
+            errs.append(f"{r['id']}: no check (a requirement with no check proves nothing)")
+        for v in r.get('checks') or []:
+            listed.add(v)
+            if v not in cid:
+                errs.append(f"{r['id']}: names check {v}, which does not exist")
+    closed = {}
+    for i in D['items']:
+        for key in ('gates_on', 'contributes_to'):
+            for v in i.get(key) or []:
+                if v not in cid:
+                    errs.append(f"{i['id']}: {key} names {v}, which does not exist")
+        for v in i.get('gates_on') or []:
+            closed.setdefault(v, []).append(i['id'])
+        for n in i.get('needs') or []:
+            if re.fullmatch(r'V\d\d+', n) and n not in cid:
+                errs.append(f"{i['id']}: needs {n}, which does not exist")
+        for fp in i.get('failure_paths') or []:
+            for x in fp.get('holds', []) + fp.get('proceeds', []):
+                if x not in by:
+                    errs.append(f"{i['id']}: a failure path names {x}, which is no item")
+        if i['status'] == 'done':
+            for v in i.get('gates_on') or []:
+                c = next((c for c in chks if c['id'] == v), None)
+                if c and c['state'] != 'passed':
+                    warns.append(f"{i['id']} is Done but its check {v} is {c['state']}")
+    for c in chks:
+        if c['id'] not in closed:
+            errs.append(f"{c['id']}: no item gates on it (nothing closes this check)")
+        if c['id'] not in listed:
+            warns.append(f"{c['id']}: no requirement lists it")
+        if c['kind'] not in KINDS:
+            errs.append(f"{c['id']}: kind {c['kind']!r} is not one of {', '.join(KINDS)}")
+        if c['kind'] == 'human_required':
+            continue
+        try:
+            if metrics_of(c.get('pass')) != c.get('metrics'):
+                errs.append(f"{c['id']}: its metrics differ from its pass rule (a threshold was edited by hand; only check-def edit --by owner changes it)")
+        except ValueError as e:
+            errs.append(f"{c['id']}: no numeric pass rule ({e})")
+    nogate = [i['id'] for i in real_items(D) if i['status'] != 'done' and not i.get('gates_on')] if chks else []
+    if nogate:
+        warns.append(f"{len(nogate)} open items gate on no check: {', '.join(nogate)}")
+    nofp = [i['id'] for i in real_items(D) if i['status'] != 'done' and i.get('plan') and not i.get('failure_paths')] if chks else []
+    if nofp:
+        warns.append(f"{len(nofp)} open items have no failure path: {', '.join(nofp)}")
+    return errs, warns
+
+
 def parser():
     P = argparse.ArgumentParser(prog='tracker.py', description='The one writer of the plan tracker.',
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -957,6 +1283,17 @@ def parser():
     p.add_argument('n', type=int); p.add_argument('--note')
     p.set_defaults(_wave=True)
     p = sub('tier', c_tier, 'item', 'tier', help='model tier of an item (haiku, sonnet, opus)'); p.add_argument('--note')
+    p = sub('req', c_req, 'what', 'id', help='add or edit a requirement'); p.add_argument('--text'); p.add_argument('--why'); p.add_argument('--checks')
+    p = sub('check-def', c_check_def, 'what', 'id', help='add or edit a check (numeric pass rule)')
+    p.add_argument('--text'); p.add_argument('--how'); p.add_argument('--kind'); p.add_argument('--pass', dest='pass_rule')
+    p.add_argument('--threshold', action='append', help='name=number (owner only)'); p.add_argument('--by')
+    p = sub('measure', c_measure, 'id', help='record measured numbers of a check')
+    p.add_argument('--metric', action='append'); p.add_argument('--commit'); p.add_argument('--no-commit', metavar='REASON')
+    p.add_argument('--by'); p.add_argument('--result', choices=['pass', 'fail']); p.add_argument('--note')
+    p = sub('link', c_link, 'item', help='checks an item gates on or feeds')
+    p.add_argument('--gates', action='append'); p.add_argument('--contributes', action='append'); p.add_argument('--remove', action='store_true')
+    p = sub('fail-path', c_fail_path, 'item', help='what happens when an item fails')
+    p.add_argument('--if', dest='if_', required=True); p.add_argument('--then', required=True); p.add_argument('--holds'); p.add_argument('--proceeds')
     sub('check', c_check, help='validate the plan data')
     p = sub('ready', c_ready, help='items that can start now'); p.add_argument('--wave', type=int)
     p = sub('writes', c_writes, 'item', help='files an item may change'); p.add_argument('--add', action='append'); p.add_argument('--remove', action='store_true')
