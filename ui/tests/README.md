@@ -215,6 +215,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `spectrum.test.mjs` | The live FFT tab: windows, FFT against a direct DFT, units, averaging, peaks and distortion figures. |
 | `spice-elems.test.mjs` | Parts whose ids clean up to one ngspice element name are renamed by the exporter's rule. |
 | `spice-names.test.mjs` | A source written with ngspice parameter names opens with BetterSPICE's names, as the engine reads them. |
+| `suggest-feature.test.mjs` | Help > Suggest a feature: the body holds only the ticked parts and at most 3 pictures, a picture over 2 MB or of a wrong type is refused, only Send sends, and the report Worker takes the suggestion. |
 | `temp-sweep.test.mjs` | Temperature step and corners of the parameter step: lists, ranges, limits and one circuit copy per temperature. |
 | `themes.test.mjs` | The Graphite, Slate and Gray themes meet WCAG AA, and the New look's colours follow the light canvas. |
 | `time-left.test.mjs` | The progress line's numbers: percent held under 100 while working, and time left with the wrap-up. |
@@ -258,6 +259,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `web-report-worker.test.mjs` | The bug report Worker run offline against a real SQLite database: what is stored and what is left out. |
 | `web-share-delete.test.mjs` | A short share link can be deleted by the browser that made it, with the right key only. |
 | `web-share-preview.test.mjs` | Bot detection and the share preview page of the Worker, and the tags in the web build's head. |
+| `welcome-first.test.mjs` | Start order: the Welcome tutorial first, What's new after it closes. |
 | `whatsnew.test.mjs` | What's new after an update: versions are read from the forms the app writes, shown once per version change. |
 | `wizard-curves.test.mjs` | Part Wizard curves: units, pasted tables, point checks, digitizer calibration and fits. |
 | `wizard-packages.test.mjs` | Which packages each kind of part offers, and that every package the table names exists. |

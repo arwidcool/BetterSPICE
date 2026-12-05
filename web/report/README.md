@@ -11,3 +11,9 @@ The Cloudflare Worker at `report.bspicesim.com` that receives the reports sent f
 | `worker.js` | The Worker: the report endpoint, the receiver API, validation, abuse limits and the clean-up. |
 | `wrangler.dev.jsonc` | Wrangler config for local testing: simulated D1, no routes, test-only secrets. |
 | `wrangler.jsonc` | Wrangler config for deployment: the D1 binding, limits, rate limits, cron and the custom domain. |
+
+## Folders
+
+| Folder | What it holds |
+|---|---|
+| `migrations/` | Schema changes for a database made by an older version, one SQL file each, run once in order. |

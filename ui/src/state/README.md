@@ -25,6 +25,7 @@ Every mutation goes through a function that records `{ author: 'user' | 'ai:<nam
 | `session.ts` | Restores the open tabs at start-up. |
 | `sessionCore.ts` | Pure part of session restore: what is kept per tab and what a restart does with it. |
 | `sim.ts` | Live engine state: running, speed, time, latest frame, traces and diagnostics. |
+| `startGate.ts` | The start queue: on the first open of an install the Welcome tutorial goes first and What's new waits until it closes. |
 | `tabs.ts` | Which browser tabs of this origin are open now, so tabs do not recover each other's work. |
 | `threads.ts` | The Threads setting: how many cores simulations may use. |
 | `trace-record.ts` | The live scope recording kept at one rate with min and max levels for zooming. |
