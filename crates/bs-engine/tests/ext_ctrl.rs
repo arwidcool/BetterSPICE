@@ -242,6 +242,43 @@ fn pwmctl_pfc_input_current_follows_the_sine() {
     assert!(close(sy / num, 0.85 * 2.0 / std::f64::consts::PI, 0.1), "{}", sy / num);
 }
 
+/// The pfc_tm on-time follows COMP, so the controller asks for at least 20 steps per on-time (ton / 20) while the gate is
+/// on. The limit was read once when the engine was built, with the gate still off, so it never applied (the on-time end was
+/// then taken at a whole step, 1 us late against the JS engine's 0.5 us grid).
+#[test]
+fn pwmctl_pfc_steps_at_most_ton_over_20_while_the_gate_is_on() {
+    let w = tran(
+        &[
+            ("V1", "vsin", &["ac", "ac2"], r#"{"amp":170,"freq":50}"#),
+            ("RF", "res", &["ac2", "0"], r#"{"r":1e6}"#),
+            ("B1", "bridge", &["ac", "ac2", "rect", "ret"], "{}"),
+            ("RSH", "res", &["ret", "0"], r#"{"r":0.1}"#),
+            ("E1", "vcvs", &["zcd", "0", "0", "ret"], r#"{"gain":10}"#),
+            ("VCC", "vdc", &["vcc", "0"], r#"{"v":15}"#),
+            ("VC", "vdc", &["comp", "0"], r#"{"v":1.5}"#),
+            ("U1", "pwmctl", &["vcc", "0", "0", "comp", "0", "gate", "", "", "zcd"], r#"{"ton":1e-5,"ss_time":0}"#),
+            ("L1", "ind", &["rect", "sw"], r#"{"l":5e-4}"#),
+            ("M1", "nmos", &["sw", "gate", "0", "0"], r#"{"vto":3,"kp":20}"#),
+            ("D1", "diode", &["sw", "out"], r#"{"is":1e-9,"n":1.5}"#),
+            ("VO", "vdc", &["out", "0"], r#"{"v":400}"#),
+        ],
+        &[("U1", "pfc_tm"), ("B1", "")],
+        3e-3,
+        2e-6,
+    );
+    let g = wave(&w, "V(gate)");
+    let mut on_steps = 0;
+    for k in 1..w.t.len() {
+        // both ends of the step well inside the on level (the edge itself moves in a few ns)
+        if g[k - 1] > 12.0 && g[k] > 12.0 {
+            on_steps += 1;
+            let h = w.t[k] - w.t[k - 1];
+            assert!(h <= 1e-5 / 20.0 * (1.0 + 1e-9), "step {h} s at t = {} s with the gate on", w.t[k]);
+        }
+    }
+    assert!(on_steps > 100, "{on_steps} steps with the gate on");
+}
+
 fn llc_fundamental(f: f64) -> (f64, f64) {
     let fs = format!(r#"{{"fmin":{},"fmax":{f},"deadtime":1e-7}}"#, f * 0.999999);
     let w = tran(

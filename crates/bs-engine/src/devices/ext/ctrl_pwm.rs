@@ -499,11 +499,16 @@ impl Device for PwmCtl {
         }
         b
     }
-    fn max_step(&self) -> f64 {
-        // the pfc on-time depends on COMP: sample it at least 20 times per on-time
-        match self.mode {
-            Mode::Pfc if self.on => self.ton / 20.0,
-            _ => f64::INFINITY,
+    fn has_step_limit(&self) -> bool {
+        self.mode == Mode::Pfc
+    }
+    fn step_limit(&self, _t: f64) -> f64 {
+        // the pfc on-time depends on COMP: sample it at least 20 times per on-time. A dynamic limit (asked before every
+        // step): `max_step` is read once when the engine is built, while the gate is still off, so it never applied
+        if self.on {
+            self.ton / 20.0
+        } else {
+            f64::INFINITY
         }
     }
     fn pin_currents(&self, x: &[f64], _st: &States, out: &mut [f64]) {
