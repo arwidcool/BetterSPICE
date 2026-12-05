@@ -34,6 +34,7 @@ def fixture():
         'security': [{'id': 'S-1', 'line': 'one line', 'state': 'todo'}],
         'activity': [{'t': '2026-12-05T10:00:00+01:00', 'who': 'test', 'item': None, 'kind': 'created', 'text': 'created'}],
         'notes': [],
+        'schedule': [{'day': 1, 'H': ['night run']}, {'day': 2, 'H': []}],
         'phases': [{'id': '0', 'name': 'Now'}, {'id': '1', 'name': 'Trust'}],
         'lanes': [{'id': 'A', 'name': 'Security'}, {'id': 'C', 'name': 'Accuracy'}],
     }
@@ -156,6 +157,19 @@ class TrackerTest(_Base):
         self.assertEqual(self.run_t('add', 'U3', *base, '--needs', 'ZZ9')[0], 4)
         self.assertEqual(self.run_t('add', 'U4', *[x if x != '1.1.0' else '1.0.1' for x in base])[0], 2)
         self.assertEqual(self.run_t('start', 'u1', '--agent', 'X')[0], 0)
+
+    def test_jobs(self):
+        self.assertEqual(self.run_t('job', 'set', 'night run', '--state', 'doing')[0], 0)
+        self.assertEqual(self.data()['meta']['jobs']['night run']['state'], 'doing')
+        self.assertEqual(self.run_t('job', 'set', 'night run', '--state', 'running')[0], 2)
+        self.assertEqual(self.run_t('job', 'set', 'no such job', '--state', 'done')[0], 4)
+        self.assertEqual(self.run_t('job', 'add', 'second run')[0], 2)  # no --day
+        self.assertEqual(self.run_t('job', 'add', 'second run', '--day', '2')[0], 0)
+        self.assertEqual(self.data()['schedule'][1]['H'], ['second run'])
+        self.assertEqual(self.run_t('job', 'add', 'second run', '--day', '2')[0], 1)  # exists
+        self.assertEqual(self.run_t('job', 'remove', 'night run')[0], 0)
+        self.assertEqual(self.data()['schedule'][0]['H'], [])
+        self.assertNotIn('night run', self.data()['meta']['jobs'])
 
     def test_waves_and_tiers(self):
         F = self.file

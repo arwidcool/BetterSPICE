@@ -30,6 +30,8 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
   add ITEM --title T --what T --phase P --lane L --wave N --release R --tier T --proof T [--tags a,b] [--needs X,Y]
         [--source TEXT] [--note TEXT]   a new item (the lead adds work found after the plan was written, e.g. a user
         report as U1, U2...); refused if the id exists or the phase or lane is unknown
+  job add|set|remove TEXT [--day N] [--lane H] [--state todo|doing|done]   a scheduled job (night runs in lane H): add it
+        to a wave's schedule, set its state (the timeline colours it), or take it out
   req add|edit R## [--text T] [--why T] [--checks V01,V02]   a requirement: what the owner must get and the checks that prove it
   check-def add|edit V## [--text T] [--how T] [--kind automated|human_required|mixed] [--pass RULE]
         a check: its command or procedure and a numeric pass rule over named metrics, e.g. "detection_rate >= 0.9 ratio".
@@ -1035,6 +1037,41 @@ def c_add(D, a):
     return True
 
 
+JOB_STATES = ('todo', 'doing', 'done')
+
+
+def c_job(D, a):
+    who = a.agent or 'lead'
+    sched = D.get('schedule') or []
+    lane = a.lane or 'H'
+    hits = [(s, k) for s in sched for k in [lane] if a.text in (s.get(k) or [])]
+    if a.what == 'add':
+        if a.day is None:
+            raise Refused('give --day N (the wave the job runs after)', 2)
+        if hits:
+            raise Refused(f'job {a.text!r} exists')
+        s = next((s for s in sched if s.get('day') == a.day), None)
+        if s is None:
+            raise Refused(f'no schedule entry for wave {a.day}', 4)
+        s.setdefault(lane, []).append(a.text)
+    elif not hits:
+        raise Refused(f'unknown job {a.text!r} in lane {lane}. Jobs: ' + '; '.join(t for s in sched for t in s.get(lane) or []), 4)
+    if a.what == 'remove':
+        for s, k in hits:
+            s[k].remove(a.text)
+        (D['meta'].get('jobs') or {}).pop(a.text, None)
+    elif a.what in ('add', 'set'):
+        st = a.state or 'todo'
+        if st not in JOB_STATES:
+            raise Refused('state must be todo, doing or done', 2)
+        D['meta'].setdefault('jobs', {})[a.text] = {'state': st, 'at': now(), 'by': who}
+    else:
+        raise Refused('job takes add, set or remove', 2)
+    log(D, who, None, 'plan', f'Job {a.what}: {a.text}' + (f' ({a.state})' if a.state else ''))
+    print(f'job {a.what}: {a.text}')
+    return True
+
+
 def c_req(D, a):
     who = a.agent or 'lead'
     D.setdefault('requirements', [])
@@ -1323,6 +1360,8 @@ def parser():
         p.add_argument(k, required=True)
     p.add_argument('--wave', type=int, required=True); p.add_argument('--tags'); p.add_argument('--needs')
     p.add_argument('--source'); p.add_argument('--note')
+    p = sub('job', c_job, 'what', 'text', help='a scheduled job (lane H nights): add, set its state, remove')
+    p.add_argument('--day', type=int); p.add_argument('--lane'); p.add_argument('--state')
     p = sub('req', c_req, 'what', 'id', help='add or edit a requirement'); p.add_argument('--text'); p.add_argument('--why'); p.add_argument('--checks')
     p = sub('check-def', c_check_def, 'what', 'id', help='add or edit a check (numeric pass rule)')
     p.add_argument('--text'); p.add_argument('--how'); p.add_argument('--kind'); p.add_argument('--pass', dest='pass_rule')
