@@ -188,8 +188,14 @@ fn validate(opts: &[(String, String)], flags: &[String]) -> i32 {
             }
         };
         // existing results are always kept; --force reruns the selected models
-        let mut status = pool::load_status(&status_dir, &kind);
-        let mut params: BTreeMap<String, Value> = load_params(&params_dir, &kind);
+        // a shard that cannot be read stops the run: the write at its end removes the old shards, so its records would be lost
+        let (mut status, mut params) = match pool::try_load_shards(&status_dir, &kind).and_then(|s| Ok((s, pool::try_load_shards(&params_dir, &kind)?))) {
+            Ok(x) => x,
+            Err(e) => {
+                eprintln!("bspice models validate: {e}.");
+                return 1;
+            }
+        };
         let mut fps: BTreeMap<String, String> = BTreeMap::new();
         {
             let mut cache = FpCache::default();

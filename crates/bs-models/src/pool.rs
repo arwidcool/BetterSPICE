@@ -129,7 +129,7 @@ fn spawn(o: &PoolOpts) -> std::io::Result<Child2> {
 /// (0xC0000142), STATUS_NO_MEMORY (0xC0000017), STATUS_COMMITMENT_LIMIT (0xC000012D). On a loaded machine a worker dies this way some
 /// 50 ms after the spawn, and each such worker used to take one job along as "ngspice crashed on this model": on 4 Nov a moment of
 /// about 1.5 s marked 29 op-amps broken, whichever came next in the queue. Only with no breadcrumb from the worker, see the caller.
-fn start_failure(code: Option<i32>) -> bool {
+pub(crate) fn start_failure(code: Option<i32>) -> bool {
     matches!(code.map(|c| c as u32), Some(0xC000_0142 | 0xC000_0017 | 0xC000_012D))
 }
 
@@ -431,6 +431,9 @@ pub fn load_status(dir: &Path, kind: &str) -> BTreeMap<String, Value> {
 /// Read every record of `kind` from `{kind}.json` and its shards `{kind}-1..n.json` (model-status or
 /// model-params). Reading only `{kind}.json` once the kind had grown into shards dropped every stored
 /// record on the next write, which removes the old shards.
+///
+/// A shard that cannot be read or parsed is skipped here: for readers only. A run that writes the kind back uses
+/// [`try_load_shards`], since the write removes the old shards and the skipped records with them.
 pub fn load_shards(dir: &Path, kind: &str) -> BTreeMap<String, Value> {
     let mut out = BTreeMap::new();
     for f in shard_files(dir, kind) {
@@ -445,6 +448,20 @@ pub fn load_shards(dir: &Path, kind: &str) -> BTreeMap<String, Value> {
         }
     }
     out
+}
+
+/// [`load_shards`] for a run that writes `kind` back: a shard that cannot be read, is not JSON or has no `models`
+/// object is an error naming it, as `models reshard` refuses such a store. Skipped, its records were dropped by the
+/// next write (which removes the old shards).
+pub fn try_load_shards(dir: &Path, kind: &str) -> Result<BTreeMap<String, Value>, String> {
+    let mut out = BTreeMap::new();
+    for f in shard_files(dir, kind) {
+        let v = std::fs::read_to_string(&f).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()));
+        let m = v.and_then(|v| v.get("models").and_then(|m| m.as_object()).cloned().ok_or_else(|| "it has no `models` object".to_string()));
+        let m = m.map_err(|e| format!("{} is unreadable ({e}). Restore it (git checkout, a backup) before this run writes {kind} again", f.display()))?;
+        out.extend(m);
+    }
+    Ok(out)
 }
 
 fn shard_files(dir: &Path, kind: &str) -> Vec<PathBuf> {

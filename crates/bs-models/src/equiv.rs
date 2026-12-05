@@ -822,11 +822,18 @@ pub struct EquivOut {
     pub ms: u64,
     #[serde(default)]
     pub dead: bool,
+    /// No worker ran the job (none could start, or it exited before taking the job): the result says nothing about the
+    /// entry. It never replaces a stored result and is not stored (the next run tries again).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_verdict: bool,
 }
 
 impl EquivOut {
     fn rejected(job: &EquivJob, class: &str, reason: impl Into<String>) -> EquivOut {
         EquivOut { id: job.id.clone(), mpn: job.mpn.clone(), kind: job.kind.clone(), status: "rejected".into(), reason: format!("{class}: {}", reason.into()), ..Default::default() }
+    }
+    fn not_run(job: &EquivJob, reason: impl Into<String>) -> EquivOut {
+        EquivOut { no_verdict: true, ..EquivOut::rejected(job, "no-run", reason) }
     }
     fn fitted(job: &EquivJob, f: Fit) -> EquivOut {
         let mut equiv = Map::new();
@@ -1484,10 +1491,21 @@ pub fn write_outputs(out: &Path, outs: &BTreeMap<String, EquivOut>) -> std::io::
     Ok(())
 }
 
-/// Previous results in `out` (resume): fits from the kind shards, rejections from `_rejected.json`.
+/// Previous results in `out` (resume): fits from the kind shards, rejections from `_rejected.json`. A file that cannot
+/// be read is skipped: for readers. A run that writes `out` again uses [`try_load_previous`].
 pub fn load_previous(out: &Path) -> BTreeMap<String, EquivOut> {
+    previous(out, false).unwrap_or_default()
+}
+
+/// [`load_previous`] for a run that writes `out` again: a kind shard or `_rejected.json` that cannot be read is an
+/// error naming it. Skipped, its records were dropped by the write (which removes the old shards).
+pub fn try_load_previous(out: &Path) -> Result<BTreeMap<String, EquivOut>, String> {
+    previous(out, true)
+}
+
+fn previous(out: &Path, strict: bool) -> Result<BTreeMap<String, EquivOut>, String> {
     let mut m = BTreeMap::new();
-    let Ok(rd) = std::fs::read_dir(out) else { return m };
+    let Ok(rd) = std::fs::read_dir(out) else { return Ok(m) };
     let mut kinds: std::collections::BTreeSet<String> = Default::default();
     for e in rd.flatten() {
         let n = e.file_name().to_string_lossy().to_string();
@@ -1501,7 +1519,8 @@ pub fn load_previous(out: &Path) -> BTreeMap<String, EquivOut> {
         }
     }
     for kind in kinds {
-        for (id, v) in crate::pool::load_shards(out, &kind) {
+        let shards = if strict { crate::pool::try_load_shards(out, &kind)? } else { crate::pool::load_shards(out, &kind) };
+        for (id, v) in shards {
             let ty = v["equiv"]["type"].as_str().unwrap_or("").to_string();
             m.insert(
                 id.clone(),
@@ -1520,8 +1539,15 @@ pub fn load_previous(out: &Path) -> BTreeMap<String, EquivOut> {
             );
         }
     }
-    if let Ok(t) = std::fs::read_to_string(out.join("_rejected.json")) {
-        if let Ok(v) = serde_json::from_str::<Value>(&t) {
+    let rejected = out.join("_rejected.json");
+    if let Ok(t) = std::fs::read_to_string(&rejected) {
+        let parsed = serde_json::from_str::<Value>(&t);
+        if strict {
+            if let Err(e) = &parsed {
+                return Err(format!("{} is unreadable ({e}). Restore it (git checkout, a backup) before this run writes it again", rejected.display()));
+            }
+        }
+        if let Ok(v) = parsed {
             for (id, r) in v["rejected"].as_object().into_iter().flatten() {
                 m.insert(
                     id.clone(),
@@ -1539,7 +1565,7 @@ pub fn load_previous(out: &Path) -> BTreeMap<String, EquivOut> {
             }
         }
     }
-    m
+    Ok(m)
 }
 
 /// A multi-pin job whose worker died (ngspice crashed or hung on a specific bench) goes once more with the converted text only
@@ -1597,7 +1623,14 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
             return 2;
         }
     }
-    let mut done = load_previous(&out_dir);
+    // a store that cannot be read stops the run: the write at its end removes the old shards, so their records would be lost
+    let mut done = match try_load_previous(&out_dir) {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("bspice models equiv: {e}.");
+            return 1;
+        }
+    };
     // --merge <dir>: the results of a run made elsewhere (a staging folder) replace those of the same ids in --out; nothing runs
     if let Some(m) = opt(&["merge"]) {
         let from = load_previous(Path::new(&m));
@@ -1629,13 +1662,9 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
         entries.retain(|(e, _)| e.mpn.to_ascii_lowercase() == *m || e.id == *m);
     }
     let total_sel = entries.len();
-    if force {
-        // redo the selected entries; results for the others stay
-        for (e, _) in &entries {
-            done.remove(&e.id);
-        }
-    }
-    entries.retain(|(e, _)| !done.contains_key(&e.id));
+    // --force reruns the selected entries. Their stored results stay until a run gives a new one: removed up front, a job
+    // no worker ran and every entry outside a --limit sample lost its fit without a run
+    entries.retain(|(e, _)| force || !done.contains_key(&e.id));
     entries.sort_by(|a, b| (a.1.as_os_str(), a.0.line).cmp(&(b.1.as_os_str(), b.0.line)));
     if entries.len() > limit {
         // an even sample over the whole selection
@@ -1647,7 +1676,8 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
         let _ = write_outputs(&out_dir, &done);
         return 0;
     }
-    let exe = match std::env::current_exe() {
+    // BSPICE_EQUIV_WORKER=<program>: the worker program (tests); it gets `models equiv-worker`
+    let exe = match std::env::var_os("BSPICE_EQUIV_WORKER").map(|p| Ok(PathBuf::from(p))).unwrap_or_else(std::env::current_exe) {
         Ok(e) => e,
         Err(e) => {
             eprintln!("bspice models equiv: cannot find the bspice executable: {e}");
@@ -1726,7 +1756,7 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
                         cur = spawn(&exe);
                     }
                     let Some(c) = cur.as_mut() else {
-                        let _ = tx.send(EquivOut::rejected(&job, "no-run", "cannot start the worker"));
+                        let _ = tx.send(EquivOut::not_run(&job, "cannot start the worker"));
                         continue;
                     };
                     let line = serde_json::to_string(&job).unwrap_or_default();
@@ -1734,7 +1764,7 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
                         let _ = c.child.kill();
                         let _ = c.child.wait();
                         cur = None;
-                        let _ = tx.send(EquivOut::rejected(&job, "no-run", "the worker exited before taking the job"));
+                        let _ = tx.send(EquivOut::not_run(&job, "the worker exited before taking the job"));
                         continue;
                     }
                     match c.rx.recv_timeout(job_timeout) {
@@ -1760,8 +1790,14 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
                         }
                         Ok(None) | Err(RecvTimeoutError::Disconnected) => {
                             let code = c.child.wait().ok().and_then(|s| s.code());
+                            let fresh = c.done == 0;
                             cur = None;
-                            let o = EquivOut::rejected(&job, "crash", format!("ngspice crashed the worker (exit code {})", code.map(|c| c.to_string()).unwrap_or_else(|| "none".into())));
+                            // a process that could not even set up (out of desktop heap, memory) never ran the job
+                            let o = if fresh && crate::pool::start_failure(code) {
+                                EquivOut::not_run(&job, format!("the worker process could not start (exit code {})", code.unwrap_or(0)))
+                            } else {
+                                EquivOut::rejected(&job, "crash", format!("ngspice crashed the worker (exit code {})", code.map(|c| c.to_string()).unwrap_or_else(|| "none".into())))
+                            };
                             if let Some(j2) = retry_as_nport(&job, &o) {
                                 q.lock().unwrap().push_back(vec![j2]);
                             } else {
@@ -1792,9 +1828,15 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
     let t0 = Instant::now();
     let mut last_write = Instant::now();
     let mut n = 0usize;
+    let mut not_run = 0usize;
     for o in rx {
         n += 1;
-        done.insert(o.id.clone(), o);
+        // a job no worker ran says nothing about the entry: a stored result stays, and none is stored for it
+        if o.no_verdict {
+            not_run += 1;
+        } else {
+            done.insert(o.id.clone(), o);
+        }
         if n % 500 == 0 || n == total {
             let fits = done.values().filter(|o| o.status == "fit").count();
             eprintln!("models equiv: {n}/{total} done in {:.0} s, {fits} fits so far", t0.elapsed().as_secs_f64());
@@ -1809,6 +1851,9 @@ pub fn cmd(opts: &[(String, String)], flags: &[String]) -> i32 {
         }
     }
     drop(handles);
+    if not_run > 0 {
+        eprintln!("models equiv: {not_run} of {total} jobs were not run (no worker could take them); their stored results stay");
+    }
     if let Err(e) = write_outputs(&out_dir, &done) {
         eprintln!("bspice models equiv: cannot write {}: {e}", out_dir.display());
         return 1;
