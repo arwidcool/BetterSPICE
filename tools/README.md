@@ -6,7 +6,7 @@ This folder holds the scripts around the code: test runners, QA scripts that dri
 
 | File | What it does |
 |---|---|
-| `tracker.py` | The one writer of the local plan tracker: start, progress, proof, commit, done, block and the lead's decisions, with a file lock, an atomic write and an activity log. `check-agent` tells the stop hook whether an agent recorded its work. |
+| `tracker.py` | The one writer of the local plan tracker: start, progress, proof, commit, done, block and the lead's decisions, with a file lock, an atomic write and an activity log. `check-agent` tells the stop hook whether an agent recorded its work. `check` validates the plan (dangling needs, cycles, wave order, proof text, decisions, overlapping `writes`), `ready` lists what can start, `writes` and `needs` set those item fields, and `decision` refuses to set an owner's decision decided without `--by owner`. |
 | `tracker_test.py` | Tests of `tracker.py` on a small tracker file of its own (`TRACKER_FILE`), never the real one. |
 
 ## Folders

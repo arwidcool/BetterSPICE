@@ -17,13 +17,20 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
   block ITEM --agent NAME --waits X --note TEXT    blocked, waiting for X (an item, a decision or anything else)
   unblock ITEM --agent NAME [--note TEXT]
   note ITEM|- --agent NAME --note TEXT              a note on an item, or a general note with -
-  decision D# --state open|asked|decided [--answer TEXT] [--agent NAME]
+  decision D# [--state open|asked|decided] [--answer TEXT] [--by owner|lead] [--agent NAME]
+        [--authority owner|lead] [--default TEXT] [--blocked TEXT] [--before-wave N]
+        deciding a decision whose authority is owner (or has none set) is refused unless --by owner is given
   rule RL-x.yy --state adopted|later|rejected|open [--note TEXT] [--agent NAME]
   release ITEM 1.1.0|1.2.0|later|none [--agent NAME]
   lead S-# --state todo|doing|proving|done [--agent NAME]   state of a private lead (one line only, never details)
   plan-start YYYY-MM-DD [--agent NAME]              date of wave 1 (the plan runs in waves, not calendar days)
   wave open|close N [--agent NAME] [--note TEXT]    the lead opens a wave (a batch of agents run together) and closes it after review
   tier ITEM haiku|sonnet|opus [--agent NAME] [--note TEXT]   the model tier of an item; raising it records the escalation
+  check                                             validate the plan: dangling needs, cycles, wave order, proof text, decisions, writes; exit 1 on an error
+  ready [--wave N]                                  items that can start now (To do, needs Done, no open decision, no writes overlap)
+  writes ITEM --add GLOB [--add GLOB ...] [--remove]   the files an item may change (globs, repo-relative); --remove takes them off
+  needs ITEM --add ID [--add ID ...] [--remove]     plan dependencies (item or decision IDs, or ext:TEXT for something outside the plan)
+  check-writes --items A,B --commits SHA,...        files the commits touched outside the items' writes (exit 1 when there are some)
   status                                            a short summary
   show ITEM                                         one item as JSON
   check-agent NAME [--items A,B] [--since ISO] [--commits SHA,...]
@@ -35,6 +42,7 @@ Exit codes: 0 done, 1 refused (a rule of the tracker is not met), 2 wrong argume
 """
 import argparse
 import datetime as dt
+import fnmatch
 import json
 import os
 import re
@@ -402,17 +410,43 @@ def c_note(D, a):
     return True
 
 
+def dec_wave(d):
+    return d.get('needed_before_wave', d.get('before_wave'))
+
+
 def c_decision(D, a):
-    who = a.agent or 'lead'
+    who = a.by or a.agent or 'lead'
     d = find(D['decisions'], a.id.upper(), 'decision')
+    fields = {'authority': a.authority, 'default_if_unanswered': a.default, 'blocked_behavior': a.blocked,
+              'needed_before_wave': a.before_wave}
+    if a.state is None and all(v is None for v in fields.values()):
+        raise Refused('give --state, or a field to set (--authority, --default, --blocked, --before-wave)', 2)
+    if a.authority not in (None, 'owner', 'lead'):
+        raise Refused('--authority is owner or lead', 2)
     if a.state == 'decided' and not a.answer:
         raise Refused('a decided decision needs --answer TEXT (the owner\'s answer)', 2)
-    d['state'] = a.state
-    if a.answer:
-        d['answer'] = a.answer
-    d['at'], d['by'] = now(), who
-    log(D, who, d['id'], 'decision', f"{d['id']} {a.state}" + (f": {a.answer}" if a.answer else ''))
-    print(f"{d['id']} {a.state}")
+    if a.state == 'decided':
+        auth = d.get('authority') or 'owner'  # no authority set: treat as the owner's, an agent never decides for the owner
+        if auth == 'owner' and a.by != 'owner':
+            raise Refused(f"{d['id']} is the owner's decision: it is set decided only with --by owner, after the owner has answered in chat. "
+                          'Agents never decide for the owner. Ask it with --state asked, or leave it open (the default applies: '
+                          + (d.get('default_if_unanswered') or 'see the plan') + ')')
+        if auth == 'lead' and who not in ('owner', 'lead'):
+            raise Refused(f"{d['id']} is the lead's decision: an agent ({who}) does not set it. Tell the lead")
+    for k, v in fields.items():
+        if v is not None:
+            d[k] = v
+            if k == 'needed_before_wave' and 'before_wave' in d:
+                d['before_wave'] = v
+    if a.state:
+        d['state'] = a.state
+        if a.answer:
+            d['answer'] = a.answer
+        d['at'], d['by'] = now(), who
+    bits = ([f'{d["id"]} {a.state}' + (f': {a.answer}' if a.answer else '')] if a.state else []) + \
+        [f'{k} {v}' for k, v in fields.items() if v is not None]
+    log(D, who, d['id'], 'decision', '; '.join(bits))
+    print(f"{d['id']} " + ', '.join(bits[1:] if a.state else bits) if not a.state else f"{d['id']} {a.state}")
     return True
 
 
@@ -493,6 +527,318 @@ def c_tier(D, a):
     log(D, who, i['id'], 'note', (f"Escalated from {old} to {a.tier}" if esc else f"Model tier {a.tier}") + (f'. {a.note}' if a.note else ''))
     print(f"{i['id']} tier {a.tier}" + (' (escalated)' if esc else ''))
     return True
+
+
+# ---------- plan: check, ready, writes, needs ----------
+
+def real_items(D):
+    return [i for i in D['items'] if not i.get('children')]
+
+
+def split_needs(D, i):
+    """Entries of i['needs'] as (items, decisions, external, unknown)."""
+    its = {x['id'] for x in D['items']}
+    ds = {x['id'] for x in D['decisions']}
+    out = ([], [], [], [])
+    for n in i.get('needs') or []:
+        out[0 if n in its else 1 if n in ds else 2 if n.startswith('ext:') else 3].append(n)
+    return out
+
+
+def wave_span(i):
+    p = i.get('plan')
+    return (p[0], p[1] if len(p) > 1 and p[1] else p[0]) if p else None
+
+
+def glob_norm(g):
+    g = g.replace('\\', '/').lstrip('./') if g.startswith('./') else g.replace('\\', '/')
+    return g + '**' if g.endswith('/') else g
+
+
+def glob_base(g):
+    m = re.search(r'[*?\[]', g)
+    return g[:m.start()] if m else g
+
+
+def globs_overlap(a, b):
+    a, b = glob_norm(a), glob_norm(b)
+    if a == b or fnmatch.fnmatchcase(a, b) or fnmatch.fnmatchcase(b, a):
+        return True
+    # a bare directory (no wildcard, no extension) covers what is below it
+    for x, y in ((a, b), (b, a)):
+        if x.endswith('/**') and glob_base(x[:-2]) and y.startswith(glob_base(x[:-2])):
+            return True
+    return False
+
+
+def writes_overlap(wa, wb):
+    return [(x, y) for x in wa for y in wb if globs_overlap(x, y)]
+
+
+def depends(D):
+    """needs between real items, umbrella needs expanded to their children: {id: set of ids it needs}."""
+    by = {i['id']: i for i in D['items']}
+    g = {}
+    for i in D['items']:
+        s = set()
+        for n in split_needs(D, i)[0]:
+            s |= set(by[n].get('children') or [n])
+        g[i['id']] = s
+    return g
+
+
+def ancestors(g, n, seen=None):
+    seen = set() if seen is None else seen
+    for m in g.get(n, ()):
+        if m not in seen:
+            seen.add(m)
+            ancestors(g, m, seen)
+    return seen
+
+
+def find_cycles(g):
+    cycles, state, stack = [], {}, []
+
+    def visit(n):
+        state[n] = 1
+        stack.append(n)
+        for m in sorted(g.get(n, ())):
+            if state.get(m) == 1:
+                cycles.append(stack[stack.index(m):] + [m])
+            elif m not in state:
+                visit(m)
+        stack.pop()
+        state[n] = 2
+    for n in sorted(g):
+        if n not in state:
+            visit(n)
+    return cycles
+
+
+def plan_problems(D):
+    errs, warns = [], []
+    by = {i['id']: i for i in D['items']}
+    ds = {d['id']: d for d in D['decisions']}
+    nwaves = {w['n'] for w in D['meta'].get('waves') or []}
+    for i in D['items']:
+        iid = i['id']
+        its, decs, ext, unk = split_needs(D, i)
+        for n in unk:
+            errs.append(f'{iid}: needs {n!r}, which is no item and no decision' + (' (a decision that does not exist)' if re.fullmatch(r'D\d+', n) else
+                                                                                   ' (write something outside the plan as ext:TEXT)'))
+        for n in i.get('waits') or []:
+            if re.fullmatch(r'D\d+', n) and n not in ds:
+                errs.append(f'{iid}: waits for decision {n}, which does not exist')
+        if not (i.get('proof') or {}).get('text', '').strip():
+            errs.append(f'{iid}: no proof text (what the lead reruns to close it)')
+        p = i.get('plan')
+        if not p:
+            errs.append(f'{iid}: no planned wave (plan)')
+        else:
+            if len(p) != 2 or p[0] > p[1]:
+                errs.append(f'{iid}: plan {p} is not [first wave, last wave]')
+            for w in p:
+                if nwaves and w not in nwaves:
+                    errs.append(f'{iid}: planned in wave {w}, which is not in meta.waves')
+        for k in i.get('children') or []:
+            if k not in by:
+                errs.append(f'{iid}: child {k} does not exist')
+            elif by[k].get('parent') != iid:
+                errs.append(f'{iid}: child {k} has parent {by[k].get("parent")!r}')
+        if i.get('parent') and (i['parent'] not in by or iid not in (by[i['parent']].get('children') or [])):
+            errs.append(f'{iid}: parent {i["parent"]} does not list it as a child')
+        a = wave_span(i)
+        for n in its:
+            b = wave_span(by[n])
+            if a and b and a[0] < b[1]:
+                errs.append(f'{iid} is planned from wave {a[0]} but needs {n}, which is planned until wave {b[1]}')
+        for n in decs:
+            w = dec_wave(ds[n])
+            if a and w and a[0] < w:
+                errs.append(f'{iid} is planned from wave {a[0]} but needs {n}, which is needed before wave {w}')
+    for d in D['decisions']:
+        for b in d.get('blocks') or []:
+            if b not in by:
+                errs.append(f'{d["id"]}: blocks {b}, which is no item')
+        for k in ('authority', 'default_if_unanswered', 'blocked_behavior'):
+            if not d.get(k):
+                warns.append(f'{d["id"]}: no {k}')
+        if not dec_wave(d):
+            warns.append(f'{d["id"]}: no needed_before_wave')
+    for c in find_cycles(depends(D)):
+        errs.append('cycle in needs: ' + ' -> '.join(c))
+    # writes overlaps: items that can run at the same time (no dependency between them)
+    g = depends(D)
+    its = [i for i in real_items(D) if i.get('writes') and i['status'] != 'done']
+    for x in range(len(its)):
+        for y in range(x + 1, len(its)):
+            i, j = its[x], its[y]
+            if i['id'] in ancestors(g, j['id']) or j['id'] in ancestors(g, i['id']):
+                continue
+            a, b = wave_span(i), wave_span(j)
+            busy = i['status'] in ('doing', 'proving') and j['status'] in ('doing', 'proving')
+            if busy or (a and b and a[0] <= b[1] and b[0] <= a[1]):
+                ov = writes_overlap(i['writes'], j['writes'])
+                if ov:
+                    errs.append(f'{i["id"]} and {j["id"]} overlap in writes ({ov[0][0]} and {ov[0][1]}' + (f', {len(ov) - 1} more' if len(ov) > 1 else '') +
+                                ') and can run at the same time: separate the files or make one need the other')
+    return errs, warns
+
+
+def c_check(D, a):
+    errs, warns = plan_problems(D)
+    g = depends(D)
+    real = {i['id']: i for i in real_items(D)}
+    best = {}
+
+    def depth(n):
+        if n not in best:
+            best[n] = 0
+            best[n] = 1 + max([depth(m) for m in g.get(n, ()) if m in real] or [0])
+        return best[n]
+    chain = []
+    if not any('cycle' in e for e in errs):
+        end = max(real, key=depth, default=None)
+        while end:
+            chain.append(end)
+            nxt = [m for m in g.get(end, ()) if m in real]
+            end = max(nxt, key=depth, default=None)
+        chain.reverse()
+    print(f'{len(real)} items, {len(D["decisions"])} decisions, {sum(len(i.get("needs") or []) for i in D["items"])} needs, '
+          f'{sum(1 for i in real.values() if i.get("writes"))} items with writes.')
+    if chain:
+        print(f'Longest chain: {len(chain)} items: ' + ' -> '.join(chain))
+    per = {}
+    for i in real.values():
+        sp = wave_span(i)
+        if sp:
+            per.setdefault(sp[0], []).append(i['id'])
+    print('Items by first wave: ' + ', '.join(f'wave {w}: {len(v)}' for w, v in sorted(per.items())))
+    for w in warns:
+        print(f'  warning: {w}')
+    for e in errs:
+        print(f'  ERROR: {e}')
+    print(f'{len(errs)} errors, {len(warns)} warnings')
+    if errs:
+        raise Refused('', 1)
+    return False
+
+
+def ready_items(D, wave=None):
+    by = {i['id']: i for i in D['items']}
+    ds = {d['id']: d for d in D['decisions']}
+    busy = [i for i in real_items(D) if i['status'] in ('doing', 'proving') and i.get('writes')]
+    out = []
+    for i in real_items(D):
+        if i['status'] != 'todo':
+            continue
+        sp = wave_span(i)
+        if wave is not None and not (sp and sp[0] <= wave <= sp[1]):
+            continue
+        its, decs, ext, unk = split_needs(D, i)
+        if unk or any(by[n]['status'] != 'done' for n in its) or ext:
+            continue
+        if any(ds[n]['state'] != 'decided' for n in decs):
+            continue
+        if any(i['id'] in (d.get('blocks') or []) and d['state'] != 'decided' for d in D['decisions']):
+            continue
+        clash = [(b['id'], w[0]) for b in busy if b['id'] != i['id'] for w in writes_overlap(i.get('writes') or [], b['writes'])[:1]]
+        if clash:
+            continue
+        out.append(i)
+    return out
+
+
+def c_ready(D, a):
+    rs = ready_items(D, a.wave)
+    if not rs:
+        print('nothing is ready' + (f' in wave {a.wave}' if a.wave else ''))
+        return False
+    for i in sorted(rs, key=lambda x: (wave_span(x) or (99, 99), x['id'])):
+        sp = wave_span(i)
+        print(f"{i['id']:<5} wave {sp[0] if sp else '-'}  {i.get('tier') or '-':<7} lane {i.get('lane') or '-'}  {i['title'][:70]}")
+    print(f'{len(rs)} ready')
+    return False
+
+
+def c_writes(D, a):
+    who = a.agent or 'lead'
+    i = item(D, a.item)
+    no_umbrella(i)
+    w = i.setdefault('writes', [])
+    adds = [glob_norm(x.strip()) if x.strip().endswith('/') else x.strip().replace('\\', '/') for x in a.add or [] if x.strip()]
+    if not adds:
+        print(json.dumps(w, indent=1))
+        return False
+    changed = False
+    for g in adds:
+        if a.remove and g in w:
+            w.remove(g)
+            changed = True
+        elif not a.remove and g not in w:
+            w.append(g)
+            changed = True
+    if changed:
+        log(D, who, i['id'], 'plan', ('Writes removed: ' if a.remove else 'Writes added: ') + ', '.join(adds))
+    print(f"{i['id']} writes: {', '.join(w) or 'none'}")
+    return changed
+
+
+def c_needs(D, a):
+    who = a.agent or 'lead'
+    i = item(D, a.item)
+    no_umbrella(i)
+    n = i.setdefault('needs', [])
+    adds = [x.strip() if x.strip().startswith('ext:') else norm_item(x) for x in a.add or [] if x.strip()]
+    changed = False
+    for g in adds:
+        if a.remove and g in n:
+            n.remove(g)
+            changed = True
+        elif not a.remove and g not in n:
+            n.append(g)
+            changed = True
+    if changed:
+        log(D, who, i['id'], 'plan', ('Needs removed: ' if a.remove else 'Needs added: ') + ', '.join(adds))
+    print(f"{i['id']} needs: {', '.join(n) or 'nothing'}")
+    return changed
+
+
+def git_files(sha):
+    r = subprocess.run(['git', 'show', '--name-only', '--format=', sha], cwd=os.environ.get('TRACKER_GIT_DIR') or main_root(),
+                       capture_output=True, text=True, timeout=30)
+    return [x.strip() for x in r.stdout.splitlines() if x.strip()] if r.returncode == 0 else []
+
+
+def c_check_writes(D, a):
+    ids = []
+    for x in (a.items or '').split(','):
+        x = norm_item(x)
+        if x:
+            it = item(D, x)
+            ids.extend(it.get('children') or [x])
+    globs = [g for x in dict.fromkeys(ids) for g in (item(D, x).get('writes') or [])]
+    if not globs:
+        print('no writes declared for these items: nothing to compare')
+        return False
+    files = sorted({f for s in (a.commits or '').split(',') if s.strip() for f in git_files(s.strip())})
+    pats = [glob_norm(g) for g in globs]
+    bases = [glob_base(p).rsplit('/', 1)[0] for p in pats]
+    out = []
+    for f in files:
+        if any(fnmatch.fnmatchcase(f, p) or globs_overlap(f, p) for p in pats):
+            continue
+        d = f.rsplit('/', 1)[0] if '/' in f else ''
+        if f.rsplit('/', 1)[-1] == 'README.md' and any(b.startswith(d) or d.startswith(b) for b in bases if b or not d):
+            continue  # the README of a folder the item works in
+        out.append(f)
+    for f in out:
+        print(f'outside writes: {f}')
+    if out:
+        print(f"{len(out)} of {len(files)} files are outside the writes of {', '.join(dict.fromkeys(ids))} ({', '.join(globs)[:200]})")
+        raise Refused('', 1)
+    print(f'{len(files)} files, all inside the writes of {", ".join(dict.fromkeys(ids))}')
+    return False
 
 
 def c_status(D, a):
@@ -597,7 +943,9 @@ def parser():
     p = sub('unblock', c_unblock, 'item', help='no longer blocked'); p.add_argument('--note')
     p = sub('note', c_note, 'item', help='a note on an item, or - for a general note'); p.add_argument('--note', required=True)
     p = sub('decision', c_decision, 'id', help='an owner decision')
-    p.add_argument('--state', required=True, choices=['open', 'asked', 'decided']); p.add_argument('--answer')
+    p.add_argument('--state', choices=['open', 'asked', 'decided']); p.add_argument('--answer')
+    p.add_argument('--by', help='who decided: owner for the owner\'s decisions'); p.add_argument('--authority')
+    p.add_argument('--default'); p.add_argument('--blocked'); p.add_argument('--before-wave', type=int)
     p = sub('rule', c_rule, 'id', help='a proposed rule')
     p.add_argument('--state', required=True, choices=['adopted', 'later', 'rejected', 'open']); p.add_argument('--note')
     p = sub('release', c_release, 'item', 'release', help='which release an item goes in')
@@ -609,6 +957,12 @@ def parser():
     p.add_argument('n', type=int); p.add_argument('--note')
     p.set_defaults(_wave=True)
     p = sub('tier', c_tier, 'item', 'tier', help='model tier of an item (haiku, sonnet, opus)'); p.add_argument('--note')
+    sub('check', c_check, help='validate the plan data')
+    p = sub('ready', c_ready, help='items that can start now'); p.add_argument('--wave', type=int)
+    p = sub('writes', c_writes, 'item', help='files an item may change'); p.add_argument('--add', action='append'); p.add_argument('--remove', action='store_true')
+    p = sub('needs', c_needs, 'item', help='plan dependencies of an item'); p.add_argument('--add', action='append'); p.add_argument('--remove', action='store_true')
+    p = sub('check-writes', c_check_writes, help='files of commits outside the items\' writes')
+    p.add_argument('--items', required=True); p.add_argument('--commits', default='')
     sub('status', c_status, help='a short summary')
     sub('show', c_show, 'item', help='one item as JSON')
     p = sub('check-agent', c_check_agent, 'name', help='did this agent record its work (for the stop hook)')
@@ -629,7 +983,7 @@ def main(argv=None):
         return 2
     path = data_file()
     try:
-        if a.cmd in ('status', 'show', 'check-agent'):
+        if a.cmd in ('status', 'show', 'check-agent', 'check', 'ready', 'check-writes'):
             a.fn(read(path), a)
             return 0
         with Locked(path):

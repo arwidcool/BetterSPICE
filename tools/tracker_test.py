@@ -37,7 +37,7 @@ def fixture():
     }
 
 
-class TrackerTest(unittest.TestCase):
+class _Base(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix='tracker-test-')
         self.file = os.path.join(self.dir, 'tracker.json')
@@ -56,6 +56,8 @@ class TrackerTest(unittest.TestCase):
     def it(self, iid):
         return next(i for i in self.data()['items'] if i['id'] == iid)
 
+
+class TrackerTest(_Base):
     def test_flow_and_done_rules(self):
         self.assertEqual(self.run_t('start', '1.1', '--agent', 'A1')[0], 0)
         self.assertEqual(self.it('1.1')['status'], 'doing')
@@ -122,7 +124,7 @@ class TrackerTest(unittest.TestCase):
 
     def test_decision_rule_lead_plan(self):
         self.assertEqual(self.run_t('decision', 'd1', '--state', 'decided')[0], 2)
-        self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)')[0], 0)
+        self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)', '--by', 'owner')[0], 0)
         self.assertEqual(self.run_t('rule', '1.01', '--state', 'adopted')[0], 0)
         self.assertEqual(self.run_t('lead', 's-1', '--state', 'doing')[0], 0)
         self.assertEqual(self.run_t('plan-start', '2026-12-07')[0], 0)
@@ -134,7 +136,8 @@ class TrackerTest(unittest.TestCase):
     def test_waves_and_tiers(self):
         F = self.file
         D = self.data(); D['meta']['waves'] = [{'n': 1, 'name': 'One', 'hours': 3, 'started_at': None, 'closed_at': None}]
-        open(F, 'w', encoding='utf-8').write(json.dumps(D))
+        with open(F, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(D))
         self.assertEqual(self.run_t('wave', 'close', '1')[0], 1)
         self.assertEqual(self.run_t('wave', 'open', '9')[0], 4)
         self.assertEqual(self.run_t('wave', 'open', '1')[0], 0)
@@ -168,6 +171,187 @@ class TrackerTest(unittest.TestCase):
         os.utime(lock, (old, old))
         self.assertEqual(self.run_t('note', '-', '--agent', 'A6', '--note', 'after a stale lock')[0], 0)
         self.assertFalse(os.path.exists(lock))
+
+
+class PlanTest(_Base):
+    """Plan check, ready list, writes and decision authority. Each test plants one fault on a TRACKER_FILE copy."""
+
+    def edit(self, fn):
+        D = self.data()
+        fn(D)
+        with open(self.file, 'w', encoding='utf-8') as f:
+            json.dump(D, f)
+
+    def setitem(self, iid, **kw):
+        self.edit(lambda D: next(i for i in D['items'] if i['id'] == iid).update(kw))
+
+    def test_check_clean_copy_passes(self):
+        code, out = self.run_t('check')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Longest chain', out)
+        self.assertIn('wave 1', out)
+
+    def test_check_dangling_need(self):
+        self.setitem('1.2', needs=['9.9'])
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('1.2', out)
+        self.assertIn('9.9', out)
+
+    def test_check_external_need_is_not_dangling(self):
+        self.setitem('1.2', needs=['ext:mockup approval'])
+        self.assertEqual(self.run_t('check')[0], 0)
+
+    def test_check_cycle(self):
+        self.setitem('1.1', needs=['1.2'])
+        self.setitem('1.2', needs=['1.1'])
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('cycle', out)
+        self.assertIn('1.1', out)
+
+    def test_check_wave_order(self):
+        self.setitem('1.1', plan=[2, 2])
+        self.setitem('1.2', plan=[1, 1], needs=['1.1'])
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('1.2', out)
+        self.assertIn('wave', out)
+
+    def test_check_no_proof_text(self):
+        D = self.data()
+        next(i for i in D['items'] if i['id'] == '1.2')['proof']['text'] = ''
+        with open(self.file, 'w', encoding='utf-8') as f:
+            json.dump(D, f)
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('proof', out)
+
+    def test_check_decision_that_does_not_exist(self):
+        self.setitem('1.2', needs=['D9'])
+        self.edit(lambda D: D['decisions'][0].update(blocks=['7.7']))
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('D9', out)
+        self.assertIn('7.7', out)
+
+    def test_check_overlapping_writes(self):
+        self.setitem('1.1', writes=['crates/a/**'])
+        self.setitem('1.2', writes=['crates/a/src/x.rs'])
+        code, out = self.run_t('check')
+        self.assertEqual(code, 1, out)
+        self.assertIn('1.1', out)
+        self.assertIn('1.2', out)
+        self.assertIn('overlap', out)
+        self.setitem('1.2', writes=['crates/b/**'])
+        self.assertEqual(self.run_t('check')[0], 0)
+        self.setitem('1.2', writes=['crates/a/src/x.rs'], plan=[2, 2])  # another wave: no conflict
+        self.assertEqual(self.run_t('check')[0], 0)
+
+    def test_ready_list(self):
+        self.setitem('1.1', plan=[1, 1], writes=['crates/a/**'], status='doing', agent='A1')
+        self.setitem('1.2', writes=['crates/a/x.rs'], plan=[2, 2])
+        self.setitem('0.1', needs=['D1'])
+        self.setitem('Q1', needs=['1.1'])
+        code, out = self.run_t('ready')
+        self.assertEqual(code, 0, out)
+        ready = [l.split()[0] for l in out.splitlines() if l.strip() and not l.startswith(' ')]
+        self.assertNotIn('1.1', ready)  # in progress
+        self.assertNotIn('1.2', ready)  # overlaps the in-progress 1.1
+        self.assertNotIn('0.1', ready)  # waits for an open decision
+        self.assertNotIn('Q1', ready)   # needs 1.1, not Done
+        self.assertIn('Q2', ready)
+        self.assertEqual(self.run_t('ready', '--wave', '2')[0], 0)
+        self.assertNotIn('Q2', self.run_t('ready', '--wave', '2')[1])
+        self.run_t('decision', 'D1', '--state', 'decided', '--answer', 'x', '--by', 'owner')
+        self.assertIn('0.1', self.run_t('ready')[1])
+
+    def test_writes_command(self):
+        self.assertEqual(self.run_t('writes', '1.1', '--add', 'a/**', '--add', 'b/x.rs')[0], 0)
+        self.assertEqual(self.it('1.1')['writes'], ['a/**', 'b/x.rs'])
+        self.assertEqual(self.run_t('writes', '1.1', '--add', 'a/**')[0], 0)  # no duplicate
+        self.assertEqual(self.it('1.1')['writes'], ['a/**', 'b/x.rs'])
+        self.assertEqual(self.run_t('writes', '1.1', '--add', 'a/**', '--remove')[0], 0)
+        self.assertEqual(self.it('1.1')['writes'], ['b/x.rs'])
+        self.assertEqual(self.run_t('writes', '9.9', '--add', 'a')[0], 4)
+        self.assertEqual(self.run_t('writes', '0.3', '--add', 'a')[0], 1)  # umbrella
+
+    def test_needs_command(self):
+        self.assertEqual(self.run_t('needs', '1.2', '--add', '1.1')[0], 0)
+        self.assertEqual(self.it('1.2')['needs'], ['1.1'])
+        self.assertEqual(self.run_t('needs', '1.2', '--add', '1.1', '--remove')[0], 0)
+        self.assertEqual(self.it('1.2')['needs'], [])
+
+    def test_agent_cannot_decide_for_the_owner(self):
+        self.edit(lambda D: D['decisions'][0].update(authority='owner'))
+        code, out = self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)', '--agent', 'IA1')
+        self.assertEqual(code, 1, out)
+        self.assertIn('owner', out)
+        self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)')[0], 1)  # no --by: still refused
+        self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)', '--by', 'lead')[0], 1)
+        self.assertEqual(self.data()['decisions'][0]['state'], 'open')
+        self.assertEqual(self.run_t('decision', 'D1', '--state', 'asked', '--agent', 'IA1')[0], 0)  # asking is fine
+        self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)', '--by', 'owner')[0], 0)
+        d = self.data()['decisions'][0]
+        self.assertEqual((d['state'], d['by']), ('decided', 'owner'))
+
+    def test_lead_decision_and_fields(self):
+        self.assertEqual(self.run_t('decision', 'D1', '--authority', 'lead', '--default', 'take (b)', '--blocked', 'Q8 waits',
+                                    '--before-wave', '3')[0], 0)
+        d = self.data()['decisions'][0]
+        self.assertEqual((d['authority'], d['default_if_unanswered'], d['blocked_behavior'], d['needed_before_wave']),
+                         ('lead', 'take (b)', 'Q8 waits', 3))
+        self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', 'b', '--agent', 'IA1')[0], 1)  # an agent
+        self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', 'b')[0], 0)  # the lead
+        self.assertEqual(self.run_t('decision', 'D1', '--authority', 'nobody')[0], 2)
+        self.assertEqual(self.run_t('decision', 'D1')[0], 2)  # nothing to do
+
+    def test_stop_hook_warns_on_files_outside_writes(self):
+        import shutil
+        if not (shutil.which('node') and shutil.which('git')):
+            self.skipTest('needs node and git')
+        repo = os.path.join(self.dir, 'repo')
+        os.makedirs(os.path.join(repo, 'src'))
+        os.makedirs(os.path.join(repo, 'other'))
+        git = lambda *a: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=repo, capture_output=True,
+                                        text=True, timeout=30)
+        git('init', '-q')
+        for rel in ('src/a.rs', 'other/b.rs', 'src/README.md'):
+            with open(os.path.join(repo, rel), 'w') as f:
+                f.write('x')
+        git('add', '.')
+        git('commit', '-q', '-m', 'work')
+        sha = git('rev-parse', '--short=9', 'HEAD').stdout.strip()
+        self.assertEqual(self.run_t('writes', '1.1', '--add', 'src/**')[0], 0)
+        hookdir = os.path.join(self.dir, 'hook')
+        sub = os.path.join(self.dir, 'sess', 'subagents')
+        os.makedirs(sub)
+        os.makedirs(hookdir)
+        ts = '2026-12-04T10:00:00.000Z'
+        tr = os.path.join(sub, 'agent-fx.jsonl')
+        with open(tr, 'w', encoding='utf-8') as f:
+            f.write(json.dumps({'type': 'user', 'timestamp': ts, 'message': {'role': 'user', 'content': 'You are ZW1.\nTRACKER: 1.1'}}) + '\n')
+            f.write(json.dumps({'type': 'assistant', 'timestamp': ts, 'message': {'role': 'assistant', 'content': [
+                {'type': 'tool_use', 'id': 'u1', 'name': 'Bash', 'input': {'command': 'git commit -m work'}}]}}) + '\n')
+            f.write(json.dumps({'type': 'user', 'timestamp': ts, 'message': {'role': 'user', 'content': [
+                {'type': 'tool_result', 'tool_use_id': 'u1', 'content': f'[main {sha}] work\n 3 files changed', 'is_error': False}]}}) + '\n')
+        self.run_t('start', '1.1', '--agent', 'ZW1', '--at', ts)
+        self.run_t('commit', '1.1', sha, '--agent', 'ZW1')
+        self.run_t('progress', '1.1', '--agent', 'ZW1', '--note', 'did it', '--left', 'nothing')
+        env = dict(os.environ, TRACKER_FILE=self.file, TRACKER_HOOK_DIR=hookdir, TRACKER_GIT_DIR=repo)
+        inp = {'hook_event_name': 'SubagentStop', 'session_id': 's', 'transcript_path': os.path.join(self.dir, 'sess.jsonl'),
+               'agent_id': 'fx', 'agent_transcript_path': tr}
+        hook = os.path.join(HERE, '..', '.claude', 'hooks', 'tracker-gate.mjs')
+        r = subprocess.run(['node', hook], input=json.dumps(inp), capture_output=True, text=True, env=env, timeout=60)
+        self.assertNotIn('"decision":"block"', r.stdout, r.stdout + r.stderr)  # a warning, never a block
+        with open(os.path.join(hookdir, 'tracker-gate.log'), encoding='utf-8') as f:
+            log = f.read()
+        self.assertIn('WARN', log)
+        self.assertIn('other/b.rs', log)
+        self.assertNotIn('src/a.rs', log.split('WARN', 1)[1])
+        self.assertNotIn('src/README.md', log.split('WARN', 1)[1])
+        self.assertIn('other/b.rs', r.stdout)
+        self.assertIn('PASS', log)
 
 
 if __name__ == '__main__':
