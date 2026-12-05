@@ -32,6 +32,8 @@ export interface Ctx {
   /** the solution and time at the start of this step (Rust AcceptCtx x_prev, t_prev) */
   xp?: Float64Array;
   tp?: number;
+  /** the share of the independent sources of the DC solve's source stepping (Rust LoadCtx srcfact): 1 but there */
+  sf?: number;
 }
 
 /** The integration states of a solved step (engine.rs States: q[0] and c[0]): every charge or flux of the parts with its
@@ -572,7 +574,7 @@ abstract class VSrc extends Dev {
     const rs = this.rs();
     if (rs) at(c, r, r, -rs);
   }
-  stampZ(c: Ctx) { c.z[this.br] += this.value(c.t + this.tshift); }
+  stampZ(c: Ctx) { c.z[this.br] += this.value(c.t + this.tshift) * (c.sf ?? 1); }
   accept(c: Ctx) { const i = c.x[this.br]; this.pinI[0] = i; this.pinI[1] = -i; }
   /** the wave's own corner after its local time u (none for a DC source) */
   waveBp(_u: number): number { return Infinity; }
@@ -694,8 +696,8 @@ class Battery extends Dev {
   // Norton equivalent: emf / r in parallel with r
   stampA(c: Ctx) { stG(c, this.n[0], this.n[1], this.chem ? this.ge(c)[0] : 1 / this.p.r); }
   stampZ(c: Ctx) {
-    if (!this.chem) { stI(c, this.n[1], this.n[0], this.p.v / this.p.r); return; }
-    const [g, e] = this.ge(c), emf = this.ocv(this.soc) + this.vp * e;
+    if (!this.chem) { stI(c, this.n[1], this.n[0], this.p.v * (c.sf ?? 1) / this.p.r); return; }
+    const [g, e] = this.ge(c), emf = this.ocv(this.soc) * (c.sf ?? 1) + this.vp * e;
     this.gLast = g; this.emfLast = emf;
     stI(c, this.n[1], this.n[0], g * emf);
   }
@@ -722,7 +724,7 @@ abstract class ISrc extends Dev {
   rp() { const v = Number(this.part.p?.rp); return isFinite(v) && v > 0 ? v : 0; }
   stampA(c: Ctx) { const rp = this.rp(); if (rp) stG(c, this.n[0], this.n[1], 1 / rp); }
   // current leaves the + pin into the circuit: flows - -> + inside the source
-  stampZ(c: Ctx) { this.cur = this.value(c.t + this.tshift); stI(c, this.n[1], this.n[0], this.cur); }
+  stampZ(c: Ctx) { this.cur = this.value(c.t + this.tshift) * (c.sf ?? 1); stI(c, this.n[1], this.n[0], this.cur); }
   waveBp(_u: number): number { return Infinity; }
   nextBreakpoint(t: number) { return this.waveBp(t + this.tshift) - this.tshift; }
   accept(c: Ctx) {
@@ -975,7 +977,7 @@ class Vref extends Dev {
   }
   stampA(c: Ctx) { if (!this.shunt) stG(c, this.n[0], this.n[1], 1 / this.p.rout); }
   stampZ(c: Ctx) {
-    if (!this.shunt) stI(c, this.n[1], this.n[0], this.veff() / this.p.rout);
+    if (!this.shunt) stI(c, this.n[1], this.n[0], this.veff() * (c.sf ?? 1) / this.p.rout);
     else if (this.p.iref) stI(c, this.n[2], this.n[1], this.p.iref); // the ref pin draws its bias current, out of the anode
   }
   stampNL(c: Ctx) {

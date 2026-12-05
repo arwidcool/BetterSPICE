@@ -113,6 +113,11 @@ export class JsEngine implements LiveEngine {
   private pinZero: number[][] = [];
   iters = 0;
   private gmin = GMIN;
+  /** the share of the independent sources (engine.rs srcfact): below 1 only in dcRetry's source stepping */
+  private srcFact = 1;
+  /** dcRetry's pseudo-transient continuation: the solution every net is tied to through the stepping gmin (engine.rs
+   *  ptran_ref), else null */
+  private ptranRef: Float64Array | null = null;
   /** the restart of a first step too near singular puts GMIN_SAFE on every node, not only on the weak nets */
   private gminAll = false;
   /** the nets without a DC path to ground (engine.rs weak_nets), which get gmin */
@@ -446,8 +451,68 @@ export class JsEngine implements LiveEngine {
       }
     }
     set(g0, all0);
-    if (!ok) this.x.set(start);
-    return ok;
+    if (ok) return true;
+    // engine.rs dc_solve_with, after gmin stepping: source stepping, then the pseudo-transient continuation. An OTA whose
+    // output current source runs into its 0.8 V compliance tanh behind 1 kOhm made Newton cycle between the two sides of
+    // the knee, and gmin stepping stopped at a fold of its path (gmin 4.7e-4 S); the WASM engine solves it by source
+    // stepping (before, this engine gave up with W_OP and started at 0 V)
+    if (this.sourceStep() || this.ptranStep()) return true;
+    this.x.set(start);
+    return false;
+  }
+  /** One DC Newton solve (engine.rs newton in Mode::Dc): a step of the operating point at OP_DT. */
+  private dcNewton(): boolean { return this.stepOnce(OP_DT, true) === null; }
+  /** engine.rs dc_solve_with, 3: source stepping. Every independent source at srcfact of its value (devices.ts Ctx sf),
+   *  from 0, by 0.1 grown 1.5 times after each solve and cut to a quarter after a failure (from the last solution), at most
+   *  400 tries, until the whole value. */
+  private sourceStep(): boolean {
+    this.x.fill(0);
+    try {
+      this.srcFact = 0;
+      if (!this.dcNewton()) return false;
+      const good = this.x.slice();
+      let f = 0, df = 0.1;
+      for (let tries = 1; tries <= 400 && df >= 1e-5; tries++) {
+        const fn = Math.min(f + df, 1);
+        this.srcFact = fn;
+        if (this.dcNewton()) {
+          f = fn; good.set(this.x);
+          if (f >= 1) return true;
+          df *= 1.5;
+        } else { this.x.set(good); df *= 0.25; }
+      }
+      return false;
+    } finally { this.srcFact = 1; }
+  }
+  /** engine.rs dc_solve_with, 4: the pseudo-transient continuation. Every net is tied to the last solution through a
+   *  conductance g (from 1 S): a solve cuts it to 0.2 of itself (0.7 when it took 6 iterations or more), a failure goes
+   *  back to the last solution with 4 times g (up to 1 kS); below 1 pS the solve without it is the point. */
+  private ptranStep(): boolean {
+    const g0 = this.gmin, all0 = this.gminAll;
+    const set = (g: number, all: boolean) => { this.gmin = g; this.gminAll = all; this.linDirty = true; this.factorValid = false; };
+    this.x.fill(0);
+    const good = this.x.slice();
+    let g = 1;
+    try {
+      for (let k = 0; k < 600; k++) {
+        this.ptranRef = good;
+        set(g, true);
+        if (this.dcNewton()) {
+          good.set(this.x);
+          if (g < 1e-12) {
+            this.ptranRef = null;
+            set(g0, all0);
+            return this.dcNewton();
+          }
+          g *= this.iters < 6 ? 0.2 : 0.7;
+        } else {
+          this.x.set(good);
+          g *= 4;
+          if (g > 1e3) break;
+        }
+      }
+      return false;
+    } finally { this.ptranRef = null; set(g0, all0); }
   }
   /** The DC solve of operatingPoint: the pseudo-transient with the discrete states held. False when a step fails. */
   private dcSolve(dt0 = Math.min(this._dt, OP_DT)): boolean {
@@ -900,7 +965,7 @@ export class JsEngine implements LiveEngine {
     const t = op ? this.t : this.t + dt;
     const g = op ? undefined : gear;
     const trap = op || be || g ? false : this.trap;
-    const c: Ctx = { S, A: this.A, z: this.z, x: this.x, t, dt, trap, gear: g, dc: op, ms: this._dt, xp: this.xPrev, tp: this.t };
+    const c: Ctx = { S, A: this.A, z: this.z, x: this.x, t, dt, trap, gear: g, dc: op, ms: this._dt, xp: this.xPrev, tp: this.t, sf: this.srcFact };
     const ga = g ? g[0] : 0;
     if (this.linDirty || dt !== (this as any)._linDt || trap !== (this as any)._linTrap || ga !== (this as any)._linGear) { this.buildLinear(c, dt); (this as any)._linDt = dt; (this as any)._linTrap = trap; (this as any)._linGear = ga; this.factorValid = false; }
     this.xPrev.set(this.x);
@@ -968,6 +1033,10 @@ export class JsEngine implements LiveEngine {
         if (!this.lu.factor(this.A, S, z && !hit)) { back(); return { dev: null, singular: this.lu.failCol }; }
       }
       for (const d of this.zDevs) d.stampZ(c);
+      // engine.rs newton (ptran_ref): the pseudo-transient continuation ties every net to the last solution through the
+      // stepping conductance (gmin on every net, buildLinear)
+      const pr = this.ptranRef;
+      if (pr && this.gminAll) for (let r = 0; r < nodes; r++) this.z[r] += this.gmin * pr[r];
       this.lu.solve(this.z, this.x);
       const refined = !op && (iter >= 2 || refineAlways);
       if (refined) this.solveNoise = this.refine();

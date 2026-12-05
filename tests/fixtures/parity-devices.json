@@ -142,10 +142,6 @@
    "why": "transient difference with the operating point equal; it does not shrink with the step (1.5e-3 V at 1 us, 5.2e-3 V at 0.25 us) so it is not a step or state-timing error: the two engines follow different paths through the switching of this block. Not analysed beyond that; for an Opus follow-up",
    "worst": 0.0015
   },
-  "ota": {
-   "why": "the JS operating point cycles between three Newton points (OUT 3.90, 5.16, 4.53 V; the WASM engine's solution is OUT = 4.3439 V, in the knee of the 0.8 V output compliance tanh), so the first step halts with E_NEWTON; the parts' load and the block are the same line for line, so the difference is in the JS Newton loop (damping or start), for an Opus follow-up",
-   "halts": true
-  },
   "reg/buck": {
    "why": "the JS engine stops on Newton at 0.79 ms (12 V in, 1 kOhm load) where the WASM engine runs on",
    "halts": true
