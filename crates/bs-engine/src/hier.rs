@@ -243,9 +243,46 @@ fn walk(d: &BscFile, prefix: &str, off: [i32; 2], pin_names: &BTreeSet<String>, 
 /// Most sheet files read for one circuit (a guard on top of the cycle check: a wide, deep tree of distinct files).
 pub const MAX_SHEET_LOADS: usize = 10_000;
 
+/// Largest sheet file read, in bytes (the same 64 MB limit as every circuit file the app and `bspice` open).
+pub const MAX_SHEET_BYTES: u64 = 64 * 1024 * 1024;
+
+/// A sheet `file` is a path relative to the parent file's folder: plain names, `.` and `..` (a sibling folder). A path
+/// with a root, a drive or a share (`/x`, `\x`, `C:x`, `C:\x`, `\\host\x`) is refused on every system, so a circuit
+/// reads the same files wherever it is opened.
+pub fn sheet_file_is_relative(file: &str) -> bool {
+    let b = file.as_bytes();
+    if file.is_empty() || b[0] == b'/' || b[0] == b'\\' || (b.len() >= 2 && b[1] == b':' && b[0].is_ascii_alphabetic()) {
+        return false;
+    }
+    std::path::Path::new(file).components().all(|c| {
+        matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir | std::path::Component::ParentDir)
+    })
+}
+
+/// Read one sheet file: a regular file of at most [`MAX_SHEET_BYTES`], read with that bound (a size the file system
+/// does not report, as for a device or a pipe, cannot make the read run on).
+fn read_sheet(path: &std::path::Path) -> Result<String, String> {
+    use std::io::Read;
+    let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+    if !meta.is_file() {
+        return Err("it is not a file".into());
+    }
+    let too_big = || format!("it is larger than {} MB", MAX_SHEET_BYTES / 1048576);
+    if meta.len() > MAX_SHEET_BYTES {
+        return Err(too_big());
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).and_then(|f| f.take(MAX_SHEET_BYTES + 1).read_to_end(&mut bytes)).map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > MAX_SHEET_BYTES {
+        return Err(too_big());
+    }
+    String::from_utf8(bytes).map_err(|_| "it is not UTF-8 text".into())
+}
+
 /// Load every sheet `file` (relative to `base`) into its `doc`, recursively. A sheet file that is already open
 /// further up (a sheet naming its own file, or two files naming each other) gets one clear error and is not read again;
-/// the depth is limited to 16 levels and the whole tree to `MAX_SHEET_LOADS` file reads.
+/// the depth is limited to 16 levels and the whole tree to `MAX_SHEET_LOADS` file reads. A `file` that is not relative
+/// ([`sheet_file_is_relative`]) or is larger than [`MAX_SHEET_BYTES`] gets an error and is not read.
 pub fn resolve_sheet_files(f: &mut BscFile, base: &std::path::Path, depth: usize) -> Vec<Diag> {
     let mut stack = Vec::new();
     let mut loads = 0usize;
@@ -257,7 +294,16 @@ fn resolve_sheets(f: &mut BscFile, base: &std::path::Path, depth: usize, stack: 
     for sh in f.sheets.iter_mut() {
         let mut child_base = base.to_path_buf();
         let mut canon = None;
-        if let Some(file) = sh.file.clone() {
+        // a path that is not relative is never read, and never the folder its embedded sheet's own sheets are read from
+        if let Some(file) = sh.file.clone().filter(|f| sheet_file_is_relative(f) || sh.doc.is_none()) {
+            if !sheet_file_is_relative(&file) {
+                diags.push(Diag::error(
+                    codes::E_MODEL,
+                    format!("Sheet {} ({}) refers to {file}, a path with a drive, share or root. A sheet file is named relative to the parent file's folder, and this one is not read.", sh.id, sh.name),
+                    format!("Put the file next to the parent file (or in a folder beside it) and give sheet {} a relative path such as stage.bsc or ../blocks/stage.bsc.", sh.id),
+                ));
+                continue;
+            }
             let path = base.join(&file);
             if let Some(p) = path.parent() {
                 child_base = p.to_path_buf();
@@ -281,7 +327,7 @@ fn resolve_sheets(f: &mut BscFile, base: &std::path::Path, depth: usize, stack: 
                     continue;
                 }
                 *loads += 1;
-                match std::fs::read_to_string(&path) {
+                match read_sheet(&path) {
                     Ok(txt) => match parse_file(&txt) {
                         Ok(child) => {
                             sh.doc = Some(Box::new(child));

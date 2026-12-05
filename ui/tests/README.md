@@ -192,6 +192,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `setup-check.test.mjs` | A setup the run would refuse is named before the run starts. |
 | `share-codec.test.mjs` | Share links: encode and decode give back the same circuit for every example, and a cut link says what is wrong. |
 | `sheet-blank.test.mjs` | The Empty sheet hint shows only while nothing is drawn, and a sheet with only power flags is not blank. |
+| `sheet-file-paths.test.mjs` | A module's own file is read, opened and saved only by a path relative to the circuit's folder (`..` included), never by a path with a drive, share or root. |
 | `slider-ramp.test.mjs` | A dragged slider ramps the live engine linearly over the run time since the previous value. |
 | `slider-range-keep.test.mjs` | An Inspector slider's Min, Max and Log belong to the part and add no undo step. |
 | `soft-range.test.mjs` | A far-out value such as 1e99 ohm warns under the field, and normal values do not. |

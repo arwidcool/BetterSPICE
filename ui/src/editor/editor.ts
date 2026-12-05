@@ -2699,15 +2699,15 @@ export type { PartGeom };
 // the menu's "Edit subcircuit" opens sheets the same way (file-backed ones are read next to the open file)
 sheetOpener.open = id => openSheetById(id);
 // the module files of a circuit are read as it opens, and by every "Open inside" (the module pins window too)
-C.setSheetReader(isDesktop() ? (file: string) => {
-  const fp = C.filePath.peek(), dir = fp ? fp.replace(/[\\/][^\\/]*$/, '') : '';
-  return readText(/^([a-zA-Z]:|[\\/])/.test(file) || !dir ? file : dir + '/' + file);
-} : null);
+C.setSheetReader(isDesktop() ? (file: string) => readSheetFile(C.filePath.peek(), file) : null);
+/** Read a module file of the circuit at `fp`, relative to its folder: a path with a drive, share or root is refused
+ *  before any read (C.sheetFilePath), as in the engine. */
+function readSheetFile(fp: string | null, file: string): Promise<string> {
+  const at = C.sheetFilePath(fp, file);
+  return at === null ? Promise.reject(new Error(`${file} is not a path relative to the circuit's folder`)) : readText(at);
+}
 async function openSheetById(id: string) {
   const fp = C.filePath.peek();
-  const loader = isDesktop() ? (file: string) => {
-    const dir = fp ? fp.replace(/[\\/][^\\/]*$/, '') : '';
-    return readText(/^([a-zA-Z]:|[\\/])/.test(file) || !dir ? file : dir + '/' + file);
-  } : undefined;
+  const loader = isDesktop() ? (file: string) => readSheetFile(fp, file) : undefined;
   await C.openSheet(id, loader);
 }

@@ -106,9 +106,12 @@ export async function saveFile(saveAs = false): Promise<string | null> {
       const at = !saveAs && cur && /^([a-zA-Z]:|[\\/])/.test(cur) ? cur : undefined;
       const path = await D.saveFile(text, at, name, FILTERS);
       if (path) {
-        // file-based child sheets that were opened are saved next to the root file
-        const dir = path.replace(/[\\/][^\\/]*$/, '');
-        for (const sf of C.sheetFilesToSave(r)) await D.writeText(/^([a-zA-Z]:|[\\/])/.test(sf.file) ? sf.file : dir + '/' + sf.file, sf.text);
+        // file-based child sheets that were opened are saved in the root file's folder (never to a path with a drive,
+        // share or root: C.sheetFilePath)
+        for (const sf of C.sheetFilesToSave(r)) {
+          const at = C.sheetFilePath(path, sf.file);
+          if (at !== null) await D.writeText(at, sf.text);
+        }
         C.markSaved(path, r, tab);
       }
       return path;

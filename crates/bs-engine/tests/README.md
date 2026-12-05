@@ -150,6 +150,7 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | `selfheat_direct_temp.rs` | A self-heating part sets its junction temperature directly (`Device::set_temp`) with the same bits as a rebuild. |
 | `semi_models.rs` | Every circuit in `tests/circuits/semi` solves and its operating point matches the recorded ngspice numbers in `golden.json`. |
 | `seq_logic.rs` | Sequential logic parts: truth tables, edges, asynchronous inputs, and their electrical model against the `dff`. |
+| `sheet_paths.rs` | Where a sheet file is read from: relative to the parent's folder, `..` included. A path with a drive, share or root is refused and not read, and so is a sheet file over 64 MB. |
 | `spice_names.rs` | A source written with ngspice's parameter names is read as BetterSPICE's, and a part that sets both is told which one is used. |
 | `stress.rs` | Overstress warnings: each code with a circuit that triggers it and one that must not. |
 | `subckt.rs` | Generic subcircuit or IC: no model, vendor model, behavioural equivalent. |

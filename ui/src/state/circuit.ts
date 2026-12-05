@@ -895,6 +895,21 @@ export const loadedSheetFiles = new Map<string, BscDoc>();
 let sheetReader: ((file: string) => Promise<string>) | null = null;
 export function setSheetReader(f: ((file: string) => Promise<string>) | null) { sheetReader = f; }
 
+/** A module file (sheets[].file) is named relative to the open circuit's folder: plain names, `.` and `..` (a folder
+ *  beside it). A path with a root, a drive or a share (`/x`, `\x`, `C:x`, `C:\x`, `\\host\x`) is never read or
+ *  written, the same rule as the engine's (bs-engine hier.rs, `sheet_file_is_relative`). */
+export function sheetFileIsRelative(file: string): boolean {
+  return !!file && !/^([a-zA-Z]:|[\\/])/.test(file);
+}
+/** Where the module file `file` of the circuit at `circuitPath` is read and written (desktop): in that circuit's folder.
+ *  Null when `file` is not relative ({@link sheetFileIsRelative}). */
+export function sheetFilePath(circuitPath: string | null, file: string): string | null {
+  if (!sheetFileIsRelative(file)) return null;
+  const dir = circuitPath ? circuitPath.replace(/[\\/][^\\/]*$/, '') : '';
+  return dir ? dir + '/' + file : file;
+}
+const notRelative = (file: string) => `${file} is a path with a drive, share or root, and a module file is named relative to the circuit's folder`;
+
 /** Read the files of the modules kept in their own file, at every level, as soon as the circuit opens: the live view and
  *  Simulate ran without them (the flat circuit just had no such module) until the module was opened by double-click, and
  *  even then the live view kept running without it. Not an edit (the circuit stays saved); a file that cannot be read, or
@@ -912,6 +927,7 @@ export async function loadSheetFiles(): Promise<boolean> {
       else if (sh.file && /\.bsc$/i.test(sh.file)) {
         const key = sh.file.split(/[\\/]/).pop()!.toLowerCase();
         if (!sheetReader) out(sh, `its file ${sh.file} cannot be read here.`);
+        else if (!sheetFileIsRelative(sh.file)) out(sh, `${notRelative(sh.file)}. It is not read.`);
         else if (chain.includes(key)) out(sh, `its file ${sh.file} holds a circuit that contains it (a module cannot contain itself).`);
         else {
           try {
@@ -957,6 +973,10 @@ export async function openSheet(sheetId: string, loader: ((file: string) => Prom
       pushDocDiag({ severity: 'error', code: 'E_FILE', message: `Sheet ${sh.id} (${sh.name}) has no embedded circuit${sh.file ? ` and ${sh.file} cannot be read here` : ''}.`, fix: sh.file ? 'Open the design in the desktop app, or embed the sheet.' : 'Create the sheet contents with "Create subcircuit from selection".', parts: [], at: [], time: null, source: 'editor' });
       return false;
     }
+    if (!sheetFileIsRelative(sh.file)) {
+      pushDocDiag({ severity: 'error', code: 'E_FILE', message: `Cannot open sheet file ${notRelative(sh.file)}.`, fix: 'Put the file next to the design (or in a folder beside it) and give the sheet a relative path such as stage.bsc or ../blocks/stage.bsc.', parts: [], at: [], time: null, source: 'editor' });
+      return false;
+    }
     try {
       child = normalizeDoc(JSON.parse(await loader(sh.file)));
     } catch (e) {
@@ -988,7 +1008,7 @@ export function gotoSheetLevel(level: number) {
 /** A sheet whose child lives in its own .bsc file (loaded by openSheet): saved there, referenced from the parent.
  *  Any other sheet with a `doc` stays embedded, whatever its `file` says (imports used `file` for the KiCad source). */
 function sheetFileBacked(sh: { file?: string; doc?: unknown }, files: Map<string, BscDoc> = loadedSheetFiles): boolean {
-  return !!(sh.file && sh.doc && /\.bsc$/i.test(sh.file) && files.has(sh.file));
+  return !!(sh.file && sh.doc && /\.bsc$/i.test(sh.file) && sheetFileIsRelative(sh.file) && files.has(sh.file));
 }
 /** Child sheet files edited in this session (file name -> .bsc text), for saving next to the root file. */
 export function sheetFilesToSave(r: BscDoc = root.peek(), files: Map<string, BscDoc> = loadedSheetFiles): { file: string; text: string }[] {
