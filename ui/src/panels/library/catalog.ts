@@ -1,5 +1,6 @@
 // Model catalog: loaded from ui/public/catalog/models.json (AG5) with a bundled sample as fallback.
 import { cleanPins } from './pinclean';
+import { originOf } from './origin';
 import { pspiceAvailable, pspiceSteps } from '@/agent/desktop-shell';
 import { isDesktop } from '@/agent/desktop';
 import { signal, computed } from '@preact/signals';
@@ -27,6 +28,8 @@ export interface Model {
   line?: number;
   /** where the model file comes from (library/raw folder, "KiCad library", "LTspice library"): tells copies apart */
   origin?: string;
+  /** vendor file a datasheet-corrected entry was made from (catalog `original.file`) */
+  originalFile?: string;
   cat: string; type: string; variant?: string; file?: string;
   /** squashed part number (lower case, no spaces / dashes / underscores / dots), filled on first search */
   nm?: string;
@@ -204,7 +207,9 @@ function fromCatalog(r: Raw, kind: string): Model {
   const src = str(r.source);
   // a part number the model audit gave a renamed entry (its `mpn` stays the definition name Simulate looks up)
   if (r.part) { m.hay = `${foldSearch(str(r.part))} ${m.hay}`; m.desc = `${str(r.part)} · ${m.desc}`; }
-  m.origin = src === 'raw' ? str(r.file).split('/')[0] : src === 'rawfix' && str(r.file).startsWith('audit/') ? 'corrected from datasheet' : src === 'rawfix' ? `${str(r.file).split('/')[1] ?? ''} vendor download` : src === 'kicad' ? 'KiCad library' : src === 'ltspice' ? 'LTspice library' : src || undefined;
+  m.origin = originOf(src, str(r.file));
+  const orig = r.original as Raw | undefined;
+  if (orig && typeof orig === 'object' && orig.file) m.originalFile = str(orig.file);
   return m;
 }
 

@@ -1,13 +1,27 @@
 // The "Checked against datasheet" mark and its details (spec, datasheet value with its page, model value, verdict).
 // Shown only for a model that has a stored result (dsCheckStore.ts); otherwise nothing, or the quiet "not checked" line.
 import { useState } from 'preact/hooks';
-import { checkSentence, fmtSI, sheetText, SPEC_LABEL, overallText, type Check } from './dsCheckStore';
+import { checkSentence, isCorrected, isUnverified, UNVERIFIED_TIP, fmtSI, sheetText, SPEC_LABEL, overallText, type Check } from './dsCheckStore';
 
 const VERDICT_TEXT = { PASS: 'Pass', FLAG: 'Flag', NOTE: 'Note' } as const;
 
 /** Small mark for a list row or the inspector header. */
 export function CheckMark({ c }: { c: Check }) {
   return <span class={'dsc dsc-' + c.o.toLowerCase()} data-dsc-mark={c.o} title={`${overallText(c)}: ${checkSentence(c)}`}>{c.o === 'FLAG' ? '! datasheet' : '✓ datasheet'}</span>;
+}
+
+/** Amber tag for a catalog model with no datasheet-check record. */
+export function UnverifiedMark() {
+  return <span class="dsc dsc-unv" data-dsc-unverified title={UNVERIFIED_TIP}>Unverified</span>;
+}
+/** Tag for a catalog model with no record; nothing for a checked one. */
+export function UnverifiedFor({ m }: { m: { id?: string } }) {
+  return isUnverified(m) ? <UnverifiedMark /> : null;
+}
+/** Quiet tag for an entry rewritten from its datasheet; the tooltip names the vendor file it came from. */
+export function CorrectedMark({ m }: { m: { origin?: string; originalFile?: string } }) {
+  if (!isCorrected(m)) return null;
+  return <span class="dsc dsc-fix" data-dsc-corrected title={m.originalFile ? `Original vendor file: ${m.originalFile}` : 'Corrected from its datasheet'}>Corrected from datasheet</span>;
 }
 
 /** The mark with a click for the details, or the quiet unchecked line (`quiet`) when there is no record. */

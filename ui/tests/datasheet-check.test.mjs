@@ -8,13 +8,14 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ui = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let S, V;
+let S, V, C;
 before(async () => {
   const { build } = await import('vite');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-dscheck-'));
   const entry = path.join(out, 'entry.ts');
   const lib = path.join(ui, 'src/panels/library').replace(/\\/g, '/');
-  fs.writeFileSync(entry, `export * as S from '${lib}/dsCheckStore';\nexport * as V from '${lib}/DatasheetCheck';\n`);
+  fs.writeFileSync(entry, `export * as S from '${lib}/dsCheckStore';\nexport * as V from '${lib}/DatasheetCheck';
+export * as C from '${lib}/origin';\n`);
   await build({
     configFile: false, root: ui, logLevel: 'silent', publicDir: false, cacheDir: path.join(out, '.vite'),
     resolve: { alias: { '@': path.join(ui, 'src') } },
@@ -22,7 +23,7 @@ before(async () => {
     esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
     build: { ssr: entry, outDir: out, emptyOutDir: false, minify: false, rollupOptions: { output: { format: 'es', entryFileNames: '[name].mjs' } } },
   });
-  ({ S, V } = await import(pathToFileURL(path.join(out, 'entry.mjs')).href));
+  ({ S, V, C } = await import(pathToFileURL(path.join(out, 'entry.mjs')).href));
 }, { timeout: 180000 });
 
 const rec = (o, specs, n = 0) => ({ c: 1, d: '2026-11-20', o, v: 'diodes', k: 'npn', t: 'FMMT555', u: 'https://x.com/a.pdf', h: 'ab', n, s: specs });
@@ -107,4 +108,43 @@ test('the agent record has plain keys', () => {
   assert.equal(a.specs[0].datasheetMax, 0.3);
   assert.equal(a.specs[0].datasheetPage, 4);
   assert.equal(S.checkForAgent(undefined), undefined);
+});
+
+// P8 / P9: the Unverified tag and the "corrected from datasheet" origin
+test('P8: a catalog id with no record shows Unverified with its tooltip; PASS, PARTIAL and FLAG keep their own marks', () => {
+  S.setChecks({ pa: rec('PASS', [OK]), pp: rec('PARTIAL', [OK], 2), pf: rec('FLAG', [OK, BAD]) });
+  const tag = V.UnverifiedFor({ m: { id: 'none1' } }); const el = tag.type(tag.props);
+  assert.equal(text(tag), 'Unverified');
+  assert.equal(el.props.title, 'Not yet checked against its datasheet. Verify before use.');
+  assert.equal(el.props['data-dsc-unverified'], true);
+  for (const [id, o] of [['pa', 'PASS'], ['pp', 'PARTIAL'], ['pf', 'FLAG']]) {
+    assert.equal(S.isUnverified({ id }), false, id);
+    assert.equal(V.UnverifiedFor({ m: { id } }), null, id);
+    assert.equal(V.CheckMark({ c: S.checkOfId(id) }).props['data-dsc-mark'], o);
+  }
+  assert.equal(S.isUnverified({}), false, 'no catalog id, no mark');
+  assert.equal(S.isUnverifiedPart({ p: { modelId: 'none1' } }), true);
+  assert.equal(S.isUnverifiedPart({ p: { modelId: 'none1', modelText: '.model x D' } }), false);
+  assert.equal(S.isUnverifiedPart({ p: { modelId: 'pa' } }), false);
+  S.setChecks(null);
+  assert.equal(S.isUnverified({ id: 'none1' }), false, 'no mark before the file is read');
+});
+
+test('P9: a dsfix entry reads corrected from datasheet, a vendor entry does not', () => {
+  const fix = { origin: 'corrected from datasheet', originalFile: 'central-semi/CM5943.LIB' };
+  const t = V.CorrectedMark({ m: fix });
+  assert.equal(text(t), 'Corrected from datasheet');
+  assert.match(t.props.title, /central-semi\/CM5943\.LIB/);
+  assert.equal(V.CorrectedMark({ m: { origin: 'central-semi vendor download' } }), null);
+  assert.equal(V.CorrectedMark({ m: { origin: 'KiCad library' } }), null);
+});
+
+test('P9: the origin is corrected from datasheet for dsfix/ and audit/ rawfix files only', () => {
+  assert.equal(C.originOf('rawfix', 'dsfix/central/CM5943.lib'), 'corrected from datasheet');
+  assert.equal(C.originOf('rawfix', 'audit/x/CM5943.lib'), 'corrected from datasheet');
+  assert.equal(C.originOf('rawfix', 'vendor/central/CM5943.lib'), 'central vendor download');
+  assert.equal(C.originOf('raw', 'dsfix/central/a.lib'), 'dsfix');
+  assert.equal(C.originOf('kicad', 'x'), 'KiCad library');
+  assert.equal(V.CorrectedMark({ m: { origin: C.originOf('rawfix', 'vendor/central/a.lib') } }), null);
+  assert.equal(text(V.CorrectedMark({ m: { origin: C.originOf('rawfix', 'dsfix/central/a.lib') } })), 'Corrected from datasheet');
 });

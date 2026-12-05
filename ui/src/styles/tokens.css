@@ -4,7 +4,7 @@
   --ground: #0D0D0D; --surface: #1A1A1A; --raised: #222222; --rule: #2A2A2A;
   --text: #FFFFFF; --muted: #888888; --faint: #6E6E6E; /* faint ~3.9:1: hint text on the ground stays legible */
   --accent: #FF6B00; --accent-hi: #FF8800; --accent-text: #FF6B00; --on-accent: #0D0D0D;
-  --ok: #22C55E; --warn: #F59E0B; --danger: #EF4444; --info: #3B82F6; --info-text: #5B9BFF; --ai: #8B5CF6;
+  --ok: #22C55E; --warn: #F59E0B; --unv: #E8B923; --danger: #EF4444; --info: #3B82F6; --info-text: #5B9BFF; --ai: #8B5CF6;
   --font-sans: Barlow, sans-serif;
   --radius-flat: 0; --radius-surface: 2px; --radius-pill: 999px;
   --motion-micro: 150ms; --motion-state: 300ms; --motion-reveal: 500ms;
@@ -27,7 +27,7 @@
   --accent-text: #BA4E00; --sch-bg: #FAFAFA; --sch-grid: #E0E0E0; --sch-body: #333333; --v-zero: #9A9A9A;
   --v-pos: #15803D; --v-neg: #D32F2F; --dot: #1A1A1A; --label: #666666; --label-value: #1A1A1A; --scope-bg: #FFFFFF; --sel: #BA4E00;
   /* status and trace colours readable on white (the dark-theme yellow trace and green / amber text were ~1.3 to 2.3:1) */
-  --ok: #15803D; --warn: #B45309; --danger: #D62323; --info: #2563EB; --info-text: #2563EB; --tr1: #B58900; --tr2: #16A34A; --ai: #7C3AED;
+  --ok: #15803D; --warn: #B45309; --unv: #8A6500; --danger: #D62323; --info: #2563EB; --info-text: #2563EB; --tr1: #B58900; --tr2: #16A34A; --ai: #7C3AED;
 }
 /* Muted text on the raised tiles: plain Dark's #888888 on #222222 is 4.49:1, a hair under AA, and the brand makes #888888 the faintest text, not the
  * exact one, so text on --raised uses #8B8B8B (4.7:1). Every other theme already clears 4.5:1 and keeps its own --muted. */
@@ -63,7 +63,7 @@
   --ground: #E0E0E0; --surface: #EBEBEB; --raised: #F2F2F2; --rule: #C4C4C4;
   --text: #161616; --muted: #555555; --faint: #606060;
   --accent-text: #A04400;
-  --ok: #12703A; --warn: #8F4D08; --danger: #B32020; --info: #1D4ED8; --info-text: #1D4ED8; --ai: #6D28D9;
+  --ok: #12703A; --warn: #8F4D08; --unv: #6E5000; --danger: #B32020; --info: #1D4ED8; --info-text: #1D4ED8; --ai: #6D28D9;
   --sch-bg: #E6E6E6; --sch-grid: #D0D0D0; --sch-body: #2E2E2E;
   --v-pos: #12703A; --v-neg: #B32020; --v-zero: #7A7A7A; --dot: #161616;
   --sel: #A04400; --label: #555555; --label-value: #161616; --scope-bg: #EDEDED;

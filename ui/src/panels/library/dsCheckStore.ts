@@ -45,6 +45,18 @@ export function checkOfPart(p: { p?: Record<string, unknown> }): Check | undefin
 /** "Checked against datasheet" filter: the model has a record. */
 export const isChecked = (m: { id?: string }) => !!checkOfId(m.id);
 
+/** The catalog model has no datasheet-check record (the file is read; a model of the app's own parts carries no id and is not marked). */
+export const isUnverified = (m: { id?: string }) => !!m.id && checks.value !== null && !checkOfId(m.id);
+/** A placed part runs a catalog model (not an edited copy) that has no record. */
+export function isUnverifiedPart(p: { p?: Record<string, unknown> }): boolean {
+  const q = p.p;
+  if (!q || (typeof q.modelText === 'string' && q.modelText.trim())) return false;
+  return typeof q.modelId === 'string' && isUnverified({ id: q.modelId });
+}
+export const UNVERIFIED_TIP = 'Not yet checked against its datasheet. Verify before use.';
+/** The entry was rewritten from its datasheet (catalog files dsfix/ and audit/). */
+export const isCorrected = (m: { origin?: string }) => m.origin === 'corrected from datasheet';
+
 /** The spec ids of the part-check program (stage4 / bench4 SPEC tables), as the user reads them. */
 export const SPEC_LABEL: Record<string, string> = {
   vos: 'Input offset voltage', iq: 'Supply current', gbw: 'Gain-bandwidth', sr: 'Slew rate',
