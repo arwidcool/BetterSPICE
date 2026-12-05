@@ -910,10 +910,7 @@ R1 a 0 1k
     /// `referenceNetlist`: a hand-written netlist is the reference; it is compared by net name, and a wrong one fails.
     #[test]
     fn reference_netlist_is_the_reference() {
-        if bs_ngspice::find_library().is_none() {
-            eprintln!("skipping: ngspice missing");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let mut sp = spec(r#"{"reference":"netlist","referenceNetlist":"x.cir","analyses":[{"type":"op","signals":["V(OUT)","V(IN)"]},{"type":"dc","source":"V1","start":0,"stop":10,"step":2,"signals":["V(OUT)"]}]}"#);
         sp.reference_text = Some("* hand
 V1 in 0 dc 10
@@ -939,10 +936,7 @@ RB out 0 2k
     /// Noise against ngspice `.noise` through the export, with an expect on the same analysis.
     #[test]
     fn noise_analysis_against_ngspice() {
-        if bs_ngspice::find_library().is_none() {
-            eprintln!("skipping: ngspice missing");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let want = (4.0f64 * 1.380649e-23 * 300.15 * 750.0).sqrt();
         let sp = spec(&format!(r#"{{"analyses":[{{"type":"noise","output":"V(OUT)","source":"V1","fstart":10,"fstop":1e5,"ppd":5}}],
             "expect":[{{"analysis":"noise","signal":"onoise","at":1000,"value":{want},"rel":2e-3}}]}}"#));
@@ -956,10 +950,7 @@ RB out 0 2k
     /// The cache stores a successful run and reads it back for the same deck; another deck is a miss.
     #[test]
     fn cache_reads_back_the_same_deck() {
-        if bs_ngspice::find_library().is_none() {
-            eprintln!("skipping: ngspice missing");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let d = std::env::temp_dir().join(format!("bsv-cache-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         set_cache(Some(d.clone()));

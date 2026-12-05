@@ -328,10 +328,7 @@ fn hub_forwards_and_streams_events() {
 #[cfg(feature = "spice-export")]
 #[test]
 fn engine_op_matches_ngspice() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL missing (scripts/fetch-ngspice.ps1)");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let json = std::fs::read_to_string(fixture("rc.bsc")).unwrap();
     let ours = bs_cli::sim::simulate(&json, "op", &json!({})).unwrap();
     let net = bs_cli::sim::export_spice(&json).unwrap();
@@ -514,9 +511,7 @@ fn subcommand_help_prints_usage() {
 /// A netlist without an analysis card "succeeded" with ngspice's constants plot (exit 0).
 #[test]
 fn ngspice_without_an_analysis_is_an_error() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let d = scratch("ng");
     let f = d.join("nojob.cir");
     std::fs::write(&f, "* no job\nV1 in 0 1\nR1 in 0 1k\n.end\n").unwrap();
@@ -918,10 +913,7 @@ fn export_spice_leaves_out_control_blocks_of_model_text() {
 /// of 5 signals, 80 MB of results and 600 MB with the CLI's factor of 7.5 for CSV out), and a run within the limit finishes.
 #[test]
 fn a_vendor_model_transient_over_the_memory_limit_stops_with_e_memory() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipped: no ngspice library");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let d = scratch("ngbudget");
     std::fs::write(d.join("idrect.lib"), "* ideal-diode macro (LTspice dialect)\n.subckt IDRECT A K\nD1 A K DI\n.model DI D(Ron=0.1 Roff=1meg Vfwd=0.6)\n.ends IDRECT\n").unwrap();
     let doc = json!({"bsc": 1, "name": "idrect", "parts": [
@@ -1040,8 +1032,7 @@ fn a_plain_part_number_finds_its_vendor_models() {
     assert!(err.contains("using M_1N5819") && err.contains("DI_1N5819HW"), "{out}{err}");
     // the bench runs the model in ngspice: a system without the library (the WSL test distro) cannot run it (T1)
     if out.contains("was not found (looked in $BSPICE_NGSPICE") {
-        eprintln!("the ngspice library is not on this system, the smoke bench of a plain part number did not run: skipped");
-        return;
+        bs_ngspice::skip_test!("the ngspice library is not on this system, the smoke bench of a plain part number did not run");
     }
     assert!(out.contains("models smoke: 1 models") && code == Some(0), "{code:?} {out}{err}");
     let (_, out, err) = run(&["models", "smoke", "--only", "2N3904", "--catalog", &c, "--jobs", "1", "--timeout", "60"]);
@@ -1093,9 +1084,7 @@ fn import_and_parts_help_print_usage_and_do_nothing() {
 /// operating point as a header with no numbers (exit 0).
 #[test]
 fn ngspice_csv_of_ac_and_op() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let d = scratch("hx4ngcsv");
     let ac = d.join("ac.cir");
     std::fs::write(&ac, "* rc\nV1 in 0 DC 0 AC 1\nR1 in out 1k\nC1 out 0 1u\n.ac dec 2 10 1k\n.end\n").unwrap();

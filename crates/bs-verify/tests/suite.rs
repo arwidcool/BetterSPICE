@@ -8,10 +8,7 @@ fn suite(name: &str) -> PathBuf {
 
 #[test]
 fn linear_circuits_match_ngspice() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL not found (run scripts/fetch-ngspice.ps1)");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     for c in ["divider.bsc", "rc_step.bsc", "rlc_step.bsc", "controlled_sources.bsc", "rc_ladder50.bsc", "lowr_series_rc.bsc", "lowr_jumpers.bsc", "lowr_open_tree.bsc"] {
         let r = bs_verify::verify_file(&suite(c));
         assert!(r.pass, "{c} fails against ngspice:\n{}", bs_verify::text_table(&[r.clone()], true));
@@ -20,9 +17,7 @@ fn linear_circuits_match_ngspice() {
 
 #[test]
 fn html_and_report_build() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let r = bs_verify::verify_file(&suite("rc_sine.bsc"));
     let page = bs_verify::html::verify_report(&[r], "test");
     assert!(page.contains("<svg") && page.contains("rc_sine"));
@@ -34,9 +29,7 @@ fn html_and_report_build() {
 
 #[test]
 fn vendor_path_catches_a_wrong_pin_map() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let Some(lib) = bs_verify::vendor::default_library() else {
         eprintln!("skipping: KiCad-Spice-Library not found");
         return;
@@ -114,9 +107,7 @@ fn auto_spec_relaxes_abstol_for_switching_inductive_circuits() {
 /// 20 minutes in ngspice; it now takes seconds and agrees with the live engine.
 #[test]
 fn cuk_verifies_against_ngspice_in_reasonable_time() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let t = std::time::Instant::now();
     let c = bs_engine::load_path(&example("switching-converters/cuk.bsc")).unwrap();
     let spec = bs_verify::auto_spec(&c).unwrap();
@@ -130,9 +121,7 @@ fn cuk_verifies_against_ngspice_in_reasonable_time() {
 /// (its title "op-amp error amp" was once taken for an error message).
 #[test]
 fn behavioural_blocks_run_in_ngspice() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let series = |w: &bs_ngspice::NgWaves, n: &str| w.series.iter().find(|s| s.name.eq_ignore_ascii_case(n)).map(|s| s.values.clone()).unwrap_or_else(|| panic!("no {n} in {:?}", w.series.iter().map(|s| s.name.clone()).collect::<Vec<_>>()));
     // pwm loop: the error amp integrates up from 0 V towards the 1.25 V reference, the PWM output switches at 100 kHz
     // (100 periods in the 1 ms run, two edges each)
@@ -161,9 +150,7 @@ fn behavioural_blocks_run_in_ngspice() {
 /// The twelve examples that failed `verify --all` after the cuk fix, and why each passes now.
 #[test]
 fn free_running_oscillators_agree_in_steady_state() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // the start-up is set by round-off: pointwise they differ by a whole swing, periodic steady state agrees
     for rel in ["oscillators/bjt-astable-multivibrator.bsc", "oscillators/joule-thief.bsc"] {
         let r = bs_verify::verify_file(&example(rel));
@@ -175,9 +162,7 @@ fn free_running_oscillators_agree_in_steady_state() {
 
 #[test]
 fn sampling_error_of_a_coarse_max_step_passes_against_the_fine_reference() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // bias-tee: 10 points per 10 MHz period; both simulators are 9.5 mV from the converged answer, ours is 14 fV off it at
     // the fine settings
     let r = bs_verify::verify_file(&example("rf/bias-tee.bsc"));
@@ -188,9 +173,7 @@ fn sampling_error_of_a_coarse_max_step_passes_against_the_fine_reference() {
 
 #[test]
 fn ngspice_that_stops_at_the_suite_reltol_is_compared_at_a_looser_one() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let r = bs_verify::verify_file(&example("power-and-drives/h-bridge-motor.bsc"));
     assert!(r.pass, "{}", bs_verify::text_table(&[r.clone()], false));
     let tran = r.analyses.iter().find(|a| a.kind == "tran").unwrap();
@@ -201,9 +184,7 @@ fn ngspice_that_stops_at_the_suite_reltol_is_compared_at_a_looser_one() {
 /// against ngspice again, through a 0 V sense source that only verify's own deck has.
 #[test]
 fn inductor_with_rp_or_cp_verifies_its_current() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let text = r#"{"bsc":1,"labels":[{"at":[88,0],"name":"LCOUT"}],"name":"lc rp cp","parts":[
 {"id":"VS4","p":{"fall":2e-09,"period":1e-06,"rise":2e-09,"v1":0,"v2":1,"width":5e-07},"pins":[[60,0],[60,4]],"type":"vpulse"},
 {"id":"G1","p":{},"pins":[[60,4]],"type":"gnd"},
@@ -242,10 +223,7 @@ fn inductor_with_rp_or_cp_verifies_its_current() {
 /// never a perfect APPROX 0.00 %.
 #[test]
 fn a_vendor_circuit_with_only_an_op_or_nothing_compared_is_not_approx_zero() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL not found (run scripts/fetch-ngspice.ps1)");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let d = std::env::temp_dir().join(format!("bs-verify-ho2-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("mydiv.lib"), ".subckt MYDIV in out gnd\nR1 in out 1k\nR2 out gnd 1k\n.ends MYDIV\n").unwrap();
