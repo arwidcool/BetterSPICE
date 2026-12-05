@@ -111,16 +111,27 @@ export function normalize(j: any): WizState {
   };
 }
 
+// The draft is kept twice: per tab (sessionStorage, kept over a reload of that tab) and as the last draft of any tab
+// (localStorage, for a new tab or the next start). With one shared key, two tabs drafting parts at once wrote over each
+// other, and a reload of one brought back the other tab's draft.
 const KEY = 'bs.partWizard.v1';
 function load(): WizState {
-  try {
-    const s = localStorage.getItem(KEY);
-    if (s) return normalize(JSON.parse(s));
-  } catch { /* storage unavailable or not JSON */ }
+  for (const read of [() => sessionStorage.getItem(KEY), () => localStorage.getItem(KEY)]) {
+    try {
+      const s = read();
+      if (s) return normalize(JSON.parse(s));
+    } catch { /* storage unavailable or not JSON */ }
+  }
   return empty();
 }
 export const wiz = signal<WizState>(load());
-effect(() => { const v = wiz.value; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* ignore */ } });
+let loaded = true; // the draft as loaded is not written back: a tab that only reloaded is not the last to draft
+effect(() => {
+  const v = JSON.stringify(wiz.value);
+  if (loaded) { loaded = false; return; }
+  try { sessionStorage.setItem(KEY, v); } catch { /* ignore */ }
+  try { localStorage.setItem(KEY, v); } catch { /* ignore */ }
+});
 
 export function patch(p: Partial<WizState>) { wiz.value = { ...wiz.value, ...p }; }
 export function setValue(key: string, col: Col | 'page', v: string) {
