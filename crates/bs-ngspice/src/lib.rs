@@ -916,6 +916,28 @@ const DLL_NAME: &str = "libngspice.dylib";
 #[cfg(all(unix, not(target_os = "macos")))]
 const DLL_NAME: &str = "libngspice.so";
 
+/// The fix of an ngspice library that is missing or does not load (E_NGSPICE_MISSING), for one system: `os` is
+/// `std::env::consts::OS` ("windows", "macos"; any other is Linux). `code`: NG_DLL_MISSING, NG_DLL_LOAD, NG_SYMBOL or
+/// NG_INIT. One source for the CLI, the MCP server and the app.
+pub fn fix_for(code: &str, os: &str) -> &'static str {
+    match (os, code) {
+        ("windows", "NG_DLL_LOAD") => "Check that libomp140.x86_64.dll is next to ngspice.dll, or reinstall BetterSPICE (source checkout: scripts/fetch-ngspice.ps1 -Force).",
+        ("windows", "NG_SYMBOL") => "Use the ngspice shared-library package (ngspice-47_dll_64.7z), not the console ngspice.exe.",
+        ("windows", _) => "Reinstall BetterSPICE, or set BSPICE_NGSPICE to ngspice.dll or its folder (source checkout: scripts/fetch-ngspice.ps1).",
+        ("macos", "NG_DLL_LOAD") => "Reinstall BetterSPICE. The library must be built for this Mac and validly signed (codesign -v).",
+        ("macos", "NG_SYMBOL") => "Use ngspice built as a shared library (--with-ngshared), or reinstall BetterSPICE.",
+        ("macos", _) => "Reinstall BetterSPICE, or set BSPICE_NGSPICE to libngspice.dylib or its folder.",
+        (_, "NG_DLL_LOAD") => "Check it is the 64-bit libngspice.so for this system (ldd lists what it lacks), or reinstall BetterSPICE.",
+        (_, "NG_SYMBOL") => "Use ngspice built as a shared library (--with-ngshared), or reinstall BetterSPICE.",
+        _ => "Reinstall BetterSPICE, install your distribution's libngspice0, or set BSPICE_NGSPICE to libngspice.so or its folder.",
+    }
+}
+
+/// [`fix_for`] a missing library, on this system: the hint shown wherever ngspice is not found.
+pub fn missing_fix() -> &'static str {
+    fix_for("NG_DLL_MISSING", std::env::consts::OS)
+}
+
 /// The ngspice library: the first of [`library_places`] that is a file.
 pub fn find_library() -> Option<PathBuf> {
     library_places().into_iter().find(|p| p.is_file())
@@ -1104,7 +1126,7 @@ impl NgSpice {
                 return Err(err(
                     "NG_DLL_MISSING",
                     format!("{DLL_NAME} was not found (looked in $BSPICE_NGSPICE, next to the program and in its vendor/ngspice/bin)."),
-                    "Reinstall BetterSPICE, or set BSPICE_NGSPICE to the full path of the library or its folder. In a source checkout, run `powershell -ExecutionPolicy Bypass -File scripts/fetch-ngspice.ps1`.",
+                    missing_fix(),
                 ))
             }
         };
@@ -1139,7 +1161,7 @@ impl NgSpice {
             err(
                 "NG_DLL_LOAD",
                 format!("Cannot load {}: {e}.", path.display()),
-                "Check it is the 64-bit ngspice shared library and that libomp140.x86_64.dll sits next to it (rerun scripts/fetch-ngspice.ps1 -Force).",
+                fix_for("NG_DLL_LOAD", std::env::consts::OS),
             )
         })?;
         macro_rules! sym {
@@ -1148,7 +1170,7 @@ impl NgSpice {
                     err(
                         "NG_SYMBOL",
                         format!("{} has no entry point {}: {e}.", path.display(), $name),
-                        "Use the ngspice shared-library package (ngspice-47_dll_64.7z), not the console ngspice.exe build.",
+                        fix_for("NG_SYMBOL", std::env::consts::OS),
                     )
                 })?;
                 *s
@@ -1189,7 +1211,7 @@ impl NgSpice {
             let _ = std::env::set_current_dir(d);
         }
         if rc != 0 {
-            return Err(err("NG_INIT", format!("ngSpice_Init in {} returned {rc}.", path.display()), "Reinstall ngspice with scripts/fetch-ngspice.ps1 -Force."));
+            return Err(err("NG_INIT", format!("ngSpice_Init in {} returned {rc}.", path.display()), fix_for("NG_INIT", std::env::consts::OS)));
         }
         let ng = NgSpice { _lib: lib, path, command, circ, running, get_vec, cur_plot, all_vecs, lock: Mutex::new(()) };
         // XSPICE code models the spinit could not load (installed copy on another computer, Linux build)
