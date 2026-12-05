@@ -943,3 +943,46 @@ mod tests {
         assert!(worst < 1e-6, "diode ISR conductance off by {worst:e} at {at} V");
     }
 }
+
+impl Diode {
+    /// The Faust export's view of this diode (`export_faust::dk`).
+    pub fn dk(&self) -> super::DiodeDk {
+        let md = &self.md;
+        let t = &self.t;
+        let sw_common = md.jsw.is_some() && md.ns.is_none();
+        let mut ignored = Vec::new();
+        if md.isr.is_some() {
+            ignored.push("ISR");
+        }
+        if md.ikf.is_some() || md.ikr.is_some() || md.ikp.is_some() {
+            ignored.push("IKF/IKR/IKP");
+        }
+        if md.jtun.is_some() || md.jtunsw.is_some() {
+            ignored.push("JTUN");
+        }
+        if md.jsw.is_some() && md.ns.is_some() {
+            ignored.push("NS");
+        }
+        if md.revrec(t) {
+            ignored.push("VP");
+        }
+        super::DiodeDk {
+            a: self.a,
+            k: self.k,
+            is: t.tsat + if sw_common { t.tsatsw } else { 0.0 },
+            vte: md.n * t.vt,
+            bv: t.tbv,
+            vtebrk: md.nbv.unwrap_or(md.n) * t.vt,
+            rs: if t.gspr > 0.0 { 1.0 / t.gspr } else { 0.0 },
+            ignored,
+        }
+    }
+    /// The junction capacitance (depletion and diffusion) at junction voltage `vd`, as the engine computes it.
+    pub fn dk_cap(&self, vd: f64) -> f64 {
+        if !self.md.has_charge() {
+            return 0.0;
+        }
+        let (cd, gd) = self.md.dc(&self.t, vd, 1e-12);
+        self.md.charge(&self.t, vd, cd, gd).1
+    }
+}

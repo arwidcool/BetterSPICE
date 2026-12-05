@@ -191,7 +191,7 @@ export const RULES: Rule[] = [
 // Exact command ids first, then prefixes (longest first).
 export const CMD_EXACT: Record<string, string> = {
   'file.new': 'files#Saving', 'file.open': 'files#Saving', 'file.save': 'files#Saving', 'file.saveAs': 'files#Saving', 'file.close': 'window#Tabs', 'tab.next': 'window#Tabs', 'tab.prev': 'window#Tabs',
-  'file.importReport': 'import#The Import report', 'file.import': 'import#What the importer does', 'file.report': 'export#Generate report', 'file.exportNetlist': 'export#Export SPICE netlist', 'file.exportPng': 'export#Export image',
+  'file.importReport': 'import#The Import report', 'file.import': 'import#What the importer does', 'file.report': 'export#Generate report', 'file.exportNetlist': 'export#Export SPICE netlist', 'file.exportFaust': 'export#Export Faust', 'file.exportPng': 'export#Export image',
   'edit.undo': 'drawing#Editing', 'edit.redo': 'drawing#Editing', 'edit.cut': 'drawing#Editing', 'edit.copy': 'drawing#Editing', 'edit.paste': 'drawing#Editing', 'edit.delete': 'drawing#Editing', 'edit.duplicate': 'drawing#Editing',
   'edit.selectAll': 'drawing#Selecting', 'edit.rotate': 'drawing#Editing', 'edit.mirror': 'drawing#Editing', 'edit.subcircuit': 'sheets#Making a sheet from a selection', 'view.modules': 'sheets#The module pin window',
   'part.assignModel': 'models#Library tab', 'part.quickModel': 'models#Quick model tab', escape: 'menus#Keyboard rules',

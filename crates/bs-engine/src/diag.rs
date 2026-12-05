@@ -50,6 +50,9 @@ pub mod codes {
     pub const W_PZ: &str = "W_PZ";
     /// A loop-gain result to read with care: several crossovers, or none in the sweep.
     pub const W_LOOP: &str = "W_LOOP";
+    /// A Faust export to read with care: parts linearized at the operating point, frozen controls, poles and zeros
+    /// replaced by their low-frequency value, an input an output does not use.
+    pub const W_FAUST: &str = "W_FAUST";
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

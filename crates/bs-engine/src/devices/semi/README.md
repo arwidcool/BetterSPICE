@@ -1,6 +1,6 @@
 # bs-engine semiconductor equations (`crates/bs-engine/src/devices/semi/`)
 
-The semiconductor models ported from ngspice (BSD-3-Clause): defaults, temperature scaling, the load and the convergence test of each device. `devices/semi.rs` wraps them as parts. `tests/semi_models.rs` and `verification/` compare them with ngspice.
+The semiconductor models ported from ngspice (BSD-3-Clause): defaults, temperature scaling, the load and the convergence test of each device. `devices/semi.rs` wraps them as parts. `tests/semi_models.rs` and `verification/` compare them with ngspice. `diode.rs`, `bjt.rs` and `jfet.rs` also give the Faust export's view of their device (`dk`, `dk_cap`, `dk_caps`: the parameters at the device temperature and the capacitances at a bias, for `export_faust/dk.rs`).
 
 ## Files
 

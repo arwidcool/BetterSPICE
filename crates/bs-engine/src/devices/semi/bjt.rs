@@ -1470,3 +1470,55 @@ mod tests {
         }
     }
 }
+
+impl Bjt {
+    /// The Faust export's view of this transistor (`export_faust::dk`).
+    pub fn dk(&self) -> super::BjtDk {
+        let (md, t) = (&self.md, &self.t);
+        let m = md.mult;
+        let mut ignored = Vec::new();
+        if md.nkf.is_some() {
+            ignored.push("NKF");
+        }
+        if md.bias_dependent_rb() || md.irb != 0.0 {
+            ignored.push("RBM/IRB");
+        }
+        if md.rco.is_some() {
+            ignored.push("RCO");
+        }
+        if md.iss.is_some() {
+            ignored.push("ISS");
+        }
+        let inv = |g: f64| if g > 0.0 { 1.0 / (g * m) } else { 0.0 };
+        super::BjtDk {
+            c: self.n[0],
+            b: self.n[1],
+            e: self.n[2],
+            pnp: md.pnp,
+            is_be: t.be_tsat * m,
+            is_bc: t.bc_tsat * m,
+            vtf: t.vt * t.tnf,
+            vtr: t.vt * t.tnr,
+            ise: t.tbe_leak * m,
+            vte: t.vt * t.tne,
+            isc: t.tbc_leak * m,
+            vtc: t.vt * t.tnc,
+            bf: t.tbf,
+            br: t.tbr,
+            inv_vaf: t.tinv_vaf,
+            inv_var: t.tinv_var,
+            inv_ikf: t.tinv_ikf / m,
+            inv_ikr: t.tinv_ikr / m,
+            rb: t.trb / m,
+            rc: inv(t.gcol),
+            re: inv(t.gemit),
+            ignored,
+        }
+    }
+    /// The base-emitter and base-collector capacitances (depletion and transit time, the B-C one whole) at the
+    /// junction voltages `vbe`, `vbc` in the npn sense, as the engine computes them, times the multiplier.
+    pub fn dk_caps(&self, vbe: f64, vbc: f64) -> (f64, f64) {
+        let o = self.md.eval(&self.t, vbe, vbc, vbc, vbc, 0.0, 1e-12);
+        (o.capbe * self.md.mult, (o.capbc + o.capbx) * self.md.mult)
+    }
+}

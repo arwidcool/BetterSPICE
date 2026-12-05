@@ -555,3 +555,33 @@ export async function exportSpiceNetlist(doc: BscDoc): Promise<{ text: string; l
   }
   throw Object.assign(new Error('Netlist export failed after leaving out the parts the engine does not simulate.'), { diags: [] });
 }
+
+/** What a Faust program of the circuit can take (File → Export Faust): its possible inputs and outputs, `default` on
+ *  the ones the export takes when none is named, the controls (`live` on those the dk program turns into sliders),
+ *  the nonlinear parts, and the method taken when none is named. */
+export interface FaustPort { name: string; why: string; default: boolean }
+export interface FaustControl { part: string; key: string; value: number; min: number; max: number; log: boolean; kind: string; taper?: string; live: boolean }
+export interface FaustInterface { inputs: FaustPort[]; outputs: FaustPort[]; controls: FaustControl[]; linearized: string[]; ports: string[]; opamps: string[]; method: 'sos' | 'dk' }
+export interface FaustOptions { source?: string[]; outputs?: string[]; method?: 'auto' | 'sos' | 'dk' | 'wdf'; sr?: number[]; controls?: string[] | 'none'; oversample?: number; opamps?: 'linear' | 'rails'; solver?: 'newton' | 'table' | 'omega'; sourceName?: string }
+export interface FaustProgram { text: string; method: 'sos' | 'dk' | 'wdf'; notes: Diag[]; controls: string[] }
+
+function faustModule(m: any, fn: 'exportFaust' | 'faustInterface') {
+  if (typeof m[fn] !== 'function') throw Object.assign(new Error(`This WASM engine build has no ${fn}. Rebuild ui/src/engine/wasm/pkg (scripts/ensure-wasm.mjs).`), { diags: [] });
+  return m[fn] as (...a: string[]) => any;
+}
+
+export async function faustInterface(doc: BscDoc): Promise<FaustInterface> {
+  const f = faustModule(await loadWasmModule(), 'faustInterface');
+  try { return f(JSON.stringify(doc)) as FaustInterface; }
+  catch (e) { const ds = toDiags(e); throw Object.assign(new Error(ds.map(x => x.message).join(' ')), { diags: ds }); }
+}
+
+/** The Faust program of a circuit (the engine's exportFaust). Throws an Error with .diags when the circuit has no
+ *  program (no input source, an option it refuses, a part the dk method does not model). */
+export async function exportFaustProgram(doc: BscDoc, opts: FaustOptions): Promise<FaustProgram> {
+  const f = faustModule(await loadWasmModule(), 'exportFaust');
+  try {
+    const r = f(JSON.stringify(doc), JSON.stringify(opts));
+    return { text: String(r.text), method: r.method, notes: Array.isArray(r.notes) ? r.notes.map(asDiag) : [], controls: Array.isArray(r.controls) ? r.controls.map(String) : [] };
+  } catch (e) { const ds = toDiags(e); throw Object.assign(new Error(ds.map(x => x.message).join(' ')), { diags: ds }); }
+}

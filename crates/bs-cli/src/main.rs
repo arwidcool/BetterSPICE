@@ -39,6 +39,18 @@ USAGE
                                              phase margin, gain margin
   bspice render <file.bsc> --png <out.png> [--scale 20]
   bspice export-spice <file.bsc> [-o out.cir]   ngspice netlist of the circuit
+  bspice export-faust <file.bsc> [--method auto|sos|dk|wdf] [--source V1,V2] [--output VOUT] [--fmax 20k]
+                   [--sr 44100,48000] [--iters 8] [--controls P1,P2|none] [--oversample 4]
+                   [--opamps linear|rails] [--solver newton|table|omega] [--list] [-o out.dsp]
+  bspice verify-faust <file.bsc|folder>...   (each Faust export against the engine: sos against AC, dk against tran)
+                                             Faust program of an audio circuit: the small-signal transfer from
+                                             each input source to each output at the operating point, as
+                                             second-order sections (inputs: Setup's AC source, else the sine
+                                             sources; outputs: the voltage probes). --fmax: poles and zeros
+                                             above it become a constant factor (default 20 kHz). --list: the
+                                             inputs, outputs and controls the export can take. --controls: the
+                                             pots and resistors the dk program makes sliders (default: all it can;
+                                             none freezes them)
   bspice ngspice <netlist.cir> [--analysis \".tran 1u 1m\"] [--out csv|json|<path>] [--timeout 600]
                                              --timeout: seconds before ngspice is stopped (default 600, 0 = none),
                                              or with min / h (10min, 2h)
@@ -125,6 +137,8 @@ fn known_options(cmd: &str, a: &Args) -> Option<&'static [&'static str]> {
         "loopgain" => &["reltol", "rescue", "at", "break", "fstart", "f-start", "fstop", "f-stop", "ppd", "pts-per-dec", "points", "out", "o"],
         "render" => &["png", "o", "out", "scale"],
         "export-spice" => &["o", "out"],
+        "export-faust" => &["source", "src", "output", "node", "fmax", "method", "sr", "iters", "controls", "oversample", "opamps", "solver", "list", "o", "out"],
+        "verify-faust" => &[],
         "ngspice" => &["analysis", "a", "out", "o", "timeout"],
         "verify" => &["all", "grid", "failures", "html", "json", "no-cache", "cache"],
         "verify-vendor" => &["models", "html"],
@@ -159,7 +173,7 @@ fn valueless_option(cmd: &str, a: &Args) -> Option<String> {
 
 fn is_flag(name: &str) -> bool {
     // boolean switches: they never take the next word as their value (`bspice import --flat x.zip`)
-    matches!(name, "quiet" | "q" | "pretty" | "help" | "h" | "warnings" | "failures" | "all" | "flat" | "no-supplies" | "force" | "retry-broken" | "models-only" | "changed" | "stamp-fp" | "retry-encrypted" | "pspice-only" | "pspice-quick" | "pspice-upgrade" | "diff" | "md" | "run-missing" | "predictor")
+    matches!(name, "quiet" | "q" | "pretty" | "help" | "h" | "warnings" | "failures" | "all" | "flat" | "no-supplies" | "force" | "retry-broken" | "models-only" | "changed" | "stamp-fp" | "retry-encrypted" | "pspice-only" | "pspice-quick" | "pspice-upgrade" | "diff" | "md" | "run-missing" | "predictor" | "list")
 }
 
 /// The usage lines of one command, cut from `USAGE` (its entry and the lines that continue it), or for `bspice help`
@@ -280,7 +294,7 @@ fn main() -> ExitCode {
     }
     // a second file (`bspice op a.bsc b.bsc`) was silently ignored
     let max_pos = match cmd.as_str() {
-        "op" | "tran" | "ac" | "dc" | "noise" | "pz" | "loopgain" | "render" | "export-spice" | "ngspice" | "report" | "verify" => Some(1),
+        "op" | "tran" | "ac" | "dc" | "noise" | "pz" | "loopgain" | "render" | "export-spice" | "export-faust" | "ngspice" | "report" | "verify" => Some(1),
         "verify-status" | "verify-vendor" | "verify-approx" | "mcp" | "serve" | "help" | "version" | "--version" => Some(0),
         _ => None, // validate takes several targets; tline-calc takes key=value words; parts / import / models parse their own
     };
@@ -314,8 +328,10 @@ fn main() -> ExitCode {
         "op" | "tran" | "ac" | "dc" | "noise" | "pz" | "loopgain" => cmd_sim(&cmd, &args),
         "render" => cmd_render(&args),
         "export-spice" => cmd_export_spice(&args),
+        "export-faust" => cmd_export_faust(&args),
         "ngspice" => cmd_ngspice(&args),
         "verify" => cmd_verify(&args),
+        "verify-faust" => cmd_verify_faust(&args),
         "verify-vendor" => cmd_verify_vendor(&args),
         "verify-approx" => cmd_verify_approx(&args),
         "verify-status" => {
@@ -767,6 +783,163 @@ fn cmd_export_spice(args: &Args) -> ExitCode {
                 ExitCode::SUCCESS
             }
         },
+        Err(d) => {
+            print_diags(Some(file), &d);
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// `bspice export-faust`: the Faust program of an audio circuit (bs_engine::export_faust), on stdout or in `-o`; its notes
+/// go to stderr as JSON lines, so the program on stdout stays clean.
+/// `bspice verify-faust`: every Faust export of the circuits named (a folder: its `.bsc` files) checked against the
+/// engine (bs_engine::export_faust::verify), one line per output; exits with 1 when a check fails or a circuit errs.
+fn cmd_verify_faust(args: &Args) -> ExitCode {
+    if args.pos.is_empty() {
+        return usage_err("verify-faust needs .bsc files or folders");
+    }
+    let mut files = Vec::new();
+    for p in &args.pos {
+        let path = Path::new(p);
+        if path.is_dir() {
+            let mut v: Vec<_> = match std::fs::read_dir(path) {
+                Ok(r) => r.filter_map(|e| e.ok().map(|e| e.path())).filter(|f| f.extension().is_some_and(|x| x == "bsc")).collect(),
+                Err(e) => return usage_err(&format!("cannot read the folder {p}: {e}")),
+            };
+            v.sort();
+            files.extend(v);
+        } else {
+            files.push(path.to_path_buf());
+        }
+    }
+    let (mut pass, mut fail, mut skip, mut err) = (0, 0, 0, 0);
+    for f in &files {
+        let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        match bs_cli::sim::verify_faust_path(f) {
+            Ok(Err(why)) => {
+                skip += 1;
+                println!("SKIP   {name}: {why}");
+            }
+            Ok(Ok(checks)) => {
+                let ok = checks.iter().all(|c| c.4);
+                if ok {
+                    pass += 1;
+                } else {
+                    fail += 1;
+                }
+                for (method, what, value, tol, p, how) in checks {
+                    println!("{}  {name}  {method}  {what}  {value:.2e} (tol {tol:.0e}, {how})", if p { "PASS " } else { "FAIL " });
+                }
+            }
+            Err(d) => {
+                err += 1;
+                let m = d.first().map(|x| x.message.clone()).unwrap_or_default();
+                println!("ERROR  {name}: {m}");
+            }
+        }
+    }
+    println!("{} circuits: {pass} pass, {fail} fail, {skip} skipped, {err} errors", files.len());
+    if fail + err > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn cmd_export_faust(args: &Args) -> ExitCode {
+    let Some(file) = args.pos.first() else { return usage_err("export-faust needs a .bsc file") };
+    if let Err(c) = read(file) {
+        return c;
+    }
+    if args.flags.iter().any(|f| f == "list") {
+        return match bs_cli::sim::faust_interface_path(Path::new(file)) {
+            Ok(t) => {
+                print!("{t}");
+                ExitCode::SUCCESS
+            }
+            Err(d) => {
+                print_diags(Some(file), &d);
+                ExitCode::from(1)
+            }
+        };
+    }
+    let names = |k: &[&str]| -> Vec<String> { args.opt(k).map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()).unwrap_or_default() };
+    let fmax = match args.opt(&["fmax"]) {
+        None => 0.0,
+        Some(v) => match bs_engine::params::parse_value(v) {
+            Some(f) if f.is_finite() && f > 0.0 => f,
+            _ => return usage_err(&format!("--fmax needs a frequency in Hz above 0 (for example 20k), not `{v}`")),
+        },
+    };
+    let method = args.opt(&["method"]).unwrap_or("auto").to_ascii_lowercase();
+    if !matches!(method.as_str(), "auto" | "sos" | "dk" | "wdf") {
+        return usage_err(&format!("--method takes auto, sos, dk or wdf, not `{method}`"));
+    }
+    let mut srs = Vec::new();
+    for v in names(&["sr"]) {
+        match bs_engine::params::parse_value(&v) {
+            Some(f) if f.is_finite() && f >= 1000.0 => srs.push(f),
+            _ => return usage_err(&format!("--sr needs sample rates in Hz (for example 48000 or 44.1k,48k), not `{v}`")),
+        }
+    }
+    let iters = match args.opt(&["iters"]) {
+        None => 0,
+        Some(v) => match v.parse::<usize>() {
+            Ok(n) if (1..=100).contains(&n) => n,
+            _ => return usage_err(&format!("--iters needs a number of Newton iterations from 1 to 100, not `{v}`")),
+        },
+    };
+    let controls = match args.opt(&["controls"]) {
+        None => None,
+        Some(v) if v.trim().eq_ignore_ascii_case("none") => Some(Vec::new()),
+        Some(_) => Some(names(&["controls"])),
+    };
+    let oversample = match args.opt(&["oversample"]) {
+        None => 1,
+        Some(v) => match v.parse::<usize>() {
+            Ok(n) if (1..=16).contains(&n) => n,
+            _ => return usage_err(&format!("--oversample needs a factor from 1 to 16 (for example 4), not `{v}`")),
+        },
+    };
+    let opamp_rails = match args.opt(&["opamps"]).map(|v| v.to_ascii_lowercase()) {
+        None => false,
+        Some(v) if v == "linear" => false,
+        Some(v) if v == "rails" => true,
+        Some(v) => return usage_err(&format!("--opamps takes linear or rails, not `{v}`")),
+    };
+    let solver = match args.opt(&["solver"]).map(|v| v.to_ascii_lowercase()) {
+        None => String::new(),
+        Some(v) if ["newton", "table", "omega"].contains(&v.as_str()) => v,
+        Some(v) => return usage_err(&format!("--solver takes newton, table or omega, not `{v}`")),
+    };
+    let f = bs_cli::sim::FaustCli { inputs: names(&["source", "src"]), outputs: names(&["output", "node"]), fmax, method, srs, iters, controls, oversample, opamp_rails, solver };
+    match bs_cli::sim::export_faust_path(Path::new(file), f) {
+        Ok((text, notes)) => {
+            for n in &notes {
+                let mut v = n.to_value();
+                if let Value::Object(m) = &mut v {
+                    m.insert("file".into(), json!(file.replace('\\', "/")));
+                }
+                eprintln!("{v}");
+            }
+            match args.opt(&["o", "out"]) {
+                Some(p) if refuse_overwrite(file, p).is_some() => ExitCode::from(1),
+                Some(p) => match std::fs::write(p, text) {
+                    Ok(()) => {
+                        eprintln!("wrote {p}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        print_diags(Some(file), &[DiagJson::error("E_FILE", format!("Cannot write {p}: {e}."), "Check the folder exists and is writable.")]);
+                        ExitCode::from(1)
+                    }
+                },
+                None => {
+                    print!("{text}");
+                    ExitCode::SUCCESS
+                }
+            }
+        }
         Err(d) => {
             print_diags(Some(file), &d);
             ExitCode::from(1)

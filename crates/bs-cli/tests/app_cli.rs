@@ -268,6 +268,7 @@ fn headless_cases() -> Vec<(&'static str, Vec<&'static str>, i32, &'static str)>
         ("run_analysis", vec!["--file", "{rc}", "run-analysis", "tran", "--stop", "1m", "--max-step", "10u"], 0, "\"analysis\":\"tran\""),
         ("get_report", vec!["--file", "{rc}", "get-report", "--out", "{dir}/report.html", "--max-chars", "200"], 0, "report.html"),
         ("verify_circuit", vec!["--file", "{rc}", "verify-circuit"], 0, "\"file\""),
+        ("export_faust", vec!["--file", "{rc}", "export-faust", "--source", "V1", "--out", "{dir}/rc.dsp"], 0, "rc.dsp"),
         ("get_events", vec!["get-events"], 0, "\"events\":[]"),
     ]
 }
@@ -318,6 +319,7 @@ fn app_cases() -> Vec<(&'static str, Vec<&'static str>, &'static str, Value)> {
         // computed by bspice on the window's engine-input document
         ("get_report", vec!["get-report", "--out", "{dir}/app-report.html", "--max-chars", "100"], "get_engine_input", json!({})),
         ("verify_circuit", vec!["verify-circuit"], "get_engine_input", json!({})),
+        ("export_faust", vec!["export-faust", "--source", "V1", "--method", "dk"], "get_engine_input", json!({})),
         // answered from the events the window pushed (see app_events_are_returned_and_streamed)
         ("get_events", vec!["get-events"], "", json!(null)),
     ]
