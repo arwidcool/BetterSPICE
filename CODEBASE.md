@@ -316,7 +316,7 @@ newer (`scripts/ensure-wasm.mjs`).
   curves. Only Simulate runs the vendor file, in ngspice. A vendor subcircuit without an equivalent is an IC box whose pins
   the live view leaves open.
 - **What needs ngspice.** Simulate with vendor models, `bspice verify`, the model validation and the catalog pipeline.
-  Without the ngspice library these say so, and the ngspice tests skip. PSpice-encrypted models need PSpice for TI,
+  Without the ngspice library these report that it is missing, and the ngspice tests skip. PSpice-encrypted models need PSpice for TI,
   which runs on Windows or under Wine.
 - **Desktop only.** The full vendor library and ngspice, the native live engine (`bs-live`), the local control API and
   `bspice mcp` against the open window, updates and patches, save in place. The web app runs the built-in engine with

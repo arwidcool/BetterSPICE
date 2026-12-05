@@ -150,7 +150,7 @@ export default function (def) {
   });
 
   def({ slug: 'mcu-i2c-oled', category: cat, name: 'MCU writes text to an I2C OLED',
-    description: 'U1 initialises an SSD1306 at address 0x3C and writes HELLO in a 5×7 font (send OLED 0x3C 0x40 font "HELLO"). SDA and SCL are open-drain: R1 and R2 pull them up (the display model is the bare panel: its r_pull is switched off, because a real OLED module carries its own 4.7 kΩ pull-ups, which would make R1 and R2 redundant). Delete a pull-up and the transfer fails with a diagnostic that says so (W_MCU_BUS: SDA sits at 1.1 V when released).',
+    description: 'U1 initialises an SSD1306 at address 0x3C and writes HELLO in a 5×7 font (send OLED 0x3C 0x40 font "HELLO"). SDA and SCL are open-drain: R1 and R2 pull them up (the display model is the bare panel: its r_pull is switched off, because a real OLED module carries its own 4.7 kΩ pull-ups, which would make R1 and R2 redundant). Delete a pull-up and the transfer fails with a diagnostic (W_MCU_BUS: SDA sits at 1.1 V when released).',
     sim: { dt: 2e-7, speed: 1e-3, vRange: 3.3, simulate: { stop: 4e-3, maxStep: 5e-7 } } }, c => {
     supply(c);
     mcu(c, 'U1', [16, 12], [

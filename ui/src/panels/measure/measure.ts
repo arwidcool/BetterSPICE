@@ -62,14 +62,14 @@ export const KINDS: KindInfo[] = [
   { kind: 'overshoot', label: 'Overshoot', data: 'time', fields: ['signal', 'from', 'to'], help: 'Percent the output goes past its final value after a step. The window should hold one step.' },
   { kind: 'settling', label: 'Settling time', data: 'time', fields: ['signal', 'from', 'to', 'band'], help: 'Time from the window start until the output stays within the band (default 2 % of the step) of its final value.' },
   { kind: 'ripple', label: 'Ripple', data: 'time', fields: ['signal', 'from', 'to'], help: 'Peak to peak after a start time. Set From to skip the start-up.' },
-  { kind: 'delay', label: 'Delay between signals', data: 'time', fields: ['signal', 'signal2', 'from', 'to', 'level', 'edge'], help: 'Time from the first signal crossing its middle level to the second one doing so.' },
+  { kind: 'delay', label: 'Delay between signals', data: 'time', fields: ['signal', 'signal2', 'from', 'to', 'level', 'edge'], help: 'Time from the first signal crossing its middle level to the second signal crossing it.' },
   { kind: 'efficiency', label: 'Efficiency', data: 'time', fields: ['signal', 'signal2', 'from', 'to'], help: 'Average output power over average input power, in percent. Signal is the output power expression, Signal 2 the input power expression, for example V(OUT)*I(RL).' },
   { kind: 'gain', label: 'Gain at frequency', data: 'ac', fields: ['signal', 'at'], help: 'Gain in dB at one frequency.' },
   { kind: 'phase', label: 'Phase at frequency', data: 'ac', fields: ['signal', 'at'], help: 'Phase in degrees at one frequency.' },
   { kind: 'bw3db', label: '-3 dB frequency', data: 'ac', fields: ['signal', 'level'], help: 'First frequency where the gain is 3 dB below its first value (or below the reference gain in Level).' },
   { kind: 'ugf', label: 'Unity-gain frequency', data: 'ac', fields: ['signal'], help: 'First frequency where the gain falls through 0 dB.' },
   { kind: 'phase_margin', label: 'Phase margin', data: 'ac', fields: ['signal'], help: 'For a loop gain: 180 degrees plus the phase at the unity-gain frequency.' },
-  { kind: 'gain_margin', label: 'Gain margin', data: 'ac', fields: ['signal'], help: 'For a loop gain: minus the gain, in dB, where the phase reaches -180 degrees (where it does so several times, the point nearest 0 dB, as MATLAB and python-control margin()).' },
+  { kind: 'gain_margin', label: 'Gain margin', data: 'ac', fields: ['signal'], help: 'For a loop gain: minus the gain, in dB, where the phase reaches -180 degrees (where it reaches -180 degrees several times, the point nearest 0 dB, as MATLAB and python-control margin()).' },
 ];
 const KIND_DATA = new Map(KINDS.map(k => [k.kind, k.data]));
 

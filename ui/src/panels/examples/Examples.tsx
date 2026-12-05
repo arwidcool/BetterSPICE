@@ -70,7 +70,7 @@ export function Examples() {
               onMouseMove={() => setSel(i)} onClick={ev => openExample(e, ev.shiftKey)} title={e.description}>
               <Thumb e={e} /><b>{e.name}{(e.tags?.includes('vendor-models') || e.needsVendor) && (IS_WEB_APP
               ? <i class="ex-tag" data-ex-vendor title={MSG_VENDOR_MISSING}>needs a vendor model</i>
-              : <i class="ex-tag" title="Simulate runs the vendor chip model from the BetterSPICE Model library. Without that library Simulate says so and the live view leaves the chip's pins open.">needs the model library</i>)}</b><span>{firstSentence(e.description)}</span>
+              : <i class="ex-tag" title="Simulate runs the vendor chip model from the BetterSPICE Model library. Without that library Simulate reports that the Model library is not installed, and the live view leaves the chip's pins open.">needs the model library</i>)}</b><span>{firstSentence(e.description)}</span>
             </button>
           ))}
           {list.length === 0 && <div class="ex-none">No example matches “{exQuery.value}”.</div>}

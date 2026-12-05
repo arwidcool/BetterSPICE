@@ -68,6 +68,6 @@ pacman does not know the files a patch changed: if you later install a newer pac
   variable is set, like every other Linux package of BetterSPICE. `WEBKIT_DISABLE_DMABUF_RENDERER=0 betterspice` tries the
   DMA-BUF renderer on your GPU.
 - **PSpice for TI** (only for Cadence-encrypted TI models) can run under Wine: `sudo pacman -S wine`, then see the main guide.
-  Without it those parts use their fitted behavioural models and BetterSPICE says so.
+  Without it those parts use their fitted behavioural models and the run's warnings name them.
 - The packages are licensed AGPL-3.0-only with the Commons Clause (see `LICENSE`); the vendor models belong to their makers and keep their own terms.
 - Not for aarch64 (`arch=(x86_64)`).

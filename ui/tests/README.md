@@ -1,6 +1,6 @@
 # UI unit and regression tests (`ui/tests/`)
 
-These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/tests/<name>.test.mjs` and uses the `node:test` runner. Most load modules from `ui/src` through the hook in `ts-hooks.mjs`, which lets plain node read `.ts` files whose imports have no extension. The full set runs through `python tools/test/ui_tests.py quick|heavy|all` (the lists are in `tools/test/ui-tests.json`). Many files pin one fixed bug and say so in their first comment. Some need a built `bspice` (`BSPICE_BIN`) or a WASM package and print a skip when they are missing. `tol-band-hooks.mjs` is a second module hook, and `value-text-table.json` is a data table. The subfolder `fixtures/` holds input files and `j6/` holds the part-type parity checks (see [j6](j6/README.md)).
+These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/tests/<name>.test.mjs` and uses the `node:test` runner. Most load modules from `ui/src` through the hook in `ts-hooks.mjs`, which lets plain node read `.ts` files whose imports have no extension. The full set runs through `python tools/test/ui_tests.py quick|heavy|all` (the lists are in `tools/test/ui-tests.json`). Many files pin one fixed bug and name it in their first comment. Some need a built `bspice` (`BSPICE_BIN`) or a WASM package and print a skip when they are missing. `tol-band-hooks.mjs` is a second module hook, and `value-text-table.json` is a data table. The subfolder `fixtures/` holds input files and `j6/` holds the part-type parity checks (see [j6](j6/README.md)).
 
 ## Files
 
@@ -111,7 +111,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `js-fallback-f17.test.mjs` | JS fallback MOSFET level 1 and Newton convergence against the Rust engine's rules. |
 | `js-fallback-f5.test.mjs` | JS fallback against the Rust engine's rules: start at the operating point, comparator output and more. |
 | `js-fallback-f9.test.mjs` | JS fallback against closed forms: trapezoidal capacitors and inductors with ESR and DCR, thermal voltage, Gummel-Poon BJT. |
-| `js-fallback-fx2.test.mjs` | When the last gmin step fails the JS fallback keeps the gmin solution and says so, as the WASM engine does. |
+| `js-fallback-fx2.test.mjs` | When the last gmin step fails the JS fallback keeps the gmin solution and reports it, as the WASM engine does. |
 | `js-fallback-hm1.test.mjs` | JS fallback edits while running against the WASM engine, and the circuit's own continuity. |
 | `js-fallback-hm2.test.mjs` | The JS fallback's Rhai subset against Rhai as `ctrl.rs` runs it: strings, strict variables and statements. |
 | `js-fallback-j1.test.mjs` | Part types ported to the JS engine (vco, pid, amux, relay, logic chips, pwmctl, MOSFET levels) against closed forms. |

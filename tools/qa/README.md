@@ -57,7 +57,7 @@ This folder holds the end-to-end QA scripts. Most are Node scripts (`.mjs`) that
 | `hx1-symbol-replace.mjs` | Saving a symbol with an id that already exists warns first and replaces only on the second press. |
 | `hx1-tour-timebase.mjs` | The tour step "Choose the timebase" waits for a real change of timebase before it shows Done. |
 | `hx2-errors.mjs` | A failed run is worded by its error, not by an earlier warning (current source into an open resistor). |
-| `hx2-fft-from.mjs` | FFT "Use data from" past the middle of the run is cut to the middle and the result says so. |
+| `hx2-fft-from.mjs` | FFT "Use data from" past the middle of the run is cut to the middle and the result names the cut. |
 | `hx2-live-two-runs-exe.mjs` | Two runs that both plot their run so far each see their own signals in the real exe. |
 | `hx2-loop-margin.mjs` | The loop-gain view's gain margin for a loop whose phase passes -180 degrees, against a hand calculation. |
 | `hx2-measure.mjs` | The Measurements panel and its editor against hand calculations on the RC charge example. |
@@ -139,7 +139,7 @@ This folder holds the end-to-end QA scripts. Most are Node scripts (`.mjs`) that
 | `vendor-follower.cjs` | Runs a vendor op-amp voltage follower through an installed `bspice mcp` and prints the final output voltage. |
 | `viewer-app-share.mjs` | From the full app to the viewer: Share link into the viewer, and Export interactive HTML opened from a file address. |
 | `viewer-features.mjs` | Viewer features: Inspector edits and Revert, dock tabs, light theme, narrow window, Open file, vendor parts, single file. |
-| `viewer-share.mjs` | Serves the viewer, opens share links for several examples and confirms each runs, bad links say so, exported HTML runs. |
+| `viewer-share.mjs` | Serves the viewer, opens share links for several examples and confirms each runs, bad links show an error, exported HTML runs. |
 | `viewer-shots.mjs` | Takes review screenshots of the viewer, a broken link, the Share dialog and exported interactive HTML files. |
 | `viewer-size.mjs` | Measures what the viewer downloads for its first paint, as raw, gzip and brotli bytes, and the template size. |
 | `viewer-widths.mjs` | The viewer at many window widths: nothing in the bar or page runs off the right edge. |

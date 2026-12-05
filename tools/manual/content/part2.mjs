@@ -88,7 +88,7 @@ ${bullets([
   'Or right-click a part: <b>Bypass (open)</b>, <b>Bypass (short)</b> or <b>Put back in the circuit</b>. Or use the Inspector\u2019s <b>Simulation</b> row: <b>In circuit</b>, <b>Bypassed: open</b>, <b>Bypassed: short</b>. With several parts selected, both act on all of them. ' + m('Edit', 'Bypass part as a short') + ' and ' + m('Edit', 'Put part back in the circuit') + ' are in the menu and the palette too.',
   'A bypassed part is drawn faint and hatched inside a dashed box with an OPEN or SHORT tag, a shorted one with a line across it in the colour of its net, and its value line ends in <i>bypassed</i>. Exported images show it the same way.',
   'It draws no power, has no stress or rating warnings and is not in the energy ledger. The Inspector says <i>Not simulated</i>, the Measurements table <i>bypassed \u00b7 open</i>, and its current probes <i>bypassed</i>, never a stale number.',
-  'A parameter step of a bypassed part is refused, since every run would be the same circuit. A source that is bypassed cannot drive an AC, DC, noise or pole-zero analysis: the message says so.',
+  'A parameter step of a bypassed part is refused, since every run would be the same circuit. A source that is bypassed cannot drive an AC, DC, noise or pole-zero analysis: the message gives that reason.',
   'The file keeps the choice on the part as <code>"bypass": "open"</code> or <code>"short"</code>. Older versions open the file and simulate the part as usual.',
 ])}
 ${pair('bypass-canvas', 'R1 bypassed as a short and RL bypassed as open: faint, hatched, tagged SHORT and OPEN.', 'bypass-inspector', 'The Inspector’s Simulation row for RL, with the live values replaced by Not simulated.')}
@@ -143,7 +143,7 @@ ${tbl(['Part of the dialog', 'What it does'], [
   ['Direction', '<b>Input</b>, <b>Output</b> or <b>Both</b>. It is guessed from the parts: a net driven inside (a source, an IC output pin) is an output. A net read inside (an IC input, a gate or base) or driven only from outside is an input. A net with only passive parts is Both. The line under each row says what the guess rests on, and changes to \u201cdirection set by you\u201d when you edit it. Inputs go on the left and outputs on the right by default.'],
   ['Side', 'Left, right, top or bottom. A pin that is Both faces the wiring around it.'],
   ['Required', 'A net that also touches something outside the selection must be a pin, or the circuit would change, so it cannot be left out. Nets wholly inside can be added from <b>Add a pin for a net inside</b> and removed again.'],
-  ['Ground', 'Ground symbols inside tie to the main ground of the whole circuit, so ground is not a pin (the dialog says so).'],
+  ['Ground', 'Ground symbols inside tie to the main ground of the whole circuit, so ground is not a pin.'],
 ])}
 <p><b>Direction is a label.</b> It changes how a pin is drawn (a small triangle pointing into the box for an input, out of it for an output, a diamond for Both), how the pin window sorts it and what the monitor watches. It never changes the solved circuit: a pin marked output can still carry current in either direction. A file from before directions has none, which reads as Both and is drawn as before.</p>
 <p><b>Copies are independent.</b> Copy, paste and duplicate (Ctrl+C, Ctrl+V, Ctrl+D) give a module its own copy of the circuit inside: editing one never changes another. A file does not share one definition between boxes. A copy keeps the name with a number added (<code>Filter 2</code>, <code>Filter 3</code>) and takes the next free id (S2, S3).</p>
@@ -222,7 +222,7 @@ ${tbl(['Chip', 'Shows'], [
   ['HSPICE', 'Models in HSPICE syntax.'], ['Verified only', 'Models that ran in ngspice unchanged or after conversion, with no known issue.'],
   ['Datasheet checked', 'Models whose key figures were compared with the maker’s datasheet (from 1.0.0).'],
 ])}
-<p><b>Datasheet checked marks.</b> A model compared with its datasheet carries a mark on its row, in the Inspector and in Assign model: checked, or flagged with the figure that differs and the sheet’s value. A flag is shown only after a person confirmed it on the sheet’s page. A part checked against the maker’s series datasheet (one sheet for a family of inductors or thermistors) says so. A model without a mark runs, but its figures were not compared with a datasheet yet.</p>
+<p><b>Datasheet checked marks.</b> A model compared with its datasheet carries a mark on its row, in the Inspector and in Assign model: checked, or flagged with the figure that differs and the sheet’s value. A flag is shown only after a person confirmed it on the sheet’s page. A part checked against the maker’s series datasheet (one sheet for a family of inductors or thermistors) reads <i>Checked against the series datasheet</i> with the series code. A model without a mark runs, but its figures were not compared with a datasheet yet.</p>
 <p><b>Not parts.</b> Helper sub-models, process cards, generic behavioural blocks and test benches that came with the vendor libraries are not listed, searched or counted as parts. A saved circuit that names one still opens and runs.</p>
 <p><b>Multi-pin diodes in the live view</b> (from 1.0.0). Dual diodes, bridge rectifiers, ESD and TVS arrays and diode arrays run in the live view as the vendor’s own network, element by element, checked beside the vendor model in ngspice. Behavioural sources inside a vendor network (SPICE B, and E or G with VALUE or TABLE) run there too, as the part type <code>bsrc</code>. A model that still has no live network says which element stopped it.</p>
 <p>Chips can be combined. They apply to the search results and to the model lists in the tree.</p>
@@ -247,14 +247,14 @@ ${tbl(['Dot', 'Tooltip', 'What Simulate does'], [
   ['Green', 'Verified: runs in ngspice unmodified.', 'Runs the vendor model in ngspice.'],
   ['Amber', 'Verified after conversion to ngspice syntax.', 'Runs the converted model in ngspice.'],
   ['Green, PSpice', 'Cadence-encrypted, verified in PSpice.', 'Runs the vendor model in PSpice for TI (desktop with PSpice installed).'],
-  ['Red with a replacement', 'Replaced by <i>X</i> from <i>Y</i>.', 'Placing it places the working stand-in instead and a message says so.'],
+  ['Red with a replacement', 'Replaced by <i>X</i> from <i>Y</i>.', 'Placing it places the working stand-in instead and a message names the swap.'],
 ])}
 <p>Models that can't run in any engine are no longer in the catalogue (${ref('catalogue#Retired models')}).</p>
 <h3>Placing from the library</h3>
 <p>Click a symbol tile or a model row, then click the canvas. Placing a model from the library sets up everything the part needs to simulate:</p>
 ${bullets(['the device type,', 'the pin map from the symbol pins to the model pins,', 'the parameters the live simulation uses,', 'the reference to the vendor file that Simulate loads.'])}
 <p>A message appears in three special cases: the model has no live fit, the model is placed as its own IC box with the vendor's pins, or a working stand-in replaces the model.</p>
-${example('Place a vendor op-amp', ['Press ' + k('/') + ' and type <code>tlv9062</code>.', 'Click the TLV9062 row in Models, then click the canvas.', 'Wire it as a follower and press ' + k('F5') + '.'], 'The live simulation runs the fitted op-amp model. Simulate runs TI\'s own model in ngspice, and the progress line says so.')}
+${example('Place a vendor op-amp', ['Press ' + k('/') + ' and type <code>tlv9062</code>.', 'Click the TLV9062 row in Models, then click the canvas.', 'Wire it as a follower and press ' + k('F5') + '.'], 'The live simulation runs the fitted op-amp model. Simulate runs TI\'s own model in ngspice.')}
 <h3>My parts</h3>
 <p>My parts is the first family. It lists the parts and symbols you made with the Part Wizard and the symbol editor, those an AI agent made, and files you added. Its header has <b>New symbol…</b> and <b>New part…</b>. Each row has <b>Edit symbol</b>, and your own items have <b>Remove</b>, which asks <b>Confirm</b> first. Below your own parts, <b>Part library</b> lists the read-only parts shipped with BetterSPICE. With none of your own, the My parts row reads <b>N in the part library</b>. ${ref('symbols#My parts')} has the details.</p>
 `;

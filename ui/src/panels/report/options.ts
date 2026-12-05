@@ -85,5 +85,5 @@ export function choiceSummary(choice: ReportChoice, ran: string[], desktop = tru
   const s = `${n} of ${REPORT_SECTIONS.length} sections.`;
   if (!miss.length) return s;
   const names = miss.map(m => m.label).join(', ');
-  return choice.runMissing ? `${s} ${names} will be run for the report.` : `${s} ${names} have no result yet and will say so. Tick "run what is missing" to run them.`;
+  return choice.runMissing ? `${s} ${names} will be run for the report.` : `${s} ${names} have no result yet and will read "not run" in the report. Tick "run what is missing" to run them.`;
 }

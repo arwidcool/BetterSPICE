@@ -8,7 +8,7 @@ Integration tests for `bs-models`. Most of them reduce a construct that broke a 
 |---|---|
 | `accurate_big.rs` | Accurate-mode Simulate of a big vendor-model circuit saves only the circuit's own nets and branch currents. Ignored by default. |
 | `accurate_cancel.rs` | Cancelling an accurate-mode run stops it with "Simulation cancelled." and the next run works. |
-| `accurate_converge.rs` | A transient that stops with "timestep too small" is re-run once with ngspice's standard convergence aids and says so. |
+| `accurate_converge.rs` | A transient that stops with "timestep too small" is re-run once with ngspice's standard convergence aids and reports the retry. |
 | `accurate_converted.rs` | Simulate runs models whose raw text ngspice rejects but whose converted deck runs, including power MOSFETs with thermal pins. |
 | `bench_fit.rs` | Device-class benches fit the part: MOSFET subcircuits, polarity, `BV=0` diodes, regulators by pin name. |
 | `conv_dialect.rs` | Each dialect construct that broke a catalog entry converts to ngspice-native text and keeps its meaning. |

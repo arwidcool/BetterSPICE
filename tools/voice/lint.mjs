@@ -72,6 +72,8 @@ const TABLE = [
   ['LT61', '\\bguarantee(d|s)?\\b', 'state what was tested'],
   ['LT62', '\\b(truly|deeply|effortlessly|notably|particularly|simply|quietly|incredibly)\\b', 'delete the adverb'],
   // phrases and sentence shapes
+  // vague tails that point back instead of saying the thing (owner 5 Dec: "and it says so", "it does so")
+  ['LT63', '\\b(say|says|said|saying|do|does|did|doing|tell|tells|told|show|shows|showed|note|notes|noted|mark|marks|marked|warn|warns|warned) so\\b(?! (far|much|many|that|long|often|fast|well|little))', 'say what it says or does: name the message, the place or the result, or delete'],
   ['LT70', '\\bnot (just|only|merely)\\b', 'delete the first half, keep the claim'],
   ['LT71', "\\bit[\u2019']?s not about\\b", 'state what it is about'],
   ['LT72', "\\b(it[\u2019']?s|it is) (worth noting|important to note)\\b", 'delete the lead-in'],

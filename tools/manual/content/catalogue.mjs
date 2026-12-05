@@ -66,7 +66,7 @@ ${tbl(['Construct', 'Becomes'], [
   ['PSpice U digital devices, LTspice A devices', 'XSPICE digital primitives with interface bridges'],
   ['Vendor values ngspice rejects (BV = 0, NSUB = 0, division by a zero parameter)', 'Repaired, each repair named'],
 ])}
-<p>When Simulate has to use the converted text, it says so in a warning. Constructs with no ngspice equivalent (for example a PSpice Chebyshev filter or a delay in a Laplace function) make the model fail with that reason.</p>
+<p>When Simulate has to use the converted text, a warning names it. Constructs with no ngspice equivalent (for example a PSpice Chebyshev filter or a delay in a Laplace function) make the model fail with that reason.</p>
 <h3>PSpice for encrypted models</h3>
 <p>Many Texas Instruments models are encrypted by Cadence, readable only by PSpice. BetterSPICE never decrypts them. On the desktop, with PSpice for TI installed, the catalogue check ran each one in PSpice, hidden, through the same test circuits, and fitted the live simulation from the results. Simulate runs a circuit with such a model in PSpice (${ref('accurate#PSpice for encrypted models')}). Models encrypted for other simulators (LTspice encrypted files, HSPICE <code>.protect</code>) cannot run in either engine.</p>
 <h3>Replacements</h3>

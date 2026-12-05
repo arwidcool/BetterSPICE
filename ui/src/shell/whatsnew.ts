@@ -7,6 +7,18 @@ export interface Release { version: string; items: WhatsNewItem[] }
 
 export const WHATS_NEW: Release[] = [
   {
+    version: '1.1.0',
+    items: [
+      { title: "Datasheet status on every model", text: "Models not yet checked against their datasheet carry an amber Unverified tag. Models fixed from their datasheet show Corrected from datasheet in the library." },
+      { title: "Updated model library", text: "Thousands more models checked against their maker's datasheet, and the ones that disagreed corrected. The vendor's original files stay as they were." },
+      { title: "Live view speed you can trust", text: "The toolbar and status bar show how fast the live view really runs and the step it actually takes." },
+      { title: "Safer SPICE runs", text: "Only reviewed lines from circuit and model files reach ngspice. Lines that could read files or start programs are left out, with a warning that names them." },
+      { title: "Exported netlist matches Simulate", text: "File > Export SPICE netlist writes the same deck Simulate runs." },
+      { title: "ngspice help for your system", text: "If ngspice is missing, the message gives the fix for Windows, macOS or your Linux." },
+      { title: "Fixes", text: "Simulate in the web app no longer fails on long runs, the live view stops offering false start-up kicks, vendor counter models load again, and Save As never writes over another design." },
+    ],
+  },
+  {
     version: '1.0.0',
     items: [
       { title: "Report a problem to the developer", text: "Help > Report a problem sends what happened, with the version and the diagnostics, to the developer. You see every field before you press Send. The circuit, a picture of the schematic and your address go only when you tick them." },
@@ -117,7 +129,7 @@ export const WHATS_NEW: Release[] = [
       { title: 'Start where you left off', text: 'The tabs you had open come back at the next start. With nothing to reopen you get a blank sheet. File > Reopen last session on start turns it off.' },
       { title: 'Everything rotates', text: 'Grounds, test points, connectors and power and rail flags turn like every other part, and keep their turn when copied.' },
       { title: 'Calmer plots', text: 'The notes about a result are one small chip that opens a panel, and Energy view follows the scope when you scrub back through a paused run. The tolerance band is easier to see.' },
-      { title: 'Newton predictor, off by default', text: 'Simulate > Newton predictor trades exact results for speed on smooth analog circuits. A run made with it says so and how much it can differ.' },
+      { title: 'Newton predictor, off by default', text: 'Simulate > Newton predictor trades exact results for speed on smooth analog circuits. A run made with it names the predictor and how much it can differ.' },
       { title: 'Fixes', text: 'A probe stays selected when you switch it between voltage and current, pole-zero says when a transfer is zero, and the guides name the right tolerance command.' },
     ],
   },

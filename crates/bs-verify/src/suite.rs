@@ -472,7 +472,7 @@ pub fn plan_threads(want: usize, explicit: bool, jobs: usize, free: Option<u64>)
         return (
             1,
             Some(format!(
-                "Free memory is {:.2} GB, below the {:.1} GB verify needs for one thread. ngspice may refuse circuits for memory (they say so in the table). Close programs and run again.",
+                "Free memory is {:.2} GB, below the {:.1} GB verify needs for one thread. ngspice may refuse circuits for memory (the table reports them as RAM short). Close programs and run again.",
                 gb(free),
                 gb(MEM_BASE + MEM_PER_THREAD)
             )),

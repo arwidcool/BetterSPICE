@@ -47,7 +47,7 @@ ${tbl(['Setting', 'What the live view does'], [
   ['<b>Fast</b>', 'As Balanced, and every sine source faster than 1000 divided by the timebase (1 MHz at 1 ms/s, 1 kHz at 1 s/s) is held at its average. Each one is named in the banner, tagged <i>Averaged in live view</i> on the schematic and listed in Diagnostics.'],
 ])}
 ${fig('live-quality', 'A buck converter at a timebase of 1 s/s in Exact: the toolbar says the real speed in amber, and the banner offers Balanced and Fast.', '', { crop: false, width: 150 })}
-<p>While Balanced or Fast changes anything, the banner says <b>Reduced accuracy</b> and names what is changed, and it offers <b>Back to Exact</b>. A switching circuit whose edges set the step (PWM) can still run slower than the timebase in Fast. The banner then says so too.</p>
+<p>While Balanced or Fast changes anything, the banner says <b>Reduced accuracy</b> and names what is changed, and it offers <b>Back to Exact</b>. A switching circuit whose edges set the step (PWM) can still run slower than the timebase in Fast. The banner then names the slower step too.</p>
 <h3>Changing the circuit while it runs</h3>
 ${bullets([
   'Changing a value, by typing or with a slider, applies at once and keeps the circuit\'s state. Turn a potentiometer and watch a capacitor charge to the new level. Change a capacitor\'s value and it keeps its voltage, change an inductor\'s value and it keeps its current, and a diode\'s capacitance changes the same way. Before 0.7.0 the node voltage jumped to a different value at the edit. Simulate always starts from the beginning of the run.',
@@ -115,7 +115,7 @@ ${tbl(['', 'New', 'Classic'], [
 ${tbl(['Pointer over', 'The card shows'], [
   ['A wire', 'The name and voltage of the net, and the current in that wire.'],
   ['A net label, power flag or port', 'The name and voltage of the net.'],
-  ['A pin', 'The part and pin, the voltage of the pin, the current into it and the power of the part. A pin is also where a drag draws a wire, and the card says so.'],
+  ['A pin', 'The part and pin, the voltage of the pin, the current into it and the power of the part. A pin is also where a drag draws a wire.'],
   ['A part', 'V, I and P of the part, and for a part with more pins the voltage and current of each pin.'],
 ], 'fields')}
 ${fig('live-hover-wire', 'The card over a wire: its net, its voltage and the current in it. The legend marks the same voltage.', '', { crop: false })}
@@ -130,7 +130,7 @@ ${fig('voltage-colours', 'Orange and blue voltage colours of the Classic look: o
 <p><b>What you see:</b> the status bar says <b>Live MNA · JS</b> and the live simulation runs slower than usual. <b>Cause:</b> the WebAssembly engine could not load (an <code>E_ENGINE</code> warning says why), so the live view runs on the JavaScript engine. <b>Fix:</b> none is needed, and a restart usually brings the WebAssembly engine back. From 0.8.0 the JavaScript engine runs every part type the main engine has, microcontrollers and their programs, ctrl scripts, logic packages, motors and converters included, on the same device equations. It solves the operating point when the circuit loads, finds switching edges and breakpoints, and sizes its steps by the truncation error, as the main engine does. A part that no engine can simulate is left out of the run with a <code>W_SYMBOL_ONLY</code> warning, and the rest of the circuit keeps running.</p>
 <h3>How the live engine works</h3>
 <p>The live engine is a circuit solver, not an animation. It writes the circuit as equations by modified nodal analysis (MNA), turns capacitors and inductors into companion models for each timestep, and solves the nonlinear parts by Newton iteration. It's compiled to WebAssembly so it keeps up with your edits.</p>
-<p>It is the engine Simulate uses, and the two agree: the first live step is exactly the first step of Simulate, and at the same step the live view reproduces Simulate bit for bit. The live view always steps with the trapezoidal rule and gmin 1 pS. When the Simulation setup asks for Gear or another gmin, a <code>W_LIVE_SETUP</code> note says so, and Simulate uses the setup.</p>
+<p>It is the engine Simulate uses, and the two agree: the first live step is exactly the first step of Simulate, and at the same step the live view reproduces Simulate bit for bit. The live view always steps with the trapezoidal rule and gmin 1 pS. When the Simulation setup asks for Gear or another gmin, a <code>W_LIVE_SETUP</code> note names the setting, and Simulate uses the setup.</p>
 <p>A vendor subcircuit runs in Simulate. In the live view it runs on its fitted stand-in where it has one: the four UC3843 examples run live on the <code>uc384x</code> controller with a TL431 and an opto fitted to the vendor models, and are checked against the vendor models in Simulate. A vendor part with no stand-in, such as TI's averaged PWM models, has its pins open in the live view, and its message says it is accurate-only.</p>
 <p>A vendor power inductor runs in the live view as an inductor fitted to its model. For the 1,293 Vishay inductors of the catalogue (IHLP and the other families), the fit also holds the inductance against current that the vendor model gives, measured with a 100 A current ramp and stored as a <b>lisat</b> curve (0.8.1). The inductance then falls with current in the live view as it does in Simulate, so a converter that drives one into saturation shows it while you draw. For an IHLP 4.7 µH part the stored curve follows the vendor model within 0.3 % up to three times its 50 % saturation current.</p>
 `;
@@ -375,7 +375,7 @@ ${bullets([
   'A run never fails silently. A run that takes more than a moment shows its progress.',
   'Pressing ' + k('F5') + ' during a run says <i>"A simulation is already running (N s, P %). Press Cancel to stop it, then Simulate again."</i>',
   'A failed run shows a red banner, <b>Simulation failed:</b> with the reason, which stays until you press <b>Dismiss</b>.',
-  'A run in the browser\'s built-in engine can\'t be cancelled halfway. It says so and stops by itself at the stop time.',
+  'A run in the browser\'s built-in engine can\'t be cancelled halfway. The app shows a message to that effect and the run stops by itself at the stop time.',
   'Results belong to the circuit they ran on. Opening another circuit clears them, and a run in flight on a changed circuit is discarded with a message.',
   'Some vendor op-amp and current-sense models have no DC operating point at 0 V. If ngspice finds none, BetterSPICE runs the transient again from 0 V with every capacitor discharged, as at power-up. A warning tells you it did this. The run doesn\'t fail.',
   'When ngspice finds the DC point only through its transient fallback, Simulate runs Newton iteration again from that state with every node set, so a TI macromodel such as the OPA2990 lands on the point PSpice gives. Transients, DC sweeps and AC analyses start from that point.',
@@ -408,7 +408,7 @@ ${bullets([
 ${fig('setup-auto', 'The Transient setup with the maximum timestep left empty: Auto, with the step and the reason.', '', { crop: false })}
 ${bullets([
   '<b>Vendor models.</b> A run that goes through ngspice counts only the limits from sources, PWM and the stop time, because ngspice chooses its own internal steps and a guessed limit made a vendor model fail that ran at 1 µs.',
-  '<b>When an Auto run fails in ngspice,</b> Simulate repeats it at 2 µs in a fresh ngspice process and a note (<code>W_AUTO_STEP_FALLBACK</code>) says so. The retry gives the same answer as typing 2 µs yourself.',
+  '<b>When an Auto run fails in ngspice,</b> Simulate repeats it at 2 µs in a fresh ngspice process and reports it in a note (<code>W_AUTO_STEP_FALLBACK</code>). The retry gives the same answer as typing 2 µs yourself.',
   '<b>A ring that reads slow.</b> The inductive-load flyback example rang at 38.7 kHz at the stop time divided by 1000, where the part values give 41.1 kHz. With the ring rule the step is 800 ns and the ring reads 40.95 kHz.',
 ])}
 <p>The old fixed step of 1 µs was wrong both ways. A Colpitts oscillator read 951.6 kHz where 997 kHz is right, and a 14 Hz astable took 400 000 steps. Auto reads the Colpitts at 997.7 kHz and runs the astable in about a twentieth of the time.</p>
@@ -417,7 +417,7 @@ ${bullets([
 ${fig('kick-offer', 'The offer after a run that sat balanced: Kick it, Always kick oscillators or Not now.', '', { crop: false, width: 150 })}
 ${bullets([
   '<b>Kick it</b> shows the kicked run at once. Its note says <i>Started with a 5 µV kick on U1\'s input at t = 0, because the circuit sat exactly balanced.</i> Your circuit file is never changed.',
-  '<b>Always kick oscillators</b> kicks every balanced oscillator from now on, and says so in a message. It is saved on this computer, and ' + m('Simulate', 'Always kick oscillators') + ' turns it off.',
+  '<b>Always kick oscillators</b> kicks every balanced oscillator from now on, and a message confirms it. It is saved on this computer, and ' + m('Simulate', 'Always kick oscillators') + ' turns it off.',
   '<b>Not now</b> hides the offer for this circuit.',
   m('Simulate', 'Simulate with a start-up kick') + ' asks for a kick directly, without waiting for an offer.',
 ])}
@@ -433,7 +433,7 @@ ${fig('run-memory', 'The mains flyback example in ngspice with a 3 GB limit: the
 <p>When the estimate passes 30 seconds, the notice gives a faster choice: Gear-2 with a maximum step four times larger. It takes up to four times fewer steps where the maximum step sets them, but a switching circuit takes most of its steps at its edges, and those stay, so the notice promises no time. It also states the two drawbacks of that choice.</p>
 ${fig('long-run-notice', 'The long-run notice on a 20 s run at a 100 ns step: the estimate, the faster choice with its two drawbacks, and the two buttons.')}
 ${bullets([
-  '<b>Switch to Gear and 400 ns</b> (the button names the new step) writes the setup, says so in a message, cancels the run and runs again.',
+  '<b>Switch to Gear and 400 ns</b> (the button names the new step) writes the setup, confirms it in a message, cancels the run and runs again.',
   '<b>Keep trapezoidal</b> changes nothing, and the next long run shows the notice again.',
   'Nothing switches without the click.',
 ])}
@@ -503,7 +503,7 @@ ${bullets([
   'The source, output-node and probe fields have a <b>pick on schematic</b> button: the dialog closes, you click the source, net or probe on the canvas, and it opens again with the field filled. Esc cancels. Clicking something that doesn\'t fit says why.',
   'The settings of every tab are saved in the circuit file, as an undoable edit that marks the circuit changed, and a circuit reopens on the analysis it showed last. Running an analysis doesn\'t mark the circuit changed and isn\'t an undo step.',
 ])}
-<p><b>The analysis keys.</b> ${k('Shift+F5')} (transient), ${k('F7')} (AC), ${k('F8')} (DC), ${k('Shift+F7')} (step) and ${k('Shift+F8')} (FFT) run that analysis with the setup saved in the circuit. The first time, when the circuit has no setup for it, the key opens the setup instead, and <b>Run</b> there saves it, so the key runs it from then on. The setup header says so: <i>F7 runs it from now on · F6 opens this setup</i>. ${k('F6')} opens the setup of the current analysis at any time, and the toolbar\'s <b>.ac</b> and <b>.step</b> buttons open theirs. ${k('F9')} runs the operating point at once. ${k('F5')} runs a transient with the toolbar\'s stop time and max step.</p>
+<p><b>The analysis keys.</b> ${k('Shift+F5')} (transient), ${k('F7')} (AC), ${k('F8')} (DC), ${k('Shift+F7')} (step) and ${k('Shift+F8')} (FFT) run that analysis with the setup saved in the circuit. The first time, when the circuit has no setup for it, the key opens the setup instead, and <b>Run</b> there saves it, so the key runs it from then on. The setup header reads <i>F7 runs it from now on · F6 opens this setup</i>. ${k('F6')} opens the setup of the current analysis at any time, and the toolbar\'s <b>.ac</b> and <b>.step</b> buttons open theirs. ${k('F9')} runs the operating point at once. ${k('F5')} runs a transient with the toolbar\'s stop time and max step.</p>
 ${tbl(['Analysis', 'Key', 'Result'], [
   ['Transient', k('Shift+F5') + ', or ' + k('F5') + ' to run it directly', 'Signals against time'],
   ['AC sweep', k('F7'), 'Gain and phase against frequency, with -3 dB points and margins'],
@@ -557,7 +557,7 @@ ${fields([
   ['Gmin stepping', 'Automatic, Off', 'Automatic', 'If the first attempt fails, adds tiny conductances to ground and removes them step by step.'],
   ['Source stepping', 'Automatic, Off', 'Automatic', 'If gmin stepping fails too, ramps the sources up from zero.'],
 ])}
-<p>Off only applies to ngspice runs. The BetterSPICE engine uses both when it needs them and says so. The result is a table: probes first, then <code>V(net)</code> for every net, then <code>I(part)</code> and, for runs in the BetterSPICE engine, <code>P(part)</code>. Nets are named as on the schematic: a label, else a part pin such as <code>V(C1 pin 2)</code>. Click a row to mark its net or part on the schematic. With more than 12 rows a filter box appears, and 300 rows show until <b>Show all</b>. <b>Copy as table</b> puts the table on the clipboard. Export CSV writes Quantity, Value and Unit.</p>
+<p>Off only applies to ngspice runs. The BetterSPICE engine uses both when it needs them. The result is a table: probes first, then <code>V(net)</code> for every net, then <code>I(part)</code> and, for runs in the BetterSPICE engine, <code>P(part)</code>. Nets are named as on the schematic: a label, else a part pin such as <code>V(C1 pin 2)</code>. Click a row to mark its net or part on the schematic. With more than 12 rows a filter box appears, and 300 rows show until <b>Show all</b>. <b>Copy as table</b> puts the table on the clipboard. Export CSV writes Quantity, Value and Unit.</p>
 ${fig('analysis-op', 'Operating point table.')}
 <p><b>Show on schematic</b> above the table (or ${m('View', 'Operating point on the schematic')}) writes the result on the circuit: every net's DC voltage (ground left out) beside its net label or along one of its wires, and the current of every two-pin part that carries DC current, with a small arrow in the direction it flows through the part. A capacitor carries none and gets no label. The text is small and muted, the numbers are those of the table, and each one is placed clear of parts, labels, probe tags and the other values. When there is no room for one, it is left out: zoom in, or read it in the table. The values go away as soon as the circuit changes and come back with the next ${k('F9')}. The switch is remembered.</p>
 ${fig('op-on-schematic', 'An operating point shown on the schematic: the DC voltage of every net and the current of every two-pin part, with an arrow for its direction.', '', { crop: false })}
@@ -670,7 +670,7 @@ ${bullets([
 const analysisView = () => `
 <p>The Analysis view shows the result of the analysis tab you have open, with a caption that names the run. When the window is too narrow for every tab, the strip scrolls and shows ‹ and › arrows, and the open tab is kept in view. Each tab keeps its own last result, per circuit, also across circuit tabs: an AC result is still there after you ran a DC sweep, and a result that arrives after you switched tabs goes to the tab that ran it. A tab that hasn't been run says <i>No operating point result yet</i> (or the name of its analysis) with a <b>Run</b> button. When you change parts or wires after a run, a <b>Circuit edited since this run</b> chip appears. Run again for the current circuit. The Bode dock tab shows the AC result. While a run is going, the plot area says <b>Simulating</b> with a <b>Cancel</b> button. ${k('Ctrl+2')} shows it alone, ${k('Ctrl+3')} under the schematic.</p>
 ${callout('analysis-ac', pins([[1, 47.5, 2.3], [2, 72.5, 2.3], [3, 32.5, 6.4], [4, 49, 10.1], [5, 33, 13.6], [6, 60, 32], [7, 60, 76]]), 'An AC sweep in the Analysis view. <b>1</b> analysis tabs, <b>2</b> Setup and Run, <b>3</b> tools, <b>4</b> margins strip, <b>5</b> legend, <b>6</b> magnitude pane, <b>7</b> phase pane.', { crop: [280, 84, 1000, 890] })}
-${pair('analysis-edited', 'An AC result after a resistor was changed: the chip <b>Circuit edited since this run</b> appears.', 'analysis-notrun', 'The FFT tab of the same circuit, not run yet: it says so and offers Run.')}
+${pair('analysis-edited', 'An AC result after a resistor was changed: the chip <b>Circuit edited since this run</b> appears.', 'analysis-notrun', 'The FFT tab of the same circuit, not run yet: it shows that and offers Run.')}
 <h3>The bars</h3>
 ${tbl(['Bar', 'Contents'], [
   [pin(1) + ' ' + pin(2) + ' Top', 'The analysis tabs, a line such as <code>Transient · 4 002 points · 37 ms</code>, <b>Setup F6</b> and <b>Run</b>, which becomes <b>Cancel</b> during a run.'],
@@ -703,7 +703,7 @@ ${tbl(['Measurement', 'What it reads'], [
   ['Overshoot', 'Percent past the final value after a step.'],
   ['Settling time', 'From the window start until the output stays within a band (default 2 % of the step) of its final value.'],
   ['Ripple', 'Peak to peak after a start time. Set From past the start-up.'],
-  ['Delay between signals', 'From the first signal crossing its middle level to the second one doing so.'],
+  ['Delay between signals', 'From the first signal crossing its middle level to the second signal crossing it.'],
   ['Efficiency', 'Average output power over average input power, in percent. Both are expressions of probe labels, for example <code>"Vout"*"Iout"</code> over <code>-"Vin"*"Iin"</code>.'],
   ['Gain at, phase at', 'An AC result at one frequency.'],
   ['-3 dB frequency, unity-gain frequency', 'An AC result.'],
@@ -720,7 +720,7 @@ ${fig('analysis-fit-y', 'A transient zoomed in with the wheel: Fit Y has rescale
 <p>Warnings about a result, such as a node held only by leakage or a switch to Gear after ringing, are one small chip at the end of the plot's legend, for example <b>4 notes</b>. Click it to read them in a panel. Close, Esc or a click outside closes it. A note never covers the traces.</p>
 ${fig('analysis-notes-open', 'A transient of an op-amp relaxation oscillator with its notes open: the chip at the end of the legend opens the panel.', '', { crop: [280, 84, 1000, 560] })}
 <h3>Newton predictor</h3>
-<p>${m('Simulate', 'Newton predictor')} (also in Simulation setup, Transient tab, off by default) starts each time step's Newton solve from a point extrapolated from the last two steps. Measured on 92 circuits it is not faster on most of them (up to 1.55x on smooth analog circuits, 1.14x on a 578-part board) and changes results slightly: typically under 0.001 %, up to 6 % of a signal's swing near switching edges. Leave it off unless a long analog run needs it. A run made with it says so with a <b>Newton predictor on</b> chip beside its trace names, the measured differences in the chip’s tooltip and in the notes. <code>bspice tran --predictor</code> does the same, and verify always runs exact.</p>
+<p>${m('Simulate', 'Newton predictor')} (also in Simulation setup, Transient tab, off by default) starts each time step's Newton solve from a point extrapolated from the last two steps. Measured on 92 circuits it is not faster on most of them (up to 1.55x on smooth analog circuits, 1.14x on a 578-part board) and changes results slightly: typically under 0.001 %, up to 6 % of a signal's swing near switching edges. Leave it off unless a long analog run needs it. A run made with it shows a <b>Newton predictor on</b> chip beside its trace names, the measured differences in the chip’s tooltip and in the notes. <code>bspice tran --predictor</code> does the same, and verify always runs exact.</p>
 <h3>Plot drawing</h3>
 <p>The Analysis plot draws its traces on the graphics card (WebGL2), up to 144 frames a second with 100 traces, from the same minimum and maximum of each pixel column as before, so the picture does not change. ${m('View', 'Plot drawing')} picks <b>Automatic</b> (the default: the graphics card where it works), <b>Graphics card</b> or <b>Processor</b>. Where the card is missing or fails, the processor draws the plot. A big run also needs about 40 % less memory on its way to the plot: its columns are sized up front, and the desktop app sends big pieces compressed when that is faster on the machine.</p>
 ${fig('menu-view-plot', 'View, Plot drawing: Automatic, Graphics card or Processor.', 'narrow', { crop: [610, 36, 450, 274] })}
@@ -732,7 +732,7 @@ ${tbl(['Action', 'How'], [
   ['Pan', 'Ctrl-drag, Shift-drag, right-drag or middle-drag.'],
   ['Reset', 'Double-click.'],
   ['Find a trace on the schematic', 'Hold the pointer over its name in the legend. The net or part lights up on the canvas.'],
-  ['Add a trace', 'In Split view, ' + act('Alt+click') + ' a net for its voltage or a two-pin part for its current. A plain click selects and edits as in the Schematic view. If the last run kept only the probes, it reruns with the new trace and says so.'],
+  ['Add a trace', 'In Split view, ' + act('Alt+click') + ' a net for its voltage or a two-pin part for its current. A plain click selects and edits as in the Schematic view. If the last run kept only the probes, it reruns with the new trace and reports the rerun.'],
 ])}
 ${fig('split-crossprobe', 'Split view: a trace added by Alt+clicking a net on the schematic.')}
 ${fig('analysis-cursors', 'Cursors A and B on a transient, with the readout of both cursors, their difference and 1/Δ.')}

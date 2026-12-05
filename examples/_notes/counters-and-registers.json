@@ -964,7 +964,7 @@
     -0.9
    ],
    "wrap": 48,
-   "text": "WHAT IT DOES: counts clock pulses 0 to 7 in binary on three LEDs and wraps. Unlike a ripple counter, all three flip-flops share the same clock, so every bit that changes does so at the same instant. A decoder watching the count therefore never sees a wrong value in between."
+   "text": "WHAT IT DOES: counts clock pulses 0 to 7 in binary on three LEDs and wraps. Unlike a ripple counter, all three flip-flops share the same clock, so every bit that changes switches at the same instant. A decoder watching the count therefore never sees a wrong value in between."
   },
   {
    "at": [

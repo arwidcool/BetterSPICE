@@ -750,7 +750,7 @@ pub fn check(doc: &Value) -> Vec<Finding> {
         let wired = island_wired.iter().filter(|i| island_pins.get(i).map(|v| v.len() >= 2).unwrap_or(false)).count();
         if joins >= 2 && joins >= wired {
             let at: Vec<Pt> = names.iter().filter_map(|n| by_name.get(n)).flat_map(|v| v.iter().map(|(p, _)| *p)).take(8).collect();
-            out.push(f("LABEL_ROUTED", Sev::Fault, "routed".into(), format!("The circuit is routed by net labels: {joins} connections are made by the labels {} and {wired} by drawn wires.", names.join(", ")), "Place the parts next to each other and draw wires between their pins (signal flow left to right, supplies up, ground down). Keep labels for long runs across the sheet, buses and supply rails. A quick run nobody sees: open the circuit with purpose: \"scratch\". If the user asked for a label drawing, pass justify saying so.".into(), vec![], at));
+            out.push(f("LABEL_ROUTED", Sev::Fault, "routed".into(), format!("The circuit is routed by net labels: {joins} connections are made by the labels {} and {wired} by drawn wires.", names.join(", ")), "Place the parts next to each other and draw wires between their pins (signal flow left to right, supplies up, ground down). Keep labels for long runs across the sheet, buses and supply rails. A quick run nobody sees: open the circuit with purpose: \"scratch\". If the user asked for a label drawing, pass justify with that request.".into(), vec![], at));
         }
     }
 

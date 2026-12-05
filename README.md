@@ -155,7 +155,7 @@ The Analysis plot draws on the graphics card (WebGL2): up to 144 frames a second
 
 Notes about a result, such as a node held only by leakage or a switch to Gear after ringing, are one small chip at the end of the legend, for example "4 notes". Click it to read them in a panel. A note never covers the traces.
 
-The **Newton predictor** (**Simulate > Newton predictor**, off by default) starts each time step's Newton solve from a point extrapolated from the last two steps. Measured on 92 circuits, it was not faster on most of them, up to 1.55 times as fast on smooth analog circuits, and it changes results slightly. So it stays off unless a long analog run needs it. A run made with it says so in its header, and `bspice verify` always runs exact.
+The **Newton predictor** (**Simulate > Newton predictor**, off by default) starts each time step's Newton solve from a point extrapolated from the last two steps. Measured on 92 circuits, it was not faster on most of them, up to 1.55 times as fast on smooth analog circuits, and it changes results slightly. So it stays off unless a long analog run needs it. A run made with it names the predictor in its header, and `bspice verify` always runs exact.
 
 ### Long runs and many signals
 
@@ -281,7 +281,7 @@ The Part Wizard covers 132 part types with 1,310 fields. Each one offers only th
 
 <img src="docs/readme/wizard-digitizer.jpg" width="100%" alt="The Part Wizard digitizing an image of a capacitance graph: two ticks per axis are calibrated and the curve is traced">
 
-Parts can also carry a package and a rating. A 1/4 W resistor running at 1.2 W says so on the canvas while the circuit runs.
+Parts can also carry a package and a rating. A 1/4 W resistor running at 1.2 W pulses on the canvas while the circuit runs, and the warning reads "1.2 W: over the 1/4 W rating".
 
 ## Datasheet curves, rails and real fuses
 
@@ -299,7 +299,7 @@ A **power flag with a voltage is a source**: place **Rail +5V**, **+3.3V**, **+1
 
 Press **Ctrl+Shift+C** (or **Tools > Calculators**) from anywhere, type a word such as "filter", "led", "via" or "dB" and press Enter. There are 17 calculators: voltage divider, low-pass and high-pass filter, LC resonance, reactance, time constant and attenuator pads, LED resistor, op-amp gain, 555 timer, buck and boost stage, crystal load capacitors, heatsink and junction temperature, PCB trace current and width, via current and parasitics, trace impedance, wire gauge and fusing, and dB and unit conversion. With parts selected, the picker offers the calculators that fit them, with their values filled in. A button beside a field works that value out from the others, the formulas and drawings sit beside the result, and a value outside the range of a method gets an amber warning. The voltage divider solves any one of Vs, R1, R2 and Vout from the other three, with the divider current, the power in each resistor, the output resistance, the nearest E24 and E96 values and an optional load. Fields take engineering input such as 4k7, 1.5M and 3V3, and a value typed with its own unit keeps that unit whatever the field's unit menu shows.
 
-A calculator can place the circuit it worked out, drawn with library symbols and wires with its source and probes, and run the analysis that checks it. It can also write its result into the parts you selected. Each is one undo step. The PCB calculators use IPC-2221 and IPC-2152, and the differential impedance figures are the IPC-2141A estimates, not a field solver, and the window says so.
+A calculator can place the circuit it worked out, drawn with library symbols and wires with its source and probes, and run the analysis that checks it. It can also write its result into the parts you selected. Each is one undo step. The PCB calculators use IPC-2221 and IPC-2152, and the differential impedance figures are the IPC-2141A estimates, not a field solver, and the window labels them estimates.
 
 <table>
 <tr>
@@ -307,7 +307,7 @@ A calculator can place the circuit it worked out, drawn with library symbols and
 <td width="50%"><img src="docs/readme/rail-flag.jpg" alt="A +5V power flag selected: the Inspector shows the voltage the flag drives onto its net, and an LED circuit running from it"><br><sub>A power flag with a voltage drives its net: a +5V rail, a resistor and an LED, and no source drawn.</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/readme/fuse-pop.jpg" alt="Three fuses on the same overload: two blown and drawn open, the third still carrying current, with Replace fuse in the Inspector"><br><sub>Very fast, fast and slow fuses on the same overload. The first two have blown and say so, and Replace fuse puts a new one in.</sub></td>
+<td width="50%"><img src="docs/readme/fuse-pop.jpg" alt="Three fuses on the same overload: two blown and drawn open, the third still carrying current, with Replace fuse in the Inspector"><br><sub>Very fast, fast and slow fuses on the same overload. The first two have blown and are drawn open, and Replace fuse puts a new one in.</sub></td>
 <td width="50%"><img src="docs/readme/calculator.jpg" alt="The voltage divider calculator solving R1 for 3.3 V out of 5 V with R2 10 kOhm: R1 5.15 kOhm, the nearest E24 and E96 values, the current and the power in each resistor"><br><sub>The voltage divider solves for any value: here R1 for 3.3 V out of 5 V, with the nearest E24 and E96 values.</sub></td>
 </tr>
 </table>
@@ -518,7 +518,7 @@ Donations pay for my time on BetterSPICE and for running the site and the web ap
 
 **0.2.4** (Windows). `bspice app`: the BetterSPICE window driven from the command line, one command for each of the 37 agent tools, with JSON output, `--help` for every command, and `status`, `watch` and `batch`. An agent's event feed now notices when the window closes.
 
-**0.2.3** (Windows). AI agents connect to the BetterSPICE window also when they run under a packaged app such as Claude, and build the circuit there step by step while you watch. An agent that cannot reach the window says so instead of editing a file nobody sees, and its wires go around other parts' pins instead of through them.
+**0.2.3** (Windows). AI agents connect to the BetterSPICE window also when they run under a packaged app such as Claude, and build the circuit there step by step while you watch. An agent that cannot reach the window reports that and stops instead of editing a file nobody sees, and its wires go around other parts' pins instead of through them.
 
 **0.2.2.** The first Mac build, for Apple Silicon, with a Full installer that includes the model library. The Part Wizard offers each of its 132 part types only the packages it really comes in. Any other name can still be typed, and an unusual package saved earlier stays visible with a warning.
 
@@ -530,7 +530,7 @@ Donations pay for my time on BetterSPICE and for running the site and the web ap
 
 - Mac builds are made on Codemagic's Apple Silicon Macs, started by hand for each release, and every release since 0.5.0 ships for macOS too. There the Full installer puts all 207,849 library files in place and a TI vendor model simulates from them, but no one has used it on their own Mac yet, and the in-app update has not been tried on a Mac. Its ngspice runs on one thread, and the TI follower reads 1.0001127213997085 V, 51 picovolts from the other systems.
 - Datasheet-checked models are 5.8 % of the library today (see [How accurate is it](#how-accurate-is-it-and-what-that-does-not-mean)). The rest is "works", not "matches the datasheet". The stored fits of a part come from the vendor model.
-- PSpice-encrypted TI models need PSpice for TI, on Windows or under Wine on Linux. Without it they use fitted models, and BetterSPICE says so.
+- PSpice-encrypted TI models need PSpice for TI, on Windows or under Wine on Linux. Without it they use fitted models, and the run's warnings name them.
 - Linux packages are built and tested on Ubuntu 24.04 and current Arch, on a virtual display. The 1.0.0 Debian and Arch patches were applied there to the real 0.2.0 and 0.2.1 packages, and the patched app started and found the update. The AppImage update was built the same way but not run. Other distributions, a real GPU and Wayland are not tested.
 - The Auto maximum step reads the circuit's sources, edges, PWM, time constants and the rings an inductor makes with the capacitance of the semiconductors on its node. It never asks for more than 50,000 steps over the stop time, so a ring too fast for that is left alone, and an oscillator timed by a threshold, such as a neon lamp, reads about 1 % slow: type a smaller step for those.
 - After a patch on Arch, installing a newer package may need `--overwrite /usr/lib/BetterSPICE/update.json`.

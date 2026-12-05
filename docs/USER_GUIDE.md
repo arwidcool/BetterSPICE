@@ -1,7 +1,7 @@
 # BetterSPICE user guide
 
 This guide covers what works in the build of BetterSPICE 1.0.0 (28 November 2026). The sections were checked against the
-app. When something is known to be broken, the guide says so.
+app. When something is known to be broken, the guide names it.
 
 The BetterSPICE website is **https://bspicesim.com**: a simplified live demo that runs in the browser (**Try it**,
 https://bspicesim.com/try.html), the full manual online (https://bspicesim.com/manual/) and the design calculators.
@@ -66,7 +66,7 @@ from the window.
 
 **Start where you left off.** The tabs you had open come back at the next start, in order, with the tab you were
 on: saved files are read again from disk (a missing one is skipped with a note), examples and unsaved circuits come
-back from their kept text, still marked unsaved. When unsaved circuits come back, a note says so: "Reopened 2 unsaved
+back from their kept text, still marked unsaved. When unsaved circuits come back, a note reads: "Reopened 2 unsaved
 circuits from <time>. Save to keep them." With nothing to reopen the app starts with a blank sheet.
 **File > Reopen the last session on start** turns this off for a blank start every time.
 
@@ -378,7 +378,7 @@ An agent's run on an empty circuit gets the same answer instead of a missing-gro
     at its average. Each one is named in the banner, tagged *Averaged in live view* on the schematic and listed in
     Diagnostics.
   - While Balanced or Fast changes anything, the banner says **Reduced accuracy**, what is changed, and offers
-    **Back to Exact**. Switching circuits whose edges set the step (PWM) can still run slower than the timebase in Fast. The banner then says so too.
+    **Back to Exact**. Switching circuits whose edges set the step (PWM) can still run slower than the timebase in Fast. The banner then names the slower step too.
 - **Probes**: **P** then click a net (voltage) or a part (current), or select a part, then **Add to scope**. On a part with
   three or more pins, a click on a pin's lead (next to the pin, not on its end) probes the current into that pin. Probes
   appear in the Scope tab with their colour and live value.
@@ -513,7 +513,7 @@ An agent's run on an empty circuit gets the same answer instead of a missing-gro
   would, and a frequency or period you change while it runs becomes that source's step limit at once. A parameter that
   rebuilds the part, such as a capacitor's ESR, keeps the step the timebase and Live quality set. A relay keeps its
   contacts as they were through an edit. The live view always steps with the trapezoidal rule and gmin 1 pS: when the
-  Simulation setup asks for Gear or another gmin, a `W_LIVE_SETUP` note says so (Simulate uses the setup).
+  Simulation setup asks for Gear or another gmin, a `W_LIVE_SETUP` note names the setting (Simulate uses the setup).
 - **Vendor chips in the live view.** A vendor subcircuit runs in Simulate (ngspice). In the live view it runs on its
   fitted stand-in where it has one: the four UC3843 examples (boost, SEPIC, mains flyback, boost PFC) run live on the
   `uc384x` controller with fitted TL431 and opto parts, checked against the vendor models in Simulate (Simulate keeps
@@ -583,7 +583,7 @@ the like) are one small chip at the end of the plot's legend, such as "4 notes".
 each time step's Newton solve from a point extrapolated from the last two steps. Measured on 92 circuits it is not
 faster on most of them (up to 1.55x on smooth analog circuits, 1.14x on a 578-part board) and changes results
 slightly (typically under 0.001 %, up to 6 % of a signal's swing near switching edges), so leave it off unless a long
-analog run needs it. A run made with it says so with a "Newton predictor on" chip beside its trace names, the measured differences in the
+analog run needs it. A run made with it shows a "Newton predictor on" chip beside its trace names, the measured differences in the
 chip's tooltip and in the notes. `bspice tran --predictor` does the same, and
 verify always runs exact.
 
@@ -618,7 +618,7 @@ own period goes down to a ten-millionth of it. Then the reason says "limited to 
 pre-run notice says what set the step. An edge so short that it would need more than 50 000 steps is left to the solver,
 which steps from corner to corner of it. A ring that 50 000 steps would resolve with fewer than 10 points is left alone.
 In a run through ngspice (vendor models) only the source limits and the stop time count, because ngspice picks its own
-internal steps. If an Auto run fails in ngspice, Simulate repeats it at 2 µs in a fresh ngspice process and says so
+internal steps. If an Auto run fails in ngspice, Simulate repeats it at 2 µs in a fresh ngspice process and reports the repeat
 (`W_AUTO_STEP_FALLBACK`).
 
 **Start-up kick.** Some oscillators sit exactly balanced in a simulation and never start, where a real one starts from
@@ -670,7 +670,7 @@ throughout set the method to Gear in Setup.
 **Long runs.** Before a transient starts, BetterSPICE estimates its time from the stop time, the maximum step and the cost
 of a step: the speed measured on this circuit's last Simulate run, else the live view's cost (the notice then says "Up to
 about", as a live step costs about three times a Simulate step). When the run would take more than 30 seconds, or hold more
-than 240 MB of data (every signal at every step), a notice in the Analysis view says so before anything runs: the time, the
+than 240 MB of data (every signal at every step), a notice in the Analysis view appears before anything runs: the time, the
 number of steps, the data size and what will be kept. **Run** starts it and keeps every signal at every step, gigabytes too. When that needs more memory than is free now, the notice says how much it needs and how much is free. **Keep less** keeps the
 probes at every step and every other signal as the lowest and highest value of each short time slice (its tooltip gives the
 sizes). The Gear button (it names the new step) switches to Gear-2 with a maximum step four times larger and runs that, and
@@ -892,7 +892,7 @@ step, and judged in every run of a tolerance analysis. **Export CSV** saves the 
 | Overshoot | percent past the final value after a step |
 | Settling time | from the window start until the output stays within a band (default 2 % of the step) of its final value |
 | Ripple | peak to peak after a start time: set From past the start-up |
-| Delay between signals | from the first signal crossing its middle level to the second one doing so |
+| Delay between signals | from the first signal crossing its middle level to the second signal crossing it |
 | Efficiency | average output power over average input power, in percent. Both are expressions of probe labels, for example `"Vout"*"Iout"` over `-"Vin"*"Iin"` |
 | Gain at, phase at | an AC result at one frequency |
 | -3 dB frequency, unity-gain frequency | an AC result |
@@ -944,7 +944,7 @@ closely ([VERIFICATION.md](VERIFICATION.md)).
 library, the Inspector and **Assign model**: checked, or flagged with the figure that differs and the sheet's value. The
 library's **Datasheet checked** chip shows only those. A flag is shown only after a person confirmed it on the sheet's
 page. A part checked against the maker's series datasheet (one sheet for a whole family of inductors or thermistors)
-says so. A model without a mark runs, but its figures were not compared with a datasheet yet. `bspice models info` and
+reads "Checked against the series datasheet" with the series code. A model without a mark runs, but its figures were not compared with a datasheet yet. `bspice models info` and
 the agent tool `model_info` give the same record.
 
 **Not parts.** Helper sub-models, process cards, generic behavioural blocks and test benches that came with the vendor
@@ -1034,8 +1034,7 @@ right side becomes **Compare N models**:
   current for BJTs.
 - **Lines** are the live-view model of each part, drawn from its fitted parameters with the SPICE device equations.
   **Dots** are the catalog's bench results, measured on the vendor model itself in ngspice. Where the two agree, the
-  live view behaves like the vendor model. A model with no fitted parameters shows its dots only, and the note under
-  the chart says so. A MOSFET card above level 1 has no square-law line.
+  live view behaves like the vendor model. A model with no fitted parameters shows its dots only. A MOSFET card above level 1 has no square-law line.
 - **Key figures** side by side, with the condition of each row under its name (Vf at 1 mA, hFE at 10 mA and so on).
 - **Assign** on a model's line assigns it. **Remove** takes it out of the comparison and **Clear** ends it. A fourth
   tick box stays greyed until you remove one.
@@ -1101,7 +1100,7 @@ typed on the Electrical step), MOSFET C_oss vs V_DS (the drain junction), IGBT a
 capacitance vs reverse voltage, op-amp open-loop gain vs frequency (DC gain and gain-bandwidth from one pole), LDO
 dropout vs load (the dropout at the rated current) and the Zener knee. A warning appears when the model is far from the points,
 for example a square law against a power MOSFET at high current. The other curves are saved with the part and the
-live model does not read them yet. The step says so.
+live model does not read them yet.
 
 ## 7. Symbol editor and My parts
 
@@ -1125,7 +1124,7 @@ Wizard's *Pins and package* step has an **Edit symbol…** button. An AI agent c
   Sheet symbols open their sheets, and nets join across sheets the way the project's net identifier scope says
   (hierarchical, flat or global). Parts keep their parameters (value, manufacturer and part numbers, footprint) and
   the simulation model the part names, with its pin map. Signal harnesses and repeated (multi-channel) sheets are not
-  followed yet: the report says so.
+  followed yet: the import report names each one.
 - Multisim 11 to 14: `.ms11`, `.ms12`, `.ms13`, `.ms14` (a Multisim Live design exported as NI Multisim 14 too). The
   parts keep Multisim's values and SPICE models and sit where they were on the Multisim sheet. Potentiometers,
   variable parts and interactive sources come in at the setting saved in the file, switches in their default position.
@@ -1267,7 +1266,7 @@ holds no statement, so it never stops). When the program reaches it, the simulat
 highlighted and the bar says where and when. **Step** runs the next statement of this MCU (across a `wait` the circuit runs
 as fast as it can until the program gets there), **Continue** runs to the next breakpoint and **Pause** stops at the next
 statement. The **Variables** panel under the editor shows variables (those changed since the last stop in orange), pins,
-buses and blocks. With several MCUs each has its own breakpoints, and if U2 holds the circuit, U1's bar says so with a
+buses and blocks. With several MCUs each has its own breakpoints, and if U2 holds the circuit, U1's bar names U2 with a
 **Show U2** link. Stopping does not change the waveform.
 
 The full reference is MCU_PERIPHERALS.md.
@@ -1318,16 +1317,16 @@ edits the same document you see, with the same operations as your own clicks.
 - **.bsc** files are plain JSON ([ARCHITECTURE.md](ARCHITECTURE.md)). Use Ctrl+N new, Ctrl+O open, Ctrl+S save
   and Ctrl+Shift+S save as. The browser saves by download. The desktop app uses native dialogs, keeps recent
   files, and reloads a file in place when it changes on disk. A circuit dropped on the window opens as an unsaved
-  copy, because a dropped file brings no path: when it has sheet files, a notice says so and names **File > Open**,
+  copy, because a dropped file brings no path: when it has sheet files, a notice names **File > Open**,
   which finds them. Sheets kept in files of their own are read, every level, as the circuit opens, so the live view and
   Simulate run them without opening each one first. A sheet file that cannot be read, or that holds its own circuit, is
   named in Diagnostics.
 - **Autosave:** every circuit with unsaved edits is copied (browser storage) a moment after each change. If the
   window closes or reloads before you save, the next start reopens those circuits in their own tabs, marked
-  unsaved, and says so. Saving or closing a circuit drops its copy. In a browser, leaving the page with unsaved
+  unsaved, with a note. Saving or closing a circuit drops its copy. In a browser, leaving the page with unsaved
   edits asks first.
 - **File deleted or moved on disk:** when the open file disappears (another program deleted, renamed or moved it), the
-  desktop app says so ("<name> was deleted or moved on disk. The circuit is still open here and is now unsaved") and marks
+  desktop app reports it ("<name> was deleted or moved on disk. The circuit is still open here and is now unsaved") and marks
   the circuit unsaved: **Save** writes it back to the same path, **Save as** puts it somewhere else. A program that saves by
   deleting and writing the file again does not raise it.
 - **Big files:** a file over 1.5 MB opens under a busy note with a spinner ("Opening big.bsc (13.2 MB)…"). A
@@ -1404,7 +1403,7 @@ The report covers every analysis that has been run for the circuit in this sessi
     models used.
 
 **Which analyses are included.** In the app, a section is made from the analyses you have run in the session. A selected
-section with no result says so in a short note. Tick **Run what is missing** to run those analyses for the report, with
+section with no result carries a short note that it was not run. Tick **Run what is missing** to run those analyses for the report, with
 the setup saved in the circuit (Simulate, Setup) or with defaults when it has none. The command line and the agent tool
 have no session, so they include the analyses the circuit file has a setup for (`sim.simulate`, `sim.ac`, `sim.dc`,
 `sim.step`, `sim.tol`, `sim.fft`) and run the others only with `--run-missing`.
@@ -1441,7 +1440,7 @@ pulse shapes, noise and the DC sweep of each. The 74 parameter circuits in `veri
 
 A comparison fails only when ngspice can simulate the part and the results disagree. Parts ngspice cannot simulate (the
 MCU, ctrl scripts, behavioural blocks) are not comparable: 162 of the 438 circuits check them on BetterSPICE's own result
-against a closed form or a datasheet window instead, and the run says so in a note. A run that compares nothing says SKIP
+against a closed form or a datasheet window instead, and the run's note names them. A run that compares nothing says SKIP
 with the reason, never a pass. Details: [VERIFICATION.md](VERIFICATION.md).
 
 **The beta test suite.** One runner, `python tools/test/run_tier.py quick | prerelease | weekly`, checks a build before a
@@ -1593,7 +1592,7 @@ its results, and its sections take their own height while the page scrolls.
 
 **Verify in simulation.** The last tab of every Advanced view places the calculator's circuit and runs it: corners
 side by side, a step, a Monte Carlo or worst-case tolerance run, noise, or an AC sweep, with measurements whose pass
-limits are the calculator's own numbers. A row the simulator cannot check says so and why.
+limits are the calculator's own numbers. A row the simulator cannot check shows the reason.
 
 **Parts from the library.** The buck and boost stage picks its inductor and its regulator, and the op-amp gain stage its
 op-amp, from the model library. **Inductor from library**, **Regulator from library** and **Op-amp from library** open a

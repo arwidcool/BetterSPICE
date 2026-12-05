@@ -33,7 +33,7 @@ export const DIAG = [
   ['Running', [
     ['E_NEWTON', 'Newton iteration did not converge at t = T, largest update in D2 …', 'Check that part\'s values and connections, add a series resistor, or lower the maximum timestep.'],
     ['E_TIMESTEP', 'The time step fell below the minimum at t = T, Newton fails at … Or: time advances only … per step.', 'Add a gate resistor, slow source edges, raise the maximum step or shorten the run.'],
-    ['E_SINGULAR', 'The circuit equations are singular at net N: its voltage is not determined. When the net is connected but the resistances span about 30 decades, the message says so: the net is not floating, the matrix is badly conditioned.', 'Connect the net to ground through a resistor or a source, or bring the extreme resistances closer together.'],
+    ['E_SINGULAR', 'The circuit equations are singular at net N: its voltage is not determined. When the net is connected but the resistances span about 30 decades, the message adds how far the resistances span: the net is not floating, the matrix is badly conditioned.', 'Connect the net to ground through a resistor or a source, or bring the extreme resistances closer together.'],
     ['W_GMIN_SHUNT', 'The operating point needed a small conductance from every net to ground, like ngspice rshunt. The JavaScript fallback keeps this solution too, as the main engine does.', 'Give open nets a real DC path.'],
     ['W_DC_CYCLE', 'Parts keep switching at the DC operating point: the circuit is an oscillator.', 'Use a transient.'],
     ['E_NUMERIC', 'The voltage of a net or the current of a pin is not a finite number.', 'Look for parameters near 10<sup>308</sup> or 10<sup>-308</sup>.'],

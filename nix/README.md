@@ -159,7 +159,7 @@ libraries, so the native package above is the better choice for the GPU.
   `BSPICE_MODELS` to a folder holding `catalog/` and `library/`.
 - Help > User manual (F1) opens the PDF with `xdg-open`.
 - Cadence-encrypted TI models need PSpice for TI under Wine (see the main guide). Without it they use their fitted
-  models and BetterSPICE says so.
+  models and the run's warnings name them.
 - `bspice --help` lists the command line. `bspice tran circuit.bsc` runs a transient without a window.
 
 ## Troubleshooting
