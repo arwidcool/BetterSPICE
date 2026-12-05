@@ -1,5 +1,5 @@
 //! Debug helper: wall time of bs-engine and ngspice transients at a reltol.
-//! usage: timing <file.bsc> <stop> <max_step> [reltol]
+//! usage: verify_timing <file.bsc> <stop> <max_step> [reltol]
 use bs_engine::analysis::{self, SimOptions};
 use std::time::Instant;
 

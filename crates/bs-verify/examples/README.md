@@ -12,4 +12,4 @@ Small command line programs for looking into one circuit when a verification dif
 | `dump.rs` | Raw points of one signal from `bs-engine` and ngspice in a time window, at the suite tolerances. |
 | `gminprobe.rs` | Operating-point node voltages against `gmin` in both simulators. |
 | `steps.rs` | Accepted steps of the `bs-engine` transient near a time window, with the device that limited the step and the rejection count. |
-| `timing.rs` | Wall time of the `bs-engine` and ngspice transients at a given `reltol`. |
+| `verify_timing.rs` | Wall time of the `bs-engine` and ngspice transients at a given `reltol`. It is named verify_timing so its built file never shares a name with the circuit folder examples/timing. |
