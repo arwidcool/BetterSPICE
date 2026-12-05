@@ -18,10 +18,6 @@ fn conv(text: &str, root: &str) -> Converted {
     convert(&lib, &d, dialect)
 }
 
-fn have_ngspice() -> bool {
-    bs_ngspice::find_library().is_some()
-}
-
 /// Run the converted deck plus `bench` lines (instances, sources, analysis) natively.
 fn ngrun(c: &Converted, bench: &[&str]) -> Plot {
     assert!(c.unsupported().is_none(), "{:?}", c.diags);
@@ -47,9 +43,7 @@ fn pspice_temp_keeps_its_temperature_dependence() {
     let t = c.deck.text();
     assert!(t.contains("BV_V3 a 0 V=temper"), "{t}");
     assert!(t.contains("vto={-0.002*temper+1.054}"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     for (temp, want_r) in [(27.0, 1270.0), (100.0, 2000.0)] {
         let tl = format!(".temp {temp}");
         let p = ngrun(&c, &[&tl, "X1 a b c TT", "I1 0 b 1m", "I2 0 c 1m", ".op"]);
@@ -70,9 +64,7 @@ fn parameterised_subckt_names_with_punctuation_are_renamed() {
     assert!(t.contains(".subckt S20K175_SIE_p 1 2"), "{t}");
     assert!(t.contains(".subckt S20K175/SIE 1 2\nX_S20K175_SIE_p_w 1 2 S20K175_SIE_p\n.ends"), "{t}");
     assert!(t.contains("SIOV_B_p"), "nested reference renamed: {t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["XDUT n 0 S20K175/SIE", "I1 0 n 1m", ".op"]);
     assert!((v(&p, "v(n)") - 2.0).abs() < 1e-9, "{}", v(&p, "v(n)"));
     // a body `.param` makes it parameterised as well (Würth MLCCs)
@@ -94,9 +86,7 @@ fn ti_param_without_equals_capacitor_tc_and_single_coefficient_poly() {
     assert!(t.contains("tc1=0 tc2=0"), "{t}");
     assert!(t.contains("POLY(1) a 0 0 0"), "{t}");
     assert!(t.contains("POLY(1) a 0 0.5 2\n"), "two coefficients unchanged: {t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c TIP", "I1 0 a 1m", ".op"]);
     assert!((v(&p, "v(a)") - 1.68).abs() < 1e-9, "{}", v(&p, "v(a)"));
     assert!(v(&p, "v(b)").abs() < 1e-12, "{}", v(&p, "v(b)"));
@@ -113,9 +103,7 @@ fn tables_clamp_and_take_expressions() {
     );
     let t = c.deck.text();
     assert!(t.contains("pwl(min(max(V(in), 0), 2), 0, 0, 1, 1, 2, 3)"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     for (vin, o1, o2, o3, o4) in [(5.0, 3.0, 4.0, 5.0, 2.0), (1.0, 1.0, 2.0, 1.0, 1.0), (-1.0, 0.0, 0.0, 0.0, -1.0)] {
         let src = format!("VIN in 0 {vin}");
         let p = ngrun(&c, &[&src, "X1 in o1 o2 o3 o4 TB", ".op"]);
@@ -134,9 +122,7 @@ fn ltspice_charge_and_flux_forms() {
     assert!(t.contains("BC1_q C1_q 0 V=1u*V(a,0)") && t.contains("FC1 a 0 VC1_s 1"), "{t}");
     let l = conv(".subckt FL a\nL1 a 0 flux=1m*27*tanh(x/27) Rser=1m\n.ends\n", "FL");
     assert!(l.deck.text().contains("I(VL1_i)"), "{}", l.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["V1 in 0 DC 0 AC 1", "R1 in a 1k", "X1 a QC", ".ac lin 1 159.15494 159.15494"]);
     let z = p.cget("v(a)").unwrap()[0];
     assert!((z.0.hypot(z.1) - 0.5f64.sqrt()).abs() < 1e-4, "RC corner {z:?}");
@@ -155,9 +141,7 @@ fn positional_areas_numeric_model_names_and_mos_level_7() {
     let n = conv(".model 40236 NPN(is=69.28E-18 bf=308.6)\n", "40236");
     assert_eq!(n.native_name("40236"), "m_40236");
     assert!(n.deck.text().contains(".model m_40236 NPN("), "{}", n.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c DA", "I1 0 a 1m", "I2 0 b 1m", "I3 0 c 10u", ".op"]);
     // 1 mA into area 1000 x 1e-16 A: Vf = Vt ln(1e-3/1e-13)
     assert!((v(&p, "v(a)") - 0.025865 * (1e10f64).ln()).abs() < 2e-3, "{}", v(&p, "v(a)"));
@@ -176,9 +160,7 @@ fn r_model_order_mos_nrg_and_ltspice_source_limits() {
     );
     let t = c.deck.text();
     assert!(t.contains("RE a 0 RMODE .78") && !t.contains("nrg") && t.contains("BG7 b 0 I="), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c d RM", "I1 0 a 1", "I2 0 b 10m", "I3 0 c 10", "I4 0 d 1m", ".op"]);
     assert!((v(&p, "v(a)") - 0.78).abs() < 1e-9, "{}", v(&p, "v(a)"));
     // 10 mA into a 1 mS conductance that starts at 1 V: 1 V + 10 V
@@ -195,9 +177,7 @@ fn param_spaces_param_tables_constants_and_empty_model_params() {
         ".subckt PS a b c d\n.param al=1.0e-3 po=150k ze=700k R1=1.0/(al*(ze/po - 1.0))\n.param m={table(2, 0,0, 4,8)}\n.param vt={boltz*(27+273.15)/echarge}\nR1 a 0 {R1}\nR2 b 0 {m*1k}\nR3 c 0 {vt*1k}\nD1 d 0 DS\n.model DS D(LEVEL= TNOM=27 is=1e-14)\n.ends\n",
         "PS",
     );
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c d PS", "I1 0 a 1m", "I2 0 b 1m", "I3 0 c 1m", "I4 0 d 1m", ".op"]);
     assert!((v(&p, "v(a)") - 1e-3 / (1e-3 * (700.0 / 150.0 - 1.0))).abs() < 1e-9, "{}\n{}", v(&p, "v(a)"), c.deck.text());
     assert!((v(&p, "v(b)") - 4.0).abs() < 1e-9, "{}", v(&p, "v(b)"));
@@ -210,9 +190,7 @@ fn param_spaces_param_tables_constants_and_empty_model_params() {
 #[test]
 fn inverse_sqrt_s_laplace() {
     let c = conv(".subckt SQ 3 B params: Rxa=1\nGRxa 3 B LAPLACE {V(3,B)*(1/Rxa)} = {1/sqrt(s/(2*3.14159))}\n.ends\n", "SQ");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // current source 1 A AC into the element: V = 1/Y = Rxa·sqrt(s/2π)
     for f in [1e3, 1e7] {
         let ac = format!(".ac lin 1 {f} {f}");
@@ -233,9 +211,7 @@ fn inverse_sqrt_s_laplace() {
 fn integrators_and_delays_in_behavioural_sources() {
     let c = conv(".subckt ID in o1 o2 o3 params: k=2\nB1 o1 0 V=idt(k*V(in), 0.5)\nE2 o2 0 VALUE={SDT(V(in))}\nB3 o3 0 V=delay(V(in), 1m)\n.ends\n", "ID");
     assert!(c.unsupported().is_none(), "{:?}", c.diags);
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["V1 in 0 PWL(0 0 1u 1 10 1)", "X1 in o1 o2 o3 ID", ".tran 10u 3m 0 10u"]);
     let t = &p.x;
     let at = |n: &str, tt: f64| {
@@ -260,9 +236,7 @@ fn small_dialect_forms() {
     );
     let t = c.deck.text();
     assert!(!t.lines().any(|l| l.trim() == ".backanno") && t.contains("M1 a a 0 0 NM") && t.contains("R1_dup2") && t.contains(".ic V(a)=0"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c d e f SF", "I1 0 a 1m", "I2 0 b 1m", "V3 c 0 1", "I4 0 d 1", "I6 0 f 1m", ".op"]);
     // M1 diode-connected at 1 mA: Vgs = 1 + sqrt(2·1m/1m) = 2.414
     assert!((v(&p, "v(a)") - (1.0 + 2f64.sqrt())).abs() < 1e-3, "{}", v(&p, "v(a)"));
@@ -284,9 +258,7 @@ fn converted_entries_regressions() {
     );
     let t = c.deck.text();
     assert!(t.contains("{gx}") && t.contains("R={R0}/max(V(b),1)**0") && t.contains("BG60"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c d RG", "Ra a 0 1k", "I2 0 b 1m", "I4 0 d 1", ".tran 1u 10u"]);
     let last = |n: &str| *p.get(n).unwrap().last().unwrap();
     assert!((last("v(a)") - 2.0).abs() < 1e-6 && (last("v(b)") - 1.0).abs() < 1e-6 && (last("v(c)") - 2e-3).abs() < 1e-6, "{} {} {}", last("v(a)"), last("v(b)"), last("v(c)"));
@@ -300,9 +272,7 @@ fn converted_entries_regressions() {
 fn brace_group_glued_to_subckt_name() {
     let c = conv(".subckt PSW2 1 2 3 4 params: ron=1 roff=1meg von=1 voff=0\nR1 1 2 {ron}\n.ends\n.subckt H a b\nXS1a a 0 b 0 PSW2{RON=5 ROFF=0.1 VON=-2.48 VOFF=-0.48}\n.ends\n", "H");
     assert!(c.deck.text().contains("XS1a a 0 b 0 PSW2 RON=5"), "{}", c.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b H", "I1 0 a 1m", "Rb b 0 1", ".op"]);
     assert!((v(&p, "v(a)") - 5e-3).abs() < 1e-9, "{}", v(&p, "v(a)"));
 }
@@ -318,9 +288,7 @@ fn area_expressions_fractional_powers_sky130_scale() {
     assert!(s.deck.lines[0] == ".option scale=1e-6", "{}", s.deck.text());
     let m = conv(".subckt sky130_fd_pr__nfet_01v8 d g s b params: l=1e-6 w=1e-6\nM1 d g s b nm l={l} w={w}\n.model nm NMOS(level=1)\n.ends\n", "sky130_fd_pr__nfet_01v8");
     assert!(m.deck.lines[0] != ".option scale=1e-6", "copies in metres keep their units: {}", m.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c ES", "I1 0 a 1m", "Ib 0 b 1m", ".op"]);
     assert!(v(&p, "v(a)") > 0.5 && v(&p, "v(b)").is_finite(), "{} {}", v(&p, "v(a)"), v(&p, "v(b)"));
 }
@@ -329,9 +297,7 @@ fn area_expressions_fractional_powers_sky130_scale() {
 #[test]
 fn end_inside_subckt() {
     let c = conv(".SUBCKT BZT 1 2\nD1 1 2 DF\n.MODEL DF D(IS=1e-14)\n.END\n.ENDS\n", "BZT");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a 0 BZT", "I1 0 a 1m", ".op"]);
     assert!(v(&p, "v(a)") > 0.5, "{}", c.deck.text());
 }
@@ -341,9 +307,7 @@ fn end_inside_subckt() {
 fn ltspice_varistor() {
     let c = conv(".subckt VR o\nVb b 0 5\nA2 b 0 o o o o o 0 VARISTOR\n.ends\n", "VR");
     assert!(c.unsupported().is_none(), "{:?}", c.diags);
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 o VR", "I1 0 o 1", ".op"]);
     assert!((v(&p, "v(o)") - 6.0).abs() < 1e-6, "{}", v(&p, "v(o)"));
 }
@@ -356,9 +320,7 @@ fn nested_subckt_bodies_are_kept() {
     let t = c.deck.text();
     assert!(t.contains("R1 1 2 1k") && t.contains("D1 1 2 DZ"), "{t}");
     assert_eq!(t.matches(".subckt inner").count(), 1, "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a 0 OUTER", "I1 0 a 1u", ".op"]);
     assert!(v(&p, "v(a)") > 1e-4 && v(&p, "v(a)") < 2e-3, "{}", v(&p, "v(a)"));
 }
@@ -368,9 +330,7 @@ fn nested_subckt_bodies_are_kept() {
 #[test]
 fn monte_carlo_functions_are_nominal() {
     let c = conv(".subckt MC a params: tol=0.1\n.param m1={0 + (1/3)*gauss(3)} r0={agauss(1k, 10, 3)}\nR1 a 0 {mc(470,tol)+m1+r0}\n.ends\n", "MC");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a MC", "I1 0 a 1m", ".op"]);
     assert!((v(&p, "v(a)") - 1.47).abs() < 1e-12, "{}\n{}", v(&p, "v(a)"), c.deck.text());
 }
@@ -382,9 +342,7 @@ fn undeclared_instance_params_are_declared() {
     let c = conv(".subckt Tri 1 2\nR1 1 2 {MU*1k}\n.ends\n.subckt T12 1 2\nX1 1 2 Tri MU=60\n.ends\n", "T12");
     let t = c.deck.text();
     assert!(t.to_ascii_lowercase().contains(".subckt tri 1 2 params: mu=60"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 T12", "I1 0 n 1m", ".op"]);
     assert!((v(&p, "v(n)") - 60.0).abs() < 1e-9, "{}", v(&p, "v(n)"));
 }
@@ -402,9 +360,7 @@ fn reserved_names_dollar_nodes_nested_braces_trailing_points() {
     assert!(t.contains("var_p=20") && t.contains("var_p/20") && t.contains("x3=-0.5\n"), "{t}");
     assert!(t.contains(".global dlr_G_VCC") && t.contains("dlr_N_0001"), "{t}");
     assert!(t.contains("{1k*((speed)+1)*(speed)}"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b c AV", "I1 0 a 1m", "I2 0 b 1m", "I3 0 c 1m", ".op"]);
     assert!((v(&p, "v(a)") - 2.0).abs() < 1e-9, "{}", v(&p, "v(a)"));
     assert!((v(&p, "v(b)") - 2.0).abs() < 1e-9, "global net through SUBA: {}", v(&p, "v(b)"));

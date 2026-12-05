@@ -22,10 +22,6 @@ fn conv(text: &str, root: &str) -> Converted {
     conv_at("mem/t.lib", text, root)
 }
 
-fn have_ngspice() -> bool {
-    bs_ngspice::find_library().is_some()
-}
-
 fn ngrun(c: &Converted, bench: &[&str]) -> Plot {
     assert!(c.unsupported().is_none(), "{:?}", c.diags);
     let mut lines = vec!["* parse2 fixture".to_string()];
@@ -57,9 +53,7 @@ fn header_expressions_keep_their_parentheses_and_nested_groups_flatten() {
     assert!(t.contains("{(wo)*(S)}"), "{t}");
     assert!(t.contains("cap={eps*S/(Xo+(d/epsR))}"), "{t}");
     assert!(t.contains("wo={2*3.141592653589793*fo}"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 T1", "I1 0 n 1", ".op"]);
     assert!((v(&p, "v(n)") - 4.0).abs() < 1e-9, "{}", v(&p, "v(n)"));
 }
@@ -71,9 +65,7 @@ fn clashing_model_name_with_braced_area_is_renamed_in_the_instance() {
     let c = conv(".subckt Q D S\nDBD S D DBD {1/14}\n.MODEL DBD D(IS=1e-12)\n.ends\n", "Q");
     let t = c.deck.text();
     assert!(t.contains("DBD S D dbd_mdl area={1/14}"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 Q", "I1 n 0 1m", ".op"]);
     assert!(v(&p, "v(n)") < -0.3 && v(&p, "v(n)") > -1.5, "{}", v(&p, "v(n)"));
 }
@@ -88,9 +80,7 @@ fn undefined_self_referencing_param_becomes_zero() {
     // a header parameter of the same name already holds the value: dropped as before
     let c = conv(".subckt H OUT IN VCC VEE maxicc=2u\n.PARAM MAXICC = maxICC\nBI VCC VEE I=2*MAXICC*V(IN,VEE)\nR1 OUT VEE 1k\n.ends\n", "H");
     assert!(!c.deck.text().contains("MAXICC=0"), "{}", c.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let c = conv(".subckt G OUT IN VCC VEE\n.PARAM MAXICC = maxICC\nBI VCC VEE I=2*MAXICC*(V(IN,VEE)-0.7)\nR1 OUT VEE 1k\n.ends\n", "G");
     let p = ngrun(&c, &["X1 o i vc 0 G", "V1 i 0 1", "V2 vc 0 5", "I1 0 o 1m", ".op"]);
     assert!((v(&p, "v(o)") - 1.0).abs() < 1e-9, "{}", v(&p, "v(o)"));
@@ -106,9 +96,7 @@ fn sky130_prescale_leaves_si_values_alone() {
     let c = conv_at("mem/sky130/t.lib", text, "RM");
     let t = c.deck.text();
     assert!(t.contains(">"), "value-aware scale: {t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 RM", "I1 0 n 1m", ".op"]);
     assert!((v(&p, "v(n)") - 0.25).abs() < 1e-6, "microns: {}", v(&p, "v(n)"));
     let c = conv_at("mem/sky130/t.lib", text, "RS");
@@ -133,9 +121,7 @@ fn gf180_design_parameters_resolve_from_the_folder() {
     assert!(t.contains("fnoicor = 0") && t.contains("mc_skew = 3"), "{t}");
     let dialect = lib.files[f].features.dialect();
     let c = convert(&lib, &d, dialect);
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 d d 0 0 NF", "Vd d 0 1", ".op"]);
     assert!(v(&p, "i(vd)").abs() < 1.0);
 }
@@ -148,9 +134,7 @@ fn header_defaults_naming_themselves_and_rkm_values() {
     let c = conv(".param FS=100k\n.subckt BK a b params: fs={FS} l={L} rpl=2k5\nR1 a b {rpl*l/fs*1e5}\n.ends\n", "BK");
     let t = c.deck.text();
     assert!(t.contains(".subckt BK a b params: l=1 rpl=2500"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 BK", "I1 0 n 1m", ".op"]);
     // 2500 * 1 / 100k * 1e5 = 2500 ohm, 1 mA
     assert!((v(&p, "v(n)") - 2.5).abs() < 1e-9, "{}", v(&p, "v(n)"));
@@ -163,9 +147,7 @@ fn simetrix_freq_and_open_ternary_chain() {
     let c = conv(".SUBCKT HS 1 4\nR1 1 2 130M\nB1 2 3 V = TIME > 0 ? ((2.3K)/(SQRT(PI*TIME)))*(V(3)) :\n+ FREQ+1.0E-20 > 0 ? 22U*SQRT(FREQ/(2.0*PI))*I(L1)\nL1 3 4 9.5N\n.ENDS\n", "HS");
     let t = c.deck.text();
     assert!(t.contains("hertz") && !t.to_lowercase().contains("freq"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 HS", "I1 0 n 1m", ".op"]);
     assert!((v(&p, "v(n)") - 0.13e-3).abs() < 1e-9, "{}", v(&p, "v(n)"));
 }
@@ -178,9 +160,7 @@ fn simetrix_param_pairs_and_square_bracket_tables() {
     let t = c.deck.text();
     assert!(t.contains("params: k=2 s=3"), "{t}");
     assert!(t.contains("pwl("), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 TB", "V1 n 0 0.1", ".op"]);
     // 2 * pwl(0.3) = 2 * 0.6 = 1.2 A into the model
     assert!((v(&p, "i(v1)") + 1.2).abs() < 1e-9, "{}", v(&p, "i(v1)"));
@@ -193,9 +173,7 @@ fn k_with_several_inductors_becomes_pairs() {
     let c = conv(".subckt KT a b c\nL1 a 0 1m\nL2 b 0 1m\nL3 c 0 1m\nK1 L1 L2 L3 0.5\n.ends\n", "KT");
     let t = c.deck.text();
     assert!(t.contains("K1_1 L1 L2 0.5") && t.contains("K1_2 L1 L3 0.5") && t.contains("K1_3 L2 L3 0.5"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     ngrun(&c, &["X1 a b c KT", "Ra a 0 1k", "Rb b 0 1k", "Rc c 0 1k", ".op"]);
 }
 
@@ -207,9 +185,7 @@ fn func_brace_typo_and_parenthesised_values() {
     let t = c.deck.text();
     assert!(t.contains(".func rbv(i) {3.0*min(i,0)}"), "{t}");
     assert!(t.contains("rg a b {(.6*1077/aw)}") && t.contains("C1 a b {(aw*1p)}"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 FP", "I1 0 n 1m", ".op"]);
     assert!((v(&p, "v(n)") - 0.6 * 1077.0 / 200.0 * 1e-3).abs() < 1e-9, "{}", v(&p, "v(n)"));
 }
@@ -225,9 +201,7 @@ fn model_level_comes_before_bin_limits() {
     );
     let t = c.deck.text();
     assert!(t.contains("NMOS(level=54 version=4.5 lmin=1.45e-07"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["Vd bsd 0 1", "Vg bsg 0 1", "XDUT bsd bsg 0 bsx3 outer", "RX3 bsx3 0 1e6", ".op"]);
     assert!(v(&p, "i(vd)") < -1e-4, "{}", v(&p, "i(vd)"));
 }
@@ -238,9 +212,7 @@ fn model_level_comes_before_bin_limits() {
 fn d_dt_models_get_output_limits() {
     let c = conv(".subckt DD in out\nA1 in out DIFF\n.Model Diff d_dt\nR1 out 0 1k\n.ends\n", "DD");
     assert!(c.deck.text().contains("out_lower_limit=-1e30"), "{}", c.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     ngrun(&c, &["X1 a b DD", "V1 a 0 1", ".tran 1u 10u"]);
 }
 
@@ -251,9 +223,7 @@ fn t_with_trn_model_becomes_a_floating_txl_line() {
     let c = conv(".subckt TL A1 A2 B1 B2 params: len=1\n.model LL TRN (r=0.1 l=300n g=1p c=60p)\nt A1 A2 B1 B2 LL len={len}\n.ends\n", "TL");
     let t = c.deck.text();
     assert!(t.contains("txl(R=0.1 L=300n G=1p C=60p length={len})"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["V1 s 0 1", "Rs s a 50", "X1 a 0 b 0 TL", "Rl b 0 75", ".op"]);
     let want = 75.0 / (50.0 + 0.1 + 75.0);
     assert!((v(&p, "v(b)") - want).abs() < 2e-3, "{} vs {want}", v(&p, "v(b)"));
@@ -267,9 +237,7 @@ fn unbraced_value_expression_with_spaces() {
         ".subckt RP 1 2 params: Ka=1m Kb=2m EPS=1 EX=1.5\nRE 7 0 1MEG\nE1 7 0 VALUE=({Ka}+{Kb}*V(1,2))* POW(V(1,2)+{EPS},{EX})\nG1 1 2 VALUE=if(V(1,2)+{EPS}>0, V(7), 0)\nR1 1 2 1T\n.ends\n",
         "RP",
     );
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 RP", "V1 n 0 1", ".op"]);
     let want = 0.003 * 2f64.powf(1.5);
     assert!((v(&p, "i(v1)") + want).abs() < 1e-6, "{} vs {want}", v(&p, "i(v1)"));
@@ -283,9 +251,7 @@ fn top_level_model_using_subckt_params_moves_into_the_subckt() {
     let t = c.deck.text();
     let acs = t.find(".subckt ACS").unwrap();
     assert!(t.find(".model DOFF").unwrap() > acs, "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 PART", "I1 n 0 1m", ".op"]);
     assert!(v(&p, "v(n)").abs() < 2.0);
 }
@@ -302,9 +268,7 @@ fn microcap_atod_dtoa_interfaces_become_bridges() {
     let c = conv(text, "TOP");
     let t = c.deck.text();
     assert!(t.contains("adc_bridge(in_low=1.4 in_high=1.4)") && t.contains("dac_bridge"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     for (vin, want) in [(3.0, 5.0 * 0.1 / (0.1 + 1e-3 + 1e-5)), (0.2, 5.0 * 1e-3 / (0.1 + 1e-3 + 1e-5))] {
         let va = format!("Va a1 0 {vin}");
         let p = ngrun(&c, &["X1 a1 a2 vp TOP", "Vp vp 0 5", &va, "Rl a2 0 100k", ".op"]);
@@ -322,9 +286,7 @@ fn argument_forwarding_an_undefined_parameter_is_dropped() {
     );
     let t = c.deck.text();
     assert!(t.contains("XPOT1 A B C potentiometer params: Vpot=47k") && !t.contains("WiperPos="), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b 0 100k", "V1 a 0 1", ".op"]);
     assert!((v(&p, "v(b)") - 47001.0 / 47002.0).abs() < 1e-9, "{}", v(&p, "v(b)"));
 }
@@ -334,14 +296,14 @@ fn argument_forwarding_an_undefined_parameter_is_dropped() {
 #[test]
 fn header_pwl_default_and_body_param_models() {
     let c = conv(".subckt RGX a b params: freq=100Meg atten={pwl(min(max(freq,10Meg),3G),10Meg,.0066,50Meg,.015,100Meg,.022,200Meg,.032)}\nR1 a b {atten*1000}\n.ends\n", "RGX");
-    if have_ngspice() {
+    if bs_ngspice::testing::ngspice_present("parse2 ngspice cross-check") {
         let p = ngrun(&c, &["X1 n 0 RGX", "I1 0 n 1m", ".op"]);
         assert!((v(&p, "v(n)") - 0.022).abs() < 1e-9, "{}", v(&p, "v(n)"));
     }
     let c = conv(".model D2 D(is={Ism0} n=2)\n.subckt IG a k params: A=2\n.PARAM Ism0 = {A*8.67u}\nD1 a k D2\n.ends\n", "IG");
     let t = c.deck.text();
     assert!(t.find(".model D2").unwrap() > t.find(".subckt IG").unwrap(), "{t}");
-    if have_ngspice() {
+    if bs_ngspice::testing::ngspice_present("parse2 ngspice cross-check") {
         let p = ngrun(&c, &["X1 n 0 IG", "I1 n 0 1m", ".op"]);
         assert!(v(&p, "v(n)") < -0.2, "{}", v(&p, "v(n)"));
     }
@@ -354,9 +316,7 @@ fn currents_of_flux_and_charge_elements_follow_the_rename() {
     let c = conv(".subckt WL 1 2\nB1 1 2 I=V(1,2)/(1+abs(I(L1))+abs(I(C1)))\nC1 1 2 Q=1p*x\nL1 1 2 flux=1u*x\n.ends\n", "WL");
     let t = c.deck.text();
     assert!(t.contains("I(VL1_i)") && t.contains("I(VC1_s)"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     ngrun(&c, &["R0 n m 10", "X1 m 0 WL", "V1 n 0 1", ".op"]);
 }
 
@@ -366,9 +326,7 @@ fn currents_of_flux_and_charge_elements_follow_the_rename() {
 fn power_with_a_parameter_exponent_keeps_the_base_off_zero() {
     let c = conv(".subckt PW a o\n.param M=-0.5\nB1 o 0 V=1/(1+(V(a)/2)**M)\nR1 o 0 1k\n.ends\n", "PW");
     assert!(c.deck.text().contains("abs(") && c.deck.text().contains("1e-30"), "{}", c.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a o PW", "V1 a 0 0", ".op"]);
     assert!(v(&p, "v(o)").abs() < 1e-6, "{}", v(&p, "v(o)"));
 }
@@ -384,9 +342,7 @@ fn rkm_numbers_in_parameter_expressions() {
     let t = c.deck.text();
     assert!(t.contains("1.45n*(5/vcc1)"), "{t}");
     assert!(t.contains("Q1 a b 0 m_2N2222") || t.contains("2N2222"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 GT", "I1 0 n 1m", ".op"]);
     assert!((v(&p, "v(n)") - 1e-3 * (1.45 - 0.35)).abs() < 1e-9, "{}", v(&p, "v(n)"));
 }
@@ -398,9 +354,7 @@ fn model_card_with_stray_equals_and_placeholder_word() {
     let c = conv(".MODEL GP D\n + is=0.000000002868\n + n=1.713\n + =rs=0.03513\n + xti=3\n + bv=reverse voltage\n + ibv=0.00000006\n + tt=0.000001475\n", "GP");
     let t = c.deck.text();
     assert!(t.contains("rs=0.03513") && !t.contains(" bv="), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["D1 a 0 GP", "V1 a 0 0.6", ".op"]);
     assert!(v(&p, "i(v1)") < -1e-6, "{}", v(&p, "i(v1)"));
 }
@@ -414,9 +368,7 @@ fn table_with_unbalanced_parentheses() {
         "TT",
     );
     assert!(c.unsupported().is_none(), "{:?}", c.diags);
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a c TT", "V1 a 0 2", ".op"]);
     assert!((v(&p, "v(x1.33)").abs() - 1e-9).abs() < 1e-10, "{:?}", p.v.keys().collect::<Vec<_>>());
 }
@@ -426,9 +378,7 @@ fn table_with_unbalanced_parentheses() {
 fn dollar_inside_a_name_is_renamed() {
     let c = conv(".subckt DG o\n.param vpwr$_digital=5\nB1 o 0 V={vpwr$_digital}*0.5\nR1 o 0 1k\n.ends\n", "DG");
     assert!(c.deck.text().contains("vpwr_dlr__digital") && !c.deck.text().contains("vpwr$"), "{}", c.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 o DG", ".op"]);
     assert!((v(&p, "v(o)") - 2.5).abs() < 1e-9, "{}", v(&p, "v(o)"));
 }
@@ -439,9 +389,7 @@ fn simetrix_iff_is_a_ternary() {
     // (`.param sign1 { IFF(k12>=0 && k23<0, -1, 1) }`: no `=` after the name, but `>=` inside the braces)
     let c = conv(".subckt IF1 a b params: k12=0.9 k23=-0.9\n.param sign1 { IFF((k12>=0 && k23<0),-1,1) }\nB1 a 0 V=iff(V(b)<0,-1,1)*sign1\nR1 b 0 1k\n.ends\n", "IF1");
     assert!(c.deck.text().contains("sign1={"), "{}", c.deck.text());
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 a b IF1", "V1 b 0 2", ".op"]);
     assert!((v(&p, "v(a)") + 1.0).abs() < 1e-9, "{}", v(&p, "v(a)"));
 }
@@ -454,9 +402,7 @@ fn must_be_given_parameters_get_a_default() {
     let c = conv(".SUBCKT RR 1 2 {R=??? C=??? K=2}\nR1 1 2 {R*K}\nC1 1 2 {C}\n.ENDS\n", "RR");
     let t = c.deck.text();
     assert!(t.contains(".subckt RR 1 2 params: r=1 c=1 k=2"), "{t}");
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = ngrun(&c, &["X1 n 0 RR", "I1 0 n 1m", ".op"]);
     assert!((v(&p, "v(n)") - 2e-3).abs() < 1e-9, "{}", v(&p, "v(n)"));
 }

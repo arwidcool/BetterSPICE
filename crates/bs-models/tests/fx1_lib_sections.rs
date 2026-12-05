@@ -10,14 +10,6 @@ use bs_models::ng::{self, Mode};
 use bs_models::parse::{DefRef, Library};
 use std::time::Duration;
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return false;
-    }
-    true
-}
-
 fn op(lines: Vec<String>, mode: Mode) -> f64 {
     let text = lines.join("\n");
     let p = ng::run(&lines, mode, Duration::from_secs(60)).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
@@ -26,9 +18,7 @@ fn op(lines: Vec<String>, mode: Mode) -> f64 {
 
 #[test]
 fn the_model_deck_reads_the_lib_section_ngspice_reads() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-fx1-libsec-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sec = dir.join("sec.lib");

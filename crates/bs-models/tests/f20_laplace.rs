@@ -14,14 +14,6 @@ use bs_models::parse::{DefRef, Library};
 use std::path::Path;
 use std::time::Duration;
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return false;
-    }
-    true
-}
-
 /// Convert subcircuit `name` of `lib_text` (PSpice dialect) and run it with `bench` in ngspice's native mode.
 fn run(lib_text: &str, name: &str, bench: &[&str]) -> (Plot, String) {
     let mut lib = Library::new();
@@ -64,9 +56,7 @@ X2 1 3 LPF PARAMS: TAU=0.1m G=3
 
 #[test]
 fn a_first_order_laplace_follows_each_instance_parameters() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let (p, text) = run(LPF, "TWO", &["V1 in 0 PULSE(0 1 0 1n 1n 1 2)", "X in o1 o2 TWO", "R1 o1 0 1k", "R2 o2 0 1k", ".tran 1u 5m 0 1u"]);
     let mut worst = (0.0f64, 0.0, "");
     for &t in &[20e-6, 50e-6, 100e-6, 200e-6, 500e-6, 1e-3, 2e-3, 4e-3] {
@@ -109,9 +99,7 @@ fn mag(c2: f64, c1: f64, f: f64) -> f64 {
 
 #[test]
 fn ti_s_xfer_runs_the_coefficients_each_instance_sets() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let (p, text) = run(XFER, "ALL", &["V1 in 0 DC 0 AC 1", "X in d lmr mz damped ALL", ".ac dec 20 10k 10meg"]);
     assert!(text.contains(".param es_xfer_lxw0="), "{text}");
     let (dc2, dc1) = (1.583143494411528e-13, -2.5781249999999997e-7);
@@ -137,9 +125,7 @@ fn ti_s_xfer_runs_the_coefficients_each_instance_sets() {
 
 #[test]
 fn a_damped_s_xfer_steps_as_the_closed_form() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // c2 = 1e-12, c1 = 1e-6: w0 = 1e6 rad/s, zeta = 0.5
     let (p, text) = run(XFER, "S_XFER", &["V1 in 0 PULSE(0 1 0 1p 1p 1 2)", "X4 in damped S_XFER PARAMS: c2_den=1e-12 c1_den=1e-6", ".tran 1n 20u 0 1n"]);
     let (w0, z) = (1e6f64, 0.5f64);
@@ -172,9 +158,7 @@ XD in d S_XFER PARAMS: c2_den=1e-12 c1_den=1e-6
 
 #[test]
 fn a_zero_leading_denominator_coefficient_runs_the_lower_order_h() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let lib = format!("{XFER}{LP0}");
     let (p, text) = run(&lib, "ZERO", &["V1 in 0 DC 0 AC 1", "X in a b c d ZERO", ".ac dec 20 10 10meg"]);
     let cases: [(&str, &dyn Fn(f64) -> f64); 4] = [

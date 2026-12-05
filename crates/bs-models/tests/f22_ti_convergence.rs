@@ -11,10 +11,6 @@
 
 use std::path::PathBuf;
 
-fn have_ngspice() -> bool {
-    bs_ngspice::find_library().is_some()
-}
-
 fn model_library() -> Option<PathBuf> {
     let d = PathBuf::from(std::env::var_os("BSPICE_MODELS")?);
     let cat = d.join("catalog");
@@ -79,10 +75,7 @@ fn val(w: &bs_ngspice::NgWaves, name: &str, k: usize) -> f64 {
 /// geometric mean at the middle. Before, ROFF = 1 Tohm read 17.6 Mohm.
 #[test]
 fn converted_switch_holds_roff_and_ron() {
-    if !have_ngspice() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs_f22_sw_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let f = dir.join("sw.lib");
@@ -108,10 +101,7 @@ fn converted_switch_holds_roff_and_ron() {
 /// sweep starts there (ngspice's own first point was its transient-op state, 0.17 mV low).
 #[test]
 fn opa2990_stages_get_the_dc_operating_point() {
-    if !have_ngspice() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let Some(cat) = model_library() else {
         eprintln!("Model library (BSPICE_MODELS with the TI files) not here; skipped");
         return;
@@ -148,10 +138,7 @@ fn opa2990_stages_get_the_dc_operating_point() {
 /// 21 V - 100 ohm x (2 x 120 uA + the loads), and a transient from it stays there.
 #[test]
 fn opa2990_on_a_slow_supply_starts_from_the_dc_operating_point() {
-    if !have_ngspice() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let Some(cat) = model_library() else {
         eprintln!("Model library (BSPICE_MODELS with the TI files) not here; skipped");
         return;

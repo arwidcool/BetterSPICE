@@ -8,14 +8,6 @@ use bs_models::parse::{DefRef, Library};
 use std::path::Path;
 use std::time::Duration;
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return false;
-    }
-    true
-}
-
 /// Convert subcircuit `name` of `lib_text` and run it with `bench` (element lines + analysis) in
 /// ngspice's native mode.
 fn run(lib_text: &str, name: &str, dialect: &str, bench: &[&str]) -> (Plot, String) {
@@ -68,9 +60,7 @@ U1 nand(2) DPWR DGND
 
 #[test]
 fn pspice_nand_truth_table_and_delays() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // A: 0 0 1 1, B: 0 1 0 1 (1 us states)
     let (p, text) = run(NAND, "X00", "pspice", &["VA a 0 PULSE(0 5 2u 1n 1n 2u 4u)", "VB b 0 PULSE(0 5 1u 1n 1n 1u 2u)", "X1 a b y X00", "RL y 0 100k", ".tran 1n 4u"]);
     assert!(text.contains("d_nand") || text.contains("D_NAND"), "{text}");
@@ -101,9 +91,7 @@ U1 and(2) VDD VSS A B J D_CD4081B IO_4000B
 
 #[test]
 fn cmos_outputs_follow_the_supply_and_threshold_is_half_vdd() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // default supply ($G_CD4000_VDD): 5 V, 1443 ohm drive (IO_4000B) into 1 Mohm
     let (p, _) = run(CMOS, "CD4081B", "pspice", &["VA a 0 PWL(0 0 1u 0 2u 5)", "VB b 0 5", "X1 a b j CD4081B", "RL j 0 1meg", ".tran 2n 3u"]);
     assert!((at(&p, "v(j)", 2.9e-6) - 5.0 * 1e6 / (1e6 + 1443.0)).abs() < 0.01, "{}", at(&p, "v(j)", 2.9e-6));
@@ -127,9 +115,7 @@ U1 dff(1) DPWR DGND PREB CLRB CLK D Q QB D_X74 IO_LS
 
 #[test]
 fn pspice_dff_is_edge_triggered() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // D high from 0.5 us; clock rises at 1 us (Q -> 1), D low at 1.5 us (no change), clock falls at
     // 2 us (no change), rises at 3 us (Q -> 0); CLRB low at 3.6 us clears (already 0)
     let (p, _) = run(DFF, "X74", "pspice", &["VP preb 0 5", "VC clrb 0 5", "VD d 0 PWL(0 0 0.5u 0 0.501u 5 1.5u 5 1.501u 0)", "VK clk 0 PULSE(0 5 1u 1n 1n 1u 2u)", "X1 preb clrb clk d q qb X74", "RL q 0 100k", "RL2 qb 0 100k", ".tran 2n 3.5u"]);
@@ -174,9 +160,7 @@ U3 CONSTRAINT(2) DPWR DGND A_I B_I IO_HC
 
 #[test]
 fn logicexp_pindly_decoder() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let (p, text) = run(LOGICEXP, "X42", "pspice", &["VA a 0 PULSE(0 5 1u 1n 1n 1u 2u)", "VB b 0 PULSE(0 5 2u 1n 1n 2u 4u)", "X1 a b y0 y1 y2 y3 X42", ".tran 1n 4u"]);
     assert!(!text.to_ascii_lowercase().contains("\nu3 "), "CONSTRAINT dropped");
     // state (B,A) = 00, 01, 10, 11 -> the selected output is low (HC: 0 / 5 V)
@@ -212,9 +196,7 @@ A1 clk 0 0 0 0 0 q 0 COUNTER cycles=4 duty=0.5 Vhigh=5
 
 #[test]
 fn ltspice_dflop_srflop_and_counter() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let (p, text) = run(LT, "LTDFF", "ltspice", &["VD d 0 PWL(0 0 0.5u 0 0.501u 5 1.5u 5 1.501u 0)", "VK clk 0 PULSE(0 5 1u 1n 1n 1u 2u)", "X1 d clk q qn LTDFF", ".tran 2n 3.5u"]);
     assert!(text.to_ascii_lowercase().contains("d_dff"), "{text}");
     let q = |t: f64| at(&p, "v(q)", t);
@@ -250,9 +232,7 @@ fn ltspice_dflop_srflop_and_counter() {
 
 #[test]
 fn ltspice_digital_library_symbol_params_get_defaults() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // 74HC_v-style: the header default names the symbol parameter the library never defines
     let lib = ".subckt 74HCX00 A B Y VCC VGND vcc1={vcc} speed1={speed} tripdt1={tripdt}\n.param td1=1e-9*(9-3-3)*4.0/({vcc1}-0.5)*{speed1}\nA1 A B 0 0 0 Y 0 0 AND Vhigh={vcc1} Ref={vcc1/2} td={td1}\n.ends\n";
     let (p, text) = run(lib, "74HCX00", "ltspice", &["VCC vcc 0 5", "VA a 0 PULSE(0 5 1u 1n 1n 1u 2u)", "VB b 0 5", "X1 a b y vcc 0 74HCX00", "RL y 0 100k", ".tran 1n 2u"]);
@@ -267,9 +247,7 @@ fn ltspice_digital_library_symbol_params_get_defaults() {
 /// The whole validation path on the logic and timer benches (Worker -> dbench).
 #[test]
 fn logic_and_timer_benches() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-dig-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("x00.lib"), NAND).unwrap();
@@ -307,9 +285,7 @@ S1 DISCH GND qn GND SDIS
 /// (0 / 3.3 V outputs).
 #[test]
 fn simulate_uses_the_converted_udevices() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-dig-acc-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("x00.lib"), NAND).unwrap();
@@ -337,9 +313,7 @@ U1 and(2) DPWR DGND DCLK EN Y D0_GATE IO_HC
 
 #[test]
 fn stim_repeat_and_pulldown() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // EN open (pulled down): Y low; EN driven high: Y is the 10 MHz clock
     let (p, _) = run(STIM, "CLKBUF", "pspice", &["X1 en y CLKBUF", "RL y 0 1meg", "REN en 0 1meg", ".tran 1n 1u"]);
     assert!(p.get("v(y)").unwrap().iter().all(|v| *v < 0.1), "EN pulled down: Y must stay low");
@@ -373,9 +347,7 @@ X2 OUT ref 0 d3 d2 d1 d0 DAC4
 
 #[test]
 fn adc_dac_roundtrip() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // 1.6 V full scale, 16 codes of 0.1 V: 0.73 V -> code 7 -> 0.7 V
     let (p, text) = run(ADCDAC, "ROUNDTRIP", "pspice", &["VI in 0 PWL(0 0.73 1u 0.73 1.001u 1.25)", "X1 in out ROUNDTRIP", "RL out 0 1meg", ".tran 10n 2u"]);
     assert!((at(&p, "v(out)", 0.9e-6) - 0.7).abs() < 1e-3, "{} {text}", at(&p, "v(out)", 0.9e-6));
@@ -399,9 +371,7 @@ A1 0 vb 0 0 0 0 out 0 VARISTOR rclamp=10
 
 #[test]
 fn ltspice_modulator_samplehold_varistor() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // FM = 1 -> mark 2 MHz, amplitude V(AM) = 2: SIN starts at 0, COS at 2, period 0.5 us
     let (p, _) = run(LTSPECIAL, "LTMOD", "ltspice", &["VF fm 0 1", "VA am 0 2", "X1 fm am c s LTMOD", ".tran 1n 1u"]);
     assert!(at(&p, "v(s)", 0.0).abs() < 1e-6 && (at(&p, "v(c)", 0.0) - 2.0).abs() < 1e-6);

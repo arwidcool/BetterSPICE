@@ -13,14 +13,6 @@ fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("noisepz").join(name)
 }
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL missing (scripts/fetch-ngspice.ps1)");
-        return false;
-    }
-    true
-}
-
 fn load(name: &str) -> bs_engine::Circuit {
     bs_engine::load_path(&fixture(name)).unwrap_or_else(|d| panic!("{name}: {d:?}"))
 }
@@ -72,9 +64,7 @@ fn noise_case(name: &str, out: &str, src: &str, f1: f64, f2: f64, ppd: u32, tol:
 
 #[test]
 fn noise_matches_ngspice() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // divider: two 10k: 4kT 5k at the output, flat
     let r = noise_case("divider.bsc", "OUT", "V1", 1.0, 1e6, 10, 1e-3);
     let want = (4.0 * bs_engine::noise::K_BOLTZ * 300.15 * 5e3_f64).sqrt();
@@ -138,9 +128,7 @@ fn same_roots(name: &str, what: &str, e: &[bs_engine::pz::PzRoot], n: &[(f64, f6
 
 #[test]
 fn pole_zero_matches_ngspice() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // RC: one pole at -1/RC = -1e4 rad/s, no zero
     let (r, ng) = pz_case("rc.bsc", "OUT", "V1");
     assert_eq!(r.poles.len(), 1);

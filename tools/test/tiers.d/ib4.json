@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "id": "ib4-loud-skips", "only": ["prerelease", "weekly"],
+      "cmd": ["{py}", "tools/test/loud_skips_check.py", "--with-ngspice"],
+      "timeout_s": 900, "lane": "cargo", "needs": ["ngspice"], "parse": "exit", "est_s": 120,
+      "doc": "Item 1.2: with ngspice hidden a ngspice test fails under BS_REQUIRE_ALL=1 and skips with a SKIPPED line without it; with ngspice it passes. Guards the require_ngspice! macro the release tiers rely on."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Model pipeline tests (`crates/bs-models/tests/`)
 
-Integration tests for `bs-models`. Most of them reduce a construct that broke a catalog entry to a few lines and check that the converted deck runs in ngspice and gives the vendor model's value. Tests that need ngspice, PSpice or a vendor library skip themselves when it is not installed. Run all with `cargo test -p bs-models`.
+Integration tests for `bs-models`. Most of them reduce a construct that broke a catalog entry to a few lines and check that the converted deck runs in ngspice and gives the vendor model's value. Tests that need ngspice, PSpice or a vendor library skip themselves with a SKIPPED line when it is not installed (`bs_ngspice::require_ngspice!()`), and fail instead under `BS_REQUIRE_ALL=1`. Run all with `cargo test -p bs-models`.
 
 ## Files
 

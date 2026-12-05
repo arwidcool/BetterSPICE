@@ -1,5 +1,7 @@
 # Command line tests (`crates/bs-cli/tests/`)
 
+Tests that need ngspice start with `bs_ngspice::require_ngspice!()`: without the library they print SKIPPED, and under `BS_REQUIRE_ALL=1` they fail.
+
 Tests of the `bspice` program and the `bs_cli` library. Tests that compare with ngspice skip themselves when the ngspice library is missing. Run all with `cargo test -p bs-cli`. Add `-- --nocapture` to see the comparison tables.
 
 ## Files

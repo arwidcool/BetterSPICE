@@ -9,10 +9,6 @@
 
 use std::path::{Path, PathBuf};
 
-fn have_ngspice() -> bool {
-    bs_ngspice::find_library().is_some()
-}
-
 /// A folder of our own two "vendor" libraries: each an amplifier subcircuit that calls a helper of the same name
 /// (HELP_0) and a switch model of the same name (SWX), defined differently. B's helper sits in an included file.
 fn libs() -> PathBuf {
@@ -89,10 +85,7 @@ fn val(w: &bs_ngspice::NgWaves, name: &str, k: usize) -> f64 {
 
 #[test]
 fn two_libraries_with_the_same_helper_names_run_side_by_side() {
-    if !have_ngspice() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = libs();
     let both = circuit(&dir, true, true);
     let (deck, _) = bs_models::accurate::prepare_accurate(&bs_engine::load(&both).unwrap(), &dir).unwrap_or_else(|e| panic!("{e:?}"));
@@ -200,10 +193,7 @@ fn followers(vin: f64, second: &str) -> String {
 /// each follower's output at its input (within the 0.3 mV offset).
 #[test]
 fn ti_models_side_by_side_and_settled_operating_points() {
-    if !have_ngspice() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let Some(cat) = model_library() else {
         eprintln!("Model library (BSPICE_MODELS with the TI files) not here; skipped");
         return;

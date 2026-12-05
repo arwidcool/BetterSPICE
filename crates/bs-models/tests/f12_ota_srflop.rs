@@ -11,14 +11,6 @@ use bs_models::parse::{DefRef, Library};
 use std::path::Path;
 use std::time::Duration;
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return false;
-    }
-    true
-}
-
 /// Convert subcircuit `name` of `lib_text` (LTspice dialect) and run it with `bench` in ngspice's native mode.
 fn run(lib_text: &str, name: &str, bench: &[&str]) -> (Plot, String) {
     let mut lib = Library::new();
@@ -66,9 +58,7 @@ fn uc_io(v: f64) -> f64 {
 
 #[test]
 fn ota_isrc_isink_are_hard_current_limits() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let (p, text) = run(UC_EA, "EA", &["VIN in 0 DC 0", "VO o 0 DC 3", "XU in o oc EA", ".dc VIN -2 2 0.005"]);
     assert!(text.contains("tanh"), "{text}");
     let i = p.get("i(vo)").unwrap_or_else(|| panic!("{:?}", p.v.keys()));
@@ -91,9 +81,7 @@ fn ota_isrc_isink_are_hard_current_limits() {
 
 #[test]
 fn ota_output_clamps_at_vhigh_and_vlow_through_rclamp() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // input -2 V: the OTA sources Isrc = 1 mA, which would be 25 V on 25k; the clamp holds it at Vhigh through 1 ohm
     let (p, _) = run(UC_EA, "EA", &["VIN in 0 DC -2", "VO o 0 DC 3", "XU in o oc EA", ".op"]);
     let v = p.get("v(oc)").unwrap()[0];
@@ -109,9 +97,7 @@ fn ota_output_clamps_at_vhigh_and_vlow_through_rclamp() {
 
 #[test]
 fn ota_powerup_default_iout_and_ioffset() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let lib = ".subckt P in en o1 o2 o3 o4
 A1 in 0 0 0 0 0 o1 0 OTA Vhigh=6 Vlow=-6 Isrc=1m Isink=-6m g=5 Rout=1k powerup=!V(en,0)
 A2 in 0 0 0 0 0 o2 0 OTA G=1m Vhigh=10 Vlow=-10 Rout=1k
@@ -141,9 +127,7 @@ A1 s r 0 0 0 qb q 0 SRFLOP Vhigh=5 Ref=2.5
 
 #[test]
 fn srflop_reset_takes_precedence_and_outputs_stay_defined() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // S high 1..3 us and 4..6 us; R high 2..2.5 us (inside the first S pulse) and 3.5..5 us (S rises while R is high)
     let (p, text) = run(
         SR,

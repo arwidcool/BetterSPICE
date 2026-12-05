@@ -5,22 +5,12 @@ mod common;
 use bs_engine::analysis;
 use common::*;
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL missing (scripts/fetch-ngspice.ps1)");
-        return false;
-    }
-    true
-}
-
 const M: &str = r#""vdmos":1,"vto":3,"kp":2,"lambda":0,"mtriode":1,"tcvth":0.003,"rth_ja":2,"tamb":27"#;
 
 /// A VDMOS with self-heating: the operating point (current, power, so Tj = Ta + P Rth) matches ngspice's thermal VDMOS.
 #[test]
 fn vdmos_self_heating_op_matches_ngspice() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     for (vg, vd) in [(6.0, 10.0), (5.0, 20.0), (4.5, 5.0)] {
         let c = net(&[
             ("VD", "vdc", &["d", "0"], &format!(r#"{{"v":{vd}}}"#)),
@@ -45,9 +35,7 @@ fn vdmos_self_heating_op_matches_ngspice() {
 /// The thermal time constant: a gate step into a VDMOS, current as it heats, against ngspice's Rthjc / Cthj network.
 #[test]
 fn vdmos_self_heating_transient_matches_ngspice() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let p = r#""vdmos":1,"vto":3,"kp":2,"lambda":0,"mtriode":1,"tcvth":0.004,"rth_ja":3,"cth":0.1,"tamb":27"#;
     let c = net(&[
         ("VD", "vdc", &["d", "0"], r#"{"v":10}"#),
@@ -96,9 +84,7 @@ fn poly_op(parts: &[Pt], nodes: &[&str], tol: f64) {
 
 #[test]
 fn poly_sources_match_ngspice_op() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // E, one control, cubic
     poly_op(
         &[("V1", "vdc", &["c", "0"], r#"{"v":1.7}"#), ("E1", "vcvs", &["o", "0", "c", "0"], r#"{"poly":"0.3 2 -0.5 0.25"}"#), ("RL", "res", &["o", "0"], r#"{"r":1000}"#)],
@@ -156,9 +142,7 @@ fn poly_sources_match_ngspice_op() {
 /// The AC analysis of a POLY source is the gradient at the operating point.
 #[test]
 fn poly_ac_matches_ngspice() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let c = net(&[
         ("V1", "vsin", &["c", "0"], r#"{"offset":2,"amp":0.1,"freq":1000,"ac_mag":1}"#),
         ("E1", "vcvs", &["o", "0", "c", "0"], r#"{"poly":"0 1 0.5 0.25"}"#),
@@ -186,9 +170,7 @@ fn poly_ac_matches_ngspice() {
 /// agree with ngspice with the magnitude set.
 #[test]
 fn noise_and_pz_per_unit_source_like_ngspice() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let mk = |extra: &str| {
         net(&[("V1", "vdc", &["in", "0"], &format!(r#"{{"v":1{extra}}}"#)), ("R1", "res", &["in", "out"], r#"{"r":10000,"tol":0}"#), ("C1", "cap", &["out", "0"], r#"{"c":1e-9,"tol":0}"#)])
     };

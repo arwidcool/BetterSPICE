@@ -9,14 +9,6 @@ fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("noisepz").join(name)
 }
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL missing (scripts/fetch-ngspice.ps1)");
-        return false;
-    }
-    true
-}
-
 /// A fixture at circuit temperature `t`.
 fn at_temp(name: &str, t: f64) -> bs_engine::Circuit {
     let mut v: Value = serde_json::from_str(&std::fs::read_to_string(fixture(name)).unwrap()).unwrap();
@@ -50,9 +42,7 @@ fn noise_at(name: &str, t: f64, f1: f64, f2: f64, tol: f64) -> f64 {
 
 #[test]
 fn noise_matches_ngspice_at_three_temperatures() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // a resistor divider: 4kT R, so the total scales with sqrt(T)
     let cold = noise_at("divider.bsc", -40.0, 1.0, 1e6, 1e-3);
     let hot = noise_at("divider.bsc", 85.0, 1.0, 1e6, 1e-3);
@@ -83,9 +73,7 @@ fn op_at(name: &str, t: f64) -> f64 {
 
 #[test]
 fn operating_points_match_ngspice_at_three_temperatures() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     for name in ["ce.bsc", "cs.bsc", "jfet.bsc", "diode.bsc", "twostage.bsc"] {
         for t in [-40.0, 25.0, 85.0] {
             // both stop Newton at reltol 1e-3 of a node (ngspice's default): tens of microvolts on a 5 V node

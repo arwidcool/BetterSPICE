@@ -115,18 +115,9 @@ fn compare(srcs: Vec<(&str, Vec<(f64, f64)>)>, parts: &[(&str, &str, &[&str])], 
     checked
 }
 
-fn have_ngspice() -> bool {
-    bs_ngspice::find_library().is_some() || {
-        eprintln!("ngspice not installed; skipped");
-        false
-    }
-}
-
 #[test]
 fn flip_flops_and_latches_match_xspice() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let mut r = Lcg(0x5eed_1234);
     let lv = |r: &mut Lcg, p: f64| (0..STEPS).map(|_| r.bit(p)).collect::<Vec<u8>>();
     let (j, k, t, d, en) = (lv(&mut r, 0.5), lv(&mut r, 0.5), lv(&mut r, 0.5), lv(&mut r, 0.5), lv(&mut r, 0.4));

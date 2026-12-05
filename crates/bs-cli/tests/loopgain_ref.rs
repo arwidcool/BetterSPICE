@@ -24,14 +24,9 @@ fn load(name: &str) -> bs_engine::Circuit {
     bs_engine::load_path(&fixture(name)).unwrap_or_else(|d| panic!("{name}: {d:?}"))
 }
 
-fn have_ngspice() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL missing (scripts/fetch-ngspice.ps1)");
-        return false;
-    }
-    // fresh ngspice processes as bspice and the app start them (a vendor deck that failed leaves this one unusable)
+/// Fresh ngspice processes as bspice and the app start them (a vendor deck that failed leaves this one unusable).
+fn use_bspice_workers() {
     bs_ngspice::set_worker_command(PathBuf::from(env!("CARGO_BIN_EXE_bspice")), vec!["ngspice-worker".to_string()]);
-    true
 }
 
 // the fixture's values
@@ -193,9 +188,8 @@ fn break_points_that_are_refused() {
 
 #[test]
 fn opamp_loop_against_ngspice_middlebrook() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
+    use_bspice_workers();
     let c = load("opamp_vb.bsc");
     let r = run(&c, "VB");
     // the netlist: VB carries AC 1 (voltage injection); ILB injects 1 A AC into its + node X (current injection, run
@@ -252,9 +246,8 @@ fn opamp_loop_against_ngspice_middlebrook() {
 #[test]
 fn ngspice_route_matches_the_engine() {
     // the route a vendor-model circuit takes (two runs of the app's accurate AC sweep in ngspice) on the op-amp loop
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
+    use_bspice_workers();
     let c = load("opamp_cl.bsc");
     let dir = fixture("");
     for at in ["U1.in-", "wire:9,0", "RF.2"] {
@@ -285,7 +278,8 @@ fn the_example_states_its_margins() {
     assert!((fc / 178e3 - 1.0).abs() < 0.003, "{fc}");
     assert!((pm - 20.9).abs() < 0.05, "{pm}");
     assert!(r.gain_margin.is_none());
-    if have_ngspice() {
+    if bs_ngspice::testing::ngspice_present("loopgain_ref ngspice route") {
+        use_bspice_workers();
         let v = bs_cli::ngloop::accurate_loopgain(&c, path.parent().unwrap(), "U1.in-", 10.0, 1e7, 40).unwrap();
         let (nfc, npm) = (v["crossover"].as_f64().unwrap(), v["phase_margin"].as_f64().unwrap());
         println!("   ngspice route: crossover {nfc:.1} Hz, phase margin {npm:.3} deg");
@@ -303,9 +297,8 @@ const NOTED: &[(&str, f64, f64, f64)] = &[
 
 #[test]
 fn vendor_regulator_examples_against_their_notes() {
-    if !have_ngspice() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
+    use_bspice_workers();
     let dir = repo().join("examples").join("vendor-chip-regulators");
     println!("
 == vendor regulator examples (ngspice, double injection at VINJ) against the crossover and margins in their notes");
