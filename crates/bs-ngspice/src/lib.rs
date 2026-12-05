@@ -14,6 +14,7 @@
 //! Vendor models are run with `ngbehavior=ltpsa` (LTspice + PSpice compatibility).
 #![allow(clippy::missing_safety_doc)]
 
+pub mod deck_allow;
 mod pool;
 pub mod crtquiet;
 pub mod testing;
@@ -1328,6 +1329,8 @@ fn error_lines(lines: &[String]) -> Vec<String> {
 static DECK_SCRIPTS: AtomicBool = AtomicBool::new(false);
 /// How many deck lines the last [`Session::load_netlist`] left out ([`without_scripts`]), for the run's warning.
 static LEFT_OUT: AtomicUsize = AtomicUsize::new(0);
+/// Why they were left out (each reason once), for the same warning.
+static LEFT_WHY: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Let the decks of this process run ngspice scripts and `.include` files (the user's own deck on the command line).
 pub fn allow_deck_scripts(on: bool) {
@@ -1374,38 +1377,13 @@ fn reads_file(line: &str) -> bool {
     first.starts_with(".inc") || (first.starts_with(".lib") && low.split_whitespace().count() >= 2)
 }
 
-/// The deck with every line that makes ngspice do anything but simulate turned into a comment, and how many there
+/// The deck with every line that is not on the allowlist of [`deck_allow`] turned into a comment, and how many there
 /// were. A deck is built from a circuit file and vendor model files, which come from other people, and ngspice runs
-/// whatever a `.control` block says: `shell`, `source`, `write`, a DLL through `d_cosim`. Left out: `.control` ...
-/// `.endc`, `*#` command lines, a first line `*ng_script`, `.include` / `.inc` / `.lib <file>` (they bring in lines
-/// nobody checked; bs-models inlines the definitions it needs), and the XSPICE code models that load or start other
-/// programs (`d_cosim`, `d_process`, on any line of the card). ngspice matches these as prefixes of the first word, in
-/// any case.
+/// whatever a `.control` block says (`shell`, `source`, `write`), includes files, and has code models that read files
+/// (`filesource`, `d_source`, `d_state`, `table2D`, `table3D`) or start programs (`d_process`, `d_cosim`). Only the
+/// element cards, dot cards, model types and options on the lists in [`deck_allow`] reach ngspice.
 fn without_scripts<S: AsRef<str>>(lines: &[S]) -> (Vec<String>, usize) {
-    let mut out = Vec::with_capacity(lines.len());
-    let (mut block, mut n) = (false, 0);
-    for (i, l) in lines.iter().enumerate() {
-        let l = l.as_ref();
-        let low = l.trim_start().to_ascii_lowercase();
-        let first = low.split_whitespace().next().unwrap_or("");
-        let script = if block {
-            block = !first.starts_with(".endc");
-            true
-        } else if i == 0 {
-            low.starts_with("*ng_script") // the title line: nothing else on it is a card
-        } else if first.starts_with(".control") {
-            block = true;
-            true
-        } else {
-            l.starts_with("*#") || reads_file(l) || low.contains("d_cosim") || low.contains("d_process")
-        };
-        if script {
-            n += 1;
-            out.push(format!("* left out: {l}"));
-        } else {
-            out.push(l.to_string());
-        }
-    }
+    let (out, n, _) = deck_allow::filter(lines);
     (out, n)
 }
 
@@ -1464,8 +1442,11 @@ impl Session {
             LEFT_OUT.store(0, Ordering::SeqCst);
             lines.iter().map(|l| l.as_ref().to_string()).collect()
         } else {
-            let (kept, n) = without_scripts(lines);
+            let (kept, n, why) = deck_allow::filter(lines);
             LEFT_OUT.store(n, Ordering::SeqCst);
+            if let Ok(mut w) = LEFT_WHY.lock() {
+                *w = why;
+            }
             kept
         };
         if !has_element(&lines) {
@@ -2092,7 +2073,8 @@ pub(crate) fn run_local(netlist: &str, analysis: Option<&str>) -> Result<NgWaves
         .collect();
     let left_out = LEFT_OUT.load(Ordering::SeqCst);
     if left_out > 0 {
-        warnings.push(format!("warning: {left_out} line(s) of the deck were left out: BetterSPICE does not run ngspice scripts (.control), .include cards or code models that start programs (d_cosim, d_process) from circuit and model files."));
+        let why = LEFT_WHY.lock().map(|w| w.join("; ")).unwrap_or_default();
+        warnings.push(format!("warning: {left_out} line(s) of the deck were left out, as BetterSPICE gives ngspice only the cards on its allowed list: {why}."));
     }
     let plot = s.current_plot();
     let names = s.vector_names(Some(&plot));
@@ -2426,7 +2408,8 @@ mod tests {
             ".end",
         ];
         let (out, _) = without_scripts(&deck);
-        for i in [4, 6, 8] {
+        // a card and its continuation lines are one card: `.model pr3` goes with its type
+        for i in [4, 6, 7, 8] {
             assert!(out[i].starts_with("* left out: "), "{i}: {}", out[i]);
         }
         for i in [0, 1, 2, 3, 5, 9, 10] {
