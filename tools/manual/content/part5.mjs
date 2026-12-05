@@ -254,10 +254,10 @@ export const verify = () => `
 <p>${N.verify} circuits in <code>verification/circuits</code> each come with an expected result. Run the check yourself:</p>
 ${code('bspice verify verification/circuits --html verification/report.html')}
 <p>It runs every circuit in both engines, compares every signal and writes an HTML report with overlay plots: BetterSPICE solid, ngspice dashed. The logic parts are part of those ngspice runs, and an inductor's current is compared with its parallel Rp and Cp included. It exits with 1 if any circuit fails. <code>--failures</code> lists only failures, <code>--json</code> writes machine-readable results.</p>
-${tbl(['Set (1.0.0)', 'Circuits', 'Analyses', 'Signals', 'Result'], [
+${tbl(['Set (1.1.0)', 'Circuits', 'Analyses', 'Signals', 'Result'], [
   ['<code>verification/circuits</code>', '455', '858', '5,767', 'all pass: 4,647 against ngspice, 1,120 against a closed form or a datasheet window. From 1.0.0, 17 of them check every kind and variation of signal source.'],
   ['<code>verification/params</code> (datasheet parameters)', '74', '117', '417', 'all pass'],
-  ['<code>bspice verify examples --all</code>', '238 of the 1,000 examples compared point by point (the 1.0.0 run)', '565', '4,221', 'all pass. The rest hold approximate-class parts or vendor models and are skipped or measured as approximate, with the parts named.'],
+  ['<code>bspice verify examples --all</code>', '238 of the 1,000 examples compared point by point (the 1.1.0 run)', '565', '4,221', 'all pass. The rest hold approximate-class parts or vendor models and are skipped or measured as approximate, with the parts named.'],
 ])}
 <p><b>Not comparable is not a failure.</b> A comparison with ngspice fails only when ngspice has the function, a model or element for the part, and the results disagree. Parts ngspice cannot simulate, such as the microcontroller, ctrl scripts and behavioural blocks with no ngspice element, are checked on BetterSPICE's own result against a closed form or a datasheet window instead. 162 of the circuits are checked that way, and the run notes <i>closed-form checks on bs-engine's result (no ngspice reference for these parts)</i>. A run that compares nothing says SKIP with the reason and exits with 1, never <i>0 / 0 pass</i>. A circuit with vendor models is compared with the deck Simulate runs, and a switching one is measured by its steady state (the means of the last quarter, the switching frequency and the duty).</p>
 <h3>The beta test suite</h3>
@@ -275,8 +275,8 @@ ${tbl(['', 'BetterSPICE (rescue off)', 'BetterSPICE (default)', 'ngspice', 'LTsp
 <p>The agreement row uses a strict point-by-point rule, stricter than <code>bspice verify</code>, which passes every one of its signals, so 929 of 1,052 is not a contradiction. LTspice differs more because its device models differ from ngspice's. Method, failure messages and limits are in the page.</p>
 <h3>The numbers</h3>
 ${tbl(['What', 'Number'], [
-  ['Vendor models in the catalog (1.0.0, 28 November 2026)', `<span class="n">${Number(N.catalog).toLocaleString('en-US').replace(/,/g, ' ')}</span>`],
-  ['Example circuits (1.0.0)', `<span class="n">${N.examples}</span> in ${N.exCats} categories`],
+  ['Vendor models in the catalog (1.1.0, 6 December 2026)', `<span class="n">${Number(N.catalog).toLocaleString('en-US').replace(/,/g, ' ')}</span>`],
+  ['Example circuits (1.1.0)', `<span class="n">${N.examples}</span> in ${N.exCats} categories`],
   ['Part Wizard templates', `<span class="n">${N.templates}</span>`],
   ['Engine verification circuits', `<span class="n">${N.verify}</span>`],
 ])}

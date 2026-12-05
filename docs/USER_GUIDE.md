@@ -950,9 +950,9 @@ closely ([VERIFICATION.md](VERIFICATION.md)).
 
 **Datasheet checked marks.** A model whose key figures were compared with the maker's datasheet carries a mark in the
 library, the Inspector and **Assign model**: checked, or flagged with the figure that differs and the sheet's value. The
-library's **Datasheet checked** chip shows only those. A flag is shown only after a person confirmed it on the sheet's
+library's **Datasheet checked** chip shows only those. A flag is shown only after it was confirmed on the sheet's
 page. A part checked against the maker's series datasheet (one sheet for a whole family of inductors or thermistors)
-reads "Checked against the series datasheet" with the series code. A model without a mark runs, but its figures were not compared with a datasheet yet: from 1.1.0 it carries an amber **Unverified** tag on its library row, in the model dialog and in the Inspector (hover it for the reason). A model that was fixed from its datasheet carries **Corrected from datasheet**; its tooltip names the vendor file it replaced, and that file stays as the vendor wrote it. In the catalog of 1.1.0, 12,116 of the 160,784 models have a datasheet check; the others are Unverified. `bspice models info` and
+reads "Checked against the series datasheet" with the series code. A model without a mark runs, but its figures were not compared with a datasheet yet: from 1.1.0 it carries an amber **Unverified** tag on its library row, in the model dialog and in the Inspector (hover it for the reason). A model that was fixed from its datasheet carries **Corrected from datasheet**; its tooltip names the vendor file it replaced, and that file stays as the vendor wrote it. In the catalog of 1.1.0, 14,843 of the 160,784 models have a datasheet check; the others are Unverified. `bspice models info` and
 the agent tool `model_info` give the same record.
 
 **Not parts.** Helper sub-models, process cards, generic behavioural blocks and test benches that came with the vendor

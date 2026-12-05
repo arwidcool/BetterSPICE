@@ -11,14 +11,14 @@
       "examples": 1000
     },
     "1.1.0": {
-      "date": "2026-12-05",
+      "date": "2026-12-06",
       "models": 160784,
-      "datasheet_records": 12116,
-      "datasheet_pass": 2634,
-      "datasheet_partial": 9289,
-      "datasheet_flagged": 193,
-      "unverified": 148668,
-      "corrected": 303,
+      "datasheet_records": 14843,
+      "datasheet_pass": 3528,
+      "datasheet_partial": 10781,
+      "datasheet_flagged": 534,
+      "unverified": 145941,
+      "corrected": 305,
       "examples": 1000
     }
   }

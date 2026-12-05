@@ -9,7 +9,7 @@ same circuit through bs-engine and through ngspice-47 and comparing the results 
 Three different things are called "verified". They are kept apart here and in the README, and every number is a measured count.
 
 **1. The engine against ngspice (this document).** The same circuit goes through BetterSPICE and ngspice 47 and the signals are compared
-point by point. 1.0.0: 455 of 455 circuits, 858 of 858 analyses and 5,767 of 5,767 signals pass (4,647 against ngspice, 1,120 against a closed
+point by point. 1.1.0: 455 of 455 circuits, 858 of 858 analyses and 5,767 of 5,767 signals pass (4,647 against ngspice, 1,120 against a closed
 form or a datasheet window), and 74 of 74 part-parameter circuits. Re-run it with `bspice verify verification/circuits`. A circuit ngspice
 cannot simulate (a microcontroller, a control script, a behavioural block) is **not comparable** and is counted apart: it is never counted as
 an ngspice pass and never as a failure. This proves the engine solves the equations the way ngspice does. It does not prove a model is right.
@@ -27,21 +27,21 @@ How sure the suite is to notice a wrong engine: 16 planted engine bugs (a stamp 
 a bench and gave values inside a sanity window for its kind: that is what the "works" label means (it simulates and is plausible), not that
 it matches the datasheet. The stored fits of a part come from the vendor model, not from the datasheet. A real datasheet comparison
 (download the vendor's PDF, read the table, run the part in a bench, compare each limit) has been done for part of the library, and the
-number grows while the program runs. **In the 1.0.0 catalog (28 November 2026):** 9,294 of the 160,784 models (5.8 %) carry a
+number grows while the program runs. **In the 1.1.0 catalog (6 December 2026):** 14,843 of the 160,784 models (9.2 %) carry a
 datasheet record, the mark the library, the Inspector and Assign model show (`ui/public/catalog/datasheet-check.json`, made by
 `tools/model-index/datasheet_check.py` from the part-check results). A record is written only when the datasheet's own table and the
 part's identity agree.
 
 | Datasheet record of a model | Models |
 |---|---:|
-| PASS (every figure that could be checked is within the datasheet's limit) | 1,867 |
-| PARTIAL (the figures that could be checked pass, others could not be checked yet) | 7,168 |
-| FLAG (a figure of the model is outside the datasheet's limit; shown only after a person confirmed it on the sheet) | 259 |
+| PASS (every figure that could be checked is within the datasheet's limit) | 3,528 |
+| PARTIAL (the figures that could be checked pass, others could not be checked yet) | 10,781 |
+| FLAG (a figure of the model is outside the datasheet's limit; confirmed on the datasheet page) | 534 |
 
 The comparison covers what a datasheet states as limits (offset voltage, quiescent current, gain-bandwidth, and the like). Each
 mark says which datasheet and which figures it rests on.
 
-**3. What is not checked.** About 94 % of the library has no datasheet comparison yet. Parts the vendor encrypted (PSpice-encrypted TI
+**3. What is not checked.** About 91 % of the library has no datasheet comparison yet. Parts the vendor encrypted (PSpice-encrypted TI
 models) need PSpice for TI and otherwise use fitted models, and the run's warnings name them. A model can be accurate for the vendor's test conditions
 and wrong outside them. Passive components are checked against the value in their part number (27,879 of them), which is a check of the
 naming, not of tolerance or temperature behaviour. 70 of the 125 part types used in the shipped examples have no direct outside check beyond

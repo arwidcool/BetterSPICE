@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 ALLOW_FILE = os.path.join(HERE, 'version-allow.txt')
 FACTS_FILE = os.path.join(HERE, 'facts.json')
-CHROME_SCRIPT = 'D:/BetterSPICE-temp/agents/v4-review/sync_chrome.py'
+CHROME_SCRIPT = ''  # the chrome script of record is the design mockup, swept as site-tools/
 MAX_BYTES = 3_000_000
 
 TEXT_EXT = {'.html', '.htm', '.svg', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.py', '.rs', '.md', '.txt', '.json', '.jsonc',
@@ -489,7 +489,7 @@ def main():
     ap.add_argument('--site', action='append', default=[], help='a staging or output folder of the website (repeatable)')
     ap.add_argument('--site-src', default=None, help='the website source (default the design mockup)')
     ap.add_argument('--no-site-tools', action='store_true', help='do not scan the design mockup')
-    ap.add_argument('--chrome-script', default=None, help='the site chrome script (default: the sync_chrome.py of the v4 review)')
+    ap.add_argument('--chrome-script', default=None, help='the site chrome script (default: none; the script of record sits in the site tools folder)')
     ap.add_argument('--allow', default=ALLOW_FILE)
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--show-allowed', action='store_true')
