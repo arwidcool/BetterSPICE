@@ -1328,8 +1328,9 @@ fn reads_file(line: &str) -> bool {
 /// were. A deck is built from a circuit file and vendor model files, which come from other people, and ngspice runs
 /// whatever a `.control` block says: `shell`, `source`, `write`, a DLL through `d_cosim`. Left out: `.control` ...
 /// `.endc`, `*#` command lines, a first line `*ng_script`, `.include` / `.inc` / `.lib <file>` (they bring in lines
-/// nobody checked; bs-models inlines the definitions it needs) and `d_cosim`. ngspice matches these as prefixes of
-/// the first word, in any case.
+/// nobody checked; bs-models inlines the definitions it needs), and the XSPICE code models that load or start other
+/// programs (`d_cosim`, `d_process`, on any line of the card). ngspice matches these as prefixes of the first word, in
+/// any case.
 fn without_scripts<S: AsRef<str>>(lines: &[S]) -> (Vec<String>, usize) {
     let mut out = Vec::with_capacity(lines.len());
     let (mut block, mut n) = (false, 0);
@@ -1346,7 +1347,7 @@ fn without_scripts<S: AsRef<str>>(lines: &[S]) -> (Vec<String>, usize) {
             block = true;
             true
         } else {
-            l.starts_with("*#") || reads_file(l) || low.contains("d_cosim")
+            l.starts_with("*#") || reads_file(l) || low.contains("d_cosim") || low.contains("d_process")
         };
         if script {
             n += 1;
@@ -2041,7 +2042,7 @@ pub(crate) fn run_local(netlist: &str, analysis: Option<&str>) -> Result<NgWaves
         .collect();
     let left_out = LEFT_OUT.load(Ordering::SeqCst);
     if left_out > 0 {
-        warnings.push(format!("warning: {left_out} line(s) of the deck were left out: BetterSPICE does not run ngspice scripts (.control), .include cards or d_cosim from circuit and model files."));
+        warnings.push(format!("warning: {left_out} line(s) of the deck were left out: BetterSPICE does not run ngspice scripts (.control), .include cards or code models that start programs (d_cosim, d_process) from circuit and model files."));
     }
     let plot = s.current_plot();
     let names = s.vector_names(Some(&plot));
@@ -2292,6 +2293,32 @@ mod tests {
         assert_eq!((n, out[3].as_str()), (3, "* left out: .end"));
         assert_eq!(without_scripts(&["*ng_script", "shell calc"]).1, 1);
         assert_eq!(without_scripts(&["t", "V1 a 0 1", ".op", ".end"]).1, 0);
+    }
+
+    /// The XSPICE code models that start a program (`d_process`, digital.cm) are left out like `d_cosim`, in any case
+    /// and on continuation lines, inside a subcircuit too. Other code models stay.
+    #[test]
+    fn code_models_that_start_programs_are_left_out() {
+        let deck = [
+            "* t",
+            "R1 a 0 1k",
+            ".subckt S clk o",
+            "ap1 clk [o] [o] pr",
+            ".model pr d_process(process_file=\"x\")",
+            ".ends",
+            ".MODEL PR2 D_PROCESS (process_file=\"x\" process_params=[\"y\"])",
+            ".model pr3",
+            "+ d_process process_file=\"x\"",
+            ".model buf d_buffer(rise_delay=1n fall_delay=1n)",
+            ".end",
+        ];
+        let (out, _) = without_scripts(&deck);
+        for i in [4, 6, 8] {
+            assert!(out[i].starts_with("* left out: "), "{i}: {}", out[i]);
+        }
+        for i in [0, 1, 2, 3, 5, 9, 10] {
+            assert_eq!(out[i], deck[i], "{i}");
+        }
     }
 
     /// A circuit or model file must not run commands: the marker file stays absent, the circuit still runs and the
