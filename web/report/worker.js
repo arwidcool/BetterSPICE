@@ -7,6 +7,7 @@
 //   GET    /api/owner/reports/<id>           one report in full (description, diagnostics, contact, file names)
 //   GET    /api/owner/reports/<id>/circuit   the attached circuit: {"name", "text"}
 //   GET    /api/owner/reports/<id>/screenshot  the attached picture: {"type", "data"} (base64)
+//   GET    /api/owner/reports/<id>/picture1 .. picture3  a picture the user added to a suggestion: {"type", "data"} (base64)
 //   DELETE /api/owner/reports/<id>           delete the report and its files (the receiver does it once it has saved them)
 //   anything else                            a JSON 404
 //   clean-up (daily cron)                    delete reports older than EXPIRE_DAYS and counters of earlier days, recount bytes
@@ -19,7 +20,9 @@
 //    "diagnostics": "the text the dialog showed",
 //    "contact": "optional address",                                       only when the user typed one
 //    "circuit": {"name": "rc.bsc", "text": "{\"bsc\":1,...}"},             only when the user ticked it
-//    "screenshot": {"type": "image/png" | "image/jpeg", "data": "<base64>"}  only when the user ticked it}
+//    "screenshot": {"type": "image/png" | "image/jpeg", "data": "<base64>"},  only when the user ticked it
+//    "kind": "bug" | "suggestion",                                        "bug" when missing (apps before 1.1.0)
+//    "pictures": [{"type": "image/png" | "image/jpeg", "data": "<base64>"}]   at most 3, pictures the user added}
 //
 // Abuse limits, in the order a POST meets them (the same pattern as the share Worker, web/worker.js):
 //   method and path; the x-bspice header and an allowed Origin when a browser sends one (a page on another site cannot
@@ -44,7 +47,10 @@ export const LIMITS = {
   circuitName: 200,
   circuit: 1000000,
   screenshot: 1400000,
+  picture: 1400000,
+  pictures: 3,
 };
+const KINDS = ['bug', 'suggestion'];
 const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
 const BASE_HEADERS = {
@@ -169,7 +175,30 @@ export function checkReport(r) {
     if (!data.startsWith(magic) || !B64_RE.test(data)) return bad(`The screenshot is not a ${type === 'image/png' ? 'PNG' : 'JPEG'} picture.`);
     out.screenshot = { type, data };
   }
+  const kind = r.kind === undefined || r.kind === null ? 'bug' : r.kind;
+  if (!KINDS.includes(kind)) return bad('The kind must be "bug" or "suggestion".');
+  out.kind = kind;
+  out.pictures = [];
+  if (r.pictures !== undefined && r.pictures !== null) {
+    if (!Array.isArray(r.pictures)) return bad('The pictures must be a list.');
+    if (r.pictures.length > LIMITS.pictures) return bad(`At most ${LIMITS.pictures} pictures can be sent.`);
+    for (const [i, p] of r.pictures.entries()) {
+      const type = p && typeof p === 'object' ? str(p.type) : null, data = p && typeof p === 'object' ? str(p.data) : null;
+      if (type !== 'image/png' && type !== 'image/jpeg') return bad(`Picture ${i + 1} must be a PNG or JPEG picture.`);
+      if (data === null || data.length < 16 || data.length > LIMITS.picture) return bad(`Picture ${i + 1} is empty or bigger than ${LIMITS.picture} characters of base64.`);
+      const magic = type === 'image/png' ? 'iVBORw0KGgo' : '/9j/';
+      if (!data.startsWith(magic) || !B64_RE.test(data)) return bad(`Picture ${i + 1} is not a ${type === 'image/png' ? 'PNG' : 'JPEG'} picture.`);
+      out.pictures.push({ type, data });
+    }
+  }
   return { ok: out };
+}
+
+/** The pictures of a report from the "pictureN:bytes:first4" list the queries build. */
+function picturesOf(list) {
+  if (!list) return [];
+  return String(list).split(',').map(s => s.split(':')).sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([kind, bytes, head]) => ({ name: kind, type: head === '/9j/' ? 'image/jpeg' : 'image/png', bytes: Number(bytes) || 0 }));
 }
 
 /** The first line of the description, for the list and the notification. */
@@ -191,11 +220,11 @@ async function createReport(request, env, ctx) {
 
   const type = (request.headers.get('content-type') || '').toLowerCase();
   if (!type.startsWith('application/json')) return fail(415, 'bad_type', 'Send the report as application/json.', extra);
-  const max = num(env.MAX_REPORT_BYTES, 2600000);
+  const max = num(env.MAX_REPORT_BYTES, 6000000);
   const declared = parseInt(request.headers.get('content-length') || '', 10);
-  if (Number.isFinite(declared) && declared > max) return fail(413, 'too_big', `The report is bigger than ${max} bytes. Leave out the screenshot or the circuit.`, extra);
+  if (Number.isFinite(declared) && declared > max) return fail(413, 'too_big', `The report is bigger than ${max} bytes. Leave out a picture or the circuit.`, extra);
   const body = await readBody(request, max, BODY_DEADLINE_MS);
-  if (body === BIG) return fail(413, 'too_big', `The report is bigger than ${max} bytes. Leave out the screenshot or the circuit.`, extra);
+  if (body === BIG) return fail(413, 'too_big', `The report is bigger than ${max} bytes. Leave out a picture or the circuit.`, extra);
   if (body === SLOW) return fail(408, 'too_slow', 'The report took too long to arrive. Send it again.', extra);
   let parsed;
   try { parsed = JSON.parse(body); } catch { return fail(400, 'bad_report', 'The report is not valid JSON.', extra); }
@@ -216,7 +245,7 @@ async function createReport(request, env, ctx) {
   }
   const back = async () => { await give(env.DB, day, ipKey); await give(env.DB, day, 'all'); };
 
-  const bytes = r.description.length + r.diagnostics.length + (r.contact?.length ?? 0) + (r.circuit?.text.length ?? 0) + (r.screenshot?.data.length ?? 0) + 200;
+  const bytes = r.description.length + r.diagnostics.length + (r.contact?.length ?? 0) + (r.circuit?.text.length ?? 0) + (r.screenshot?.data.length ?? 0) + r.pictures.reduce((n, p) => n + p.data.length, 0) + 200;
   const total = await env.DB.prepare("SELECT n FROM meta WHERE k = 'bytes'").first();
   if ((total?.n ?? 0) + bytes > num(env.MAX_TOTAL_BYTES, 300000000)) {
     await back();
@@ -226,12 +255,13 @@ async function createReport(request, env, ctx) {
   for (let tries = 0; tries < 5; tries++) {
     const id = newId();
     const st = [
-      env.DB.prepare('INSERT INTO reports (id, created, description, version, build, os, diagnostics, contact, circuit_name, shot_type, bytes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)')
-        .bind(id, now, r.description, r.version, r.build, r.os, r.diagnostics, r.contact ?? null, r.circuit?.name ?? null, r.screenshot?.type ?? null, bytes),
+      env.DB.prepare('INSERT INTO reports (id, created, description, version, build, os, diagnostics, contact, circuit_name, shot_type, bytes, kind) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)')
+        .bind(id, now, r.description, r.version, r.build, r.os, r.diagnostics, r.contact ?? null, r.circuit?.name ?? null, r.screenshot?.type ?? null, bytes, r.kind),
       env.DB.prepare("UPDATE meta SET n = n + ?1 WHERE k = 'bytes'").bind(bytes),
     ];
     if (r.circuit) st.push(env.DB.prepare("INSERT INTO report_files (id, kind, data) VALUES (?1, 'circuit', ?2)").bind(id, r.circuit.text));
     if (r.screenshot) st.push(env.DB.prepare("INSERT INTO report_files (id, kind, data) VALUES (?1, 'screenshot', ?2)").bind(id, r.screenshot.data));
+    r.pictures.forEach((p, i) => st.push(env.DB.prepare('INSERT INTO report_files (id, kind, data) VALUES (?1, ?2, ?3)').bind(id, `picture${i + 1}`, p.data)));
     try {
       await env.DB.batch(st);
       return json({ id }, 201, extra);
@@ -260,9 +290,10 @@ async function ownerApi(request, env, path) {
   if (path === '/api/owner/reports') {
     if (m !== 'GET') return fail(405, 'method', 'Use GET.', { allow: 'GET' });
     const rows = await env.DB.prepare(
-      "SELECT r.id, r.created, r.description, r.version, r.build, r.os, r.contact, r.circuit_name, r.shot_type, " +
+      "SELECT r.id, r.created, r.description, r.version, r.build, r.os, r.contact, r.circuit_name, r.shot_type, r.kind, " +
       "(SELECT length(data) FROM report_files f WHERE f.id = r.id AND f.kind = 'circuit') AS circuit_bytes, " +
-      "(SELECT length(data) FROM report_files f WHERE f.id = r.id AND f.kind = 'screenshot') AS shot_bytes " +
+      "(SELECT length(data) FROM report_files f WHERE f.id = r.id AND f.kind = 'screenshot') AS shot_bytes, " +
+      "(SELECT group_concat(f.kind || ':' || length(f.data) || ':' || substr(f.data, 1, 4), ',') FROM report_files f WHERE f.id = r.id AND f.kind LIKE 'picture%') AS pics " +
       'FROM reports r ORDER BY r.created, r.id LIMIT 50'
     ).all();
     return json({ reports: rows.results.map(x => ({
@@ -270,9 +301,11 @@ async function ownerApi(request, env, path) {
       contact: x.contact ?? null,
       circuit: x.circuit_name ? { name: x.circuit_name, bytes: x.circuit_bytes ?? 0 } : null,
       screenshot: x.shot_type ? { type: x.shot_type, bytes: x.shot_bytes ?? 0 } : null,
+      kind: x.kind || 'bug',
+      pictures: picturesOf(x.pics),
     })) });
   }
-  const r = /^\/api\/owner\/reports\/([^/]+)(?:\/(circuit|screenshot))?$/.exec(path);
+  const r = /^\/api\/owner\/reports\/([^/]+)(?:\/(circuit|screenshot|picture[1-3]))?$/.exec(path);
   if (!r || !ID_RE.test(r[1])) return fail(404, 'not_found', 'No such report.');
   const id = r[1];
   if (m === 'DELETE' && !r[2]) {
@@ -289,12 +322,16 @@ async function ownerApi(request, env, path) {
   const row = await env.DB.prepare('SELECT * FROM reports WHERE id = ?1').bind(id).first();
   if (!row) return fail(404, 'not_found', 'No such report.');
   if (!r[2]) {
+    const pics = await env.DB.prepare("SELECT group_concat(kind || ':' || length(data) || ':' || substr(data, 1, 4), ',') AS pics FROM report_files WHERE id = ?1 AND kind LIKE 'picture%'").bind(id).first();
     return json({ id: row.id, created: row.created, summary: summaryOf(row.description), description: row.description, version: row.version,
-      build: row.build, os: row.os, diagnostics: row.diagnostics, contact: row.contact ?? null, circuit_name: row.circuit_name ?? null, shot_type: row.shot_type ?? null });
+      build: row.build, os: row.os, diagnostics: row.diagnostics, contact: row.contact ?? null, circuit_name: row.circuit_name ?? null, shot_type: row.shot_type ?? null,
+      kind: row.kind || 'bug', pictures: picturesOf(pics?.pics) });
   }
   const f = await env.DB.prepare('SELECT data FROM report_files WHERE id = ?1 AND kind = ?2').bind(id, r[2]).first();
   if (!f) return fail(404, 'not_found', `This report has no ${r[2]}.`);
-  return r[2] === 'circuit' ? json({ name: row.circuit_name, text: f.data }) : json({ type: row.shot_type, data: f.data });
+  if (r[2] === 'circuit') return json({ name: row.circuit_name, text: f.data });
+  if (r[2] === 'screenshot') return json({ type: row.shot_type, data: f.data });
+  return json({ type: f.data.startsWith('/9j/') ? 'image/jpeg' : 'image/png', data: f.data });
 }
 
 /** Delete reports older than EXPIRE_DAYS (ones the owner's PC never fetched), counters of earlier days; recount bytes. */

@@ -44,6 +44,13 @@ not. **Copy the report** and **Open the issue page** (a GitHub issue with the te
 The report goes to report.bspicesim.com, is read only by the developer and is deleted from the service once it is on the
 developer's PC ([PRIVACY.md](PRIVACY.md)).
 
+**Suggest a feature.** **Help > Suggest a feature** (directly under Report a problem) sends a wish to the developer the same
+way. Write what you would like in one line and what it would help you do below it. **Add pictures (up to 3)** takes PNG,
+JPEG or WebP files of at most 2 MB each; the app shrinks each below 1 MB before sending, and every picture shows as a
+thumbnail with a Remove button. Three boxes add more, and each starts off: the open circuit file, a picture of the
+schematic and an address the developer can answer to. The box "This is what will be sent" lists every field and picture.
+No diagnostics or log are sent with a suggestion. Nothing leaves the computer until you press Send.
+
 **Updates.** The desktop app asks for a newer version at most once a day: it reads a signed file on bspicesim.com, and
 GitHub only when the site does not answer. The request carries no circuit, file or personal data. The first start says
 so, and **Help > Check for updates automatically** turns the check off (**Help > Check for updates…** still works). After

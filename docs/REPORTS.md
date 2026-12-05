@@ -8,7 +8,7 @@ notification. What users are told: [PRIVACY.md](PRIVACY.md#report-a-problem).
 ```
 app (Send) --POST /api/report--> Worker (D1: reports, report_files) <--GET/DELETE /api/owner/*, Bearer token-- receiver.py
                                                                                      |
-                                                     D:\BetterSPICE Reports\<date>-<id>\  report.md, diagnostics.txt, circuit, screenshot
+                                                     D:\BetterSPICE Reports\<date>-<id>\  report.md, report.json, diagnostics.txt, circuit, screenshot, picture1-3
 ```
 
 ## Deploy the Worker (once)
@@ -32,11 +32,40 @@ All commands from the repository root, on the free plan. `WRANGLER_SEND_METRICS=
 6. Check: `curl -s https://report.bspicesim.com/api/owner/reports -H "Authorization: Bearer <token>"` answers
    `{"reports":[]}`; without the header it answers 401.
 
-Limits (`vars` in `wrangler.jsonc`): 2.6 MB a report (circuit 1 MB, picture 1.4 MB of base64), 10 reports a day per
+Limits (`vars` in `wrangler.jsonc`): 6 MB a report (circuit 1 MB, screenshot 1.4 MB of base64, up to 3 pictures of 1.4 MB of base64 each), 10 reports a day per
 address (IPv6 per /64), 300 a day in all, 300 MB stored at most, unfetched reports deleted after 30 days (daily cron).
 Burst limits RL_REPORT (3 a minute per address) and RL_OWNER (60 a minute) use the Rate Limiting binding when the plan
 has it. A report of the largest size takes about 3 ms of CPU to parse and check (`ui/tests/web-report-worker.test.mjs`),
 inside the free plan's 10 ms.
+
+## Suggestions and pictures (Help > Suggest a feature)
+
+The same path carries suggestions: the body has `"kind": "suggestion"` (a body without `kind` is stored as `"bug"`, so
+apps before 1.1.0 keep working) and `"pictures"`, at most 3 of `{type: image/png | image/jpeg, data: base64}`. The app shrinks
+each picture below 1 MB first (D1 holds at most 2 MB a value and base64 adds a third); the Worker refuses a 4th picture, one
+over 1.4 MB of base64, another type and bytes that are not a PNG or JPEG. Pictures are rows of `report_files` with kind
+`picture1` to `picture3`; the owner list and one report show `kind` and `pictures`, and `GET /api/owner/reports/<id>/picture1`
+(2, 3) returns `{type, data}`.
+
+Folder the receiver writes for every report (suggestions included):
+
+```
+<date>-<id>/report.md        "- Kind: bug|suggestion", the text, version, system, contact, attached files
+             report.json     the Worker's answer for the report: "kind": "bug"|"suggestion", "pictures": [{name, type, bytes}]
+             diagnostics.txt empty for a suggestion
+             <circuit>.bsc   when attached
+             screenshot.png  (or .jpg) when the picture of the schematic was ticked
+             picture1.png    picture1 to picture3, .png or .jpg, the pictures the user added
+```
+
+**Deploy order for 1.1.0 (the report database already exists):**
+
+1. Migration, once, before the Worker: `npx wrangler@4 d1 execute bspice-reports --remote --file=web/report/migrations/0002-kind.sql --config web/report/wrangler.jsonc`
+   (adds `reports.kind`, default `bug`; no data is removed or changed). Do not run it on a database made from the new
+   `schema.sql`, which has the column already.
+2. Worker: `npx wrangler@4 deploy --config web/report/wrangler.jsonc` (`MAX_REPORT_BYTES` is now 6000000).
+3. The receiver needs no install step: the running scheduled task picks up `receiver.py` after a restart.
+4. Check: `GET /api/owner/reports` lists `kind` and `pictures` for each report.
 
 ## Install the receiver on the developer's PC
 

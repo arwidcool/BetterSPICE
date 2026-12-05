@@ -15,11 +15,13 @@ CREATE TABLE IF NOT EXISTS reports (
   contact      TEXT,                -- an address to answer, only when the user typed one
   circuit_name TEXT,                -- file name of the attached circuit, when one is attached
   shot_type    TEXT,                -- image/png or image/jpeg, when a screenshot is attached
-  bytes        INTEGER NOT NULL     -- stored bytes of this report and its files, for the ceiling
+  bytes        INTEGER NOT NULL,    -- stored bytes of this report and its files, for the ceiling
+  kind         TEXT NOT NULL DEFAULT 'bug'  -- 'bug' (Report a problem) or 'suggestion' (Suggest a feature)
 );
 CREATE INDEX IF NOT EXISTS reports_created ON reports (created);
--- The attachments, one row each (a D1 row holds at most 2 MB). kind is 'circuit' (the .bsc text) or 'screenshot'
--- (base64 of the PNG or JPEG).
+-- The attachments, one row each (a D1 row holds at most 2 MB). kind is 'circuit' (the .bsc text), 'screenshot'
+-- (base64 of the PNG or JPEG) or 'picture1' to 'picture3' (pictures the user added to a suggestion, base64).
+-- An existing database gets the reports.kind column from web/report/migrations/0002-kind.sql (run once, see docs/REPORTS.md).
 CREATE TABLE IF NOT EXISTS report_files (
   id   TEXT NOT NULL,
   kind TEXT NOT NULL,

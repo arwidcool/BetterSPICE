@@ -127,7 +127,7 @@ test('content type, size and field checks', async () => {
   assert.equal((await send(env, base, { ...desktop, 'content-type': 'text/plain' })).status, 415);
   const big = await call(env, '/api/report', { method: 'POST', headers: { ...desktop, 'content-length': '9999999' }, body: JSON.stringify(base) });
   assert.equal(big.status, 413);
-  const huge = await call(env, '/api/report', { method: 'POST', headers: desktop, body: JSON.stringify({ ...base, diagnostics: 'x'.repeat(2700000) }) });
+  const huge = await call(env, '/api/report', { method: 'POST', headers: desktop, body: JSON.stringify({ ...base, diagnostics: 'x'.repeat(6100000) }) });
   assert.equal(huge.status, 413, 'a body past the cap without a length header');
   assert.equal((await call(env, '/api/report', { method: 'POST', headers: desktop, body: '{not json' })).status, 400);
   for (const [bad, why] of [
@@ -205,4 +205,65 @@ test('a report of the largest size is parsed and checked in a few milliseconds (
   for (let i = 0; i < 5; i++) { const t = performance.now(); assert.ok(checkReport(JSON.parse(body)).ok); best = Math.min(best, performance.now() - t); }
   console.log(`# ${(body.length / 1e6).toFixed(2)} MB report: parse + check ${best.toFixed(2)} ms (best of 5)`);
   assert.ok(best < 10, `${best} ms`);
+});
+
+// P12: Help > Suggest a feature: kind and up to 3 pictures
+const JPG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD';
+const pics = n => Array.from({ length: n }, (_, i) => (i % 2 ? { type: 'image/jpeg', data: JPG } : { type: 'image/png', data: PNG }));
+
+test('a suggestion with 3 valid pictures is stored with its kind and listed with the pictures', async () => {
+  const db = d1(), env = envOf(db);
+  const r = await send(env, { ...base, kind: 'suggestion', description: 'A Smith chart for matching', diagnostics: '', pictures: pics(3) });
+  assert.equal(r.status, 201, await r.clone().text());
+  const { id } = await r.json();
+  assert.equal(db.db.prepare('SELECT kind FROM reports WHERE id = ?').get(id).kind, 'suggestion');
+  assert.deepEqual(db.db.prepare("SELECT kind FROM report_files WHERE id = ? ORDER BY kind").all(id).map(x => x.kind), ['picture1', 'picture2', 'picture3']);
+  const list = await (await call(env, '/api/owner/reports', { headers: owner })).json();
+  assert.equal(list.reports[0].kind, 'suggestion');
+  assert.deepEqual(list.reports[0].pictures.map(p => [p.name, p.type]), [['picture1', 'image/png'], ['picture2', 'image/jpeg'], ['picture3', 'image/png']]);
+  const one = await (await call(env, `/api/owner/reports/${id}`, { headers: owner })).json();
+  assert.equal(one.kind, 'suggestion');
+  assert.equal(one.pictures.length, 3);
+  const p2 = await call(env, `/api/owner/reports/${id}/picture2`, { headers: owner });
+  assert.deepEqual(await p2.json(), { type: 'image/jpeg', data: JPG });
+  assert.equal((await call(env, `/api/owner/reports/${id}/picture4`, { headers: owner })).status, 404);
+  await call(env, `/api/owner/reports/${id}`, { method: 'DELETE', headers: owner });
+  assert.equal(db.db.prepare('SELECT count(*) AS n FROM report_files').get().n, 0, 'the pictures go with the report');
+  assert.equal(db.db.prepare("SELECT n FROM meta WHERE k = 'bytes'").get().n, 0, 'their bytes are counted back off');
+});
+
+test('a 4th picture, a picture over the cap, a GIF, bad magic bytes, a bad kind and a non-list are refused', async () => {
+  const db = d1(), env = envOf(db);
+  for (const [bad, why] of [
+    [{ ...base, kind: 'suggestion', pictures: pics(4) }, 'a 4th picture'],
+    [{ ...base, kind: 'suggestion', pictures: [{ type: 'image/png', data: 'iVBORw0KGgo' + 'A'.repeat(LIMITS.picture) }] }, 'over the cap'],
+    [{ ...base, kind: 'suggestion', pictures: [{ type: 'image/gif', data: PNG }] }, 'gif'],
+    [{ ...base, kind: 'suggestion', pictures: [{ type: 'image/webp', data: PNG }] }, 'webp is converted by the app first'],
+    [{ ...base, kind: 'suggestion', pictures: [{ type: 'image/png', data: JPG }] }, 'jpeg bytes said to be png'],
+    [{ ...base, kind: 'suggestion', pictures: [{ type: 'image/png', data: 'R0lGODlhAQABAAAAACw=' }] }, 'gif bytes said to be png'],
+    [{ ...base, kind: 'suggestion', pictures: [{ type: 'image/png', data: 'iVBORw0KGgo<script>' }] }, 'not base64'],
+    [{ ...base, kind: 'suggestion', pictures: 'x' }, 'not a list'],
+    [{ ...base, kind: 'idea' }, 'unknown kind'],
+  ]) {
+    const r = await send(env, bad);
+    assert.equal(r.status, 400, why);
+    assert.equal((await r.json()).error.code, 'bad_report', why);
+  }
+  assert.equal(db.db.prepare('SELECT count(*) AS n FROM reports').get().n, 0, 'nothing refused was stored');
+});
+
+test('a body with no kind (an app before 1.1.0) is stored as a bug, and shows no pictures', async () => {
+  const db = d1(), env = envOf(db);
+  const { id } = await (await send(env, base)).json();
+  assert.equal(db.db.prepare('SELECT kind FROM reports WHERE id = ?').get(id).kind, 'bug');
+  const list = await (await call(env, '/api/owner/reports', { headers: owner })).json();
+  assert.equal(list.reports[0].kind, 'bug');
+  assert.deepEqual(list.reports[0].pictures, []);
+});
+
+test('3 pictures of 1.4 MB, a screenshot and a circuit fit under MAX_REPORT_BYTES', async () => {
+  const db = d1(), env = envOf(db, { MAX_REPORT_BYTES: '6000000' });
+  const big = { type: 'image/png', data: 'iVBORw0KGgo' + 'A'.repeat(LIMITS.picture - 11) };
+  const r = await send(env, { ...base, kind: 'suggestion', pictures: [big, big, big], screenshot: big, circuit: { name: 'x.bsc', text: '{"bsc":1,"x":"' + 'y'.repeat(300000) + '"}' } });
+  assert.equal(r.status, 201, await r.clone().text());
 });

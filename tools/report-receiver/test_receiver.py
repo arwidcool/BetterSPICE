@@ -69,7 +69,31 @@ class Unit(unittest.TestCase):
         self.assertTrue(md.startswith('# It froze\n'))
         self.assertIn('- Contact: none given', md)
         self.assertIn('- Attached: rc.bsc', md)
+        self.assertIn('- Kind: bug', md)
         self.assertIn('when I clicked', md)
+
+
+    def test_a_suggestion_is_saved_with_its_kind_and_pictures(self):
+        jpg = base64.b64encode(b'JPEGX' + b'0' * 20).decode()
+        png = base64.b64encode(PNG).decode()
+        rep = {'id': 'abcdefghij', 'created': 1795800000000, 'summary': 'A Smith chart', 'description': 'A Smith chart'+chr(10)*2+'why', 'version': '1.1.0',
+               'build': 'desktop app', 'os': 'linux', 'diagnostics': '', 'contact': None, 'kind': 'suggestion',
+               'pictures': [{'name': 'picture1', 'type': 'image/png', 'bytes': 1}, {'name': 'picture2', 'type': 'image/jpeg', 'bytes': 1}, {'name': '../evil', 'type': 'image/png', 'bytes': 1}]}
+        class Fake:
+            def call(self, method, path):
+                if path.endswith('/picture1'): return {'type': 'image/png', 'data': png}
+                if path.endswith('/picture2'): return {'type': 'image/jpeg', 'data': jpg}
+                if path.endswith('/abcdefghij'): return rep
+                raise AssertionError(path)
+        with tempfile.TemporaryDirectory() as td:
+            folder, summary, kind = receiver.save_report(Fake(), Path(td), {'id': 'abcdefghij'})
+            self.assertEqual(kind, 'suggestion')
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ['diagnostics.txt', 'picture1.png', 'picture2.jpg', 'report.json', 'report.md'])
+            self.assertEqual((folder / 'picture1.png').read_bytes(), PNG)
+            self.assertEqual(json.loads((folder / 'report.json').read_text(encoding='utf-8'))['kind'], 'suggestion')
+            md = (folder / 'report.md').read_text(encoding='utf-8')
+            self.assertIn('- Kind: suggestion', md)
+            self.assertIn('Attached: picture1.png, picture2.jpg', md)
 
 
 @unittest.skipUnless(worker_up(), f'no local report Worker at {URL}')

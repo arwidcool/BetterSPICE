@@ -299,6 +299,13 @@ body.popout-body { margin: 0; height: 100vh; overflow: hidden; background: var(-
 .dlg.report-problem .about-b { max-height: min(70vh, 720px); overflow: auto; }
 .rp-desc, .rp-contact { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; background: var(--bg, var(--surface)); color: var(--text); border: 1px solid var(--rule); border-radius: var(--radius-surface); padding: 6px 8px; margin: 4px 0 6px; }
 .rp-desc { resize: vertical; min-height: 72px; }
+.rp-desc.one { min-height: 0; resize: none; height: 32px; }
+.sg-pics-h { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; flex-wrap: wrap; }
+.sg-note { color: var(--danger); font-size: 12px; }
+.sg-pics { display: flex; gap: 10px; margin: 0 0 8px; flex-wrap: wrap; }
+.sg-pic { margin: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.sg-pic img { display: block; width: 120px; height: 80px; object-fit: cover; border: 1px solid var(--rule); border-radius: var(--radius-surface); }
+.sg-tip { text-decoration: underline dotted; cursor: help; }
 .rp-opts { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; }
 .rp-label { margin: 6px 0 0; }
 .rp-shot { display: block; max-width: 100%; max-height: 180px; border: 1px solid var(--rule); border-radius: var(--radius-surface); margin: 0 0 8px; }

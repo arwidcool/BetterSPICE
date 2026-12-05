@@ -10,7 +10,7 @@ use std::time::Duration;
 /// The report Worker.
 pub const REPORT_URL: &str = "https://report.bspicesim.com";
 /// The Worker refuses more (MAX_REPORT_BYTES in web/report/wrangler.jsonc).
-pub const MAX_BODY: usize = 2_600_000;
+pub const MAX_BODY: usize = 6_000_000;
 /// The Worker's answer is cut to this many bytes (its answers are a few hundred).
 const MAX_ANSWER: u64 = 16_384;
 
@@ -26,7 +26,7 @@ pub fn report_base() -> String {
 /// included; Err when no answer came (offline, DNS, TLS, timeout) or the body is not a report.
 pub fn send(base: &str, body: &str, version: &str) -> Result<(u16, String), String> {
     if body.len() > MAX_BODY {
-        return Err(format!("The report is {} bytes, more than the {MAX_BODY} the report service takes. Leave out the screenshot or the circuit.", body.len()));
+        return Err(format!("The report is {} bytes, more than the {MAX_BODY} the report service takes. Leave out a picture or the circuit.", body.len()));
     }
     match serde_json::from_str::<serde_json::Value>(body) {
         Ok(v) if v.get("v").and_then(|x| x.as_u64()) == Some(1) && v.get("description").map(|d| d.is_string()).unwrap_or(false) => {}
@@ -104,6 +104,28 @@ mod tests {
         for k in ["authorization", "cookie", "origin"] {
             assert!(get(k).is_none(), "{k} must not be sent");
         }
+    }
+
+    #[test]
+    fn a_suggestion_with_kind_and_three_big_pictures_goes_as_it_is() {
+        let (base, h) = serve_once("201 Created
+content-type: application/json
+content-length: 19
+connection: close
+
+{\"id\":\"abcdefghij\"}");
+        let pic = format!(r#"{{"type":"image/jpeg","data":"/9j/{}"}}"#, "A".repeat(1_390_000));
+        let body = format!(
+            r#"{{"v":1,"kind":"suggestion","description":"A Smith chart","version":"1.1.0","build":"desktop app","os":"windows","diagnostics":"","pictures":[{pic},{pic},{pic}]}}"#
+        );
+        assert!(body.len() > 4_000_000 && body.len() < MAX_BODY, "three shrunk pictures fit under the cap ({})", body.len());
+        let (status, _) = send(&base, &body, "1.1.0").unwrap();
+        assert_eq!(status, 201);
+        let (_, _, got) = h.join().unwrap();
+        assert_eq!(got, body, "kind and pictures are passed on unchanged");
+        // a body over the cap is still refused before any request
+        let big = format!(r#"{{"v":1,"description":"{}"}}"#, "x".repeat(MAX_BODY));
+        assert!(send("http://127.0.0.1:1", &big, "1").unwrap_err().contains("Leave out"));
     }
 
     #[test]

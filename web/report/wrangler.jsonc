@@ -14,7 +14,7 @@
   "vars": {
     // the web app's page; the desktop app sends from its own process, with no Origin
     "ALLOWED_ORIGINS": "https://app.bspicesim.com",
-    "MAX_REPORT_BYTES": "2600000",
+    "MAX_REPORT_BYTES": "6000000",
     "MAX_TOTAL_BYTES": "300000000",
     "PER_IP_DAILY": "10",
     "GLOBAL_DAILY": "300",

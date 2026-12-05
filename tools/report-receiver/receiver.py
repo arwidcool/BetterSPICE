@@ -6,9 +6,10 @@ Every minute it asks GET /api/owner/reports with the owner token, and for each n
   <out>/<YYYY-MM-DD>-<id>/diagnostics.txt  the diagnostics text the user saw in the dialog
   <out>/<YYYY-MM-DD>-<id>/<circuit>.bsc    the circuit, when the user attached it
   <out>/<YYYY-MM-DD>-<id>/screenshot.png   the picture (or .jpg), when the user attached it
-  <out>/<YYYY-MM-DD>-<id>/report.json      the report as the Worker gave it (without the files)
+  <out>/<YYYY-MM-DD>-<id>/picture1.png     the pictures a user added to a suggestion (picture1 to picture3, .png or .jpg)
+  <out>/<YYYY-MM-DD>-<id>/report.json      the report as the Worker gave it (without the files); "kind" is "bug" or "suggestion"
 Only after every file is written does it delete the report on the Worker. Then it shows the notification
-"New BetterSPICE bug report: <first line>"; clicking it opens the folder.
+"New BetterSPICE bug report" or "New BetterSPICE feature suggestion": <first line>"; clicking it opens the folder.
 
 The token is read from %USERPROFILE%\\.bspicesim\\report-owner-token (one line, kept outside git; BSR_TOKEN_FILE replaces
 the path). It is sent only to the report Worker and never printed or logged.
@@ -87,11 +88,12 @@ def folder_for(out, rep):
 
 def report_md(rep, files):
     when = datetime.fromtimestamp(rep['created'] / 1000).strftime('%Y-%m-%d %H:%M:%S')
+    kind = 'suggestion' if rep.get('kind') == 'suggestion' else 'bug'
     lines = [f"# {rep.get('summary') or 'Bug report'}", '',
-             f"- Report: {rep['id']}", f'- Received: {when}', f"- Version: {rep.get('version', '')}",
+             f"- Report: {rep['id']}", f'- Kind: {kind}', f'- Received: {when}', f"- Version: {rep.get('version', '')}",
              f"- Build: {rep.get('build', '')}", f"- System: {rep.get('os', '')}",
              f"- Contact: {rep['contact']}" if rep.get('contact') else '- Contact: none given']
-    lines += [f'- Attached: {", ".join(files)}' if files else '- Attached: nothing', '', '## What happened', '', rep.get('description', ''), '',
+    lines += [f'- Attached: {", ".join(files)}' if files else '- Attached: nothing', '', ('## What was suggested' if kind == 'suggestion' else '## What happened'), '', rep.get('description', ''), '',
               '## Diagnostics', '', 'See diagnostics.txt.', '']
     return '\n'.join(lines)
 
@@ -117,11 +119,19 @@ def save_report(api, out, entry):
         name = 'screenshot.png' if s.get('type') == 'image/png' else 'screenshot.jpg'
         (folder / name).write_bytes(base64.b64decode(s['data'], validate=True))
         files.append(name)
+    for pic in rep.get('pictures') or []:
+        n = str(pic.get('name', ''))
+        if not re.fullmatch(r'picture[1-3]', n):
+            continue
+        p = api.call('GET', f'/api/owner/reports/{rid}/{n}')
+        name = n + ('.png' if p.get('type') == 'image/png' else '.jpg')
+        (folder / name).write_bytes(base64.b64decode(p['data'], validate=True))
+        files.append(name)
     (folder / 'diagnostics.txt').write_text(rep.get('diagnostics') or '', encoding='utf-8')
     (folder / 'report.json').write_text(json.dumps(rep, indent=2), encoding='utf-8')
     # report.md last: a folder with report.md is a finished one
     (folder / 'report.md').write_text(report_md(rep, files), encoding='utf-8')
-    return folder, rep.get('summary') or 'Bug report'
+    return folder, rep.get('summary') or 'Bug report', rep.get('kind') or 'bug'
 
 
 def xml_escape(s):
@@ -149,12 +159,12 @@ $t.Group = 'bspice-reports'
 '''
 
 
-def show_toast(summary, folder, tag):
+def show_toast(summary, folder, tag, kind='bug'):
     """A silent Windows notification; clicking it opens `folder`. True when Windows took it."""
     if os.name != 'nt':
         return False
     text = summary if len(summary) <= 120 else summary[:117] + '...'
-    env = dict(os.environ, BSR_TOAST_XML=toast_xml('New BetterSPICE bug report', text, folder), BSR_TOAST_TAG=str(tag)[:16], BSR_TOAST_APP=TOAST_APP_ID)
+    env = dict(os.environ, BSR_TOAST_XML=toast_xml('New BetterSPICE feature suggestion' if kind == 'suggestion' else 'New BetterSPICE bug report', text, folder), BSR_TOAST_TAG=str(tag)[:16], BSR_TOAST_APP=TOAST_APP_ID)
     cmd = ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand',
            base64.b64encode(TOAST_PS.encode('utf-16-le')).decode()]
     try:
@@ -197,7 +207,7 @@ def pull_once(api, out, log, toast=True):
         return saved
     for entry in listing.get('reports', []):
         try:
-            folder, summary = save_report(api, out, entry)
+            folder, summary, kind = save_report(api, out, entry)
         except Exception as e:  # keep it on the Worker; the next pull tries again
             log(f"report {entry.get('id')}: not saved ({e}); left on the server")
             continue
@@ -207,7 +217,7 @@ def pull_once(api, out, log, toast=True):
             log(f"report {entry['id']}: saved in {folder} but not deleted on the server ({e}); the next pull saves it again over the same folder")
         log(f"report {entry['id']}: saved in {folder}")
         saved.append(folder)
-        if toast and not show_toast(summary, folder, entry['id']):
+        if toast and not show_toast(summary, folder, entry['id'], kind):
             log(f"report {entry['id']}: the notification could not be shown")
     return saved
 

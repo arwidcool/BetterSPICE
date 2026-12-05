@@ -9,6 +9,7 @@ export const WHATS_NEW: Release[] = [
   {
     version: '1.1.0',
     items: [
+      { title: "Suggest a feature", text: "Help > Suggest a feature sends what you would like to the developer, with up to 3 pictures. You see everything before you press Send." },
       { title: "Datasheet status on every model", text: "Models not yet checked against their datasheet carry an amber Unverified tag. Models fixed from their datasheet show Corrected from datasheet in the library." },
       { title: "Updated model library", text: "Thousands more models checked against their maker's datasheet, and the ones that disagreed corrected. The vendor's original files stay as they were." },
       { title: "Live view speed you can trust", text: "The toolbar and status bar show how fast the live view really runs and the step it actually takes." },

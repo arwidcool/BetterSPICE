@@ -32,6 +32,7 @@ import { CanvasSlot } from './CanvasSlot';
 import { DocTabs } from './DocTabs';
 import { HelpDialogs } from './HelpDialogs';
 import { ReportProblemDialog } from './ReportProblem';
+import { SuggestFeatureDialog } from './SuggestFeature';
 import { UpdateDialog } from './Updates';
 import { CrashPrompt } from './CrashPrompt';
 import { crashAsk } from '@/state/crashAsk';
@@ -177,6 +178,7 @@ export function App() {
       {dialog.value === 'report' && <Modal><ReportDialog /></Modal>}
       {(dialog.value === 'about' || dialog.value === 'shortcuts') && <Modal key={dialog.value}><HelpDialogs /></Modal>}
       {dialog.value === 'problem' && <Modal key="problem"><ReportProblemDialog /></Modal>}
+      {dialog.value === 'suggest' && <Modal key="suggest"><SuggestFeatureDialog /></Modal>}
       {dialog.value === 'update' && <Modal key="update"><UpdateDialog /></Modal>}
       {dialog.value === 'whatsnew' && <Modal key="whatsnew"><WhatsNew /></Modal>}
       {dialog.value === 'calc' && <Modal key="calc"><CalcWindow /></Modal>}

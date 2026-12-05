@@ -16,14 +16,14 @@ import { LIMITS, readAnswer, reportBody, reportPreview, reportProblem, reportUrl
 const facts = signal<DiagFacts | null>(null);
 
 /** The open circuit as its file text (sheets embedded) and a file name for it. */
-function circuitFile(): { name: string; text: string } {
+export function circuitFile(): { name: string; text: string } {
   const path = C.filePath.peek();
   const base = path ? path.split(/[\\/]/).pop() || 'circuit.bsc' : `${(C.root.peek().name || 'circuit').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80)}.bsc`;
   return { name: /\.bsc$/i.test(base) ? base : base + '.bsc', text: C.serialize(C.root.peek(), true) };
 }
 
 /** A picture of the schematic as the user sees it, made small enough to send (PNG, else a smaller PNG, else JPEG). */
-async function schematicPicture(): Promise<Picture | null> {
+export async function schematicPicture(): Promise<Picture | null> {
   const { viewCanvas } = await import('../editor/export');
   const v = viewCanvas();
   if (!v || v.width < 16 || v.height < 16) return null;
@@ -42,7 +42,7 @@ async function schematicPicture(): Promise<Picture | null> {
   return null;
 }
 
-async function send(body: ReturnType<typeof reportBody>): Promise<SendResult> {
+export async function send(body: ReturnType<typeof reportBody>): Promise<SendResult> {
   if (isDesktop() && !isBrowserMode()) {
     try {
       const r = await tauriInvoke<{ status: number; answer: string }>('send_report', { body: JSON.stringify(body) });

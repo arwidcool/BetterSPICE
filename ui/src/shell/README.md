@@ -26,6 +26,8 @@ The window around the editor. `App.tsx` assembles it: menu bar (`MenuBar.tsx`), 
 | `Palette.tsx` | The command palette (Ctrl+K): search over commands and library models. |
 | `PhoneNotice.tsx` | Notice on a phone-wide window, where the full editor does not fit. |
 | `ReportProblem.tsx` | Help > Report a problem: shows every field that would be sent. |
+| `SuggestFeature.tsx` | Help > Suggest a feature: the same send path with kind suggestion and up to 3 pictures. |
+| `suggestPictures.ts` | Shrinks a chosen picture below 1 MB (longest side 1920 px, JPEG or small PNG) in the browser. |
 | `Resizer.tsx` | Drag handles between panes, each driving a CSS variable. |
 | `ScrollTabs.tsx` | A tab strip that scrolls with arrows when it is wider than its room. |
 | `StatusBar.tsx` | The status bar with key hints. |

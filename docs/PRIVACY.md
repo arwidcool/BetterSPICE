@@ -23,10 +23,24 @@ The only thing the desktop app sends by itself is the **update check**.
 - **Help > BetterSPICE website** and **Help > Report a problem > Open the issue page** open your own web browser on the
   project's website or its GitHub issue page. Nothing is sent until you press Submit there.
 - **Help > Report a problem > Send** sends a bug report you wrote, only when you press Send (see Report a problem below).
+- **Help > Suggest a feature > Send** sends a suggestion you wrote, with up to 3 pictures you chose, only when you press Send (see Suggest a feature).
 
 Everything else stays on your PC: circuits, settings, the model library, the log (`betterspice.log` in the settings
 folder; Help > Open log folder shows it). The agent and MCP interface listens on `127.0.0.1` only and needs a token that
 stays on this PC.
+
+## Suggest a feature
+
+Help > Suggest a feature works like Report a problem and goes to the same service under the same rules: nothing is sent
+until you press **Send**, and the dialog shows everything it will send.
+
+- **Always in a sent suggestion:** the one line and the text you wrote, the app version, the build (desktop app or web
+  app) and the system name. **No diagnostics, log or part list** are sent.
+- **Only when you add or tick it (each starts off):** up to 3 pictures you choose (PNG, JPEG or WebP, at most 2 MB each;
+  the app shrinks each below 1 MB, as PNG or JPEG, before sending, and shows them in the dialog), the open circuit file,
+  a picture of the schematic, and an address you type so the developer can answer.
+- **Where it goes and how long it stays:** as for a report, below. The pictures are stored with the suggestion and deleted
+  with it.
 
 ## Report a problem
 
@@ -76,7 +90,7 @@ press it.
   starts only when you pair a tab and ends when you close the tab or unpair.
 - **Analytics.** The site uses **Cloudflare Web Analytics**, which counts page views and performance without cookies and
   without following people across sites. Cloudflare sees what any host sees (IP address, browser, page).
-- **Bug reports** you send with Help > Report a problem > Send go to `report.bspicesim.com`, as described above.
+- **Bug reports and feature suggestions** you send with Help > Report a problem > Send or Help > Suggest a feature > Send go to `report.bspicesim.com`, as described above.
 - **Hosting.** Cloudflare serves the pages and processes the requests above.
 
 ## Websites and mirrors
