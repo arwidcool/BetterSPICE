@@ -15,8 +15,11 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
         refused unless the proof failed before (or has no before check, with --reason given to proof), passes after,
         the item has a commit (items marked no_code may give --no-commit REASON instead) and every check in its
         gates_on is passed (tracker.py measure)
-  block ITEM --agent NAME --waits X --note TEXT    blocked, waiting for X (an item, a decision or anything else)
-  unblock ITEM --agent NAME [--note TEXT]
+  wait ITEM --agent NAME --waits X --note TEXT     Waiting: can go on later by itself, once X happens (another item,
+        a run, a build, a scheduled job, a later release step). Nothing is wrong. Shown blue.
+  block ITEM --agent NAME --waits X --note TEXT    Blocked: cannot be done at all until X is fixed or decided (a bug in
+        the way, a missing decision, a tool that does not work). Shown red. --note says what must change.
+  unblock ITEM --agent NAME [--note TEXT]          ends Waiting or Blocked
   note ITEM|- --agent NAME --note TEXT              a note on an item, or a general note with -
   decision D# [--state open|asked|decided] [--answer TEXT] [--by owner|lead] [--agent NAME]
         [--authority owner|lead] [--default TEXT] [--blocked TEXT] [--before-wave N]
@@ -68,7 +71,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REL = os.path.join('projects', 'audit-tracker', 'data', 'tracker.json')
 KINDS_WORK = ('progress', 'proof', 'commit', 'done', 'block')
-ST_NAME = {'todo': 'To do', 'doing': 'In progress', 'proving': 'Proving', 'done': 'Done', 'blocked': 'Blocked'}
+ST_NAME = {'todo': 'To do', 'doing': 'In progress', 'proving': 'Proving', 'done': 'Done', 'waiting': 'Waiting', 'blocked': 'Blocked'}
 
 
 class Refused(Exception):
@@ -252,10 +255,10 @@ def c_start(D, a):
         raise Refused(f"{i['id']} is already Done. Ask the lead before reopening it")
     at = parse_t(a.at).astimezone().replace(microsecond=0).isoformat() if a.at else now()
     for e in D['activity']:
-        if e['kind'] == 'start' and e['who'] == who and e['item'] == i['id'] and i['status'] in ('doing', 'proving', 'blocked'):
+        if e['kind'] == 'start' and e['who'] == who and e['item'] == i['id'] and i['status'] in ('doing', 'proving', 'waiting', 'blocked'):
             print(f"{i['id']} already started by {who} at {e['t']}")
             return False
-    i['status'] = 'doing' if i['status'] != 'blocked' else 'blocked'
+    i['status'] = i['status'] if i['status'] in ('waiting', 'blocked') else 'doing'
     i['agent'] = who
     i['started_at'] = i['started_at'] or at
     i['runs_used'] = i.get('runs_used', 0) + 1
@@ -392,26 +395,32 @@ def c_done(D, a):
     return True
 
 
-def c_block(D, a):
+def c_block(D, a, status='blocked'):
     who = need_agent(a)
     i = item(D, a.item)
     no_umbrella(i)
-    i['status'] = 'blocked'
+    if i['status'] == 'done':
+        raise Refused(f"{i['id']} is already Done")
+    i['status'] = status
     w = [x.strip() for x in a.waits.split(',') if x.strip()]
     i['waits'] = sorted(set(i.get('waits', [])) | set(w))
     i['note'] = a.note
     touch(i, who)
-    log(D, who, i['id'], 'block', f"Waits for {', '.join(w)}. {a.note}")
-    print(f"{i['id']} Blocked, waits for {', '.join(w)}")
+    log(D, who, i['id'], 'block' if status == 'blocked' else 'wait', f"{'Blocked until' if status == 'blocked' else 'Waits for'} {', '.join(w)}. {a.note}")
+    print(f"{i['id']} {ST_NAME[status]}, {'blocked until' if status == 'blocked' else 'waits for'} {', '.join(w)}")
     return True
+
+
+def c_wait(D, a):
+    return c_block(D, a, 'waiting')
 
 
 def c_unblock(D, a):
     who = need_agent(a)
     i = item(D, a.item)
     no_umbrella(i)
-    if i['status'] != 'blocked':
-        raise Refused(f"{i['id']} is not Blocked (it is {ST_NAME[i['status']]})")
+    if i['status'] not in ('blocked', 'waiting'):
+        raise Refused(f"{i['id']} is not Waiting or Blocked (it is {ST_NAME[i['status']]})")
     i['status'] = 'doing' if i['agent'] else 'todo'
     i['waits'] = []
     if a.note:
@@ -893,12 +902,12 @@ def c_status(D, a):
     items = [i for i in D['items'] if not i.get('children')]
     c = {k: sum(1 for i in items if i['status'] == k) for k in ST_NAME}
     m = D['meta']
-    print(f"{m['title']}: {c['done']} of {len(items)} done, {c['proving']} proving, {c['doing']} in progress, {c['blocked']} blocked, {c['todo']} to do")
+    print(f"{m['title']}: {c['done']} of {len(items)} done, {c['proving']} proving, {c['doing']} in progress, {c['waiting']} waiting, {c['blocked']} blocked, {c['todo']} to do")
     print(f"Plan start (wave 1): {m['start_date'] or 'not set'}. Updated {m['updated']} by {m['updated_by']}. Agent runs {m['runs_used']} of {m['runs_planned']}.")
-    for k in ('doing', 'proving', 'blocked'):
+    for k in ('doing', 'proving', 'waiting', 'blocked'):
         for i in items:
             if i['status'] == k:
-                extra = f" waits for {', '.join(i.get('waits') or i['needs'])}" if k == 'blocked' else (f" left: {i['left']}" if i.get('left') else '')
+                extra = f" waits for {', '.join(i.get('waits') or i['needs'])}" if k in ('waiting', 'blocked') else (f" left: {i['left']}" if i.get('left') else '')
                 print(f"  {ST_NAME[k]:<12} {i['id']:<4} {i['agent'] or '':<8} {i['title'][:60]}{extra}")
     op = [d['id'] for d in D['decisions'] if d['state'] in ('open', 'asked')]
     print(f"Decisions open: {', '.join(op) or 'none'}")
@@ -1336,9 +1345,11 @@ def parser():
     p = sub('commit', c_commit, 'item', 'sha', help='record a commit'); p.add_argument('--note')
     p = sub('done', c_done, 'item', help='mark done (proof and a commit needed)')
     p.add_argument('--note'); p.add_argument('--no-commit', metavar='REASON')
-    p = sub('block', c_block, 'item', help='blocked, waits for something')
+    p = sub('wait', c_wait, 'item', help='waiting: goes on later by itself once X happens (blue)')
     p.add_argument('--waits', required=True); p.add_argument('--note', required=True)
-    p = sub('unblock', c_unblock, 'item', help='no longer blocked'); p.add_argument('--note')
+    p = sub('block', c_block, 'item', help='blocked: cannot be done until X is fixed or decided (red)')
+    p.add_argument('--waits', required=True); p.add_argument('--note', required=True)
+    p = sub('unblock', c_unblock, 'item', help='ends Waiting or Blocked'); p.add_argument('--note')
     p = sub('note', c_note, 'item', help='a note on an item, or - for a general note'); p.add_argument('--note', required=True)
     p = sub('decision', c_decision, 'id', help='an owner decision')
     p.add_argument('--state', choices=['open', 'asked', 'decided']); p.add_argument('--answer')
