@@ -200,6 +200,7 @@ fn easyeda_projects_match_their_pcb() {
         }
     }
     eprintln!("{ok} of {compared} EasyEDA projects match their PCB exactly");
+    assert!(compared >= 5, "only {compared} EasyEDA projects were compared, the floor is 5 (an empty list must fail)");
     assert!(ok as f64 >= 0.9 * compared as f64, "{ok} of {compared}");
 }
 
