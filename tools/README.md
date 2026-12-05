@@ -23,6 +23,7 @@ This folder holds the scripts around the code: test runners, QA scripts that dri
 | `manual/` | Build of the PDF manual and the in-app guide from one set of chapter sources. |
 | `model-index/` | The model catalog pipeline: indexing, audits, validation baking, replacements and retirement. |
 | `mutation/` | The mutation driver of `bspice verify`: plants the engine bugs of `verification/mutations/set.txt` one at a time and counts the ones the suite catches. |
+| `netlist-golden/` | Golden ngspice netlists of every example and the edit-guard results, read by `tools/test/netlist_guard.py` and `netlist_guard_edits.mjs` (item 2.3). |
 | `release-email/` | Sends the release email to the people who signed up on the website, run by the release workflow. |
 | `param-kinds/` | Generator of the list of numeric part parameters for the command line. |
 | `picker/` | Builders of the library picker data for inductors, op-amps and regulators. |

@@ -22,6 +22,8 @@ Build the binaries first and point `CARGO_TARGET_DIR` at a folder on a separate 
 | `identity.py` | The identity check: the engine of one commit gives bit-identical results to a reference commit, on the FMA and the no-FMA path. |
 | `linux-smoke.py` | Runs the Linux smoke test of the app and the CLI in a throwaway WSL distro that is removed afterwards. |
 | `loud_skips_check.py` | Self check of the loud skips: with ngspice hidden a ngspice test fails under `BS_REQUIRE_ALL=1` and skips with a SKIPPED line without it. With ngspice it passes. Run by the entry `ib4-loud-skips`. |
+| `netlist_guard.py` | Netlist-diff guard (audit item 2.3): exports the ngspice netlist of every example (4 workers) and compares it with `tools/netlist-golden/*.cir`. A change prints the circuit and a diff. `--update` rewrites the goldens. Run by the entry `netlist-guard`. |
+| `netlist_guard_edits.mjs` | Edit guard (audit item 2.3): rotate, mirror, move and paste on every example, connections compared before and after, against `tools/netlist-golden/edits.txt`. Run by the entry `edit-guard`. |
 | `perf-thresholds.json` | The release limits and minimums of the performance tests. |
 | `perf.py` | The performance tests P1 to P15: warm-up, repeats, minimum or median, a quiet-machine flag and baseline compare. |
 | `realexe-list.json` | The real-app scripts that `realexe.py` runs, with the serial ones and the quick-tier smoke set marked. |
