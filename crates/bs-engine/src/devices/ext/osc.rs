@@ -83,6 +83,41 @@ pub fn check_part(p: &Part, out: &mut Vec<Diag>) {
             out.push(variant_err(p, allowed));
         }
     }
+    if p.kind != "xo" {
+        if let Err(d) = cm_check(p) {
+            out.push(d);
+        }
+    }
+}
+
+/// The BVD values (freq, esr, c0, cm, cl) of a crystal or resonator. The resonator's cl is half its cl_int (the two load
+/// caps in series).
+fn bvd_values(p: &Part) -> (f64, f64, f64, f64, f64) {
+    if p.kind == "xtal" {
+        (p.num("freq", 16e6), p.num("esr", 40.0), p.num("c0", 3e-12), p.num("cm", 7e-15), p.num("cl", 18e-12))
+    } else {
+        let cl_int = p.num("cl_int", 15e-12);
+        (p.num("freq", 8e6), p.num("rm", 10.0), p.num("c0", 20e-12), p.num("cm", 2e-12), 0.5 * cl_int)
+    }
+}
+
+/// `E_PARAM` unless cm < c0 + cl. A piezo part's motional capacitance is a small part of its shunt capacitance (quartz
+/// C0 / C1 about 200 to 400, ceramic resonators about 5 to 15), and fs = freq / (1 + cm / (2 (c0 + cl))) is a load
+/// pulling of some 100 ppm (crystal) to a few % (resonator) that holds only then. At cm = 1 MF the series resonance fell
+/// to 1 nHz and Lm rose to 5.6e10 H, and 1 MF beside 1 kOhm pin resistors took the node equations past double
+/// precision: the pin voltages grew to 1e294 V and the drive level to infinity. c0 = cl = 0 gave fs = 0.
+fn cm_check(p: &Part) -> Result<(), Diag> {
+    let (_, _, c0, cm, cl) = bvd_values(p);
+    if cm < c0 + cl {
+        return Ok(());
+    }
+    let (ck, both) = if p.kind == "xtal" { ("cl", "c0 + cl") } else { ("cl_int", "c0 + cl_int / 2") };
+    Err(param_err(
+        p,
+        "cm",
+        format!("{} ({}) parameter cm = {} must be below {} = {}: the motional capacitance is a small part of the shunt capacitance.", p.id, p.kind, fmt(cm), both, fmt(c0 + cl)),
+        format!("Set {} cm below {} (crystals have a few fF, ceramic resonators a few pF), or raise c0 or {}.", p.id, fmt(c0 + cl), ck),
+    ))
 }
 
 pub fn dc_info(p: &Part) -> Option<DcInfo> {
@@ -249,12 +284,8 @@ impl Bvd {
         let n = &p.nets;
         let xtal = p.kind == "xtal";
         let var = p.variant.as_deref();
-        let (freq, esr, c0, cm, cl) = if xtal {
-            (p.num("freq", 16e6), p.num("esr", 40.0), p.num("c0", 3e-12), p.num("cm", 7e-15), p.num("cl", 18e-12))
-        } else {
-            let cl_int = p.num("cl_int", 15e-12);
-            (p.num("freq", 8e6), p.num("rm", 10.0), p.num("c0", 20e-12), p.num("cm", 2e-12), 0.5 * cl_int)
-        };
+        cm_check(p)?;
+        let (freq, esr, c0, cm, cl) = bvd_values(p);
         let ppm = if xtal { p.num("ppm", 0.0) } else { 0.0 };
         let fs = freq * (1.0 + ppm * 1e-6) / (1.0 + cm / (2.0 * (c0 + cl)));
         let lm = 1.0 / ((2.0 * PI * fs).cr_powi(2) * cm);

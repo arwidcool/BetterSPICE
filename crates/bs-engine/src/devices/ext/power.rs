@@ -451,7 +451,7 @@ impl Device for Ldo {
             self.cap2 = Cap2::new(s, self.p2, self.nets[2]);
         }
         let nodes = self.fd_nodes();
-        self.fd = FdLim::new(s, &nodes, &[(1, 2), (0, 2)], 1.0);
+        self.fd = FdLim::new(s, &nodes, &[(1, 2), (0, 2)], 1.0).fine();
         if self.p.psrr.is_some() {
             self.lag = PsrrLag::new(s, &nodes, self.nets[0], self.nets[2]);
         }

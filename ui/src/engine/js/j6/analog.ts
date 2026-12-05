@@ -103,6 +103,10 @@ function bufI(r: number, sg: number, vos: number, cm: number, v: ArrayLike<numbe
   i[4] = 0;
 }
 
+/** analog.rs INAMP_SV_MIN: the smallest linear range (V) of the inamp's slew tanh (a real input stage stays linear to
+ *  at least 52 mV; at 1.9 nV the trapezoidal rule made the output chatter around its target) */
+const INAMP_SV_MIN = 1e-3;
+
 interface OutDef { pin: number; vp: number; vn: number; r: number; p: AmpP; tn: number[]; eff: number | null }
 
 /** analog.rs Amp for inamp (rg, fixed / diff), mult (AD633: (x1 - x2)(y1 - y2) / scale + z) and audioamp (btl class D,
@@ -143,7 +147,8 @@ class Amp extends Dev {
       const g = v === 'rg' ? 10 : Math.max(Math.abs(num(p, 'gain', 1)), 1);
       const tau = g / (2 * Math.PI * num(p, 'gbw', 1e6));
       this.taus.push(tau);
-      this.outs[0].p.sv = tau * num(p, 'slew', 1.2e6);
+      // analog.rs inamp_sv: the slew tanh's range at least INAMP_SV_MIN (1 mV)
+      this.outs[0].p.sv = Math.max(tau * num(p, 'slew', 1.2e6), INAMP_SV_MIN);
       this.isrc.push([num(p, 'iq', 1.3e-3), vp, vn]);
     } else if (p.type === 'mult') {
       const vp = i('v+'), vn = i('v-');

@@ -661,11 +661,41 @@ pub fn gas_curve(variant: Option<&str>) -> (f64, f64, f64) {
     }
 }
 
+/// The warm sensor's resistance from its curve, Rs = r0 (ppm / ppm0)^-k, with the variant's curve for the keys the part
+/// does not set.
+pub fn gas_rs(p: &Part) -> f64 {
+    let (r0, ppm0, k) = gas_curve(p.variant.as_deref());
+    p.num("r0", r0) * (p.num("ppm", 100.0) / p.num("ppm0", ppm0)).cr_powf(-p.num("k", k))
+}
+
+/// `E_PARAM` when the curve gives no finite resistance above 0 (a k of 1e6 puts (ppm / ppm0)^-k at infinity or 0). A real
+/// sensing layer is a finite resistor (the MQ data sheets: a few kOhm to a few MOhm over the rated range), and an Rs of
+/// infinity or 0 put a non-finite value on the rs readout or an infinite conductance in the matrix.
+pub fn gas_rs_check(p: &Part) -> Result<f64, Diag> {
+    let rs = gas_rs(p);
+    if rs.is_finite() && rs > 0.0 {
+        return Ok(rs);
+    }
+    let (_, ppm0, k) = gas_curve(p.variant.as_deref());
+    Err(param_err(
+        p,
+        "k",
+        format!(
+            "{} (gas) sensor curve r0 (ppm / ppm0)^-k gives Rs = {} with k = {}, ppm = {} and ppm0 = {}: no finite resistance above 0.",
+            p.id,
+            fmt(rs),
+            fmt(p.num("k", k)),
+            fmt(p.num("ppm", 100.0)),
+            fmt(p.num("ppm0", ppm0))
+        ),
+        format!("Set {} k to the slope of its data sheet curve (about 0.3 to 0.7 for the MQ sensors), or bring ppm closer to ppm0.", p.id),
+    ))
+}
+
 impl Gas {
     pub fn build(p: &Part) -> Result<Box<dyn Device>, Diag> {
         let rh = p.num("r_h", 33.0);
-        let (r0, ppm0, k) = gas_curve(p.variant.as_deref());
-        let rs = p.num("r0", r0) * (p.num("ppm", 100.0) / p.num("ppm0", ppm0)).cr_powf(-p.num("k", k));
+        let rs = gas_rs_check(p)?;
         Ok(Box::new(Gas { nets: p.nets.clone(), gh: G2::default(), gs: G2::default(), rh, rs_clean: rs, tau: p.num("tau_heat", 30.0), warm: 0.0, p_ref: 25.0 / rh }))
     }
     fn rs(&self) -> f64 {
@@ -714,7 +744,10 @@ impl Device for Gas {
         }
     }
     fn update(&mut self, p: &Part) -> Result<bool, Diag> {
-        self.rs_clean = p.num("r0", 10e3) * (p.num("ppm", 100.0) / p.num("ppm0", 1000.0)).cr_powf(-p.num("k", 0.4));
+        // the same curve as `build`, the variant's for the keys the part does not set (it read 10 kOhm, 1000 ppm and
+        // 0.4 here, so a live ppm edit on an MQ-135 or MQ-7 left the variant's curve and the live view no longer matched
+        // Simulate)
+        self.rs_clean = gas_rs_check(p)?;
         Ok(true)
     }
 }

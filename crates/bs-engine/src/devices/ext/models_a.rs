@@ -52,6 +52,9 @@ pub fn check_part(p: &Part, out: &mut Vec<Diag>) {
             out.push(variant_err(p, &vs));
         }
     }
+    if p.kind == "inamp" {
+        out.extend(super::analog::slew_floor_warning(p));
+    }
 }
 
 // ------------------------------------------------------------- I2C target

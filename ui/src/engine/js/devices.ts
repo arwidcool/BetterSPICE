@@ -2505,8 +2505,9 @@ export const sigmoid = (x: number) => (x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.ex
 export const softplus = (x: number) => (x > 30 ? x : x < -30 ? Math.exp(x) : Math.log1p(Math.exp(x)));
 const sclamp = (x: number, lo: number, hi: number, w: number) => (hi <= lo ? 0.5 * (lo + hi) : smin2(smax2(x, lo, Math.min(w, 0.25 * (hi - lo))), hi, Math.min(w, 0.25 * (hi - lo))));
 /** device.rs FdBlock: an N-node block stamped by its linearisation at the iterate (the Jacobian by forward differences).
- *  `f(v, out)` gives the current into the block at each node (out zero on entry). */
-export function fdStamp(c: Ctx, nodes: number[], v: number[], f: (v: number[], out: FdOut) => void): void {
+ *  `f(v, out)` gives the current into the block at each node (out zero on entry). `rel` is the difference step per volt:
+ *  1e-6, or 1e-9 for a block whose currents turn over within microvolts (common.rs FdLim::fine, the ldo). */
+export function fdStamp(c: Ctx, nodes: number[], v: number[], f: (v: number[], out: FdOut) => void, rel = 1e-6): void {
   // work arrays kept per block size, typed, and the context's fields read once: the same operations in the same order
   // (zero-filled arrays made or filled on every call, and the context read in the inner loop, cost 4x the block's own
   // currents)
@@ -2517,7 +2518,7 @@ export function fdStamp(c: Ctx, nodes: number[], v: number[], f: (v: number[], o
   for (let col = 0; col < n; col++) {
     const cn = nodes[col];
     if (cn === 0) continue;
-    const vc = v[col], d = 1e-6 * Math.max(Math.abs(vc), 1);
+    const vc = v[col], d = rel * Math.max(Math.abs(vc), 1);
     v[col] = vc + d;
     for (let r = 0; r < n; r++) i1[r] = 0;
     f(v, i1); v[col] = vc;
@@ -4378,7 +4379,8 @@ class Ldo extends Dev {
     this.lv = v.slice();
     // a DC solve is the steady state (input low-pass = input): no ripple term
     const lp = c.dc ? NaN : this.lpIn, ss = this.ss(c.t, !!c.dc);
-    fdStamp(c, nd, v, (vv, o) => this.cur(vv, o, lp, ss));
+    // power.rs Ldo: FdLim::fine, the 1e-9 V difference step (the pass element turns over within 5 uV)
+    fdStamp(c, nd, v, (vv, o) => this.cur(vv, o, lp, ss), 1e-9);
   }
   update(c: Ctx) {
     if (!this.ok) return 0;
@@ -4547,6 +4549,15 @@ class Bvd extends Dev {
     const ppm = xtal ? num('ppm', 0) : 0;
     for (const [k, x] of [['freq', freq], [xtal ? 'esr' : 'rm', esr], ['cm', cm]] as [string, number][]) if (!(x > 0)) errs.push(`${this.id}: ${k} = ${x} is invalid. Allowed range: ${k} > 0.`);
     if (errs.length) { this.ok = false; return errs; }
+    // osc.rs cm_check: the motional capacitance is a small part of the shunt capacitance (cm < c0 + cl)
+    if (!(cm < c0 + cl)) {
+      const fmt = (x: number) => (x === 0 || (Math.abs(x) >= 1e-3 && Math.abs(x) < 1e6) ? String(Math.round(x * 1e9) / 1e9) : x.toExponential().replace('e+', 'e'));
+      const both = xtal ? 'c0 + cl' : 'c0 + cl_int / 2';
+      this.ok = false;
+      this.loadDiags = [{ code: 'E_PARAM', message: `${this.id} (${this.part.type}) parameter cm = ${fmt(cm)} must be below ${both} = ${fmt(c0 + cl)}: the motional capacitance is a small part of the shunt capacitance.`, fix: `Set ${this.id} cm below ${fmt(c0 + cl)} (crystals have a few fF, ceramic resonators a few pF), or raise c0 or ${xtal ? 'cl' : 'cl_int'}.`, severity: 'error' }];
+      return errs;
+    }
+    this.ok = true; this.loadDiags = [];
     this.fs = freq * (1 + ppm * 1e-6) / (1 + cm / (2 * (c0 + cl)));
     this.Lm = 1 / ((2 * Math.PI * this.fs) ** 2 * cm);
     this.esr = esr; this.cmv = cm; this.c0v = c0;

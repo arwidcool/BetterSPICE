@@ -86,6 +86,7 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | `hl_live_hunt.rs` | Regressions for findings in the live engine. |
 | `hu2_identity.rs` | The live view at Simulate's step gives Simulate's numbers to the last bit, on a set of circuits. |
 | `hunt_hk.rs` | Engine regressions found against closed forms. |
+| `ic3_param_edges.rs` | The causes of the red `ext_param_edges` cases one by one: a gas sensor curve with no finite Rs and a crystal with cm at or above c0 + cl are refused, a live gas edit keeps the variant curve, an ldo with IN and OUT on the same edge and an inamp at gbw 1 PHz step normally. |
 | `ics.rs` | Analog IC macromodels: op-amp, comparator with hysteresis, reference, LDO, buck, 555, logic gates, flip-flop, counter, `pwmgen` and `ctrl`. |
 | `iso_ground.rs` | Isolated grounds: a `gnd` part with a `net` name is its own domain, tied to the main ground only through its isolation barrier. |
 | `iso_parts.rs` | Isolating parts with two grounds: the isolated DC/DC and the isolated gate driver. |

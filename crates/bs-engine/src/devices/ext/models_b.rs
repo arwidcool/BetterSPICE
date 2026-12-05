@@ -85,6 +85,11 @@ pub fn check_part(p: &Part, out: &mut Vec<Diag>) {
             out.push(d);
         }
     }
+    if p.kind == "gas" {
+        if let Err(d) = super::modules::gas_rs_check(p) {
+            out.push(d);
+        }
+    }
 }
 
 /// Pin names of a part of one of these types (mcu generic: `pinout`, the 6-pin default or numbers).

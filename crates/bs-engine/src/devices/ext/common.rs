@@ -901,9 +901,19 @@ pub struct FdLim {
     v: Vec<f64>,
     i0: Vec<f64>,
     i1: Vec<f64>,
+    /// difference the Jacobian with the doctor's fine step (1e-9 V per volt) in every solve, not only the patient one
+    fine: bool,
 }
 
 impl FdLim {
+    /// The fine difference step in every solve: for a block whose currents turn over within a few microvolts (the ldo's
+    /// pass element between source and sink, 10 uA through its 0.5 ohm dropout resistance: 5 uV), where the 1 uV step
+    /// spans a good part of the knee and Newton, on that secant, failed at all but 1e-13 s steps whenever IN and OUT
+    /// were within a few microvolts of each other.
+    pub fn fine(mut self) -> FdLim {
+        self.fine = true;
+        self
+    }
     /// `lim`: pairs (node index, reference node index) into `nodes` whose
     /// difference moves by at most `dv0` per Newton iteration.
     pub fn new(s: &mut Setup, nodes: &[usize], lim: &[(usize, usize)], dv0: f64) -> FdLim {
@@ -926,6 +936,7 @@ impl FdLim {
             v: vec![0.0; n],
             i0: vec![0.0; n],
             i1: vec![0.0; n],
+            fine: false,
         }
     }
     pub fn load<F: FnMut(&[f64], &mut [f64])>(&mut self, cx: &mut LoadCtx, mut f: F) {
@@ -988,7 +999,7 @@ impl FdLim {
             let vc = self.v[c];
             // the doctor's patient solve: a perturbation of 1e-6 V moves the current of a stiff output (a regulator's 0.05
             // ohm) by 20 uA, across the 1 uA knee of its sink cut-off, and Newton stalls on that secant at a tight reltol
-            let d = if cx.fine_fd { 1e-9 } else { 1e-6 } * vc.abs().max(1.0);
+            let d = if cx.fine_fd || self.fine { 1e-9 } else { 1e-6 } * vc.abs().max(1.0);
             self.v[c] = vc + d;
             for x in self.i1.iter_mut() {
                 *x = 0.0;

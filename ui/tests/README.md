@@ -93,6 +93,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `hx1-hunt.test.mjs` | Regression tests for the schematic editor, label and panel bugs found in one hunt, one test per bug. |
 | `hx1-quit.test.mjs` | Quit and closing the window with unsaved work: the unsaved tabs reach the close prompt and Save saves them. |
 | `i4-vcvs-default.test.mjs` | A controlled source added or placed without a variant is the plain one-control source with the usual four pins. |
+| `ic3-param-edges.test.mjs` | The JS fallback twins of the `ic3_param_edges.rs` fixes: gas curve check and live edit, crystal cm below c0 + cl, the ldo fine difference step and the inamp slew range floor. |
 | `import-exts-hx3.test.mjs` | The file types File > Import offers, a dropped file and the importer accept are the same list, including `.eprj2`. |
 | `inspector-nudge.test.mjs` | Keyboard nudging in the Inspector (step sizes with Shift and Ctrl), field headings and the reset rule. |
 | `iso-two-grounds.test.mjs` | Isolating parts (isolated DC/DC, isolated gate driver) have two grounds, and older files keep their symbol. |

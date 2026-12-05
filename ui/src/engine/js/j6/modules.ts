@@ -291,6 +291,23 @@ class Peltier extends Dev {
 export function gasCurve(v: string | undefined): [number, number, number] {
   return v === 'mq135' ? [76.6e3, 116.6, 1 / 2.769] : v === 'mq7' ? [10e3, 99.04, 1 / 1.518] : [10e3, 574.25, 1 / 2.222];
 }
+/** common.rs fmt: plain below 1e6 (rounded to 1e-9), else exponent form (inf as Rust prints it) */
+const fmtNum = (x: number) => (!isFinite(x) ? (isNaN(x) ? 'NaN' : x > 0 ? 'inf' : '-inf') : x === 0 || (Math.abs(x) >= 1e-3 && Math.abs(x) < 1e6) ? String(Math.round(x * 1e9) / 1e9) : x.toExponential().replace('e+', 'e'));
+/** modules.rs gas_rs: Rs = r0 (ppm / ppm0)^-k, the variant's curve for the keys the part does not set */
+export function gasRs(p: BscPart): number {
+  const [r0, ppm0, k] = gasCurve(p.variant);
+  return num(p, 'r0', r0) * Math.pow(num(p, 'ppm', 100) / num(p, 'ppm0', ppm0), -num(p, 'k', k));
+}
+/** modules.rs gas_rs_check: E_PARAM when the curve gives no finite resistance above 0 */
+function gasRsErr(p: BscPart, rs: number) {
+  const [, ppm0, k] = gasCurve(p.variant);
+  return {
+    code: 'E_PARAM',
+    message: `${p.id} (gas) sensor curve r0 (ppm / ppm0)^-k gives Rs = ${fmtNum(rs)} with k = ${fmtNum(num(p, 'k', k))}, ppm = ${fmtNum(num(p, 'ppm', 100))} and ppm0 = ${fmtNum(num(p, 'ppm0', ppm0))}: no finite resistance above 0.`,
+    fix: `Set ${p.id} k to the slope of its data sheet curve (about 0.3 to 0.7 for the MQ sensors), or bring ppm closer to ppm0.`,
+    severity: 'error' as const,
+  };
+}
 /** modules.rs Gas */
 class Gas extends Dev {
   spec: ParamSpec = {};
@@ -299,16 +316,19 @@ class Gas extends Dev {
   setup() {
     const p = this.part;
     if (this.built) {
-      // Gas::update: the defaults it reads are 10 k, 1000 ppm and 0.4, not the variant's curve
-      if (this.ok) this.rsClean = num(p, 'r0', 10e3) * Math.pow(num(p, 'ppm', 100) / num(p, 'ppm0', 1000), -num(p, 'k', 0.4));
+      // Gas::update: the same curve as the build. A value that gives no finite Rs is refused and the old Rs stays
+      if (!this.ok) return;
+      const rs = gasRs(p);
+      if (isFinite(rs) && rs > 0) { this.rsClean = rs; this.loadDiags = []; } else this.loadDiags = [gasRsErr(p, rs)];
       return;
     }
     this.built = true;
     const bad = badVariant(p);
     if (bad) { this.ok = false; this.loadDiags = [bad]; return; }
+    const rs = gasRs(p);
+    if (!(isFinite(rs) && rs > 0)) { this.ok = false; this.loadDiags = [gasRsErr(p, rs)]; return; }
     this.rh = num(p, 'r_h', 33);
-    const [r0, ppm0, k] = gasCurve(p.variant);
-    this.rsClean = num(p, 'r0', r0) * Math.pow(num(p, 'ppm', 100) / num(p, 'ppm0', ppm0), -num(p, 'k', k));
+    this.rsClean = rs;
     this.tau = num(p, 'tau_heat', 30); this.pRef = 25 / this.rh;
   }
   rs() { return this.rsClean * (1 + 9 * (1 - Math.min(Math.max(this.warm, 0), 1))); }

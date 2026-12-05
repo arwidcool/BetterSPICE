@@ -81,6 +81,56 @@ fn out_stage(r: f64, v: &[f64], i: &mut [f64]) {
     i[3] = 0.0;
 }
 
+/// Smallest linear range (V) of the inamp's slew tanh. The output leaves its linear range at sv = slew tau =
+/// slew gain / (2 pi gbw). A real amplifier's input stage stays linear to slew / (2 pi gbw) >= 2 VT = 52 mV (a bipolar
+/// pair, more for CMOS or emitter degeneration), so sv is at least 52 mV x gain. A gbw of 1 PHz beside the default
+/// 1.2 V/us gave sv = 1.9 nV: in every step longer than the 1.6 fs pole the trapezoidal rule then flipped the slew
+/// current between +sv and -sv, the output chattered 1 mV around its target and the step fell to 1 ns (1.5 ms took
+/// minutes). Below this floor the part slews faster than its slew spec (`slew_floor_warning` says so).
+pub const INAMP_SV_MIN: f64 = 1e-3;
+
+/// The gain the inamp's pole is set from (rg: 10, fixed and diff: |gain|, at least 1).
+fn inamp_g(p: &Part) -> f64 {
+    if p.variant.as_deref().unwrap_or("rg") == "rg" { 10.0 } else { p.num("gain", 1.0).abs().max(1.0) }
+}
+
+/// The inamp's slew range sv = slew tau, at least `INAMP_SV_MIN`.
+fn inamp_sv(p: &Part) -> f64 {
+    (inamp_g(p) / (2.0 * PI * p.num("gbw", 1e6)) * p.num("slew", 1.2e6)).max(INAMP_SV_MIN)
+}
+
+/// `W_PARAM` when the inamp's gbw and slew give a slew range below `INAMP_SV_MIN` (the model then holds the range there,
+/// so the part slews faster than its slew spec), as the op-amp's swing warning does.
+pub fn slew_floor_warning(p: &Part) -> Option<Diag> {
+    let (gbw, slew) = (p.num("gbw", 1e6), p.num("slew", 1.2e6));
+    if !(gbw > 0.0 && slew > 0.0) {
+        return None;
+    }
+    let g = inamp_g(p);
+    let sv = g / (2.0 * PI * gbw) * slew;
+    if sv >= INAMP_SV_MIN {
+        return None;
+    }
+    let gbw_max = g * slew / (2.0 * PI * INAMP_SV_MIN);
+    Some(
+        Diag::warning(
+            "W_PARAM",
+            format!(
+                "{}: with gbw {} and slew {} the output would leave its linear range at {}. A real amplifier stays linear to at least 52 mV there, so the engine holds the range at {} and this part slews faster than its {} spec.",
+                p.id,
+                crate::diag::eng(gbw, "Hz"),
+                crate::diag::eng(slew, "V/s"),
+                crate::diag::eng(sv, "V"),
+                crate::diag::eng(INAMP_SV_MIN, "V"),
+                crate::diag::eng(slew, "V/s")
+            ),
+            format!("Lower {} gbw to at most {}, or raise its slew.", p.id, crate::diag::eng(gbw_max, "Hz")),
+        )
+        .with_parts([p.id.clone()])
+        .with_at(p.pins.first().copied()),
+    )
+}
+
 /// Pole node: tau dY/dt + Y = target (target computed by the caller's FdBlock row).
 struct Pole {
     y: usize,
@@ -807,11 +857,11 @@ impl Amp {
                     o.p.cm = cm;
                     a.outs.push(o);
                 }
-                // pole at gbw / gain (closed loop), slew-limited at `slew`
+                // pole at gbw / gain (closed loop), slew-limited at `slew`, the slew tanh's range at least INAMP_SV_MIN
                 let g = if var == "rg" { 10.0 } else { p.num("gain", 1.0).abs().max(1.0) };
                 let tau = g / (2.0 * PI * p.num("gbw", 1e6));
                 a.taus.push(tau);
-                a.outs[0].p.sv = tau * p.num("slew", 1.2e6);
+                a.outs[0].p.sv = inamp_sv(p);
                 a.isrc.push((G2::default(), p.num("iq", 1.3e-3), vp, vn));
             }
             "mult" => {
