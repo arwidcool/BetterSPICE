@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! The live engine run natively, for the desktop app's heavy circuits (0.5.0 item 4).
 //!
 //! [`Session`] holds one `bs_engine::Live` and answers the same calls as the WASM `Engine` of crates/bs-wasm (the live

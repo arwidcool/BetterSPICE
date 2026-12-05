@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! bs-wasm: wasm-bindgen wrapper around bs-engine for the live view.
 //!
 //! JS API (built by `scripts/build-wasm.ps1` into `ui/src/engine/wasm/pkg`):

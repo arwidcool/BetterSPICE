@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! bs-import: open KiCad and EasyEDA Pro schematics as BetterSPICE `.bsc` circuits.
 //!
 //! Pipeline: reader (KiCad S-expressions / EasyEDA JSON lines / EasyEDA V3 log) -> neutral [`ir::Ir`]

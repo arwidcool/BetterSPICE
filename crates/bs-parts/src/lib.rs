@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! bs-parts: the `.bspart` part standard (docs/BSPART.md).
 //!
 //! * [`load`] parses and validates a `.bspart` JSON text.

@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Number columns of large results, kept out of `serde_json::Value`s while the desktop app packs a result.
 //!
 //! A transient result is a time axis and one column per signal. As a `serde_json::Value` every number takes a 32-byte
