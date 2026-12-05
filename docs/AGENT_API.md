@@ -122,7 +122,7 @@ Requests are JSON-RPC 2.0. Params are objects. The MCP server lists 43 tools (`t
 | `ping` | | `"pong"` |
 | `open_circuit` | `{path}` or `{json}`, `newTab?` | the circuit (as `get_circuit`); like File > Open it replaces only the empty start document, otherwise it opens a new tab (`newTab` forces either) |
 | `get_circuit` | | `{path, dirty, doc, selection, view: {zoom, center}}` (headless: `{path, circuit: {counts, parts, wires (with ids), labels, probes, sim}}`) |
-| `save_circuit` | `{path?}` | `{saved, path}` |
+| `save_circuit` | `{path?}` | `{saved, path}`; modules kept in their own `.bsc` files (sheets with `file`) are written beside it, as File > Save writes them |
 | `apply` | `{ops: Op[]}` | `{applied, summary, added: ids}`; an invalid op rejects the whole batch with a message naming it |
 | `add_part` | the `add` op's `part` fields | as `apply`; with `p.modelId` (a catalog id) the part also gets that model's live-view values from `model-params` (values given in `p` win) |
 | `add_wire` | `{a, b, via?}` | as `apply` |

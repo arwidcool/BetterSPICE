@@ -398,9 +398,16 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
     // carries just its file name, which the desktop side would write into its own working folder), and the save marks
     // what it wrote, for the tab it was asked in
     const r = C.root.peek(), tab = C.activeDoc.peek(), cur = C.filePath.peek();
+    // the modules kept in their own files are written beside it, as File > Save does: only the top circuit was written
+    // and the tab marked saved, so edits made inside such a module were lost on close
+    const sheets = C.sheetFilesToSave(r);
     const at = p.path || (cur && /^([a-zA-Z]:|[\\/])/.test(cur) ? cur : undefined);
     const path = await D.saveFile(C.serialize(r), at, `${r.name || 'circuit'}.bsc`).catch((e: any) => { throw new RpcError(E_TOOL, String(e)); });
     if (!path) return { saved: false, reason: 'The user cancelled the Save dialog.' };
+    for (const sf of sheets) {
+      const to = C.sheetFilePath(path, sf.file);
+      if (to !== null) await D.writeText(to, sf.text).catch((e: any) => { throw new RpcError(E_TOOL, `${path} was saved, but its module file ${to} was not (${e}). The circuit stays marked unsaved.`); });
+    }
     C.markSaved(path, r, tab);
     presence(author, `Saved ${path}`);
     return { saved: true, path };
