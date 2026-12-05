@@ -21,7 +21,9 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
   rule RL-x.yy --state adopted|later|rejected|open [--note TEXT] [--agent NAME]
   release ITEM 1.1.0|1.2.0|later|none [--agent NAME]
   lead S-# --state todo|doing|proving|done [--agent NAME]   state of a private lead (one line only, never details)
-  plan-start YYYY-MM-DD [--agent NAME]              day 1 of the plan
+  plan-start YYYY-MM-DD [--agent NAME]              date of wave 1 (the plan runs in waves, not calendar days)
+  wave open|close N [--agent NAME] [--note TEXT]    the lead opens a wave (a batch of agents run together) and closes it after review
+  tier ITEM haiku|sonnet|opus [--agent NAME] [--note TEXT]   the model tier of an item; raising it records the escalation
   status                                            a short summary
   show ITEM                                         one item as JSON
   check-agent NAME [--items A,B] [--since ISO] [--commits SHA,...]
@@ -452,8 +454,44 @@ def c_plan_start(D, a):
     except ValueError:
         raise Refused(f'{a.date!r} is not a date (YYYY-MM-DD)', 2)
     D['meta']['start_date'] = a.date
-    log(D, who, None, 'plan', f'Day 1 of the plan is {a.date}')
+    log(D, who, None, 'plan', f'Wave 1 of the plan is on {a.date}')
     print(f'plan starts {a.date}')
+    return True
+
+
+def c_wave(D, a):
+    who = a.agent or 'lead'
+    ws = D['meta'].get('waves') or []
+    w = next((x for x in ws if x['n'] == a.n), None)
+    if not w:
+        raise Refused(f"unknown wave {a.n}. Waves: {', '.join(str(x['n']) for x in ws)}", 4)
+    if a.what == 'open':
+        if w.get('started_at'):
+            print(f'wave {w["n"]} was already opened')
+            return False
+        w['started_at'] = now()
+        if not D['meta'].get('start_date'):
+            D['meta']['start_date'] = w['started_at'][:10]
+        log(D, who, None, 'wave', f"Wave {w['n']} opened: {w['name']}" + (f'. {a.note}' if a.note else ''))
+    else:
+        if not w.get('started_at'):
+            raise Refused(f'wave {w["n"]} was never opened')
+        w['closed_at'] = now()
+        log(D, who, None, 'wave', f"Wave {w['n']} closed" + (f'. {a.note}' if a.note else ''))
+    print(f"wave {w['n']} {a.what}")
+    return True
+
+
+def c_tier(D, a):
+    who = a.agent or 'lead'
+    i = item(D, a.item)
+    order = ['haiku', 'sonnet', 'opus']
+    old = i.get('tier')
+    i['tier'] = a.tier
+    touch(i, who)
+    esc = old in order and order.index(a.tier) > order.index(old)
+    log(D, who, i['id'], 'note', (f"Escalated from {old} to {a.tier}" if esc else f"Model tier {a.tier}") + (f'. {a.note}' if a.note else ''))
+    print(f"{i['id']} tier {a.tier}" + (' (escalated)' if esc else ''))
     return True
 
 
@@ -462,7 +500,7 @@ def c_status(D, a):
     c = {k: sum(1 for i in items if i['status'] == k) for k in ST_NAME}
     m = D['meta']
     print(f"{m['title']}: {c['done']} of {len(items)} done, {c['proving']} proving, {c['doing']} in progress, {c['blocked']} blocked, {c['todo']} to do")
-    print(f"Plan day 1: {m['start_date'] or 'not set'}. Updated {m['updated']} by {m['updated_by']}. Agent runs {m['runs_used']} of {m['runs_planned']}.")
+    print(f"Plan start (wave 1): {m['start_date'] or 'not set'}. Updated {m['updated']} by {m['updated_by']}. Agent runs {m['runs_used']} of {m['runs_planned']}.")
     for k in ('doing', 'proving', 'blocked'):
         for i in items:
             if i['status'] == k:
@@ -566,7 +604,11 @@ def parser():
     p.set_defaults(_rel=True)
     p = sub('lead', c_lead, 'id', help='state of a private lead (one line, no details)')
     p.add_argument('--state', required=True, choices=list(ST_NAME))
-    sub('plan-start', c_plan_start, 'date', help='set day 1 of the plan')
+    sub('plan-start', c_plan_start, 'date', help='set the date of wave 1')
+    p = sub('wave', c_wave, 'what', help='open or close a wave')
+    p.add_argument('n', type=int); p.add_argument('--note')
+    p.set_defaults(_wave=True)
+    p = sub('tier', c_tier, 'item', 'tier', help='model tier of an item (haiku, sonnet, opus)'); p.add_argument('--note')
     sub('status', c_status, help='a short summary')
     sub('show', c_show, 'item', help='one item as JSON')
     p = sub('check-agent', c_check_agent, 'name', help='did this agent record its work (for the stop hook)')
@@ -576,6 +618,12 @@ def parser():
 
 def main(argv=None):
     a = parser().parse_args(argv)
+    if a.cmd == 'wave' and a.what not in ('open', 'close'):
+        print('tracker.py: wave takes open or close, then the wave number', file=sys.stderr)
+        return 2
+    if a.cmd == 'tier' and a.tier not in ('haiku', 'sonnet', 'opus'):
+        print('tracker.py: tier must be haiku, sonnet or opus', file=sys.stderr)
+        return 2
     if getattr(a, '_rel', False) and a.release not in ('1.1.0', '1.2.0', 'later', 'none'):
         print('tracker.py: release must be 1.1.0, 1.2.0, later or none (no 1.0.x patch releases unless the owner calls a big bug)', file=sys.stderr)
         return 2

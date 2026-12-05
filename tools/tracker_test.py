@@ -131,6 +131,22 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual((D['decisions'][0]['state'], D['rules'][0]['state'], D['security'][0]['state'], D['meta']['start_date']),
                          ('decided', 'adopted', 'doing', '2026-12-07'))
 
+    def test_waves_and_tiers(self):
+        F = self.file
+        D = self.data(); D['meta']['waves'] = [{'n': 1, 'name': 'One', 'hours': 3, 'started_at': None, 'closed_at': None}]
+        open(F, 'w', encoding='utf-8').write(json.dumps(D))
+        self.assertEqual(self.run_t('wave', 'close', '1')[0], 1)
+        self.assertEqual(self.run_t('wave', 'open', '9')[0], 4)
+        self.assertEqual(self.run_t('wave', 'open', '1')[0], 0)
+        self.assertEqual(self.run_t('wave', 'close', '1', '--note', 'ok')[0], 0)
+        w = self.data()['meta']['waves'][0]
+        self.assertTrue(w['started_at'] and w['closed_at'] and self.data()['meta']['start_date'])
+        self.assertEqual(self.run_t('tier', '1.1', 'gpt')[0], 2)
+        self.assertEqual(self.run_t('tier', '1.1', 'haiku')[0], 0)
+        rc, out = self.run_t('tier', '1.1', 'sonnet', '--note', 'first try failed review')
+        self.assertIn('escalated', out)
+        self.assertEqual(self.it('1.1')['tier'], 'sonnet')
+
     def test_parallel_writers_lose_nothing(self):
         errs = []
 
