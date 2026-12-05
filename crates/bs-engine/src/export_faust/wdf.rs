@@ -548,7 +548,7 @@ impl WdfModel {
             let _ = writeln!(t);
         }
         // the elements and adaptors, one definition each
-        let _ = writeln!(t, "// the circuit as a wave digital filter (wdmodels.lib); u0 is the input source's voltage");
+        let _ = writeln!(t, "// the circuit as a wave digital filter (wdmodels.lib), u0 the input source's voltage");
         let _ = writeln!(t, "wdf(u0) = wd.buildtree(tree)");
         let _ = writeln!(t, "with {{");
         let tree = self.tree_text(self.top);
