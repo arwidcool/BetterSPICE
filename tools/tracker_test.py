@@ -145,6 +145,20 @@ class TrackerTest(_Base):
         self.run_t('unblock', '1.1', '--agent', 'L')
         self.assertEqual(next(i for i in self.data()['items'] if i['id'] == '1.1')['status'], 'todo')
 
+    def test_plan_moves_an_item_to_other_waves(self):
+        self.assertEqual(self.run_t('plan', '1.1', '3', '4', '--agent', 'L')[0], 0)
+        self.assertEqual(next(i for i in self.data()['items'] if i['id'] == '1.1')['plan'], [3, 4])
+        self.assertNotEqual(self.run_t('plan', '1.1', '4', '3', '--agent', 'L')[0], 0)
+        self.assertNotEqual(self.run_t('plan', '1.1', '0', '1', '--agent', 'L')[0], 0)
+
+    def test_wave_rename(self):
+        D = self.data(); D['meta']['waves'] = [{'n': 1, 'name': 'One', 'hours': 3, 'started_at': None, 'closed_at': None}]
+        with open(self.file, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(D))
+        self.assertNotEqual(self.run_t('wave', 'rename', '1', '--agent', 'L')[0], 0)
+        self.assertEqual(self.run_t('wave', 'rename', '1', '--agent', 'L', '--name', 'New name')[0], 0)
+        self.assertEqual(next(w for w in self.data()['meta']['waves'] if w['n'] == 1)['name'], 'New name')
+
     def test_decision_rule_lead_plan(self):
         self.assertEqual(self.run_t('decision', 'd1', '--state', 'decided')[0], 2)
         self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)', '--by', 'owner')[0], 0)

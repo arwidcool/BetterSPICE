@@ -509,6 +509,18 @@ def c_release(D, a):
     return True
 
 
+def c_plan(D, a):
+    who = a.agent or 'lead'
+    i = item(D, a.item)
+    if not (1 <= a.start <= a.end):
+        raise SystemExit('plan: waves must be 1 <= start <= end')
+    i['plan'] = [a.start, a.end]
+    touch(i, who)
+    log(D, who, i['id'], 'plan', f"Planned for wave {a.start}" + (f" to {a.end}" if a.end != a.start else ''))
+    print(f"{i['id']} plan {a.start}-{a.end}")
+    return True
+
+
 def c_lead(D, a):
     who = a.agent or 'lead'
     s = find(D['security'], a.id.upper(), 'lead')
@@ -536,6 +548,13 @@ def c_wave(D, a):
     w = next((x for x in ws if x['n'] == a.n), None)
     if not w:
         raise Refused(f"unknown wave {a.n}. Waves: {', '.join(str(x['n']) for x in ws)}", 4)
+    if a.what == 'rename':
+        if not a.name:
+            raise Refused('wave rename needs --name')
+        old, w['name'] = w.get('name'), a.name
+        log(D, who, None, 'wave', f"Wave {w['n']} renamed: {old} -> {a.name}" + (f'. {a.note}' if a.note else ''))
+        print(f"wave {w['n']} rename")
+        return True
     if a.what == 'open':
         if w.get('started_at'):
             print(f'wave {w["n"]} was already opened')
@@ -1359,11 +1378,13 @@ def parser():
     p.add_argument('--state', required=True, choices=['adopted', 'later', 'rejected', 'open']); p.add_argument('--note')
     p = sub('release', c_release, 'item', 'release', help='which release an item goes in')
     p.set_defaults(_rel=True)
+    p = sub('plan', c_plan, 'item', help='move an item to other waves (plan start and end)')
+    p.add_argument('start', type=int); p.add_argument('end', type=int)
     p = sub('lead', c_lead, 'id', help='state of a private lead (one line, no details)')
     p.add_argument('--state', required=True, choices=list(ST_NAME))
     sub('plan-start', c_plan_start, 'date', help='set the date of wave 1')
-    p = sub('wave', c_wave, 'what', help='open or close a wave')
-    p.add_argument('n', type=int); p.add_argument('--note')
+    p = sub('wave', c_wave, 'what', help='open, close or rename a wave')
+    p.add_argument('n', type=int); p.add_argument('--note'); p.add_argument('--name')
     p.set_defaults(_wave=True)
     p = sub('tier', c_tier, 'item', 'tier', help='model tier of an item (haiku, sonnet, opus)'); p.add_argument('--note')
     p = sub('add', c_add, 'item', help='add a new item (work found after the plan was written)')
@@ -1399,8 +1420,8 @@ def parser():
 
 def main(argv=None):
     a = parser().parse_args(argv)
-    if a.cmd == 'wave' and a.what not in ('open', 'close'):
-        print('tracker.py: wave takes open or close, then the wave number', file=sys.stderr)
+    if a.cmd == 'wave' and a.what not in ('open', 'close', 'rename'):
+        print('tracker.py: wave takes open, close or rename, then the wave number', file=sys.stderr)
         return 2
     if a.cmd == 'tier' and a.tier not in ('haiku', 'sonnet', 'opus'):
         print('tracker.py: tier must be haiku, sonnet or opus', file=sys.stderr)
