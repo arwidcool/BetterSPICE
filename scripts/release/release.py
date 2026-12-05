@@ -176,9 +176,18 @@ def check_no_mentions(notes):
         sys.exit(f'release notes mention GitHub users {sorted(set(bad))}: put them in backticks')
 
 
+def check_notices():
+    # a release goes out only with THIRD-PARTY-NOTICES.md matching Cargo.lock and ui/package-lock.json (tools/gen_notices.py)
+    gen = pathlib.Path(__file__).resolve().parents[2] / 'tools' / 'gen_notices.py'
+    r = subprocess.run([sys.executable, '-I', str(gen), '--check'], capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        sys.exit('third-party notices check failed: ' + (r.stdout + r.stderr).strip())
+
+
 def cmd_publish(a):
     notes = open(a.notes_file, encoding='utf-8').read().strip() if a.notes_file else a.notes
     check_no_mentions(notes)
+    check_notices()
     m = manifest(a.version, a.commit[:8], a.dir, notes, a.min_from)
     check_no_token(m, a.dir)
     for p in m['packages']:
@@ -275,6 +284,7 @@ def cmd_add(a):
         sys.exit(f'no release {TAG + a.version}')
     notes = open(a.notes_file, encoding='utf-8').read().strip() if a.notes_file else a.notes
     check_no_mentions(notes)
+    check_notices()
     new_m = manifest(a.version, a.commit[:8], a.dir, notes, a.min_from)
     check_no_token(new_m, a.dir)
     have = {x['name']: x for x in rel['assets']}
