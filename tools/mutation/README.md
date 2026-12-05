@@ -15,7 +15,7 @@ fails with the bug in. It is Rust with the standard library only, so it builds i
 
 ## Use
 
-Run from the repository root (ngspice and the model catalog are found from there; the circuits come from the worktree).
+Run from the repository root (ngspice and the model catalog are found from there, and the circuits come from the worktree).
 Everything else goes in the work folder on D:: the worktree `wt/`, the target folder `target/`, the patches
 `mutations/M01.patch ...` and the results `mutations/results/`.
 
@@ -27,16 +27,16 @@ Everything else goes in the work folder on D:: the worktree `wt/`, the target fo
     $M run     --work D:/BetterSPICE-temp/agents/<name> [--only M01,M05] [--tests]
 
 `run` first builds the unpatched worktree and runs verify once (the baseline, reused while the worktree commit, the
-circuit folder and the options stay the same; `--rebaseline` forces a new one). Then for each mutation: apply the
+circuit folder and the options stay the same, and `--rebaseline` forces a new one). Then for each mutation: apply the
 patch, build (`--profile quick`, `CARGO_BUILD_JOBS` 3 unless set), run verify at 2 threads, put the worktree back.
 `--tests` also runs the bs-engine tests for the baseline and each mutation. Each verify gets three times the
-baseline's time (at least 15 minutes); a build gets an hour.
+baseline's time (at least 15 minutes). A build gets an hour.
 
 Results per mutation, in `mutations/results/kill-table.tsv` and `kill-table.md`:
 
 | Result | Meaning |
 |---|---|
-| killed | at least one (circuit, analysis) that passes unpatched fails; "Caught by" names them |
+| killed | at least one (circuit, analysis) that passes unpatched fails. "Caught by" names them |
 | survived (N rows moved, within tolerance) | the numbers changed but every comparison still passed: the tolerance is too loose for this bug, or the circuits that see it are too few |
 | survived (no row moved) | not one number changed: no circuit runs the mutated code, or the mutation is equivalent |
 | same-binary | the build came out identical to the unpatched one (the compiler removed the change) |
