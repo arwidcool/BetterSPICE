@@ -71,7 +71,7 @@ def main():
     if bad:
         print('no licence named for: ' + ', '.join(bad), file=sys.stderr)
     if '--check' in sys.argv:
-        have = OUT.read_bytes().decode('utf-8') if OUT.exists() else None
+        have = OUT.read_bytes().decode('utf-8').replace('\r\n', '\n') if OUT.exists() else None  # CRLF checkout = same file
         if have is None:
             print('THIRD-PARTY-NOTICES.md is missing: run python tools/gen_notices.py')
             return 1
