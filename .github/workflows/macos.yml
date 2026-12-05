@@ -70,11 +70,11 @@ jobs:
           mkdir -p target/update-stage
           printf '{"repo":"arwidcool/BetterSPICE","token":""}' > target/update-stage/update.json
       - name: Compile the command line
-        run: cargo build --release -p bs-cli
+        run: cargo build --locked --release -p bs-cli
       - name: Engine tests
         if: inputs.tests
         timeout-minutes: 20
-        run: cargo test --release -p bs-update -p bs-ngspice -p bs-engine --no-fail-fast
+        run: cargo test --locked --profile quick -p bs-update -p bs-ngspice -p bs-engine --no-fail-fast
       - name: UI packages
         run: cd ui && npm ci --no-audit --no-fund
       - name: Build the app, .app and .dmg

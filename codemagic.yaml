@@ -71,11 +71,11 @@ workflows:
           mkdir -p target/update-stage
           printf '{"repo":"arwidcool/BetterSPICE","token":""}' > target/update-stage/update.json
       - name: Compile the command line
-        script: cargo build --release -p bs-cli
+        script: cargo build --locked --release -p bs-cli
       - name: Engine tests
         script: |
           if [ "$RUN_TESTS" = "true" ]; then
-            cargo test --release -p bs-update -p bs-ngspice -p bs-engine --no-fail-fast
+            cargo test --locked --profile quick -p bs-update -p bs-ngspice -p bs-engine --no-fail-fast
           else
             echo "skipped (start the build with RUN_TESTS=true to run them)"
           fi
