@@ -1,12 +1,13 @@
 // Tutorial state: where the user is, what is remembered between runs, and every way of moving through a tour.
 // Remembered per install in localStorage (`bs.tour`): that the welcome was shown, the Quick intro finished, and the Full
 // tour's chapter, step and finished chapters. Nothing about the user's circuits is stored here.
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import type { Chapter, Step } from './types';
 import { QUICK } from './steps-quick';
 import { CHAPTERS } from './steps-full';
 import { enterPractice, leavePractice, inPractice, makeCtx } from './practice';
 import { showToast } from '@/state/ui';
+import { welcomeOpened, welcomeSkipped, tourOnScreen } from '@/state/startGate';
 
 export type Kind = 'quick' | 'full';
 export interface Pos { kind: Kind; ch: number; i: number }
@@ -121,11 +122,15 @@ export function exit() {
 
 /** First open: the welcome, once per install. Returns true when it was shown. */
 export function maybeWelcome(): boolean {
-  if (saved.peek().seen || pos.peek() || chooser.peek()) return false;
+  if (saved.peek().seen || pos.peek() || chooser.peek()) { if (!chooser.peek() && !pos.peek()) welcomeSkipped(); return false; }
   persist({ ...saved.peek(), seen: true });
   chooser.value = 'welcome';
+  tourOnScreen.value = true;
+  welcomeOpened();
   return true;
 }
+// What's new waits for the Welcome: it is out of the way once neither the welcome nor a tour started from it is on screen.
+effect(() => { tourOnScreen.value = !!chooser.value || !!pos.value; });
 export function dismissWelcome() {
   chooser.value = null;
   showToast('You can start the tours any time from Help > Quick intro or Help > Full tour.', 5000);

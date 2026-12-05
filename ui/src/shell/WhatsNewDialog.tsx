@@ -1,8 +1,9 @@
 // "What's new" after an update (whatsnew.ts has the notes): once on the first start after the version changed, closable,
 // and from Help > What's new. The version is the desktop app's own (app_info) or, in the browser, the UI's package.
 import { effect } from '@preact/signals';
-import { dialog, openDialog, closeDialog, freshView } from '@/state/ui';
+import { dialog, openDialog, closeDialog } from '@/state/ui';
 import { appInfo } from '@/agent/desktop-shell';
+import { afterWelcome } from '@/state/startGate';
 import { isDesktop } from '@/agent/desktop';
 import { register } from './commands';
 import { Wordmark } from './icons';
@@ -45,8 +46,7 @@ export function startWhatsNew() {
     queueMicrotask(() => stop());
     let seen: string | null = null;
     try { seen = localStorage.getItem(SEEN_KEY); } catch { /* storage blocked: shown every start, like a first one */ }
-    // a new install (no view settings saved before this start) has nothing to compare with: it only remembers the version
-    const notes = (automated || (freshView && seen === null)) && !forced ? null : toShowAtStart(forced ? null : seen, v);
+    const notes = automated && !forced ? null : toShowAtStart(forced ? null : seen, v);
     const remember = () => { if (!automated || forced) { try { localStorage.setItem(SEEN_KEY, v); } catch { /* as above */ } } };
     if (!notes) { remember(); return; }
     // after the window has settled, and never over another dialog: it waits for that one to close (up to a minute)
@@ -57,7 +57,8 @@ export function startWhatsNew() {
       remember();
       openDialog('whatsnew');
     };
-    setTimeout(show, 1200);
+    // the Welcome tutorial goes first on the first open of an install; the version is remembered only when this is shown
+    afterWelcome(() => { setTimeout(show, 1200); });
   });
 }
 startWhatsNew();
