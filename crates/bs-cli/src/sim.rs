@@ -234,6 +234,73 @@ pub fn export_spice_path(path: &std::path::Path) -> Result<String, Vec<DiagJson>
     }
 }
 
+/// Faust program of a `.bsc` file on disk (`bspice export-faust`, bs_engine::export_faust) with the export's notes. Empty
+/// lists take the circuit's own inputs and outputs, fmax 0 the default.
+pub fn export_faust_path(path: &std::path::Path, inputs: Vec<String>, outputs: Vec<String>, fmax: f64) -> Result<(String, Vec<DiagJson>), Vec<DiagJson>> {
+    #[cfg(feature = "engine")]
+    {
+        let c = imp::load_in(&read_file(path)?, &base_of(path))?;
+        let o = bs_engine::export_faust::FaustOpts { inputs, outputs, fmax, source_name: path.file_name().map(|n| n.to_string_lossy().into_owned()) };
+        let x = bs_engine::export_faust::to_faust(&c, &o).map_err(imp::conv)?;
+        Ok((x.text, imp::conv(x.notes)))
+    }
+    #[cfg(not(feature = "engine"))]
+    {
+        let _ = (path, inputs, outputs, fmax);
+        Err(vec![faust_engine_missing()])
+    }
+}
+
+/// What `bspice export-faust --list` prints: the inputs, outputs and controls the export can take, `*` on the ones it
+/// takes when none is named.
+pub fn faust_interface_path(path: &std::path::Path) -> Result<String, Vec<DiagJson>> {
+    #[cfg(feature = "engine")]
+    {
+        use std::fmt::Write as _;
+        let c = imp::load_in(&read_file(path)?, &base_of(path))?;
+        let io = bs_engine::export_faust::interface(&c);
+        let mut t = String::new();
+        let mark = |d: bool| if d { "*" } else { " " };
+        let _ = writeln!(t, "inputs (* taken when none is named):");
+        if io.inputs.is_empty() {
+            let _ = writeln!(t, "    none: the circuit has no voltage source");
+        }
+        for p in &io.inputs {
+            let _ = writeln!(t, "  {} {}  ({})", mark(p.default), p.name, p.why);
+        }
+        let _ = writeln!(t, "outputs:");
+        if io.outputs.is_empty() {
+            let _ = writeln!(t, "    none: place a voltage probe on the output, or name the net with --output");
+        }
+        for p in &io.outputs {
+            let _ = writeln!(t, "  {} {}  ({})", mark(p.default), p.name, p.why);
+        }
+        let _ = writeln!(t, "controls (frozen at their value by the sos method):");
+        if io.controls.is_empty() {
+            let _ = writeln!(t, "    none");
+        }
+        for k in &io.controls {
+            let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
+            let log = if k.log { ", log" } else { "" };
+            let _ = writeln!(t, "    {}.{} = {}  ({}{}, {} to {}{})", k.part, k.key, k.value, k.kind, taper, k.min, k.max, log);
+        }
+        if !io.linearized.is_empty() {
+            let _ = writeln!(t, "linearized at the operating point: {}", io.linearized.join(", "));
+        }
+        Ok(t)
+    }
+    #[cfg(not(feature = "engine"))]
+    {
+        let _ = path;
+        Err(vec![faust_engine_missing()])
+    }
+}
+
+#[cfg(not(feature = "engine"))]
+fn faust_engine_missing() -> DiagJson {
+    DiagJson::error("E_ENGINE_MISSING", "export-faust needs the engine, which this build does not include (cargo feature `engine` of bs-cli is off).", "Rebuild bs-cli with the `engine` feature.")
+}
+
 pub fn engine_available() -> bool {
     cfg!(feature = "engine")
 }

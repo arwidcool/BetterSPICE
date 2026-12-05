@@ -25,6 +25,7 @@ the repository. The pages below are the reference it links to.
 | [DEVICES.md](DEVICES.md) | The device types: pin order, parameters and defaults. |
 | [DEVICES_EXT.md](DEVICES_EXT.md) | The extended device types. |
 | [EXT_MODELS.md](EXT_MODELS.md) | The model class, validation and known approximations of each extended type. |
+| [FAUST_EXPORT.md](FAUST_EXPORT.md) | The Faust export of audio circuits: what it takes, what it writes and how close it is. |
 | [BSPART.md](BSPART.md) | The `.bspart` part format. |
 | [SYMBOL_FORMAT.md](SYMBOL_FORMAT.md) | The `.bssym` symbol format. |
 | [SYMBOLS.md](SYMBOLS.md) | The symbols and their pin positions, generated from the editor. |

@@ -1,10 +1,20 @@
 # Proposal: export BetterSPICE audio circuits as Faust code
 
-Status on 5 December 2026. This is an analysis and a plan: apart from this folder
-(`proposals/faust-export/`), nothing in BetterSPICE has been changed. It describes
+Status on 5 December 2026. This is an analysis and a plan. It describes
 `github.com/sletz/BetterSPICE` at version 1.0.0 (commit `0d925e03`). Paths in
 `code` are relative to the root of the repository unless they name a file of this
 folder.
+
+**Progress.** Phases 0 and 1 are done on the `faust` branch: `bspice export-faust`
+(with `--list`) writes the `sos` method, contract in `docs/FAUST_EXPORT.md`, code in
+`crates/bs-engine/src/export_faust.rs`, tests in
+`crates/bs-engine/tests/export_faust.rs`. 27 of the 28 audio examples export (52
+transfers). Each cascade rebuilds the AC analysis within 1e-5, and the Faust
+programs match their coefficients within 4e-9 (`faustprobe --freqresp`). The one
+difference from the analog response is the bilinear transform near Nyquist on steep
+low-pass responses (`docs/FAUST_EXPORT.md`, "How close it is"). Not done in
+phase 1: the verification sidecars (`.faust.json`) and `bspice verify-faust`, which
+come with phase 2. Phase 2 (the DK core) is next.
 
 Files in this folder:
 

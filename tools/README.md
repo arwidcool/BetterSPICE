@@ -13,6 +13,7 @@ This folder holds the scripts around the code: test runners, QA scripts that dri
 |---|---|
 | `codedocs/` | The check that every source folder has a README.md naming each of its files. |
 | `e2e/` | Browser end-to-end suite that builds the UI and drives it in headless Chrome. |
+| `faust/` | Check of the Faust programs `bspice export-faust` writes, rendered with faustprobe. |
 | `headless-defaults/` | Generator of the part defaults the command line uses when it adds a part. |
 | `import/` | Generator of the LTspice standard symbol table for the importer. |
 | `manual/` | Build of the PDF manual and the in-app guide from one set of chapter sources. |

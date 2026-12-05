@@ -39,6 +39,13 @@ USAGE
                                              phase margin, gain margin
   bspice render <file.bsc> --png <out.png> [--scale 20]
   bspice export-spice <file.bsc> [-o out.cir]   ngspice netlist of the circuit
+  bspice export-faust <file.bsc> [--source V1,V2] [--output VOUT] [--fmax 20k] [--list] [-o out.dsp]
+                                             Faust program of an audio circuit: the small-signal transfer from
+                                             each input source to each output at the operating point, as
+                                             second-order sections (inputs: Setup's AC source, else the sine
+                                             sources; outputs: the voltage probes). --fmax: poles and zeros
+                                             above it become a constant factor (default 20 kHz). --list: the
+                                             inputs, outputs and controls the export can take
   bspice ngspice <netlist.cir> [--analysis \".tran 1u 1m\"] [--out csv|json|<path>] [--timeout 600]
                                              --timeout: seconds before ngspice is stopped (default 600, 0 = none),
                                              or with min / h (10min, 2h)
@@ -125,6 +132,7 @@ fn known_options(cmd: &str, a: &Args) -> Option<&'static [&'static str]> {
         "loopgain" => &["reltol", "rescue", "at", "break", "fstart", "f-start", "fstop", "f-stop", "ppd", "pts-per-dec", "points", "out", "o"],
         "render" => &["png", "o", "out", "scale"],
         "export-spice" => &["o", "out"],
+        "export-faust" => &["source", "src", "output", "node", "fmax", "list", "o", "out"],
         "ngspice" => &["analysis", "a", "out", "o", "timeout"],
         "verify" => &["all", "grid", "failures", "html", "json", "no-cache", "cache"],
         "verify-vendor" => &["models", "html"],
@@ -159,7 +167,7 @@ fn valueless_option(cmd: &str, a: &Args) -> Option<String> {
 
 fn is_flag(name: &str) -> bool {
     // boolean switches: they never take the next word as their value (`bspice import --flat x.zip`)
-    matches!(name, "quiet" | "q" | "pretty" | "help" | "h" | "warnings" | "failures" | "all" | "flat" | "no-supplies" | "force" | "retry-broken" | "models-only" | "changed" | "stamp-fp" | "retry-encrypted" | "pspice-only" | "pspice-quick" | "pspice-upgrade" | "diff" | "md" | "run-missing" | "predictor")
+    matches!(name, "quiet" | "q" | "pretty" | "help" | "h" | "warnings" | "failures" | "all" | "flat" | "no-supplies" | "force" | "retry-broken" | "models-only" | "changed" | "stamp-fp" | "retry-encrypted" | "pspice-only" | "pspice-quick" | "pspice-upgrade" | "diff" | "md" | "run-missing" | "predictor" | "list")
 }
 
 /// The usage lines of one command, cut from `USAGE` (its entry and the lines that continue it), or for `bspice help`
@@ -280,7 +288,7 @@ fn main() -> ExitCode {
     }
     // a second file (`bspice op a.bsc b.bsc`) was silently ignored
     let max_pos = match cmd.as_str() {
-        "op" | "tran" | "ac" | "dc" | "noise" | "pz" | "loopgain" | "render" | "export-spice" | "ngspice" | "report" | "verify" => Some(1),
+        "op" | "tran" | "ac" | "dc" | "noise" | "pz" | "loopgain" | "render" | "export-spice" | "export-faust" | "ngspice" | "report" | "verify" => Some(1),
         "verify-status" | "verify-vendor" | "verify-approx" | "mcp" | "serve" | "help" | "version" | "--version" => Some(0),
         _ => None, // validate takes several targets; tline-calc takes key=value words; parts / import / models parse their own
     };
@@ -314,6 +322,7 @@ fn main() -> ExitCode {
         "op" | "tran" | "ac" | "dc" | "noise" | "pz" | "loopgain" => cmd_sim(&cmd, &args),
         "render" => cmd_render(&args),
         "export-spice" => cmd_export_spice(&args),
+        "export-faust" => cmd_export_faust(&args),
         "ngspice" => cmd_ngspice(&args),
         "verify" => cmd_verify(&args),
         "verify-vendor" => cmd_verify_vendor(&args),
@@ -767,6 +776,67 @@ fn cmd_export_spice(args: &Args) -> ExitCode {
                 ExitCode::SUCCESS
             }
         },
+        Err(d) => {
+            print_diags(Some(file), &d);
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// `bspice export-faust`: the Faust program of an audio circuit (bs_engine::export_faust), on stdout or in `-o`; its notes
+/// go to stderr as JSON lines, so the program on stdout stays clean.
+fn cmd_export_faust(args: &Args) -> ExitCode {
+    let Some(file) = args.pos.first() else { return usage_err("export-faust needs a .bsc file") };
+    if let Err(c) = read(file) {
+        return c;
+    }
+    if args.flags.iter().any(|f| f == "list") {
+        return match bs_cli::sim::faust_interface_path(Path::new(file)) {
+            Ok(t) => {
+                print!("{t}");
+                ExitCode::SUCCESS
+            }
+            Err(d) => {
+                print_diags(Some(file), &d);
+                ExitCode::from(1)
+            }
+        };
+    }
+    let names = |k: &[&str]| -> Vec<String> { args.opt(k).map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()).unwrap_or_default() };
+    let fmax = match args.opt(&["fmax"]) {
+        None => 0.0,
+        Some(v) => match bs_engine::params::parse_value(v) {
+            Some(f) if f.is_finite() && f > 0.0 => f,
+            _ => return usage_err(&format!("--fmax needs a frequency in Hz above 0 (for example 20k), not `{v}`")),
+        },
+    };
+    match bs_cli::sim::export_faust_path(Path::new(file), names(&["source", "src"]), names(&["output", "node"]), fmax) {
+        Ok((text, notes)) => {
+            for n in &notes {
+                let mut v = n.to_value();
+                if let Value::Object(m) = &mut v {
+                    m.insert("file".into(), json!(file.replace('\\', "/")));
+                }
+                eprintln!("{v}");
+            }
+            match args.opt(&["o", "out"]) {
+                Some(p) if refuse_overwrite(file, p).is_some() => ExitCode::from(1),
+                Some(p) => match std::fs::write(p, text) {
+                    Ok(()) => {
+                        eprintln!("wrote {p}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        print_diags(Some(file), &[DiagJson::error("E_FILE", format!("Cannot write {p}: {e}."), "Check the folder exists and is writable.")]);
+                        ExitCode::from(1)
+                    }
+                },
+                None => {
+                    print!("{text}");
+                    ExitCode::SUCCESS
+                }
+            }
+        }
         Err(d) => {
             print_diags(Some(file), &d);
             ExitCode::from(1)
