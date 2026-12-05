@@ -8,7 +8,7 @@ import { signal } from '@preact/signals';
 import * as C from './circuit';
 import * as D from '../agent/desktop';
 import { showToast, rememberPref } from './ui';
-import { AUTOSAVE_FAILED_KEY } from './autosave';
+import { keepFailed } from './autosave';
 import { otherTabAlive, tabId } from './tabs';
 import { handleIdOfTab } from '../web/tabHandles';
 import { buildSession, parseSession, planRestore, reopenedNote, skippedNote, type SessionTab } from './sessionCore';
@@ -71,7 +71,7 @@ async function reopen(plan: { tabs: SessionTab[]; active: number }, savedAt: num
   const asked = C.docs.peek().filter(t => !known.has(t.id) && !mine.has(t.id)).pop();
   if (asked) C.switchTab(asked.id);
   else for (let k = plan.active; k >= 0; k--) { const id = ids[k]; if (id != null) { C.switchTab(id); break; } }
-  if (failed.length) { try { localStorage.setItem(AUTOSAVE_FAILED_KEY, JSON.stringify({ time: savedAt, docs: failed })); } catch { /* storage unavailable */ } }
+  if (failed.length) keepFailed(savedAt, failed);
   // the unsaved circuits that came back are said, as the autosave recovery says them (state/autosave.ts), with any
   // tab that did not
   const unsaved = plan.tabs.filter((t, k) => t.dirty && ids[k] != null).length;

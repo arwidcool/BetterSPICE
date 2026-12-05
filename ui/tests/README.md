@@ -12,6 +12,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `analysis-view.test.mjs` | Analysis view options: hidden and removed traces, chosen colours and the pane layouts. |
 | `app-exit.test.mjs` | File > Quit and Help > Open log folder exist, and Quit words the unsaved-work question like the window's close prompt. |
 | `auto-step.test.mjs` | The Auto maximum step of a transient: rounding and the text it shows. |
+| `autosave-failed-kept.test.mjs` | A crash copy that does not reopen stays kept when a later copy fails too: the kept copies are added to, never replaced. |
 | `autosave-dup-tab.test.mjs` | A duplicated browser tab gets its own tab id, so two tabs never overwrite one autosave copy. |
 | `autosave-two-tabs.test.mjs` | A second browser tab leaves the first one alone, and a stopped tab's autosave copy is recovered. |
 | `axis-digits.test.mjs` | Axis tick labels and readout digits stay readable on a large value that moves by tiny amounts. |

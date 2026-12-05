@@ -41,6 +41,13 @@ export function copiesBefore(at: number): string[] {
 /** Copies that did not reopen at the last start (kept for the user or support, never overwritten by autosave). */
 export const AUTOSAVE_FAILED_KEY = 'bspice.autosave.failed';
 interface Saved { time: number; docs: { title: string; path: string | null; text: string; sheetFiles?: string[]; base?: string }[] }
+/** Put copies that did not reopen beside the ones kept there before (the same copy once). Every writer of the key replaced
+ *  it, so a second failure deleted a copy whose toast had said it was kept. */
+export function keepFailed(time: number, docs: Saved['docs']) {
+  let had: Saved['docs'] = [];
+  try { const o = JSON.parse(localStorage.getItem(AUTOSAVE_FAILED_KEY) ?? 'null'); if (o && Array.isArray(o.docs)) had = o.docs.filter((d: any) => typeof d?.text === 'string'); } catch { /* unreadable: replaced */ }
+  try { localStorage.setItem(AUTOSAVE_FAILED_KEY, JSON.stringify({ time, docs: mergeDocs(had, docs) } satisfies Saved)); } catch { /* storage unavailable */ }
+}
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let warned = false;
@@ -111,7 +118,7 @@ function openCopies(saved: Saved, verb: string): number {
     C.setRestoredBase(typeof d.base === 'string' ? d.base : undefined);
     n++;
   }
-  if (failed.length) { try { localStorage.setItem(AUTOSAVE_FAILED_KEY, JSON.stringify({ time: saved.time, docs: failed } satisfies Saved)); } catch { /* storage unavailable */ } }
+  if (failed.length) keepFailed(saved.time, failed);
   const lost = failed.length ? ` ${failed.map(d => d.title).join(', ')} could not be reopened. The copy is kept in browser storage under "${AUTOSAVE_FAILED_KEY}".` : '';
   if (n) showToast(`${verb} ${n} unsaved circuit${n > 1 ? 's' : ''} from ${when}. Save to keep ${n > 1 ? 'them' : 'it'}.${lost}`, 9000);
   else if (lost) showToast(`An autosaved circuit from ${when} could not be reopened:${lost}`, 10000);
