@@ -134,6 +134,17 @@ class TrackerTest(_Base):
         self.run_t('block', '1.2', '--agent', 'A4', '--waits', 'D1', '--note', 'x')
         self.assertEqual(self.run_t('check-agent', 'A5', '--items', '1.2')[0], 1)
 
+    def test_waiting_is_not_blocked(self):
+        # Waiting (blue) goes on later by itself; Blocked (red) cannot go on until fixed or decided
+        self.run_t('wait', '1.1', '--agent', 'L', '--waits', '1.2', '--note', 'after 1.2')
+        self.run_t('block', '1.2', '--agent', 'L', '--waits', 'D1', '--note', 'needs D1')
+        st = {i['id']: i['status'] for i in self.data()['items']}
+        self.assertEqual((st['1.1'], st['1.2']), ('waiting', 'blocked'))
+        code, out = self.run_t('status')
+        self.assertIn('1 waiting, 1 blocked', out)
+        self.run_t('unblock', '1.1', '--agent', 'L')
+        self.assertEqual(next(i for i in self.data()['items'] if i['id'] == '1.1')['status'], 'todo')
+
     def test_decision_rule_lead_plan(self):
         self.assertEqual(self.run_t('decision', 'd1', '--state', 'decided')[0], 2)
         self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)', '--by', 'owner')[0], 0)
