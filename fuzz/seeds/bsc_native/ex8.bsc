@@ -1,0 +1,41 @@
+{
+  "bsc": 1,
+  "name": "Comparator turns a sine into a pulse train whose duty follows a threshold",
+  "category": "Op-amp circuits",
+  "description": "A comparator compares a 1 kHz, 2 V peak sine with a DC threshold: the output is high while the sine is above it, so the duty cycle is 1/2 - asin(Vth / 2 V) / π. The threshold steps from 0 V (50 %) to +1 V (33.3 %) to -1 V (66.7 %): the same idea as the PWM modulator, with a sine instead of a triangle, and the basis of phase-cut and slicer circuits.",
+  "sim": {"dt":0.000002,"speed":0.001,"vRange":6,"simulate":{"stop":0.012,"maxStep":0.000004}},
+  "parts": [
+    {"id":"V1","type":"vsin","pins":[[8,10],[8,14]],"p":{"amp":2,"freq":1000,"offset":2.5}},
+    {"id":"VC","type":"vdc","pins":[[8,20],[8,24]],"p":{"v":5}},
+    {"id":"VT","type":"vpwl","pins":[[8,29],[8,33]],"p":{"points":[[0,2.5],[0.004,2.5],[0.0040001,3.5],[0.008,3.5],[0.0080001,1.5],[1,1.5]]}},
+    {"id":"U1","type":"comparator","pins":[[12,13],[12,11],[18,12],[15,10],[15,14]],"p":{"tpd":1e-7}},
+    {"id":"RL","type":"res","pins":[[15,20],[15,24]],"p":{"r":10000}},
+    {"id":"GND1","type":"gnd","pins":[[8,14]]},
+    {"id":"GND2","type":"gnd","pins":[[8,24]]},
+    {"id":"GND3","type":"gnd","pins":[[8,33]]},
+    {"id":"GND4","type":"gnd","pins":[[15,14]]},
+    {"id":"GND5","type":"gnd","pins":[[15,24]]}
+  ],
+  "wires": [
+    [8,19,8,20], [15,9,15,10], [8,10,10,10], [10,10,10,13], [10,13,12,13], [18,12,19,12],
+    [19,12,19,20], [15,20,19,20], [6,29,8,29], [6,8,6,29], [6,8,11,8], [11,8,11,11],
+    [11,11,12,11]
+  ],
+  "labels": [
+    {"name":"VCC","at":[8,19]},
+    {"name":"VCC","at":[15,9]},
+    {"name":"IN","at":[8,10]},
+    {"name":"THR","at":[8,29]},
+    {"name":"OUT","at":[18,12]}
+  ],
+  "probes": [
+    {"label":"V in","kind":"v","at":[8,10]},
+    {"label":"V thr","kind":"v","at":[8,29]},
+    {"label":"V out","kind":"v","at":[18,12]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[23,8.5],"text":"WHAT IT DOES: turns a sine wave into a train of pulses whose\nwidth you set with a threshold voltage. The pulse rate stays\n1 kHz. Only the share of each cycle that is high changes: 50\n%, 33 % or 67 %.\n\nHOW IT WORKS: the comparator's output is high while its +\ninput (the sine, IN) is above its - input (the threshold,\nTHR). A sine spends exactly half of each cycle above its own\nmiddle, so with THR at the middle (2.5 V) the output is high\n50 % of the time. Raise THR by 1 V and only the upper part\nof each peak is above it, so the pulses get narrower: 33 %.\nLower THR by 1 V and most of each cycle is above it, so the\npulses widen to 67 %. This is the same idea as the PWM\nmodulator, using a sine instead of a triangle.\n\nWATCH: THR steps from 2.5 V to 3.5 V at 4 ms and to 1.5 V at\n8 ms. V out pulses narrow, then widen, with the same 1 ms\nperiod.\n\nTRY: change V1's amplitude to 1.5 V. The same 1 V threshold\nshifts are now closer to the peaks, so the duty becomes 27 %\nand 73 % instead of 33 % and 67 %.","explain":true},
+    {"kind":"text","at":[0,19],"text":"V1 is a 1 kHz sine\nriding on 2.5 V. VT is\nthe threshold, and it\nsteps.","explain":true},
+    {"kind":"text","at":[11.5,16.5],"text":"The comparator says\nwhether the sine is above\nthe threshold.","explain":true}
+  ]
+}

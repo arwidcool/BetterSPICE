@@ -1,0 +1,12 @@
+* 2N4033: corrected from the datasheet (BetterSPICE FXD1, 2026-12-05)
+* Original: D:/BetterSPICETest/models/library/raw/central-semi/2N4033.LIB line 27 (catalog id 6398da99822229a5); the vendor file is not changed
+* Datasheet: https://www.centralsemi.com/get_document.php?cmp=1&mergetype=pd&mergepath=pd&pdf_id=2N4033.PDF sha256 61031f1166084ba1
+* Changed: is 5.75e-14 -> 1.1511e-13
+* hfe@ic=0.0001,vce=5: min 75.0 typ None max None: was 60.9505, now 81.6435 (engine 81.6435)
+* hfe@ic=0.1,vce=5: min 100.0 typ None max 300.0: was 283.647, now 296.76 (engine 296.76)
+* hfe@ic=0.5,vce=5: min 70.0 typ None max None: was 158.542, now 161.246 (engine 161.246)
+* hfe@ic=1,vce=5: min 25.0 typ None max None: was 99.8783, now 100.926 (engine 100.926)
+* vcesat@ib=0.015,ic=0.15: min None typ None max 0.15: was 0.0720088, now 0.0719489 (engine 0.0719489)
+* vcesat@ib=0.05,ic=0.5: min None typ None max 0.5: was 0.145118, now 0.145055 (engine 0.145055)
+* vbesat@ib=0.015,ic=0.15: min None typ None max 0.9: was 0.789215, now 0.771367 (engine 0.771367)
+.model 2N4033 PNP(IS=1.1511e-13 NF=1 BF=449 VAF=161 IKF=0.313 ISE=3.3600e-11 NE=2 BR=4 NR=1 VAR=20 IKR=0.87 RE=0.112 RB=0.449 RC=0.0449 XTB=1.5 CJE=1.3400e-10 VJE=1.1 MJE=0.5 CJC=4.2400e-11 VJC=0.3 MJC=0.3 TF=5.5800e-10 TR=1.0100e-07 EG=1.12)

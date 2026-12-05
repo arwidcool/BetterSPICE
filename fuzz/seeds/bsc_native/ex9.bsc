@@ -1,0 +1,36 @@
+{
+  "bsc": 1,
+  "name": "Type-K thermocouple amplifier with cold-junction compensation: 10 mV per degree C",
+  "category": "Op-amp circuits",
+  "description": "A type-K thermocouple gives about 41 µV per degree C between the hot and the cold (terminal) junction. The cold-junction source adds the 1.025 mV a thermocouple would give for the terminal block at 25 °C, so the amplifier (gain 244) sees 41 µV × T and puts out 10 mV per degree from 0 °C: 0.25, 0.5, 1.0, 1.5, 2.0 and 3.0 V for 25, 50, 100, 150, 200 and 300 °C.",
+  "sim": {"dt":0.00001,"speed":0.001,"vRange":3.5,"simulate":{"stop":0.012,"maxStep":0.00002}},
+  "parts": [
+    {"id":"VT","type":"vpwl","pins":[[8,18],[8,22]],"p":{"points":[[0,0],[0.001999,0],[0.002,0.001025],[0.003999,0.001025],[0.004,0.003075],[0.005999,0.003075],[0.006,0.005125],[0.007999000000000001,0.005125],[0.008,0.007175],[0.009999000000000001,0.007175],[0.01,0.011275],[0.011999000000000001,0.011275]]}},
+    {"id":"VJ","type":"vdc","pins":[[8,9],[8,13]],"p":{"v":0.001025}},
+    {"id":"U1","type":"opamp","variant":"3pin","pins":[[12,21],[12,19],[18,20]],"p":{"gain":1000000,"gbw":10000000,"slew":10000000,"rail":0,"rout":10}},
+    {"id":"RF","type":"res","pins":[[13,11],[17,11]],"p":{"r":24300}},
+    {"id":"RG","type":"res","pins":[[8,27],[8,31]],"p":{"r":100}},
+    {"id":"GND1","type":"gnd","pins":[[8,22]]},
+    {"id":"GND2","type":"gnd","pins":[[8,31]]}
+  ],
+  "wires": [
+    [8,13,8,18], [18,20,19,20], [19,11,19,20], [17,11,19,11], [8,9,10,9], [10,9,10,21],
+    [10,21,12,21], [11,19,12,19], [11,11,11,19], [11,11,13,11], [11,7,11,11], [6,7,11,7],
+    [6,7,6,27], [6,27,8,27]
+  ],
+  "labels": [
+    {"name":"TC","at":[8,18]},
+    {"name":"IN","at":[8,9]},
+    {"name":"OUT","at":[18,20]}
+  ],
+  "probes": [
+    {"label":"V tc","kind":"v","at":[8,18]},
+    {"label":"V in","kind":"v","at":[8,9]},
+    {"label":"V out","kind":"v","at":[18,20]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[31,8],"text":"WHAT IT DOES: turns the tiny voltage of a type-K thermocouple (about 41 µV per degree C)\ninto 10 mV per degree C, so 100 degrees reads 1.0 V. It also corrects for the\ntemperature of the point where the thermocouple wires connect to the circuit (the cold\njunction).\n\nHOW IT WORKS: a thermocouple does not measure absolute temperature: it gives a voltage\nproportional to the difference between its hot tip and the terminals where it is\nconnected. Here the terminals are at 25 C, so VT only gives 41 µV × (T - 25). VJ adds\n1.025 mV, which is exactly what a thermocouple would give for 25 degrees, so IN becomes\n41 µV × T, the true temperature from 0 C. U1 then amplifies IN as a non-inverting\namplifier: RF and RG (24.3k and 100 Ω) give a gain of 1+24300/100 = 244, and 244 × 41 µV\n= 10 mV per degree.\n\nWATCH: VT steps every 2 ms and V out follows in steps of 0.25, 0.5, 1.0, 1.5, 2.0 and\n3.0 V, for hot junction temperatures of 25, 50, 100, 150, 200 and 300 C.\n\nTRY: set RG to 200 Ω. The gain halves to about 122, so V out is 5 mV per degree and the\n100 C step gives 0.50 V instead of 1.0 V.","explain":true},
+    {"kind":"text","at":[19.5,14],"text":"VT is the thermocouple: it only\nknows the temperature above the\nterminals. VJ adds the missing\n1.025 mV for the 25 C terminals,\nso IN corresponds to the true\ntemperature.","explain":true},
+    {"kind":"text","at":[12,25],"text":"RF and RG set the gain:\n1+RF/RG = 244, so each degree\n(41 µV) becomes 10 mV at OUT.","explain":true}
+  ]
+}

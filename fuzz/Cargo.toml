@@ -1,0 +1,57 @@
+[package]
+name = "bs-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Own workspace: the repo workspace never builds this folder (it needs nightly and libFuzzer).
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+bs-engine = { path = "../crates/bs-engine" }
+bs-import = { path = "../crates/bs-import" }
+bs-models = { path = "../crates/bs-models" }
+
+[profile.release]
+debug = 1
+opt-level = 2
+
+[[bin]]
+name = "model_parse"
+path = "fuzz_targets/model_parse.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "spice_netlist"
+path = "fuzz_targets/spice_netlist.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "bsc_native"
+path = "fuzz_targets/bsc_native.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ltspice_asc"
+path = "fuzz_targets/ltspice_asc.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "zip_archive"
+path = "fuzz_targets/zip_archive.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "kicad_sch"
+path = "fuzz_targets/kicad_sch.rs"
+test = false
+doc = false

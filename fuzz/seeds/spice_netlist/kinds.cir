@@ -1,0 +1,77 @@
+* Parts the device-class benches used to reject although they are what their kind says (catalog entries retired as
+* "Runs (works), but no pin order tried makes a unity-gain buffer / switches cleanly / does not behave like a nmos").
+
+* DUALOP: a dual op-amp with numbered pins in no conventional order. Channel A: out 6, in- 2, in+ 7, V+ 8, V- 1;
+* pins 3 4 5 are channel B (unused here). A one-pole macromodel, GBW 1 MHz.
+.SUBCKT DUALOP 1 2 3 4 5 6 7 8
+G1 0 10 7 2 1m
+R1 10 0 1e8
+C1 10 0 159.15p
+Bclamp 11 0 V=min(max(V(10),V(1)+0.05),V(8)-0.05)
+RO 11 6 50
+IQ 8 1 1m
+.ENDS DUALOP
+
+* TL072-like names: two channels, outputs vout1 / vout2, inputs vin11 vin12 ... (polarity not in the names)
+.SUBCKT DUALNAMED vout1 vin11 vin12 vee vin22 vin21 vout2 vcc
+G1 0 10 vin12 vin11 1m
+R1 10 0 1e8
+C1 10 0 159.15p
+Bclamp 11 0 V=min(max(V(10),V(vee)+0.05),V(vcc)-0.05)
+RO 11 vout1 50
+IQ vcc vee 1m
+.ENDS DUALNAMED
+
+* A single op-amp whose input pins are called +INA / -INA and its output OUTA (TI TLV88xx style).
+.SUBCKT OPCHAN OUTA -INA +INA V- V+
+G1 0 10 +INA -INA 1m
+R1 10 0 1e8
+C1 10 0 159.15p
+E1 11 0 10 0 1
+RO 11 OUTA 50
+IQ V+ V- 1m
+.ENDS OPCHAN
+
+* CMPNUM: open-drain comparator with numbered pins: V+ 1, NC 2, GND 3, IN+ 4, OUT 5, IN- 6.
+.SUBCKT CMPNUM 1 2 3 4 5 6
+Sout 5 3 6 4 SOD
+.MODEL SOD SW(VT=0 VH=0.001 RON=20 ROFF=1G)
+Iq 1 3 100u
+.ENDS CMPNUM
+
+* DEPMOS: a depletion-mode N-channel MOSFET (Vto = -2 V): on at Vgs = 0, off at -6 V.
+.SUBCKT DEPMOS d g s
+M1 d g s s DN L=1u W=100u
+.MODEL DN NMOS(LEVEL=1 VTO=-2 KP=2e-5)
+.ENDS DEPMOS
+
+* SICMOS: needs a gate drive well above 10 V (Vto 3 V, tiny transconductance: 0.4 mA at 10 V, 2.3 mA at 20 V).
+.SUBCKT SICMOS d g s
+M1 d g s s SN L=1u W=1u
+.MODEL SN NMOS(LEVEL=1 VTO=3 KP=3.2e-5)
+.ENDS SICMOS
+
+* sky_fd_pr__nfet_01v8: a 1.8 V cell whose model is not valid at 10 V (the drain current collapses above 1.8 V).
+.SUBCKT sky_fd_pr__nfet_01v8 d g s b
+B1 d s I=1m*tanh(V(d,s))*(V(g,s)>0.5 ? (V(g,s)<1.8 ? V(g,s)-0.5 : max(0, 1.3-0.3*(V(g,s)-1.8))) : 0)
+.ENDS sky_fd_pr__nfet_01v8
+
+* PNPSWAP: Diotec-style PNP whose instance line lists the pins as E B C although the first node is the collector
+* (the pin names disagree with the transistor inside; the pins only work in the other order).
+.SUBCKT PNPSWAP E B C
+Q1 E B C QP
+.MODEL QP PNP(IS=1e-14 BF=200 VAF=100 BR=1)
+.ENDS PNPSWAP
+
+* BRT: bias-resistor ("digital") PNP transistor: In = base, Out = collector, Gnd = emitter
+.SUBCKT BRT In Out Gnd
+Q1 Out In Gnd QP
+.MODEL QP PNP(IS=1e-14 BF=150 VAF=100)
+.ENDS BRT
+
+* DUALFET: two N-channel FETs with a common source and gate, drains D1 / D2
+.SUBCKT DUALFET D1 D2 G S
+M1 D1 G S S NM L=1u W=2000u
+M2 D2 G S S NM L=1u W=2000u
+.MODEL NM NMOS(LEVEL=1 VTO=1.5 KP=100u)
+.ENDS DUALFET

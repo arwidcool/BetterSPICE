@@ -1,0 +1,41 @@
+{
+  "bsc": 1,
+  "name": "Constant-current LED driver from two transistors",
+  "category": "LED drivers",
+  "description": "Q2 senses the voltage across the 33 Ω resistor and steals base drive from the pass transistor Q1 as soon as it reaches its base-emitter voltage (0.65 to 0.68 V at this current), so the current settles at about 0.67 V / 33 Ω ≈ 20 mA whatever the supply does. The supply ramps from 6 V to 15 V: a plain resistor would change the LED current by a factor of three, this circuit by a few percent (19.5 to 20.4 mA over the ramp).",
+  "sim": {"dt":0.00001,"speed":0.001,"vRange":12,"simulate":{"stop":0.01,"maxStep":0.000025}},
+  "parts": [
+    {"id":"VS","type":"vpwl","pins":[[8,6],[8,10]],"p":{"points":[[0,6],[0.01,15]]}},
+    {"id":"D1","type":"led","pins":[[20,6],[20,12]],"p":{"color":"red"}},
+    {"id":"Q1","type":"npn","pins":[[31,18],[28,20],[31,22]]},
+    {"id":"RB","type":"res","pins":[[14,6],[14,12]],"p":{"r":4700}},
+    {"id":"Q2","type":"npn","pins":[[21,28],[18,30],[21,32]]},
+    {"id":"RS","type":"res","pins":[[31,22],[31,28]],"p":{"r":33}},
+    {"id":"GND1","type":"gnd","pins":[[8,11]]},
+    {"id":"GND2","type":"gnd","pins":[[21,33]]},
+    {"id":"GND3","type":"gnd","pins":[[31,29]]}
+  ],
+  "wires": [
+    [8,10,8,11], [21,32,21,33], [31,28,31,29], [20,12,20,13], [20,13,31,13], [31,13,31,18],
+    [17,30,18,30], [8,5,8,6], [8,5,14,5], [14,5,14,6], [14,5,20,5], [20,5,20,6],
+    [21,20,28,20], [21,20,21,28], [21,19,21,20], [14,19,21,19], [14,12,14,19]
+  ],
+  "labels": [
+    {"name":"C1","at":[20,12]},
+    {"name":"E1","at":[17,30]},
+    {"name":"E1","at":[31,22]},
+    {"name":"VIN","at":[8,6]}
+  ],
+  "probes": [
+    {"label":"I LED","kind":"i","part":"D1"},
+    {"label":"VIN","kind":"v","at":[8,6]},
+    {"label":"C1","kind":"v","at":[20,12]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[-15.12,4.81],"text":"WHAT IT DOES: keeps an LED at about 20 mA while the supply changes from 6 V to\n15 V, so the brightness does not follow the supply.\n\nHOW IT WORKS: the LED current flows through Q1 and then RS to ground. RB feeds\nQ1's base from the supply, which turns Q1 on. As the current grows, so does the\nvoltage across RS. Q2's base is wired to the top of RS and its collector to Q1's\nbase, so when the RS voltage reaches about 0.65 V, the point where a silicon\ntransistor starts to conduct, Q2 turns on and drains away the current RB was\ngiving to Q1's base. That cuts Q1 back, so the current cannot rise any further.\nIt settles where RS has 0.65 V across it, 0.65 V / 33 Ω = about 20 mA, whatever\nthe supply is. The extra supply voltage ends up across Q1, not the LED.\n\nWATCH: VIN ramps from 6 V to 15 V over 10 ms while I LED stays between 19.5 and\n20.5 mA. C1, Q1's collector, climbs from 4.1 V to 13.1 V: that is where the\nextra voltage goes.\n\nTRY: change RS to 15 Ω. The same 0.65 V now needs about twice the current: I LED\nbecomes 44 mA.","explain":true},
+    {"kind":"text","at":[31.4,12.42],"text":"Q1 is the pass\ntransistor in\nseries with the\nLED. RB gives\nit base current\nso it starts\non.","explain":true},
+    {"kind":"text","at":[23.73,24.08],"text":"RS turns the LED current\ninto a voltage: the more\ncurrent, the more\nvoltage across it.","explain":true},
+    {"kind":"text","at":[12.27,25.14],"text":"Q2 watches the voltage\nacross RS. At about 0.65 V\nit turns on and steals\nQ1's base current, which\nholds the LED current\nwhere it is.","explain":true},
+    {"kind":"text","at":[23,8.2],"text":"The LED. The current\nthrough it is whatever\nRS and Q2 allow.","explain":true}
+  ]
+}

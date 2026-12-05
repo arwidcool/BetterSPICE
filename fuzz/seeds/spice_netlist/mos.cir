@@ -1,0 +1,12 @@
+CMOS inverter
+.include missing.lib
+.model NM NMOS(LEVEL=1 VTO=0.7 KP=100u)
+.model PM PMOS(LEVEL=1 VTO=-0.7 KP=40u)
+M1 out in 0 0 NM W=10u L=1u
+M2 out in vdd vdd PM W=20u L=1u
+Vdd vdd 0 5
+Vin in 0 PWL(0 0 1n 0 2n 5 10n 5)
+B1 x 0 V=v(out)*2+sin(v(in))
+.dc Vin 0 5 0.1
+.meas tran vmax MAX v(out)
+.end

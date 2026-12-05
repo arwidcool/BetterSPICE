@@ -1,0 +1,41 @@
+{
+  "bsc": 1,
+  "name": "MCU button to LED with the internal pull-up",
+  "category": "Digital control",
+  "description": "SW1 pulls BTN to ground. The internal pull-up (pin BTN in pullup) holds it high otherwise, so the input never floats. Press SW1 in the live view: the LED follows within 10 ms. Delete \"pullup\" from the code to see the floating-input warning.",
+  "sim": {"dt":0.0001,"speed":1,"vRange":3.3,"simulate":{"stop":0.1,"maxStep":0.001}},
+  "parts": [
+    {"id":"V1","type":"vdc","pins":[[2,2],[2,6]],"p":{"v":3.3}},
+    {"id":"GND1","type":"gnd","pins":[[2,7]]},
+    {"id":"U1","type":"mcu","pins":[[16,6],[16,14],[12,10],[20,10]],"p":{"code":"# Button to LED: SW1 from BTN to GND, no external resistor needed\npin BTN in pullup\npin LED out\n\nloop\n  if BTN is low\n    LED on\n  else\n    LED off\n  end\n  wait 10ms\nend\n"}},
+    {"id":"GND2","type":"gnd","pins":[[16,16]]},
+    {"id":"SW1","type":"sw","variant":"push_no","pins":[[4,14],[4,18]],"p":{"ron":0.05}},
+    {"id":"GND3","type":"gnd","pins":[[4,19]]},
+    {"id":"R1","type":"res","pins":[[28,6],[28,10]],"p":{"r":330}},
+    {"id":"D1","type":"led","pins":[[28,14],[28,18]],"p":{"color":"red"}},
+    {"id":"GND4","type":"gnd","pins":[[28,19]]}
+  ],
+  "wires": [
+    [2,1,2,2], [2,6,2,7], [16,4,16,6], [16,14,16,16], [4,13,4,14], [4,13,5,13], [5,13,5,10],
+    [5,10,12,10], [28,5,28,6], [22,5,28,5], [22,5,22,10], [22,10,20,10], [4,18,4,19], [28,11,28,14],
+    [28,11,28,10], [28,18,28,19]
+  ],
+  "labels": [
+    {"name":"3V3","at":[2,1]},
+    {"name":"3V3","at":[16,4]},
+    {"name":"LED","at":[22,10]},
+    {"name":"BTN","at":[4,13]},
+    {"name":"A","at":[28,11]}
+  ],
+  "probes": [
+    {"label":"V BTN","kind":"v","at":[4,13]},
+    {"label":"I LED","kind":"i","part":"D1"}
+  ],
+  "graphics": [
+    {"kind":"text","at":[2,21],"text":"WHAT IT DOES: lights an LED for as long as a push\nbutton is held down.\n\nHOW IT WORKS: SW1 joins the BTN pin to ground when it\nis pressed. An input pin that is connected to nothing\ncan read high or low at random, so \"pin BTN in pullup\"\nswitches on a weak resistor inside U1 that ties BTN up\nto 3.3 V. With SW1 open, BTN sits at 3.3 V and the\nprogram reads it as high. When SW1 is pressed it\nconnects BTN directly to ground, which beats the weak\npull-up, and BTN reads low. The loop checks the pin\nevery 10 ms: if BTN is low it sets LED on, otherwise\nLED off. When LED is on the pin drives 3.19 V into R1\nand D1, which passes about 4 mA.","explain":true},
+    {"kind":"text","at":[21.75,21],"text":"WATCH: as shipped nobody presses the button, so V BTN\nstays at 3.3 V and I LED at 0. Press SW1 in the live\nview: V BTN drops to 0 V and I LED rises to about 4 mA\nwithin 10 ms, then falls back to 0 when you let go.\n\nTRY: in the Code tab change \"BTN is low\" to \"BTN is\nhigh\". Now the LED is lit while the button is not\npressed (about 4 mA at rest) and goes dark while you\nhold it.","explain":true},
+    {"kind":"text","at":[6,15.5],"text":"SW1 joins BTN to ground\nwhile pressed. No external\nresistor is needed,\nbecause the pull-up is\ninside U1.","explain":true},
+    {"kind":"text","at":[4,4.3],"text":"V1 gives U1 3.3 V. U1 reads\nBTN and drives LED according\nto its program.","explain":true},
+    {"kind":"text","at":[31,9],"text":"R1 limits the LED current\nto about 4 mA. D1 lights\nonly while U1 drives LED\nhigh.","explain":true}
+  ]
+}

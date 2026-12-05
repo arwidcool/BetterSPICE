@@ -1,0 +1,6 @@
+* CEDM7001: corrected from the datasheet (BetterSPICE FXD1, 2026-12-05)
+* Original: D:/BetterSPICETest/models/library/raw/central-semi/CEDM7001.LIB line 25 (catalog id b5ae3ba466c02a13); the vendor file is not changed
+* Datasheet: https://www.centralsemi.com/get_document.php?cmp=1&mergetype=pd&mergepath=pd&pdf_id=CEDM7001.PDF sha256 0252d11ec69b5810
+* Changed: vto 2.3142 -> 0.71565
+* vgsth@id=0.00025: min 0.6 typ None max 0.9: was 2.34855, now 0.750001 (engine 0.750001)
+.model CEDM7001 NMOS(LEVEL=3 L=2.0000e-06 W=0.91 KP=1.0380e-06 RS=0.01 RD=0.001 VTO=0.71565 RDS=6.6667e+10 TOX=2.0000e-06 CGSO=1.0989e-14 CGDO=1.1579e-11 CBD=2.0634e-11 MJ=1.5 PB=1.2215 RG=5 RB=0.001 GAMMA=0 KAPPA=0)

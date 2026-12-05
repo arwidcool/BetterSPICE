@@ -1,0 +1,45 @@
+{
+  "bsc": 1,
+  "name": "Half adder",
+  "category": "Combinational logic",
+  "description": "An XOR gate gives the sum bit and an AND gate the carry: 1 + 1 = 10 in binary. A and B count through 00, 01, 10, 11 while the LEDs show SUM and CARRY.",
+  "sim": {"dt":0.000005,"speed":0.0005,"vRange":5,"simulate":{"stop":0.002,"maxStep":0.00001}},
+  "parts": [
+    {"id":"VA","type":"vsquare","pins":[[9,10],[9,14]],"p":{"vlo":0,"vhi":5,"freq":1000}},
+    {"id":"VB","type":"vsquare","pins":[[9,19],[9,23]],"p":{"vlo":0,"vhi":5,"freq":500}},
+    {"id":"HX","type":"gate","variant":"xor2","pins":[[15,11],[15,13],[21,12]]},
+    {"id":"HA","type":"gate","variant":"and2","pins":[[15,16],[15,18],[21,17]]},
+    {"id":"RD1","type":"res","pins":[[24,12],[27,12]],"p":{"r":330}},
+    {"id":"D1","type":"led","pins":[[27,12],[31,12]],"p":{"color":"green"}},
+    {"id":"RD2","type":"res","pins":[[24,17],[27,17]],"p":{"r":330}},
+    {"id":"D2","type":"led","pins":[[27,17],[31,17]],"p":{"color":"red"}},
+    {"id":"GND1","type":"gnd","pins":[[9,15]]},
+    {"id":"GND2","type":"gnd","pins":[[9,24]]},
+    {"id":"GND3","type":"gnd","pins":[[32,13]]},
+    {"id":"GND4","type":"gnd","pins":[[32,18]]}
+  ],
+  "wires": [
+    [9,14,9,15], [9,23,9,24], [31,12,32,12], [32,12,32,13], [31,17,32,17], [32,17,32,18],
+    [21,12,24,12], [21,17,24,17], [9,9,9,10], [9,9,10,9], [10,9,10,11], [10,11,13,11],
+    [13,11,15,11], [13,11,13,16], [13,16,15,16], [9,18,9,19], [9,18,12,18], [12,18,15,18],
+    [12,13,12,18], [12,13,15,13]
+  ],
+  "labels": [
+    {"name":"SUM","at":[21,12]},
+    {"name":"CARRY","at":[21,17]},
+    {"name":"A","at":[9,10]},
+    {"name":"B","at":[9,19]}
+  ],
+  "probes": [
+    {"label":"A","kind":"v","at":[9,10]},
+    {"label":"B","kind":"v","at":[9,19]},
+    {"label":"SUM","kind":"v","at":[21,12]},
+    {"label":"CARRY","kind":"v","at":[21,17]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[9,-2],"text":"WHAT IT DOES: adds two one-bit numbers, A and B. SUM is the digit that belongs in\nthis column and CARRY is the digit that spills into the next column, so 1+1 gives\nCARRY=1 and SUM=0, which is 10 in binary. Two LEDs show the answer.\n\nHOW IT WORKS: SUM must be 1 when exactly one input is 1, and that is what an XOR\ngate does. CARRY must be 1 only when both inputs are 1, and that is what an AND gate\ndoes. A and B feed both gates at once. With A=1 and B=1 the XOR gate sees two equal\ninputs and goes low, so green D1 stays dark. The AND gate sees two highs and goes\nhigh, so about 8 mA flows through RD2 and red D2 lights. With A=0 and B=1 the XOR\ngate sees different inputs and goes high, D1 lights, and the AND gate stays low.","explain":true},
+    {"kind":"text","at":[33,-2],"text":"WATCH: A (1 kHz) and B (500 Hz) hold each of the\nfour input pairs for 0.5 ms. At 0.25 ms (A=1, B=1)\nCARRY is 4.6 V and SUM is 0 V. At 0.75 ms and 1.25\nms exactly one input is high, so SUM is 4.6 V and\nCARRY is 0 V. At 1.75 ms both are low and so are\nboth outputs. A gate output reads 4.6 V, not 5 V,\nbecause it is driving the 8 mA LED current.\n\nTRY: set VB's vlo to 5 V so B is always 1. SUM\nbecomes the opposite of A (0 V while A is high, 4.6\nV while A is low) and CARRY copies A: adding 1 to a\nbit flips it and carries out when it was 1.","explain":true},
+    {"kind":"text","at":[34,10],"text":"HX is the XOR gate: its output\ngoes high only when A and B\ndiffer. D1 (green, through RD1\nto limit the current to about\n8 mA) shows SUM.","explain":true},
+    {"kind":"text","at":[34,15.5],"text":"HA is the AND gate: its output\ngoes high only when A and B\nare both high. D2 (red,\nthrough RD2) shows CARRY.","explain":true}
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "bsc": 1,
+  "name": "A resistor divider is not a power supply: the load pulls the output down",
+  "category": "Basics",
+  "description": "A 12 V rail is divided to 5 V with 7 k and 5 k, and the output feeds a 1 k load switched in at 5 ms. The divider output is 5 V only unloaded: its source resistance is 2.9 k, so the 1 k load pulls it down to 1.28 V. A voltage divider is a reference for something that draws no current. The buffered divider, with its own 7 k and 5 k and an op-amp follower, holds 5.00 V with the same load.",
+  "sim": {"dt":0.00002,"speed":0.001,"vRange":14,"simulate":{"stop":0.01,"maxStep":0.00004}},
+  "parts": [
+    {"id":"V12","type":"vdc","pins":[[8,9],[8,13]],"p":{"v":12}},
+    {"id":"VL","type":"vpulse","pins":[[8,19],[8,23]],"p":{"v1":0,"v2":1,"delay":0.005,"rise":0.000001,"fall":0.000001,"width":1,"period":2}},
+    {"id":"RA","type":"res","pins":[[13,9],[13,13]],"p":{"r":7000}},
+    {"id":"RB","type":"res","pins":[[13,19],[13,23]],"p":{"r":5000}},
+    {"id":"SL1","type":"vswitch","pins":[[19,11],[23,11],[20,13],[22,13]],"p":{"von":0.5,"voff":0.2,"ron":0.01,"roff":1000000000}},
+    {"id":"RLD1","type":"res","pins":[[28,9],[28,13]],"p":{"r":1000}},
+    {"id":"RC","type":"res","pins":[[13,29],[13,33]],"p":{"r":7000}},
+    {"id":"RD","type":"res","pins":[[13,39],[13,43]],"p":{"r":5000}},
+    {"id":"U1","type":"opamp","variant":"5pin","pins":[[18,32],[18,30],[24,31],[21,29],[21,33]],"p":{"gain":100000,"gbw":1000000,"slew":10000000,"rail":0,"rout":50}},
+    {"id":"SL2","type":"vswitch","pins":[[29,31],[33,31],[30,33],[32,33]],"p":{"von":0.5,"voff":0.2,"ron":0.01,"roff":1000000000}},
+    {"id":"RLD2","type":"res","pins":[[38,29],[38,33]],"p":{"r":1000}},
+    {"id":"GND1","type":"gnd","pins":[[8,13]]},
+    {"id":"GND2","type":"gnd","pins":[[8,23]]},
+    {"id":"GND3","type":"gnd","pins":[[13,23]]},
+    {"id":"GND4","type":"gnd","pins":[[22,13]]},
+    {"id":"GND5","type":"gnd","pins":[[28,13]]},
+    {"id":"GND6","type":"gnd","pins":[[13,43]]},
+    {"id":"GND7","type":"gnd","pins":[[21,33]]},
+    {"id":"GND8","type":"gnd","pins":[[32,33]]},
+    {"id":"GND9","type":"gnd","pins":[[38,33]]}
+  ],
+  "wires": [
+    [8,8,8,9], [13,8,13,9], [13,28,13,29], [21,28,21,29], [23,11,24,11], [24,9,24,11],
+    [24,9,28,9], [33,31,34,31], [34,29,34,31], [34,29,38,29], [13,33,13,39], [13,33,15,33],
+    [15,32,15,33], [15,32,18,32], [16,30,18,30], [16,30,16,36], [16,36,25,36], [25,31,25,36],
+    [24,31,25,31], [25,31,29,31], [13,13,13,19], [13,13,15,13], [15,11,15,13], [15,11,19,11],
+    [8,19,10,19], [10,19,10,26], [10,26,20,26], [20,13,20,26], [20,26,40,26], [40,26,40,36],
+    [30,36,40,36], [30,33,30,36]
+  ],
+  "labels": [
+    {"name":"V12","at":[8,8]},
+    {"name":"V12","at":[13,8]},
+    {"name":"V12","at":[13,28]},
+    {"name":"V12","at":[21,28]},
+    {"name":"DIVIDER","at":[13,13]},
+    {"name":"BUFFERED","at":[18,30]}
+  ],
+  "probes": [
+    {"label":"V divider","kind":"v","at":[13,13]},
+    {"label":"V buffered","kind":"v","at":[18,30]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[47,7],"text":"WHAT IT DOES: compares a resistor divider and a buffered divider as a 5 V supply for a 1\nk load that is switched on at 5 ms.\n\nHOW IT WORKS: The divider is 7 k and 5 k from 12 V, so its Thevenin voltage is 5 V and\nits source resistance is 2.92 k. The second divider has an op-amp follower that drives\nthe load.\n\nWATCH: Unloaded both are 5.000 V. With the load the plain divider falls to 1.277 V and\nthe buffered one holds 5.000 V.\n\nTRY: Reduce the divider resistors to a tenth and the divider holds better, at ten times\nthe current. A regulator or a buffer is the right way to supply current.","explain":true}
+  ]
+}

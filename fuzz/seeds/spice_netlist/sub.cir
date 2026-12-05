@@ -1,0 +1,16 @@
+Op-amp buffer with subckt and params
+.param gain=10 rf={gain*1k}
+.model DMOD D(IS=1e-14 RS=10 CJO=2p)
+.subckt amp inp inn out vcc vee
+E1 out 0 inp inn 1e5
+R1 out 0 1k
+.ends amp
+V1 vcc 0 DC 15
+V2 vee 0 DC -15
+V3 in 0 PULSE(0 1 0 1n 1n 1m 2m)
+X1 in out out vcc vee amp
+D1 out 0 DMOD
+Rl out 0 {rf}
+.op
+.tran 1u 10m
+.end

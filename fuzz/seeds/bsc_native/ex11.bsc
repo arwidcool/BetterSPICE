@@ -1,0 +1,42 @@
+{
+  "bsc": 1,
+  "name": "USB data lines protected by a two-channel ESD array with a VBUS rail",
+  "category": "Protection",
+  "description": "A two-channel TVS array with a supply pin (USBLC6 class) sits at the USB connector on D+, D- and VBUS. It steers a fast transient to the supply rail or ground through its steering diodes and a clamp. A 15 V, 100 ns spike from a 100 Ω source on D+ is held to 5.8 V at the protected side, the 5 V VBUS rail plus the drop of a steering diode.",
+  "sim": {"dt":2e-9,"speed":2e-7,"vRange":16,"simulate":{"stop":0.000002,"maxStep":5e-9}},
+  "parts": [
+    {"id":"VT","type":"vpwl","pins":[[6,8],[6,12]],"p":{"points":[[0,0],[5e-7,0],[5.049999999999999e-7,15],[6e-7,15],[6.049999999999999e-7,0],[0.000002,0]]}},
+    {"id":"VB","type":"vdc","pins":[[6,17],[6,21]],"p":{"v":5}},
+    {"id":"RS","type":"res","pins":[[12,8],[18,8]],"p":{"r":100}},
+    {"id":"U1","type":"esd","variant":"2ch_vbus","pins":[[24,19],[24,21],[27,15],[27,25]],"p":{"vrwm":5,"vc":12,"ipp":5}},
+    {"id":"RD","type":"res","pins":[[35,12],[35,16]],"p":{"r":10000}},
+    {"id":"RM","type":"res","pins":[[39,12],[39,16]],"p":{"r":10000}},
+    {"id":"GND1","type":"gnd","pins":[[6,13]]},
+    {"id":"GND2","type":"gnd","pins":[[6,22]]},
+    {"id":"GND3","type":"gnd","pins":[[27,26]]},
+    {"id":"GND4","type":"gnd","pins":[[35,17]]},
+    {"id":"GND5","type":"gnd","pins":[[39,17]]}
+  ],
+  "wires": [
+    [6,12,6,13], [6,21,6,22], [27,25,27,26], [35,16,35,17], [39,16,39,17], [6,15,6,17],
+    [27,13,27,15], [22,21,24,21], [39,10,39,12], [6,7,6,8], [6,7,7,7], [7,7,7,8],
+    [7,8,12,8], [18,8,19,8], [19,8,19,11], [19,11,19,19], [19,19,24,19], [19,11,35,11],
+    [35,11,35,12]
+  ],
+  "labels": [
+    {"name":"VBUS","at":[6,15]},
+    {"name":"VBUS","at":[27,13]},
+    {"name":"DM","at":[22,21]},
+    {"name":"DM","at":[39,10]},
+    {"name":"SRC","at":[6,8]},
+    {"name":"DP","at":[18,8]}
+  ],
+  "probes": [
+    {"label":"SRC","kind":"v","at":[6,8]},
+    {"label":"DP","kind":"v","at":[18,8]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[6,30],"text":"WHAT IT DOES: shows an ESD array clamping a fast transient on a USB data line.\n\nHOW IT WORKS: U1 holds steering diodes between each data line and VBUS and between each\ndata line and ground, and a TVS between VBUS and ground. A positive spike on D+ turns on\nthe diode to VBUS and is held near the rail plus a diode drop. VT is a 15 V, 100 ns\nspike at 0.5 µs behind RS (100 Ω), the way a static discharge reaches the connector.\n\nWATCH: while SRC = 15 V, DP = 5.786 V, so the data pin of the controller only sees 5.8\nV. After the spike DP returns to 0 V.\n\nTRY: set VB v to 3.3 (a lower VBUS rail): the clamp moves down and DP = 4.09 V.","explain":true},
+    {"kind":"text","at":[6,26.5],"text":"U1 clamps D+ and D- to VBUS and ground.","explain":true}
+  ]
+}

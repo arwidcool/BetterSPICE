@@ -1,0 +1,57 @@
+* Bench fixtures (agent BENCH): regulators, op-amps, comparators.
+*
+* LDO_3P3: fixed 3.3 V LDO with EN, SENSE, PG and NR pins, the output regulated at its SENSE pin
+* (a SENSE pin on the 1 MOhm termination or the ADJ divider moved the output).
+.SUBCKT LDO_3P3 VIN EN GND VOUT SENSE PG NR
+Bpass vint GND V=V(EN,GND) > 1 ? min(max(V(VIN,GND)-0.25,0), V(VIN,GND)*0 + 3.3 + (3.3 - V(SENSE,GND))*0.001) : 0
+Rout vint VOUT 0.05
+Rsns SENSE GND 1Meg
+Iq VIN GND 50u
+Inr NR GND -1u
+Rnr NR GND 1Meg
+Spg PG GND vint GND SPG
+.MODEL SPG SW(VT=3 VH=0.1 RON=100 ROFF=1G)
+.ENDS LDO_3P3
+
+* NEGREG: a -5 V regulator (79xx style: GND, IN, OUT).
+.SUBCKT NEGREG GND IN OUT
+Bpass vint GND V=max(min(V(IN,GND)+1.5,0),-5)
+Rout vint OUT 0.05
+.ENDS NEGREG
+
+* OPGND: an op-amp whose input stage is referred to node 0 and works only on a single supply
+* (its output stage clamps to V-..V+ with V- at ground).
+.SUBCKT OPGND INP INN VCC VEE OUT
+G1 0 10 INP INN 1m
+R1 10 0 1e8
+C1 10 0 159p
+Bclamp 11 0 V=min(max(V(10),0.05),V(VCC)-0.05)
+Rvee VEE 0 1G
+Ro 11 OUT 50
+Iq VCC VEE 1m
+.ENDS OPGND
+
+* CMPOD: open-drain comparator (needs the pull-up), pins IN+ IN- V+ GND OUT.
+.SUBCKT CMPOD IN+ IN- V+ GND OUT
+Sout OUT GND IN- IN+ SOD
+.MODEL SOD SW(VT=0 VH=0.001 RON=20 ROFF=1G)
+Iq V+ GND 100u
+.ENDS CMPOD
+
+* OPNEST: TI-style op-amp with a nested noiseless-resistor subcircuit (the closure emitted the nested
+* definition empty, so the gain node floated and the buffer read 0 V).
+.SUBCKT OPNEST INP INN VCC VEE OUT
+G1 0 10 INP INN 1m
+XR 10 0 RNF
+C1 10 0 159p
+E1 11 0 10 0 1
+RO 11 OUT 50
+Iq VCC VEE 1m
+.SUBCKT RNF 1 2
+*ROHMS = VALUE IN OHMS OF NOISELESS RESISTOR
+.PARAM ROHMS=1E8
+ERES 1 3 VALUE = { I(VSENSE) * ROHMS }
+RDUMMY 30 3 1
+VSENSE 30 2 DC 0V
+.ENDS RNF
+.ENDS OPNEST

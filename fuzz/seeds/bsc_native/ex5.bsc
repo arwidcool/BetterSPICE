@@ -1,0 +1,46 @@
+{
+  "bsc": 1,
+  "name": "Microcontroller drives an SPI OLED: reset pulse, commands, then text",
+  "category": "Displays",
+  "description": "A 4-wire SPI OLED needs two lines besides the SPI bus: RES for a reset pulse at start-up and DC, which tells the controller whether the next byte is a command (low) or display data (high). The microcontroller pulses RES, sends the SSD1306 start-up commands with DC low (charge pump on, horizontal addressing, display on), then switches DC high and sends the 5 by 7 font columns of the text SPI OK. Chip select is shared by every byte of a transfer.",
+  "sim": {"dt":2e-7,"speed":0.001,"vRange":3.3,"simulate":{"stop":0.003,"maxStep":2e-7}},
+  "parts": [
+    {"id":"V1","type":"vdc","pins":[[4,12],[4,16]],"p":{"v":3.3}},
+    {"id":"GND1","type":"gnd","pins":[[4,16]]},
+    {"id":"U1","type":"mcu","pins":[[24,14],[24,30],[28,18],[28,20],[20,22],[28,22],[28,24],[28,26]],"p":{"code":"# SSD1306 over 4-wire SPI: DC low = command, DC high = display data\nbus D spi SCK MOSI MISO CS 4MHz\npin RES out high\npin DC out\nRES low\nwait 100us\nRES high\nwait 100us\nDC low\nsend D 0x8D 0x14 0x20 0x00 0xAF\nDC high\nsend D font \"SPI OK\"\n"}},
+    {"id":"GND2","type":"gnd","pins":[[24,32]]},
+    {"id":"U2","type":"display","variant":"oled_spi","pins":[[56,30],[56,14],[52,18],[52,20],[52,22],[52,24],[52,26]]},
+    {"id":"GND3","type":"gnd","pins":[[56,32]]},
+    {"id":"R1","type":"res","pins":[[50,26],[50,30]],"p":{"r":10000}}
+  ],
+  "wires": [
+    [24,12,24,14], [24,30,24,32], [56,12,56,14], [56,30,56,32], [28,18,34,18], [34,18,52,18],
+    [28,20,34,20], [34,20,52,20], [28,24,36,24], [36,24,40,24], [40,22,40,24], [40,22,52,22],
+    [28,26,36,26], [36,26,44,26], [44,24,44,26], [44,24,52,24], [28,22,30,22], [50,26,52,26],
+    [18,22,20,22]
+  ],
+  "labels": [
+    {"name":"VCC","at":[4,12]},
+    {"name":"VCC","at":[24,12]},
+    {"name":"VCC","at":[56,12]},
+    {"name":"CS","at":[30,22]},
+    {"name":"CS","at":[50,26]},
+    {"name":"GND","at":[18,22]},
+    {"name":"VCC","at":[50,30]},
+    {"name":"SCK","at":[34,18]},
+    {"name":"MOSI","at":[34,20]},
+    {"name":"RES","at":[36,24]},
+    {"name":"DC","at":[36,26]}
+  ],
+  "probes": [
+    {"label":"SCK","kind":"v","at":[34,18]},
+    {"label":"MOSI","kind":"v","at":[34,20]},
+    {"label":"RES","kind":"v","at":[36,24]},
+    {"label":"DC","kind":"v","at":[36,26]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[3,-2.7],"text":"WHAT IT DOES: starts up an SPI OLED and writes the text SPI OK on it. The same two extra\nlines, RES and DC, are on almost every SPI display module.\n\nHOW IT WORKS: U1 pulls RES low for 100 µs and releases it to reset the controller. With DC\nlow it sends five command bytes: charge pump 0x8D 0x14, horizontal addressing 0x20 0x00\nand display on 0xAF. Then it raises DC and sends the 5 by 7 font columns of the text as\ndisplay data. SCK runs at 4 MHz. CS is pulled up by R1 so the display stays deselected\nwhile U1 starts. MISO has nothing to read and is grounded.\n\nWATCH: RES is low from 0 to 100 µs. The command bytes go out at 200 µs and DC rises at 210\nµs. The 36 data bytes end at 283 µs. The supply current of the display rises from 0.40 mA\nto 0.99 mA when the display turns on and starts drawing the lit pixels.\n\nTRY: select U1, open its code and change 0xAF to 0xAE. That command turns the display off,\nso its supply current stays at 0.40 mA.","explain":true},
+    {"kind":"text","at":[17.2,34],"text":"U1 is the SPI master. DC low marks\na command and DC high marks data.","explain":true},
+    {"kind":"text","at":[47.8,34],"text":"U2 is an SSD1306 OLED on 4 wire\nSPI.","explain":true}
+  ]
+}

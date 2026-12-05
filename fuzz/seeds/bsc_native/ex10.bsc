@@ -1,0 +1,35 @@
+{
+  "bsc": 1,
+  "name": "P-MOSFET reverse-polarity protection",
+  "category": "Power and drives",
+  "description": "M1 sits in the supply line with its body diode pointing forward. With correct polarity the gate is pulled 12 V below the source, the channel shorts the diode and the load sees almost the full supply (I·R_DS(on) drop only). When V1 reverses, the gate is above the source and the body diode blocks: the load stays at 0 V.",
+  "sim": {"dt":0.00001,"speed":0.5,"vRange":12,"simulate":{"stop":4,"maxStep":0.001}},
+  "parts": [
+    {"id":"V1","type":"vpwl","pins":[[2,10],[2,14]],"p":{"points":[[0,0],[0.2,12],[1.8,12],[2.2,-12],[3.8,-12],[4,0]]}},
+    {"id":"M1","type":"pmos","variant":"power","pins":[[6,6],[8,9],[10,6]],"p":{"vto":-2,"kp":6,"lambda":0.01,"bodyDiode":1,"cgs":1e-9,"cgd":1e-10}},
+    {"id":"RG","type":"res","pins":[[8,11],[8,15]],"p":{"r":100000}},
+    {"id":"DZ","type":"diode","variant":"zener","pins":[[12,11],[12,6]],"p":{"is":1e-14,"n":1.5,"rs":5,"bv":15,"ibv":0.005}},
+    {"id":"RL","type":"res","pins":[[16,10],[16,14]],"p":{"r":24}},
+    {"id":"GND1","type":"gnd","pins":[[5,18]]}
+  ],
+  "wires": [
+    [2,6,2,10], [2,14,2,18], [2,6,6,6], [10,6,12,6], [12,6,16,6], [8,9,8,11],
+    [8,15,8,18], [8,11,12,11], [16,6,16,10], [16,14,16,18], [2,18,5,18], [5,18,8,18],
+    [8,18,16,18]
+  ],
+  "labels": [
+    {"name":"VLOAD","at":[16,6]},
+    {"name":"SUPPLY","at":[2,6]}
+  ],
+  "probes": [
+    {"label":"V supply","kind":"v","at":[2,6]},
+    {"label":"V load","kind":"v","at":[16,6]},
+    {"label":"I load","kind":"i","part":"RL"}
+  ],
+  "graphics": [
+    {"kind":"text","at":[20,6],"text":"WHAT IT DOES: protects a load from a supply connected backwards, and\nloses almost no voltage doing it (a series diode would waste 0.7 V).\n\nHOW IT WORKS: M1 (P-channel) sits in the supply line, with RG (100k)\nholding its gate at ground. Correct polarity (V1 +12 V): the load side,\nM1's source, rises toward 12 V while the gate stays at ground, so Vgs =\n-12 V and the channel turns on, bypassing M1's body diode. The load gets\n11.99 V: only 12 mV is lost at 0.5 A (24 milliohm). Reversed (V1 −12 V):\nthe load side stays at 0 V and so does the gate, Vgs = 0, the channel is\noff, and the body diode points the wrong way, so nothing flows. DZ (15 V\nzener) clamps the gate-source voltage so a supply above 15 V cannot\ndamage the gate.\n\nWATCH: V supply ramps 0 to +12 V, holds, goes through 0 to -12 V at 2 to\n2.2 s, holds and returns to 0. V load follows the positive part at 11.99\nV and stays at 0 V for the negative. I load is 0.5 A, then zero.\n\nTRY: set M1's vto to -20 (so the channel can never turn on): only the\nbody diode conducts, V load drops to 11.31 V (0.69 V lost) and M1\ndissipates 0.32 W instead of 6 mW.","explain":true},
+    {"kind":"text","at":[1,2.5],"text":"M1 sits in the supply line with its body diode\npointing forward. RG (100k) holds the gate at\nground.","explain":true},
+    {"kind":"text","at":[6,19],"text":"DZ (15 V zener) limits the gate voltage.\nAt -12 V in, the body diode blocks and V\nload stays 0 V. RL is 24 Ω.","explain":true},
+    {"kind":"text","at":[9,15],"text":"V1 goes +12 V, then\n-12 V (2.2 s), then\nback to 0 V.","explain":true}
+  ]
+}

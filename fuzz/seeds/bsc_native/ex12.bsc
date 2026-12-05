@@ -1,0 +1,48 @@
+{
+  "bsc": 1,
+  "name": "Mixer: multiplier down-conversion (110 kHz RF with 100 kHz LO)",
+  "category": "RF",
+  "description": "An analog multiplier forms the product of the RF input (110 kHz) and the local oscillator (100 kHz), producing the difference frequency (10 kHz) and the sum (210 kHz). The RC low-pass after it (corner 16 kHz) passes the 10 kHz intermediate frequency and attenuates the sum by about 22 dB.",
+  "sim": {"dt":1e-7,"speed":0.0001,"vRange":1.2,"simulate":{"stop":0.001,"maxStep":2e-7}},
+  "parts": [
+    {"id":"VP","type":"vdc","pins":[[8,14],[8,18]],"p":{"v":15}},
+    {"id":"VN","type":"vdc","pins":[[8,24],[8,28]],"p":{"v":15}},
+    {"id":"VR","type":"vsin","pins":[[8,34],[8,38]],"p":{"amp":1,"freq":110000}},
+    {"id":"VL","type":"vsin","pins":[[12,34],[12,38]],"p":{"amp":10,"freq":100000}},
+    {"id":"U1","type":"mult","pins":[[12,13],[12,15],[12,17],[12,19],[18,15],[18,17],[15,9],[15,23]],"p":{"scale":10}},
+    {"id":"R1","type":"res","pins":[[22,16],[26,16]],"p":{"r":1000}},
+    {"id":"C1","type":"cap","pins":[[24,24],[24,28]],"p":{"c":1e-8}},
+    {"id":"GND1","type":"gnd","pins":[[8,18]]},
+    {"id":"GND2","type":"gnd","pins":[[8,24]]},
+    {"id":"GND3","type":"gnd","pins":[[8,38]]},
+    {"id":"GND4","type":"gnd","pins":[[12,38]]},
+    {"id":"GND5","type":"gnd","pins":[[12,15]]},
+    {"id":"GND6","type":"gnd","pins":[[12,19]]},
+    {"id":"GND7","type":"gnd","pins":[[18,15]]},
+    {"id":"GND8","type":"gnd","pins":[[24,28]]}
+  ],
+  "wires": [
+    [8,13,8,14], [15,8,15,9], [8,28,8,29], [15,23,15,24], [18,17,22,17], [22,16,22,17],
+    [26,16,26,24], [24,24,26,24], [12,34,13,34], [13,28,13,34], [11,28,13,28], [11,17,11,28],
+    [11,17,12,17], [6,34,8,34], [6,12,6,34], [6,12,11,12], [11,12,11,13], [11,13,12,13]
+  ],
+  "labels": [
+    {"name":"VCC","at":[8,13]},
+    {"name":"VCC","at":[15,8]},
+    {"name":"VEE","at":[8,29]},
+    {"name":"VEE","at":[15,24]},
+    {"name":"RF","at":[8,34]},
+    {"name":"MIXER_OUT","at":[18,17]},
+    {"name":"IF","at":[26,16]}
+  ],
+  "probes": [
+    {"label":"V RF","kind":"v","at":[8,34]},
+    {"label":"V mixer out","kind":"v","at":[18,17]},
+    {"label":"V IF","kind":"v","at":[26,16]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[34,8],"text":"WHAT IT DOES: shifts a radio signal from one frequency down to a lower one. Every\nsuperheterodyne receiver (nearly every radio) does this to bring a station, here at\n110 kHz, down to a fixed frequency that is easy to amplify, here 10 kHz, called the\nintermediate frequency (IF). The part that does it is a mixer.\n\nHOW IT WORKS: U1 multiplies the RF input (110 kHz, 1 V peak) by the local oscillator\nVL (100 kHz, 10 V peak), and divides by 10. Multiplying two sine waves gives two new\nones: one at the difference of the frequencies (110 − 100 = 10 kHz) and one at their\nsum (210 kHz), each half the size of the product (0.5 V here). The original 110 kHz\nand 100 kHz are gone. R1 (1 kΩ) and C1 (10 nF) make a low-pass filter with a corner at\n1/(2 x pi x R × C) = 16 kHz: it passes the 10 kHz difference (0.42 V) and holds back\nthe 210 kHz sum (0.04 V), about 21 dB less.\n\nWATCH: MIXER_OUT has a 10 kHz component of 0.50 V and a 210 kHz one of 0.49 V, so it\nlooks like a fast wave wobbling inside a slow 10 kHz beat. IF is a clean 10 kHz sine\nof 0.42 V peak with just a trace of 210 kHz.\n\nTRY: set the frequency of VR to 90 kHz. IF is again a 10 kHz sine of 0.42 V: a signal\non the other side of the local oscillator (100 − 90 = 10 kHz) gives the same IF. This\nis called the image, and a real receiver filters it out before the mixer.","explain":true},
+    {"kind":"text","at":[20,9],"text":"U1 multiplies RF by\nthe local oscillator\nVL. VP and VN (15 V\neach) supply the\nmultiplier.","explain":true},
+    {"kind":"text","at":[28,21],"text":"R1 and C1 make the\nlow-pass filter that\nlets the 10 kHz\ndifference through and\nholds back the 210 kHz\nsum.","explain":true}
+  ]
+}

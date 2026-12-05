@@ -1,0 +1,38 @@
+{
+  "bsc": 1,
+  "name": "Wien network: band-pass with 1/3 peak gain and zero phase",
+  "category": "Filters",
+  "description": "The series R-C feeding a parallel R-C (R = 10 kΩ, C = 16 nF) is the frequency-selective half of a Wien-bridge oscillator: at f = 1/(2πRC) = 1 kHz its gain is exactly 1/3 with zero phase shift, falling on both sides. Three tones show it: 100 Hz and 10 kHz are attenuated much more than 1 kHz.",
+  "sim": {"dt":0.00001,"speed":0.003,"vRange":2.5,"simulate":{"stop":0.03,"maxStep":0.00002},"ac":{"source":"V1","fStart":10,"fStop":100000,"ppd":20}},
+  "parts": [
+    {"id":"V1","type":"vsin","pins":[[8,29],[8,33]],"p":{"amp":0.5,"freq":100}},
+    {"id":"V2","type":"vsin","pins":[[8,19],[8,23]],"p":{"amp":0.5,"freq":1000}},
+    {"id":"V3","type":"vsin","pins":[[8,9],[8,13]],"p":{"amp":0.5,"freq":10000}},
+    {"id":"R1","type":"res","pins":[[12,11],[16,11]],"p":{"r":10000}},
+    {"id":"C1","type":"cap","pins":[[20,11],[24,11]],"p":{"c":1.6e-8}},
+    {"id":"R2","type":"res","pins":[[22,19],[22,23]],"p":{"r":10000}},
+    {"id":"C2","type":"cap","pins":[[26,19],[26,23]],"p":{"c":1.6e-8}},
+    {"id":"GND1","type":"gnd","pins":[[8,33]]},
+    {"id":"GND2","type":"gnd","pins":[[22,23]]},
+    {"id":"GND3","type":"gnd","pins":[[26,23]]}
+  ],
+  "wires": [
+    [16,11,20,11], [8,23,8,29], [8,13,8,19], [8,9,12,9], [12,9,12,11], [24,11,24,19],
+    [22,19,24,19], [24,19,26,19]
+  ],
+  "labels": [
+    {"name":"IN","at":[8,9]},
+    {"name":"OUT","at":[24,11]}
+  ],
+  "probes": [
+    {"label":"V in","kind":"v","at":[8,9]},
+    {"label":"V out","kind":"v","at":[24,11]}
+  ],
+  "graphics": [
+    {"kind":"text","at":[30,8],"text":"WHAT IT DOES: lets a band of frequencies around 1 kHz through at exactly one third of the\ninput size and in step with the input, and cuts lower and higher tones much more. It is\nthe frequency-picking part of a Wien-bridge oscillator. V1, V2 and V3 (100 Hz, 1 kHz, 10\nkHz, 0.5 V each) are three test tones, in series, so IN carries all three.\n\nHOW IT WORKS: R1 with C1 in series, and R2 with C2 in parallel to ground, form a voltage\ndivider. Both halves change with frequency because a capacitor's resistance to AC\n(1/(2*pi*f*C)) falls as the frequency rises. At low frequency C1 is huge, so the series\nhalf blocks the signal. At high frequency C2 is tiny, so the shunt half shorts OUT to\nground. In between both are moderate. At f=1/(2*pi*R*C)=1 kHz each capacitor has the same\nresistance as its resistor, 10 kΩ. The series half is then 10 kΩ of resistance plus 10 kΩ\nof capacitor, and the shunt half is those two in parallel. Its size is half the series\nhalf's and it leans the same way (the two have the same phase), so OUT is exactly 1/3 of\nIN and in step with it. Below 1 kHz OUT runs ahead of IN (+73 degrees at 100 Hz) and above\nit falls behind (-73 degrees at 10 kHz), so only at 1 kHz is the phase zero.","explain":true},
+    {"kind":"text","at":[30,19.5],"text":"WATCH: OUT carries the 1 kHz tone at 0.167 V (1/3 of 0.5 V) and the 100 Hz and 10 kHz\ntones at 0.049 V and 0.048 V, 20 dB down. The AC sweep peaks at -9.5 dB (a third) at 1 kHz\nwith zero phase.\n\nTRY: change R1 and R2 to 20 kΩ. The peak moves down to 500 Hz (still exactly a third\nthere), so the 1 kHz tone falls to 0.149 V, and the 100 Hz tone rises to 89 mV because it\nis now closer to the peak.","explain":true},
+    {"kind":"text","at":[12.5,12.5],"text":"R1 and C1 are the\nseries half of the\ndivider: they block\nslow signals.","explain":true},
+    {"kind":"text","at":[20.5,25.5],"text":"R2 and C2 are the shunt\nhalf: they short fast\nsignals to ground.","explain":true},
+    {"kind":"text","at":[12.5,26],"text":"V1, V2 and V3 in series\nare three test tones.","explain":true}
+  ]
+}

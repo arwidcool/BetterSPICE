@@ -1,0 +1,36 @@
+{
+  "bsc": 1,
+  "name": "Active buzzer switched by a transistor",
+  "category": "Audio",
+  "description": "An active buzzer has its own oscillator: it only needs DC. A 5 V logic pin cannot supply its 30 mA, so Q1 switches it from the 12 V rail when BEEP goes high (three 100 ms beeps). D1 protects Q1 from the buzzer coil’s turn-off spike. Watch the buzzer current switch on and off with BEEP.",
+  "sim": {"dt":0.00001,"speed":0.1,"vRange":12,"simulate":{"stop":0.6,"maxStep":0.00005}},
+  "parts": [
+    {"id":"VCC","type":"vdc","pins":[[2,8],[2,12]],"p":{"v":12}},
+    {"id":"BZ1","type":"buzzer","variant":"active","pins":[[14,2],[14,8]],"p":{"v_rated":12,"i_rated":0.03}},
+    {"id":"D1","type":"diode","variant":"signal","pins":[[11,8],[11,2]],"p":{"is":2.52e-9,"n":1.752,"rs":0.568,"bv":100,"cj0":4e-12}},
+    {"id":"Q1","type":"npn","pins":[[14,10],[11,12],[14,14]],"p":{"is":6.734e-15,"bf":200,"br":0.7371,"vaf":74,"cje":4.5e-12,"cjc":3.6e-12}},
+    {"id":"RB","type":"res","pins":[[7,12],[11,12]],"p":{"r":2200}},
+    {"id":"VBEEP","type":"vpulse","pins":[[6,12],[6,16]],"p":{"v1":0,"v2":5,"delay":0.05,"rise":0.00001,"fall":0.00001,"width":0.1,"period":0.2}},
+    {"id":"GND1","type":"gnd","pins":[[9,18]]}
+  ],
+  "wires": [
+    [2,2,2,8], [2,12,2,18], [2,2,11,2], [11,2,14,2], [11,8,14,8], [14,8,14,9],
+    [14,9,14,10], [14,14,14,18], [6,12,7,12], [6,16,6,18], [2,18,6,18], [6,18,9,18],
+    [9,18,14,18]
+  ],
+  "labels": [
+    {"name":"BEEP","at":[6,12]},
+    {"name":"BZNEG","at":[14,9]}
+  ],
+  "probes": [
+    {"label":"BEEP","kind":"v","at":[6,12]},
+    {"label":"Q1 collector","kind":"v","at":[14,9]},
+    {"label":"I buzzer","kind":"i","part":"BZ1"}
+  ],
+  "graphics": [
+    {"kind":"text","at":[2,-15],"text":"WHAT IT DOES: lets a weak 5 V logic signal switch a 12 V buzzer on and off. The logic\npin cannot supply the buzzer's 30 mA, so a transistor carries that current and the pin\nonly has to nudge it.\n\nHOW IT WORKS: a transistor turns a small current into its base into a much larger\ncurrent through its collector and emitter (here about 200 times larger). When BEEP goes\nto 5 V, RB passes about 2 mA into the base of Q1. The buzzer needs only 30 mA, which\ntakes just 0.15 mA of base current, so Q1 is pushed fully on and acts like a closed\nswitch to ground. That pulls the low end of the buzzer (BZNEG) down to 0.08 V, so the\nbuzzer gets nearly the whole 12 V and its own oscillator makes the tone. When BEEP\nreturns to 0 V the base current stops, Q1 opens, no current can flow through the buzzer\nand the sound stops.\n\nWATCH: BEEP is 5 V for 100 ms, three times, starting at 50 ms. While it is high the Q1\ncollector falls from 12 V to 0.08 V and the buzzer current rises from 0 to about 30 mA.\nWhile BEEP is low the collector sits at 12 V and no current flows.\n\nTRY: change RB to 47k. The base current drops to about 0.09 mA, too little to saturate\nQ1, so Q1 stays partly on: the buzzer gets 19 mA and the collector settles at 4.4 V,\nwhich leaves the buzzer only 7.6 V.","explain":true},
+    {"kind":"text","at":[18,3],"text":"BZ1 is an active buzzer: the tone\ngenerator is inside it, so all it\nneeds is 12 V of DC. Switching that\nsupply on and off switches the sound\non and off.","explain":true},
+    {"kind":"text","at":[3,4.2],"text":"A buzzer can behave\nlike a coil, which\nkeeps its current\nflowing when Q1 cuts\nit off. D1 gives that\ncurrent a path back to\nthe 12 V rail, so Q1\nnever sees a voltage\nspike.","explain":true},
+    {"kind":"text","at":[18,10.5],"text":"VBEEP stands in for the logic pin.\nRB limits the current into the base\nof Q1 to about 2 mA, ten times what\nQ1 needs, so Q1 is fully on, like a\nclosed switch.","explain":true}
+  ]
+}

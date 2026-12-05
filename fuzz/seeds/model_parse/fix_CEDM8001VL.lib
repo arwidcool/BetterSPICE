@@ -1,0 +1,6 @@
+* CEDM8001VL: corrected from the datasheet (BetterSPICE FXD1, 2026-12-05)
+* Original: D:/BetterSPICETest/models/library/raw/central-semi/CEDM8001VL.LIB line 24 (catalog id 9d41b645030ec2a1); the vendor file is not changed
+* Datasheet: https://www.centralsemi.com/get_document.php?cmp=1&mergetype=pd&mergepath=pd&pdf_id=CEDM8001VL.PDF sha256 301082a9863a1995
+* Changed: vto -1.7 -> -0.80896
+* vgsth@id=0.00025: min 0.6 typ None max 1.1: was 1.74104, now 0.849997 (engine 0.849997)
+.model CEDM8001VL PMOS(LEVEL=3 L=2.0000e-06 W=1.3 KP=5.1305e-07 RS=0.01 RD=2.4614 VTO=-0.80896 RDS=1.0000e+06 TOX=2.0000e-06 CGSO=7.6923e-15 CGDO=7.8454e-12 CBD=2.1401e-11 MJ=1.5 PB=1.8926 RG=5 RB=0.001 GAMMA=0 KAPPA=0 UO=300)
