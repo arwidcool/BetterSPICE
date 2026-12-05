@@ -453,6 +453,12 @@ def run_entry(e, ctx, run_dir, tier):
                 'BS_TEST_RUN_DIR': run_dir, 'BS_TEST_TIER': tier,
                 'BSPICE_BIN': ctx['bspice'], 'BSPICE': ctx['bspice'], 'BSPICE_EXE': ctx['bspice']})  # the fresh binary the preflight checked (D23)
     env['BS_REQUIRE_ALL'] = os.environ.get('BS_REQUIRE_ALL', '1')  # item 1.2: in every tier a skip is a failure (set BS_REQUIRE_ALL=0 to look at a run with skips)
+    # ngspice is loaded from BSPICE_NGSPICE, next to the program, or a checkout's vendor/ngspice/bin for a program in that
+    # checkout's own target folder: a bspice or quick-profile test built into a CARGO_TARGET_DIR outside the repo is
+    # given the repo's copy here
+    ngs = os.path.join(REPO, 'vendor', 'ngspice', 'bin')
+    if 'BSPICE_NGSPICE' not in env and os.path.isdir(ngs):
+        env['BSPICE_NGSPICE'] = ngs
     env.update({k: subst(v, c) for k, v in e.get('env', {}).items()})
     for k in e.get('unset_env', []):
         env.pop(k, None)

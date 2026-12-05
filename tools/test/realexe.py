@@ -20,8 +20,8 @@ ID0 = os.environ.get('BS_HARNESS_ID', 'app.betterspice.wp5harness')
 PORT0 = int(os.environ.get('BS_HARNESS_PORT', '9345'))
 
 
-# the app looks for ngspice.dll in vendor/ngspice/bin above its working folder and its exe; a harness exe on D: has
-# neither, so Simulate in accurate mode failed ("ngspice.dll was not found") and run-stream-exe / run-steps-exe failed in
+# the app loads ngspice.dll from BSPICE_NGSPICE, next to its exe or a checkout's vendor/ngspice/bin; a harness exe on D:
+# has none of them, so Simulate in accurate mode failed ("ngspice.dll was not found") and run-stream-exe / run-steps-exe failed in
 # every run. ui-suite.py gives the repo's dll the same way (T1)
 _NGS = os.path.join(REPO, 'vendor', 'ngspice', 'bin', 'ngspice.dll')
 NGSPICE_ENV = ['--env', 'BSPICE_NGSPICE=' + _NGS] if os.path.exists(_NGS) else []

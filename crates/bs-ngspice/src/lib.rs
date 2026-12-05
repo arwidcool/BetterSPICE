@@ -916,55 +916,69 @@ const DLL_NAME: &str = "libngspice.dylib";
 #[cfg(all(unix, not(target_os = "macos")))]
 const DLL_NAME: &str = "libngspice.so";
 
-/// Where the DLL is looked for: `$BSPICE_NGSPICE` (file or folder), then `vendor/ngspice/bin`
-/// in the current directory or any ancestor, then any ancestor of the executable, then the
-/// executable's folder (bundled app). Linux packages (.deb, AppImage) keep it in the app's resource folder
-/// `<exe dir>/../lib/BetterSPICE/vendor/ngspice/bin`; the system's `libngspice.so.0` (distro package) is the last resort.
+/// The ngspice library: the first of [`library_places`] that is a file.
 pub fn find_library() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("BSPICE_NGSPICE") {
-        let p = PathBuf::from(p);
-        if p.is_file() {
-            return Some(p);
-        }
-        if p.join(DLL_NAME).is_file() {
-            return Some(p.join(DLL_NAME));
+    library_places().into_iter().find(|p| p.is_file())
+}
+
+/// Every place the ngspice library is loaded from, in order. A fixed list of absolute paths: the working folder is
+/// never one of them, and neither is any folder above the program (a circuit opened from a folder runs with that folder
+/// as the working folder, and the folders above a program are not part of its install).
+/// 1. `$BSPICE_NGSPICE`, an absolute path: the library itself, or the folder holding it. Empty or relative is ignored.
+/// 2. The program's folder: the library next to the program, or in its `vendor/ngspice/bin` (the Windows install).
+/// 3. Linux packages (deb, AppImage): `<exe dir>/../lib/BetterSPICE/vendor/ngspice/bin`. The Mac app:
+///    `Contents/Resources/vendor/ngspice/bin`.
+/// 4. A source checkout's `vendor/ngspice/bin` (scripts/fetch-ngspice.ps1): for a program in the checkout's own
+///    `target` folder, and in debug builds (tests with CARGO_TARGET_DIR elsewhere) the checkout this crate was built from.
+/// 5. Linux: the system's `libngspice.so.0` (distro package).
+pub fn library_places() -> Vec<PathBuf> {
+    places(std::env::var_os("BSPICE_NGSPICE").map(PathBuf::from), std::env::current_exe().ok().as_deref())
+}
+
+/// `vendor/ngspice/bin` below an install folder or a source checkout.
+fn vendor_bin(root: &Path) -> PathBuf {
+    root.join("vendor").join("ngspice").join("bin")
+}
+
+/// [`library_places`] for a given `BSPICE_NGSPICE` value and program path.
+fn places(env: Option<PathBuf>, exe: Option<&Path>) -> Vec<PathBuf> {
+    let mut v = vec![];
+    if let Some(p) = env.filter(|p| p.is_absolute()) {
+        v.push(p.join(DLL_NAME));
+        v.insert(0, p);
+    }
+    if let Some(dir) = exe.filter(|e| e.is_absolute()).and_then(Path::parent) {
+        v.push(dir.join(DLL_NAME));
+        v.push(vendor_bin(dir).join(DLL_NAME));
+        // Linux bundles: /usr/bin/betterspice + /usr/lib/BetterSPICE/vendor/ngspice/bin (deb, AppImage)
+        #[cfg(all(unix, not(target_os = "macos")))]
+        v.push(vendor_bin(&dir.join("..").join("lib").join("BetterSPICE")).join(DLL_NAME));
+        // the Mac app: BetterSPICE.app/Contents/MacOS/betterspice + Contents/Resources/vendor/ngspice/bin
+        #[cfg(target_os = "macos")]
+        v.push(vendor_bin(&dir.join("..").join("Resources")).join(DLL_NAME));
+        if let Some(root) = checkout_of_target(dir) {
+            v.push(vendor_bin(&root).join(DLL_NAME));
         }
     }
-    let mut starts = vec![];
-    if let Ok(c) = std::env::current_dir() {
-        starts.push(c);
-    }
-    if let Ok(e) = std::env::current_exe() {
-        if let Some(d) = e.parent() {
-            if d.join(DLL_NAME).is_file() {
-                return Some(d.join(DLL_NAME));
-            }
-            starts.push(d.to_path_buf());
-            // Linux bundles: /usr/bin/betterspice + /usr/lib/BetterSPICE/vendor/ngspice/bin (deb, AppImage)
-            #[cfg(all(unix, not(target_os = "macos")))]
-            starts.push(d.join("..").join("lib").join("BetterSPICE"));
-            // the Mac app: BetterSPICE.app/Contents/MacOS/betterspice + Contents/Resources/vendor/ngspice/bin
-            #[cfg(target_os = "macos")]
-            starts.push(d.join("..").join("Resources"));
-        }
-    }
-    for s in starts {
-        let mut cur: Option<&Path> = Some(&s);
-        while let Some(d) = cur {
-            let cand = d.join("vendor").join("ngspice").join("bin").join(DLL_NAME);
-            if cand.is_file() {
-                return Some(cand);
-            }
-            cur = d.parent();
-        }
+    // tests and debug builds: the checkout this crate was compiled from (not in release builds, which ship)
+    #[cfg(debug_assertions)]
+    if let Some(root) = Path::new(env!("CARGO_MANIFEST_DIR")).parent().and_then(Path::parent) {
+        v.push(vendor_bin(root).join(DLL_NAME));
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     for c in ["/usr/lib/x86_64-linux-gnu/libngspice.so.0", "/usr/lib/aarch64-linux-gnu/libngspice.so.0", "/usr/lib64/libngspice.so.0", "/usr/lib/libngspice.so.0", "/usr/local/lib/libngspice.so"] {
-        if Path::new(c).is_file() {
-            return Some(PathBuf::from(c));
-        }
+        v.push(PathBuf::from(c));
     }
-    None
+    v
+}
+
+/// The source checkout of a program built into its `target` folder: `dir` is `<checkout>/target/<profile>`, its
+/// `deps`, or one more level (`target/<triple>/<profile>`, the tier runner's `target/pinned/<stamp>`), and
+/// `<checkout>/Cargo.toml` exists. None for any other folder, so an installed program never reaches this.
+fn checkout_of_target(dir: &Path) -> Option<PathBuf> {
+    let target = dir.ancestors().skip(1).take(3).find(|a| a.file_name().is_some_and(|n| n == "target"))?;
+    let root = target.parent()?;
+    root.join("Cargo.toml").is_file().then(|| root.to_path_buf())
 }
 
 /// `codemodel` commands for the XSPICE code models next to the library (`<dll dir>/lib/ngspice/*.cm`) when the
@@ -1089,8 +1103,8 @@ impl NgSpice {
             None => {
                 return Err(err(
                     "NG_DLL_MISSING",
-                    format!("{DLL_NAME} was not found (looked in $BSPICE_NGSPICE and vendor/ngspice/bin above the working directory and the executable)."),
-                    "Run `powershell -ExecutionPolicy Bypass -File scripts/fetch-ngspice.ps1`, or set BSPICE_NGSPICE to the DLL path.",
+                    format!("{DLL_NAME} was not found (looked in $BSPICE_NGSPICE, next to the program and in its vendor/ngspice/bin)."),
+                    "Reinstall BetterSPICE, or set BSPICE_NGSPICE to the full path of the library or its folder. In a source checkout, run `powershell -ExecutionPolicy Bypass -File scripts/fetch-ngspice.ps1`.",
                 ))
             }
         };
@@ -2155,11 +2169,7 @@ mod tests {
     }
 
     fn available() -> bool {
-        if find_library().is_none() {
-            eprintln!("skipping: ngspice DLL not found (run scripts/fetch-ngspice.ps1)");
-            return false;
-        }
-        true
+        crate::testing::ngspice_present("bs-ngspice lib.rs unit test")
     }
 
     /// Result names: node voltages V(NAME), branch and saved device currents I(ELEMENT), subcircuit-internal
@@ -2201,6 +2211,73 @@ mod tests {
         assert_eq!(strip_verbatim(PathBuf::from(r"\\?\C:\a b\ngspice.dll")), PathBuf::from(r"C:\a b\ngspice.dll"));
         assert_eq!(strip_verbatim(PathBuf::from(r"\\?\UNC\srv\share\ngspice.dll")), PathBuf::from(r"\\srv\share\ngspice.dll"));
         assert_eq!(strip_verbatim(PathBuf::from(r"C:\plain\ngspice.dll")), PathBuf::from(r"C:\plain\ngspice.dll"));
+    }
+
+    /// The library is loaded only from fixed absolute places, in the documented order (manual, "ngspice for vendor
+    /// models": BSPICE_NGSPICE, next to the app, vendor\ngspice\bin, and the install layouts of src-tauri/tauri.bundle.json,
+    /// the Linux packages and the Mac app). Nothing relative (that is the working folder) and nothing above the program.
+    #[test]
+    fn library_places_are_the_fixed_absolute_places() {
+        let base = std::env::temp_dir().join("bs-library-places");
+        let app = base.join("Apps").join("BetterSPICE");
+        let exe = app.join(if cfg!(windows) { "betterspice.exe" } else { "betterspice" });
+        let env = base.join("ngspice-47");
+        let vendor = |d: &Path| d.join("vendor").join("ngspice").join("bin").join(DLL_NAME);
+        #[allow(unused_mut)]
+        let mut want = vec![env.clone(), env.join(DLL_NAME), app.join(DLL_NAME), vendor(&app)];
+        #[cfg(all(unix, not(target_os = "macos")))]
+        want.push(vendor(&app.join("..").join("lib").join("BetterSPICE")));
+        #[cfg(target_os = "macos")]
+        want.push(vendor(&app.join("..").join("Resources")));
+        let got = places(Some(env.clone()), Some(&exe));
+        assert_eq!(&got[..want.len()], &want[..]);
+        // after those only the checkout this test was built from (debug build) and the Linux system library
+        let checkout = vendor(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().parent().unwrap());
+        for p in &got[want.len()..] {
+            assert!(*p == checkout || p.starts_with("/usr/"), "unexpected place {}", p.display());
+        }
+        for p in &got {
+            assert!(p.is_absolute(), "relative place {}", p.display());
+            assert!(!p.starts_with(&base) || p.starts_with(&app) || p.starts_with(&env), "place above the program: {}", p.display());
+        }
+        // an empty or relative BSPICE_NGSPICE (it would be read against the working folder) and a relative program path
+        for bad in ["", "vendor/ngspice/bin", DLL_NAME] {
+            let got = places(Some(PathBuf::from(bad)), Some(&exe));
+            assert_eq!(got.first(), Some(&app.join(DLL_NAME)), "BSPICE_NGSPICE={bad:?}");
+            assert!(got.iter().all(|p| p.is_absolute()), "BSPICE_NGSPICE={bad:?}");
+        }
+        assert!(places(None, Some(Path::new("betterspice.exe"))).iter().all(|p| p.is_absolute()));
+    }
+
+    /// A program in a checkout's own `target` folder finds the checkout's `vendor/ngspice/bin`. An installed program
+    /// (no `target` folder right above it with a `Cargo.toml` beside it) does not look above its own folder.
+    #[test]
+    fn a_checkout_is_found_only_from_its_own_target_folder() {
+        let base = std::env::temp_dir().join(format!("bs-checkout-of-target-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let co = base.join("co");
+        for d in ["target/release/deps", "target/pinned/1", "target/x86_64-unknown-linux-gnu/release/deps", "target/a/b/c/d"] {
+            std::fs::create_dir_all(co.join(d)).unwrap();
+        }
+        std::fs::create_dir_all(base.join("Apps").join("BetterSPICE")).unwrap();
+        let without = checkout_of_target(&co.join("target").join("release"));
+        std::fs::write(co.join("Cargo.toml"), "[workspace]
+").unwrap();
+        let cases = [
+            ("target/release", true),
+            ("target/release/deps", true),
+            ("target/pinned/1", true),
+            ("target/x86_64-unknown-linux-gnu/release/deps", true),
+            ("target/a/b/c/d", false), // four levels below target: not a cargo output folder
+        ];
+        let got: Vec<_> = cases.iter().map(|(d, _)| checkout_of_target(&co.join(d))).collect();
+        let installed = checkout_of_target(&base.join("Apps").join("BetterSPICE"));
+        let _ = std::fs::remove_dir_all(&base);
+        assert_eq!(without, None, "no Cargo.toml beside target");
+        for ((d, yes), g) in cases.iter().zip(got) {
+            assert_eq!(g, yes.then(|| co.clone()), "{d}");
+        }
+        assert_eq!(installed, None);
     }
 
     /// A failed load (wrong path, DLL not installed yet) used to be cached for the life of the process: after

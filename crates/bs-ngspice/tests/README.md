@@ -8,6 +8,7 @@ Integration tests that run real ngspice decks. Each skips with a message when th
 |---|---|
 | `fatal_parse.rs` | A deck ngspice cannot parse (undefined parameter in a subcircuit header) must leave the next run working with the right answer. |
 | `fresh_worker.rs` | `in_fresh_workers` runs a retry after a failed vendor deck in a new ngspice process. |
+| `library_search.rs` | `find_library` takes the ngspice library only from its fixed places: libraries planted in the working folder, the folders above it and the folders above a copy of the program are never returned. Needs no ngspice. |
 | `max_points.rs` | `budget::with_max_points` stops a transient that makes more points than allowed, and only inside its scope. |
 | `model_logs.rs` | The log files BSIM3 and BSIM4 model checks write into the working folder are moved to the temp folder after the run. |
 | `op_limit.rs` | An operating point that never ends gets a time limit and an error that says what happened. |

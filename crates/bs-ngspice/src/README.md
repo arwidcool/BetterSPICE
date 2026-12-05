@@ -8,5 +8,5 @@
 |---|---|
 | `testing.rs` | Loud skips for tests (item 1.2): `require_ngspice!()` and `skip_test!()` print a SKIPPED line and return, or fail the test when `BS_REQUIRE_ALL=1`. The helpers are `ngspice_present`, `skip` and `require_all`. |
 | `crtquiet.rs` | For Windows: points ngspice's statically linked C runtime at a filter so its `Assertion failed` message boxes are recorded, written to stderr and answered with Ignore instead of stopping the run. |
-| `lib.rs` | Loads the library (`find_library`, `NgSpice`, `Session`), runs decks (`run_ngspice`, `run_netlist`), reports progress, cancels, enforces the `budget`, and holds the `prep` and `live` modules and unit tests. |
+| `lib.rs` | Loads the library (`find_library` over the fixed list `library_places`, `NgSpice`, `Session`), runs decks (`run_ngspice`, `run_netlist`), reports progress, cancels, enforces the `budget`, and holds the `prep` and `live` modules and unit tests. |
 | `pool.rs` | Runs a deck in a worker process when this process's ngspice is busy or unusable: the job protocol on stdin and stdout, `set_parallel`, `set_worker_command`, `worker_main`, idle worker cleanup. |

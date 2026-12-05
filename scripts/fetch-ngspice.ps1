@@ -2,7 +2,7 @@
 # and unpack it into vendor/ngspice/bin (gitignored):
 #   vendor/ngspice/bin/ngspice.dll
 #   vendor/ngspice/bin/share/ngspice/scripts/spinit   (SPICE_LIB_DIR = vendor/ngspice/bin/share/ngspice)
-#   vendor/ngspice/bin/lib/ngspice/*.cm               (XSPICE code models)
+#   vendor/ngspice/bin/lib/ngspice/*.cm               (XSPICE code models, loaded by bs-ngspice: spinit names none)
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/fetch-ngspice.ps1 [-Force]
 param([switch]$Force)
 $ErrorActionPreference = 'Stop'
@@ -73,11 +73,14 @@ try {
     if (-not (Test-Path (Join-Path $dest $need))) { throw "$need is still missing in $dest; ngspice.dll cannot load without it. Check the contents of $conFile." }
   }
 
-  # The packaged spinit loads code models from C:/Spice64; point it at our copy instead.
+  # The packaged spinit loads code models (.cm) and OSDI models (.osdi) from absolute paths (C:/Spice64/lib/ngspice). Those
+  # lines are dropped, as in the Linux and macOS builds: bs-ngspice loads <dest>/lib/ngspice/*.cm itself when spinit names
+  # none (codemodel_fallback), so no absolute folder ends up in spinit or in the installer.
   $spinit = Join-Path $dest 'share/ngspice/scripts/spinit'
   if (Test-Path $spinit) {
-    $libDir = (Join-Path $dest 'lib/ngspice') -replace '\\', '/'
-    (Get-Content $spinit -Raw) -replace 'C:/Spice64/lib/ngspice', $libDir | Set-Content -Path $spinit -Encoding ascii -NoNewline
+    $kept = Get-Content $spinit | Where-Object { $_ -notmatch '^\s*(codemodel|osdi)\s' }
+    # LF line ends, as in the package
+    [IO.File]::WriteAllText($spinit, (($kept -join "`n") + "`n"), [Text.Encoding]::ASCII)
   }
   Set-Content -Path (Join-Path $dest 'VERSION.txt') -Value "ngspice-$version from $url" -Encoding ascii
   Write-Host "ngspice $version installed in $dest"
