@@ -757,7 +757,7 @@ impl Library {
             vote(&t, &mut feats);
             let w = first_word_lower(&t);
             if t.starts_with("$ENCRYPTED") {
-                let marker = t["$ENCRYPTED ".len().min(t.len())..].to_string();
+                let marker = t.get("$ENCRYPTED ".len()..).unwrap_or("").to_string();
                 if let Some(&s) = stack.last() {
                     if self.subckts[s].encrypted.is_none() {
                         self.subckts[s].encrypted = Some((line, marker.clone()));

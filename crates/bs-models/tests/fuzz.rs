@@ -204,3 +204,11 @@ fn number_and_expression_helpers_survive_random_strings() {
     std::panic::set_hook(hook);
     assert!(bad.is_empty(), "{} panics, first {:?}", bad.len(), &bad[..bad.len().min(5)]);
 }
+
+/// Found by the model_parse fuzz night (5 Dec): an `$ENCRYPTED` card whose next character is not ASCII
+/// cut the line inside that character and panicked the library loader.
+#[test]
+fn an_encrypted_card_followed_by_a_wide_character_does_not_panic() {
+    let mut lib = Library::new();
+    lib.load_text(Path::new("fuzz.lib"), ".subckt A 1 2\n$ENCRYPTED\u{FFFD}GND 1Meg\n.ends\n$ENCRYPTED\u{FFFD}\n");
+}
