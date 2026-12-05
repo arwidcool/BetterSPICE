@@ -6,6 +6,9 @@
 //! when ngspice offers a device or code model that is on neither the allowed nor the refused list: a new card, option or
 //! model type reaches ngspice only after someone reviewed it and added it here.
 //!
+//! The title line (the first) is free text, but not `*ng_script` (ngspice runs the deck as a script) and not a dot card
+//! the lists below leave out (ngspice still reads an `.include` or `.lib` file named on it).
+//!
 //! What may pass, after the title line:
 //! - blank lines and comments (`*`, `;`), but not `*#` lines (ngspice runs them as commands);
 //! - element cards: a first character that is an ASCII letter (R, C, Q, X, A ...), but not one with a word of
@@ -121,9 +124,12 @@ pub fn filter<S: AsRef<str>>(lines: &[S]) -> (Vec<String>, usize, Vec<String>) {
             continue;
         }
         if i == 0 {
-            // the title line: nothing else on it is a card
+            // the title line: free text, but ngspice still reads `.include` and `.lib` files named on it, so a title
+            // that starts like a dot card is judged as one
             if low.starts_with("*ng_script") {
                 verdict[i] = Some("an ngspice script".into());
+            } else if t.starts_with('.') {
+                verdict[i] = card_verdict(t.trim_end());
             }
             continue;
         }
