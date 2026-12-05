@@ -129,8 +129,8 @@ const def: CalcDef = {
   actions: [
     {
       id: 'add-via', label: 'Add the via R and L in series and run', primary: true,
-      when: (s, ctx) => !!pickWire(ctx) && !!seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_VIA', p: {} }, { type: 'ind', id: 'L_VIA', p: {} }]),
-      ops: (s, r, ctx) => seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_VIA', p: { r: r.extra.Rn } }, { type: 'ind', id: 'L_VIA', p: { l: r.extra.Ln } }]) || [],
+      when: (s, ctx) => !!pickWire(ctx) && !!seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_VIA', p: {} }, { type: 'ind', id: 'L_VIA', p: {} }], ctx.wires),
+      ops: (s, r, ctx) => seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_VIA', p: { r: r.extra.Rn } }, { type: 'ind', id: 'L_VIA', p: { l: r.extra.Ln } }], ctx.wires) || [],
       open: { view: 'split', live: true, note: 'The via is in the circuit as R_VIA and L_VIA.' },
     },
   ],

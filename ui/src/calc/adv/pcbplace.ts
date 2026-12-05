@@ -33,7 +33,7 @@ export function lineTestOps(at: [number, number], o: { src: { type: string; p: R
 /** a resistor with the copper tempco at a temperature, and optionally an inductor, in series with the selected wire */
 export function seriesParts(ctx: CalcContext, parts: { type: string; id: string; p: Record<string, any> }[]): EditOp[] | null {
   const w = pickWire(ctx);
-  return w ? seriesOps(w, parts) : null;
+  return w ? seriesOps(w, parts, ctx.wires) : null;
 }
 /** the copper resistor: r at 20 °C with the tempco, running at `temp` */
 export const copperRes = (id: string, r20: number, temp: number) => ({ type: 'res', id, p: { r: r20, tc1: 0.00393, tnom: 20, temp: Math.round(temp * 100) / 100 } });

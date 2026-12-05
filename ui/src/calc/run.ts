@@ -69,7 +69,7 @@ function measured(): Record<string, number> {
 /** What the calculators get from the open circuit now. */
 export function currentContext(): CalcContext {
   const d = C.doc.peek(), ids = new Set(C.selection.peek());
-  return { selection: [...d.parts.filter(p => ids.has(p.id)).map(p => ({ id: p.id, type: p.type, p: p.p ?? {} })), ...d.wires.filter(w => ids.has(wireId(w))).map(w => ({ id: wireId(w), type: 'wire', p: {} }))], placeAt: [0, 0], measured: measured() };
+  return { selection: [...d.parts.filter(p => ids.has(p.id)).map(p => ({ id: p.id, type: p.type, p: p.p ?? {} })), ...d.wires.filter(w => ids.has(wireId(w))).map(w => ({ id: wireId(w), type: 'wire', p: {} }))], placeAt: [0, 0], measured: measured(), wires: d.wires };
 }
 
 /** The value a field with `from` can take from the circuit now, and where it comes from (for the chip). */

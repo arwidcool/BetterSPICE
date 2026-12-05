@@ -146,8 +146,8 @@ const def: CalcDef = {
   actions: [
     {
       id: 'add-wire', label: 'Add the wire as a resistor in series and run', primary: true,
-      when: (s, ctx) => !!pickWire(ctx) && !!seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_WIRE', p: {} }]),
-      ops: (s, r, ctx) => seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_WIRE', p: { r: r.extra.R } }]) || [],
+      when: (s, ctx) => !!pickWire(ctx) && !!seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_WIRE', p: {} }], ctx.wires),
+      ops: (s, r, ctx) => seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_WIRE', p: { r: r.extra.R } }], ctx.wires) || [],
       open: { view: 'split', live: true, note: 'The wire is in the circuit as R_WIRE, its drop shows in the live view.' },
     },
   ],

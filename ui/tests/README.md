@@ -194,6 +194,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `save-sheet-files-agent.test.mjs` | Every Save writes the modules kept in their own files: the agent's `save_circuit` too, and a Save as whose dialog returns on another tab saves its own tab's modules. |
 | `scale-limits.test.mjs` | Min and max typed for a plot's y axis: reading the fields and the axis they set. |
 | `seg7mux.test.mjs` | Four-digit seven-segment lighting: LED currents from pin currents and the persistence average. |
+| `series-on-crossed-wire.test.mjs` | A part put in series on a wire at computed points (the diode quick fix's 330 Ω, the PCB calculators' series parts) keeps its pins off a wire that crosses there, so no net is joined. |
 | `session-restore.test.mjs` | Start-up session restore: what is kept per tab and what a restart reopens. |
 | `setup-check.test.mjs` | A setup the run would refuse is named before the run starts. |
 | `share-codec.test.mjs` | Share links: encode and decode give back the same circuit for every example, and a cut link says what is wrong. |

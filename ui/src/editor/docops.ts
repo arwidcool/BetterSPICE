@@ -247,6 +247,15 @@ const onSegInside = (p: Pt, w: BscWire) => {
   return false;
 };
 
+/** True when a pin put at `q`, inside the wire `own`, would land on another wire that crosses `own` there without a
+ *  junction: the pin splits that wire and joins its net to the net of `own`. A part put in series on a wire (a quick
+ *  fix, a calculator) checks its pin points with this. */
+export function crossedAt(wires: readonly (readonly number[])[], own: readonly number[], q: Pt): boolean {
+  if (!onSegInside(q, own as BscWire)) return false;
+  const same = (w: readonly number[]) => (w[0] === own[0] && w[1] === own[1] && w[2] === own[2] && w[3] === own[3]) || (w[0] === own[2] && w[1] === own[3] && w[2] === own[0] && w[3] === own[1]);
+  return wires.some(w => !same(w) && (onSegInside(q, w as BscWire) || eqPt([w[0], w[1]], q) || eqPt([w[2], w[3]], q)));
+}
+
 /** While a long batch of plain additions is applied (a paste or a duplicate of hundreds of parts is one op per part,
  *  wire and label), each op would normalize the whole document again: quadratic, 18 s for 1600 parts. The batch
  *  turns this on, the ops skip their own normalization and the caller normalizes once at the end. */

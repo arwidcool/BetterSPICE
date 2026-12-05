@@ -120,6 +120,8 @@ export interface CalcContext {
   selection: { id: string; type: string; p: Record<string, any> }[];
   /** free spot (grid) to place a new circuit at: the window picks it in view, away from existing parts */
   placeAt: [number, number];
+  /** the open sheet's wires: a part put in series on the selected wire keeps its pins off the wires that cross it */
+  wires?: number[][];
   /** a measured value offered for a field with `from`: 'signal:I' (RMS current of the selected wire or two-pin part over
    *  the live view while the window is open), 'signal:Irms', 'signal:Ipk', 'part:P' (mean dissipation of the selected
    *  part), 'part:V' (its voltage, RMS) */

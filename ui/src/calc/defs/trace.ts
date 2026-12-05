@@ -1,7 +1,7 @@
 // PCB trace current and width: IPC-2221 and IPC-2152, resistance, drop, loss, heat. Pure math plus drawings, no DOM.
 import { register } from '../types';
 import type { CalcDef, CalcState, Solved, Output, CalcContext, Visual } from '../types';
-import type { Op as EditOp } from '../../editor/docops';
+import { crossedAt, type Op as EditOp } from '../../editor/docops';
 import { trMods, trDefaults } from '../adv/trace/model';
 
 const MIL = 2.54e-5;            // m
@@ -202,15 +202,22 @@ export function pickWire(ctx: CalcContext): [number, number, number, number] | n
   }
   return null;
 }
-/** Parts in series along a straight wire: each is 4 grid units long, centred on the wire. Null: the wire is too short or slanted. */
-export function seriesOps(wire: [number, number, number, number], parts: { type: string; id: string; p: Record<string, any> }[]): EditOp[] | null {
+/** Parts in series along a straight wire: each is 4 grid units long, centred on the wire, or as near the centre as keeps
+ *  every pin off the `wires` that cross it (a pin on a crossing wire joins its net). Null: the wire is too short or
+ *  slanted, or no such spot. */
+export function seriesOps(wire: [number, number, number, number], parts: { type: string; id: string; p: Record<string, any> }[], wires: readonly (readonly number[])[] = []): EditOp[] | null {
   const [x1, y1, x2, y2] = wire;
   const horiz = y1 === y2, vert = x1 === x2;
   if (!horiz && !vert) return null;
   const lo = Math.min(horiz ? x1 : y1, horiz ? x2 : y2), hi = Math.max(horiz ? x1 : y1, horiz ? x2 : y2);
   const need = 4 * parts.length;
   if (hi - lo < need) return null;
-  const start = Math.round((lo + hi) / 2) - need / 2;
+  const mid = Math.round((lo + hi) / 2) - need / 2;
+  const at = (k: number): [number, number] => horiz ? [k, y1] : [x1, k];
+  const free = (a: number) => a >= lo && a + need <= hi && parts.every((_, i) => !crossedAt(wires, wire, at(a + 4 * i)) && !crossedAt(wires, wire, at(a + 4 * i + 4)));
+  let start: number | null = null;
+  for (let d = 0; start === null && d <= hi - lo; d++) start = free(mid - d) ? mid - d : free(mid + d) ? mid + d : null;
+  if (start === null) return null;
   return parts.map((q, i) => {
     const a = start + 4 * i, b = a + 4;
     const pins = horiz ? [[a, y1], [b, y1]] : [[x1, a], [x1, b]];
@@ -275,8 +282,8 @@ const def: CalcDef = {
   actions: [
     {
       id: 'add-trace', label: 'Add the trace to the circuit and run', primary: true,
-      when: (s, ctx) => !!pickWire(ctx) && !!seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_TRACE', p: {} }]),
-      ops: (s, r, ctx) => seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_TRACE', p: { r: r.extra.R } }]) || [],
+      when: (s, ctx) => !!pickWire(ctx) && !!seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_TRACE', p: {} }], ctx.wires),
+      ops: (s, r, ctx) => seriesOps(pickWire(ctx)!, [{ type: 'res', id: 'R_TRACE', p: { r: r.extra.R } }], ctx.wires) || [],
       open: { view: 'split', live: true, note: 'The trace is in the circuit as R_TRACE, its drop shows in the live view.' },
     },
     {

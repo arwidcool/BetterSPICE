@@ -7,6 +7,7 @@ import { doc, editor, selection, type Diag } from '@/shell/adapters';
 import { shownDiags as diags } from '@/shell/CanvasSlot';
 import { eng } from '@/shell/format';
 import { applyOps, root, sheetPath, topology } from '@/state/circuit';
+import { crossedAt } from '@/editor/docops';
 import { viewDiags } from '@/editor/flatten';
 import { pkey, gndDomain, isGroundPower } from '@/engine/types';
 import { prettyNetText } from '@/editor/netname';
@@ -43,7 +44,7 @@ function tiePath(wires: number[][], starts: string[], targets: Set<string>): str
 }
 
 /** One-click repairs for the frequent codes, each one undo step. Null when there is nothing safe to offer. */
-function quickFixes(d: Diag): { label: string; title: string; run: () => void }[] {
+export function quickFixes(d: Diag): { label: string; title: string; run: () => void }[] {
   const parts = doc.value.parts;
   // web app: a vendor model that is not in the web app (web/vendorModels.ts); the Part Wizard is one click away
   if (d.code === 'W_WEB_MODEL') return [{ label: 'Open Part Wizard', title: 'Make a part from the model file or the datasheet', run: () => newPartInWizard() }];
@@ -110,7 +111,8 @@ function quickFixes(d: Diag): { label: string; title: string; run: () => void }[
     ];
   }
   if (d.code === 'W_DIODE_ACROSS_SOURCE' && parts.some(p => p.id === d.parts[0])) {
-    // a 330 Ω resistor in series with the diode, put on the wire that leaves its first pin (a part dropped on a wire splits it)
+    // a 330 Ω resistor in series with the diode, put on the wire that leaves its first pin (a part dropped on a wire splits
+    // it), with its pins off any wire that crosses there (a pin on a crossing wire joins that wire's net to the diode's)
     const dio = parts.find(p => p.id === d.parts[0])!;
     const run = () => {
       const d0 = doc.peek();
@@ -122,11 +124,15 @@ function quickFixes(d: Diag): { label: string; title: string; run: () => void }[
           const dx = Math.sign(b0[0] - a0[0]), dy = Math.sign(b0[1] - a0[1]);
           if ((dx !== 0 && dy !== 0) || Math.abs(b0[0] - a0[0]) + Math.abs(b0[1] - a0[1]) < 7) continue;
           const at = (k: number): Pt => [a0[0] + dx * k, a0[1] + dy * k];
-          applyOps([{ op: 'add', part: { type: 'res', pins: [at(2), at(6)], p: { r: 330 } } }], 'user', { summary: `Added 330 Ω in series with ${dio.id}` });
+          const len = Math.abs(b0[0] - a0[0]) + Math.abs(b0[1] - a0[1]);
+          let s = 2;
+          while (s + 5 <= len && (crossedAt(d0.wires, w, at(s)) || crossedAt(d0.wires, w, at(s + 4)))) s++;
+          if (s + 5 > len) continue;
+          applyOps([{ op: 'add', part: { type: 'res', pins: [at(s), at(s + 4)], p: { r: 330 } } }], 'user', { summary: `Added 330 Ω in series with ${dio.id}` });
           return;
         }
       }
-      showToast(`No straight wire at least 7 grid long leaves ${dio.id}: place a resistor in series with it by hand.`, 6000, { kind: 'warn' });
+      showToast(`No straight wire at least 7 grid long and free of crossing wires leaves ${dio.id}: place a resistor in series with it by hand.`, 6000, { kind: 'warn' });
     };
     return [{ label: 'Add 330 Ω in series', title: `Put a 330 Ω resistor between ${dio.id} and the source (one undo step)`, run }];
   }
