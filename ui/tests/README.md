@@ -123,6 +123,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `label-turn.test.mjs` | A net label's flag side follows a turn or mirror of the selection, and a move leaves it. |
 | `led-glow.test.mjs` | An LED's glow follows its current: visible when dim, a solid body with a halo at full current. |
 | `live-keep.test.mjs` | A capacitor edited while the live view runs keeps its voltage and an inductor its current (JS engine). |
+| `live-speed-text.test.mjs` | The live view says how fast it runs (circuit time per second and the multiple of the timebase) from one function that the toolbar, its tooltip and the banner share. |
 | `live-legend-op.test.mjs` | The New look's voltage legend scale and the operating point label placement. |
 | `live-native.test.mjs` | The native live engine's page side: reply format, exact float arguments and kept rows between calls. |
 | `live-suite-killtree.test.mjs` | The live suite stops a timed-out item by killing the worker's whole process tree by PID. |

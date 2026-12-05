@@ -6,6 +6,7 @@ import { parseValue } from '@/editor/inline';
 import { speed, sim } from './adapters';
 import { eng } from './format';
 import { hotkeyParen } from './commands';
+import { runSpeedLong, runSpeedShort } from './liveSpeed';
 import { dt as liveDt, dtBase, liveQuality, liveRate, liveSimplified, running, setLiveQuality } from '@/state/sim';
 import type { LiveQuality } from '@/engine/live/protocol';
 
@@ -106,7 +107,7 @@ export function Timebase() {
 
 /** Live quality (engine/live/core.ts): what the live view may give up to keep the timebase. Simulate never changes. */
 export const QUALITIES: [LiveQuality, string, string][] = [
-  ['exact', 'Exact', 'Exact (default): the circuit as drawn, at its own step. If this computer cannot run it at the timebase, the view runs slower and says so.'],
+  ['exact', 'Exact', 'Exact (default): the circuit as drawn, at its own step. If this computer cannot run it at the timebase, the view runs slower and says by how much (circuit time per second, and as a multiple of the timebase).'],
   ['balanced', 'Balanced', 'Balanced: keeps the timebase by raising the live step above the circuit\'s own. Fast edges, ringing and MHz ripple are drawn coarser.'],
   ['fast', 'Fast', 'Fast: as Balanced, and sine sources too fast for the timebase are held at their average (each one is marked). The fastest and the least exact.'],
 ];
@@ -134,11 +135,11 @@ function TimebaseNote() {
   if (!running.value) return null;
   const s = liveState();
   if (s.behind) {
-    return <span class="tb-note tb-behind" title={`The live view covers ${eng(s.rate, 's', 3)} per second, not the ${eng(s.sp, 's', 3)} set: this circuit needs more engine steps per second than this computer can run (fast sources, switching edges or ringing keep each step short).` + (s.q === 'exact' ? ' Live quality Balanced or Fast keeps the timebase with reduced accuracy.' : ' Lower the timebase, or run Simulate (F5) for the full time.')}>runs at {eng(s.rate, 's', 2)}/s</span>;
+    return <span class="tb-note tb-behind" title={`The live view runs at ${runSpeedLong(s.rate, s.sp)}, not the full timebase: this circuit needs more engine steps per second than this computer can run (fast sources, switching edges or ringing keep each step short).` + (s.q === 'exact' ? ' Live quality Balanced or Fast keeps the timebase with reduced accuracy.' : ' Lower the timebase, or run Simulate (F5) for the full time.')}>runs at {runSpeedShort(s.rate, s.sp)}</span>;
   }
   if (s.reduced) {
     const parts = [s.raised ? `step ${eng(s.d, 's', 2)}` : '', s.held.list.length ? `${s.held.list.length} averaged` : ''].filter(Boolean).join(' · ');
-    return <span class="tb-note tb-behind" title={`Reduced accuracy (Live quality ${qualityName(s.q)}): see the banner over the schematic.`}>{parts}</span>;
+    return <span class="tb-note tb-behind" title={`Reduced accuracy (Live quality ${qualityName(s.q)}), running at ${runSpeedLong(s.rate, s.sp)}: see the banner over the schematic.`}>{parts}</span>;
   }
   return null;
 }
