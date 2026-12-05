@@ -219,19 +219,73 @@ def cmd_publish(a):
     return 0
 
 
+def merge_manifest(old, new, assets, sums):
+    """The manifest `add` signs: every package of the release's current signed app.json, plus the ones in DIR (a package
+    with the same asset name is replaced by the new one). Each kept package is checked against the release: its asset must
+    be on the release with the same size, and its sha256 must be the one in the release's SHA256SUMS.txt (a package missing
+    there or differing refuses the add, so a damaged old entry is never signed again). Pure: no network."""
+    size = {x['name']: x['size'] for x in assets}
+    listed = {}
+    for ln in (sums or '').splitlines():
+        parts = ln.split()
+        if len(parts) == 2:
+            listed[parts[1].lstrip('*')] = parts[0].lower()
+    fresh = {p['asset'] for p in new['packages']}
+    kept = []
+    for p in old.get('packages', []):
+        n = p['asset']
+        if n in fresh:
+            continue
+        if n not in size:
+            sys.exit(f'{n} is in the release app.json but not on the release: not signed again')
+        if size[n] != p['size']:
+            sys.exit(f"{n}: the release has {size[n]} bytes, its app.json entry {p['size']}: not signed again")
+        if listed.get(n) != p['sha256'].lower():
+            sys.exit(f'{n}: its sha256 in app.json does not match SHA256SUMS.txt on the release: not signed again')
+        kept.append(p)
+    merged = dict(new)
+    merged['packages'] = kept + list(new['packages'])
+    return merged
+
+
+class _NoAuthRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        r = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if r is not None:
+            r.headers.pop('Authorization', None)
+            r.unredirected_hdrs.pop('Authorization', None)
+        return r
+
+
+def fetch_asset(tok, asset):
+    """The text of one small release asset (app.json, SHA256SUMS.txt). The token is not sent on to the storage host."""
+    req = urllib.request.Request(asset['url'], headers={'Accept': 'application/octet-stream', 'User-Agent': 'BetterSPICE-release', 'Authorization': f'Bearer {tok}'})
+    try:
+        with urllib.request.build_opener(_NoAuthRedirect).open(req, timeout=120) as r:
+            return r.read().decode('utf-8')
+    except urllib.error.HTTPError as e:
+        sys.exit(f"GET {asset['name']}: HTTP {e.code}")
+
+
 def cmd_add(a):
-    """More packages on a release that is out: the new files first, then a new signed app.json that lists everything in DIR."""
+    """More packages on a release that is out: the new files first, then a new signed app.json that lists every package already on the release plus the ones in DIR."""
     tok = write_token()
     rel = next((r for r in releases(tok) if r['tag_name'] == TAG + a.version), None)
     if not rel:
         sys.exit(f'no release {TAG + a.version}')
     notes = open(a.notes_file, encoding='utf-8').read().strip() if a.notes_file else a.notes
     check_no_mentions(notes)
-    m = manifest(a.version, a.commit[:8], a.dir, notes, a.min_from)
-    check_no_token(m, a.dir)
+    new_m = manifest(a.version, a.commit[:8], a.dir, notes, a.min_from)
+    check_no_token(new_m, a.dir)
     have = {x['name']: x for x in rel['assets']}
+    if 'app.json' in have:
+        old_m = json.loads(fetch_asset(tok, have['app.json']))
+        sums = fetch_asset(tok, have['SHA256SUMS.txt']) if 'SHA256SUMS.txt' in have else ''
+        m = merge_manifest(old_m, new_m, rel['assets'], sums)
+    else:
+        m = new_m
     up = f"{UPLOADS}/repos/{REPO}/releases/{rel['id']}/assets?name="
-    for p in m['packages']:
+    for p in new_m['packages']:
         if p['asset'] in have:
             if have[p['asset']]['size'] != p['size']:
                 sys.exit(f"{p['asset']} is on the release with another size: not replaced")

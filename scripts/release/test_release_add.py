@@ -1,6 +1,6 @@
 """release.py add (OR2 A7): the old signed app.json, its signature and SHA256SUMS.txt are deleted only after the new ones are
 uploaded and verified under temporary names; a failed upload leaves the release as it was. Run: python scripts/release/test_release_add.py"""
-import os, sys, tempfile, types, unittest
+import hashlib, json, os, sys, tempfile, types, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.argv = ['release.py']
@@ -22,7 +22,8 @@ def run(fail_on):
             return {'id': 100 + len(log), 'size': len(data), 'state': 'uploaded'}
         return {}
 
-    saved = (R.call, R.write_token, R.releases, R.manifest, R.check_no_token, R.sign, R.write_latest)
+    saved = (R.call, R.write_token, R.releases, R.manifest, R.check_no_token, R.sign, R.write_latest, R.fetch_asset)
+    R.fetch_asset = lambda tok, asset: '{"packages": []}' if asset['name'] == 'app.json' else ''
     R.write_latest = lambda *a, **k: None
     R.call = fake_call
     R.write_token = lambda: 't'
@@ -38,7 +39,7 @@ def run(fail_on):
     except SystemExit as e:
         code = str(e)
     finally:
-        R.call, R.write_token, R.releases, R.manifest, R.check_no_token, R.sign, R.write_latest = saved
+        R.call, R.write_token, R.releases, R.manifest, R.check_no_token, R.sign, R.write_latest, R.fetch_asset = saved
     return log, code, os.path.exists(os.path.join(d, '.publish'))
 
 
@@ -69,6 +70,66 @@ class ReleaseAdd(unittest.TestCase):
         self.assertIn('HTTP 502', code)
         self.assertTrue(left, 'the local copies are kept')
         self.assertEqual([c[0] for c in log].count('POST'), 3 + 0, 'every new file was uploaded before the swap began')
+
+
+def pk(name, size=10):
+    return {'asset': name, 'size': size, 'sha256': hashlib.sha256(name.encode()).hexdigest()}
+
+
+class Merge(unittest.TestCase):
+    OLD = ['a-Windows-Setup.exe', 'b-Windows-Patch.exe', 'c-macOS-arm64.dmg', 'd-Arch-Patch']
+
+    def setup_old(self):
+        old = {'version': '0.9.0', 'packages': [pk(n) for n in self.OLD]}
+        assets = [{'name': n, 'size': 10} for n in self.OLD]
+        sums = ''.join(f"{p['sha256']}  {p['asset']}\n" for p in old['packages'])
+        return old, assets, sums
+
+    def test_merge_keeps_old_and_replaces_by_name(self):
+        old, assets, sums = self.setup_old()
+        new = {'version': '0.9.0', 'notes': 'n', 'packages': [pk('d-Arch-Patch', 12), pk('e-Linux-deb-Patch')]}
+        m = R.merge_manifest(old, new, assets, sums)
+        self.assertEqual([p['asset'] for p in m['packages']], ['a-Windows-Setup.exe', 'b-Windows-Patch.exe', 'c-macOS-arm64.dmg', 'd-Arch-Patch', 'e-Linux-deb-Patch'])
+        self.assertEqual([p['size'] for p in m['packages'] if p['asset'] == 'd-Arch-Patch'], [12])
+        self.assertEqual(m['notes'], 'n')
+
+    def test_old_entry_that_disagrees_with_the_release_is_refused(self):
+        old, assets, sums = self.setup_old()
+        new = {'packages': [pk('e')]}
+        assets[0]['size'] = 11
+        with self.assertRaises(SystemExit):
+            R.merge_manifest(old, new, assets, sums)
+        old, assets, sums = self.setup_old()
+        with self.assertRaises(SystemExit):
+            R.merge_manifest(old, new, assets, sums.replace(old['packages'][1]['sha256'], '0' * 64))
+        with self.assertRaises(SystemExit):
+            R.merge_manifest(old, new, assets[1:], sums)
+
+    def test_add_signs_the_merged_manifest_once(self):
+        old, assets, sums = self.setup_old()
+        assets += [{'name': 'app.json', 'size': 1, 'id': 1, 'url': 'u'}, {'name': 'SHA256SUMS.txt', 'size': 1, 'id': 2, 'url': 'u'}]
+        new = {'packages': [pk('d-Arch-Patch'), pk('e-Linux-deb-Patch', 5)]}
+        signed, posts = [], []
+        saved = (R.call, R.write_token, R.releases, R.manifest, R.check_no_token, R.sign, R.write_latest, R.fetch_asset)
+        R.call = lambda method, url, tok, data=None, *a, **k: (posts.append((method, url.split('name=')[-1], data)) or {'id': 9, 'size': len(data) if isinstance(data, bytes) else 0, 'state': 'uploaded'})
+        R.write_token = lambda: 't'
+        R.releases = lambda tok: [{'tag_name': R.TAG + '0.9.0', 'id': 7, 'assets': assets}]
+        R.manifest = lambda *a, **k: new
+        R.check_no_token = lambda *a: None
+        R.sign = lambda bs, path: (signed.append(json.load(open(path))), 'sig')[1]
+        R.write_latest = lambda *a, **k: None
+        R.fetch_asset = lambda tok, asset: json.dumps(old) if asset['name'] == 'app.json' else sums
+        d = tempfile.mkdtemp()
+        for n in ('d-Arch-Patch', 'e-Linux-deb-Patch'):
+            open(os.path.join(d, n), 'wb').write(b'x')  # sizes come from the mocked manifest
+        try:
+            R.cmd_add(types.SimpleNamespace(version='0.9.0', commit='abcdef012345', dir=d, notes_file=None, notes='n', min_from='0.1.0', bs_patch='x'))
+        finally:
+            R.call, R.write_token, R.releases, R.manifest, R.check_no_token, R.sign, R.write_latest, R.fetch_asset = saved
+        self.assertEqual(len(signed), 1)
+        self.assertEqual(len(signed[0]['packages']), 5)
+        uploaded = [p[1] for p in posts if p[0] == 'POST' and p[1] in ('d-Arch-Patch', 'e-Linux-deb-Patch')]
+        self.assertEqual(uploaded, ['e-Linux-deb-Patch'], 'only the new package is uploaded')
 
 
 if __name__ == '__main__':
