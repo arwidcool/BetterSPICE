@@ -240,6 +240,9 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `voice-lint.test.mjs` | Runs the voice lint over the UI strings, generated pages, Rust messages, docs, examples, What's new, CODEBASE.md and the folder READMEs (zero hits), and checks that every source folder has a complete README.md. |
 | `w2b-generic-params.test.mjs` | Datasheet fields of the generic voltage reference, op-amp, comparator and power block in the Inspector. |
 | `w2b-js-parity.test.mjs` | The JS engine honours the datasheet keys of the generic reference, op-amp, comparator, 555, power block and gates. |
+| `w3f-module-files.test.mjs` | Module files: a nested module is found next to the file that names it, and Save As never writes over another design's module file. |
+| `w3f-sheet-depth.test.mjs` | Sheets nested more than 16 levels deep are left out with a diagnostic, as bspice does, and later sheets keep their own diagnostics. |
+| `w3f-wizard-draft-tabs.test.mjs` | The Part Wizard keeps one draft per tab. |
 | `wave-draw.test.mjs` | Column bands for many traces equal the one-column-at-a-time range. |
 | `web-catalog.test.mjs` | The web build's catalog filter keeps allowed sources only and drops encrypted models. |
 | `web-claude.test.mjs` | Connect Claude: pairing codes and relay logic of the Worker side, and the tab side's result shaping. |

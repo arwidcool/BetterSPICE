@@ -37,3 +37,5 @@ Integration tests for `bs-models`. Most of them reduce a construct that broke a 
 | Folder | What it holds |
 |---|---|
 | `fixtures/` | Small model libraries (`bench/ic.lib`, `kinds.lib`, `power_mos.lib`) used by the bench tests. |
+| `w3f_exit_handler.rs` | A deck that calls the ngspice exit handler is flagged fatal, so the worker restarts before the next model. |
+| `w3f_store.rs` | `equiv --force` keeps a stored fit until a real result replaces it, and an unreadable shard stops equiv and validate instead of being overwritten. |
