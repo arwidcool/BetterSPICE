@@ -1,0 +1,63 @@
+{
+  "entries": [
+    {
+      "id": "parity-vectors-rust",
+      "tier": "quick",
+      "cmd": [
+        "cargo",
+        "test",
+        "--profile",
+        "quick",
+        "-p",
+        "bs-engine",
+        "--test",
+        "parity_sources",
+        "--test",
+        "parity_measure",
+        "--test",
+        "parity_hier"
+      ],
+      "timeout_s": 1800,
+      "lane": "cargo",
+      "parse": "cargo",
+      "est_s": 123,
+      "doc": "Item 1.6: the Rust halves of the shared vector files: sources.rs, measure.rs and hier.rs with the netlister against tests/fixtures/parity-sources.json, parity-measure.json and parity-hier.json."
+    },
+    {
+      "id": "parity-docops-rust",
+      "tier": "quick",
+      "cmd": [
+        "cargo",
+        "test",
+        "--profile",
+        "quick",
+        "-p",
+        "bs-cli",
+        "--test",
+        "parity_docops"
+      ],
+      "timeout_s": 1800,
+      "lane": "cargo",
+      "parse": "cargo",
+      "est_s": 195,
+      "doc": "Item 1.6: the headless document ops (doc.rs) against tests/fixtures/parity-docops.json."
+    },
+    {
+      "id": "parity-vectors-ui",
+      "tier": "quick",
+      "cmd": [
+        "{node}",
+        "--test",
+        "ui/tests/parity-sources.test.mjs",
+        "ui/tests/parity-measure.test.mjs",
+        "ui/tests/parity-hier.test.mjs",
+        "ui/tests/parity-docops.test.mjs"
+      ],
+      "timeout_s": 300,
+      "lane": "parity",
+      "parse": "node",
+      "est_s": 9,
+      "doc": "Item 1.6: the TypeScript halves of the same four vector files: sourcewave.ts and the JS engine sources, measure.ts and the scope's traceStats, flatten.ts with topology.ts, and docops.ts. The fifth parity test, ui/tests/parity-devices.test.mjs (JS and WASM on every device type and variant of capabilities(), about 330 s), is a heavy file in ui-tests.json and runs in the prerelease tier with ui-heavy."
+    }
+  ]
+}
