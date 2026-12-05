@@ -33,9 +33,7 @@ C1 OUT 0 1n
 
 #[test]
 fn a_run_in_a_worker_keeps_the_callers_budget_and_point_cap() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     bs_ngspice::set_worker_command(std::env::current_exe().unwrap(), vec!["--ignored".into(), "--exact".into(), "worker_entry".into(), "--nocapture".into()]);
     // after this deck every later run of the process goes to a worker (SUSPECT, or STUCK when its ngspice is dead)
     assert!(bs_ngspice::run_ngspice(BAD, None).is_err(), "the deck with an undefined parameter must be refused");

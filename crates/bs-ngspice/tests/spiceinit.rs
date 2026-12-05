@@ -5,10 +5,7 @@ use std::path::PathBuf;
 
 #[test]
 fn a_spiceinit_in_the_working_folder_is_not_run() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("skipping: ngspice DLL not found");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // absolute before the folder changes: `find_library` searches above the working folder
     let dll = bs_ngspice::find_library().unwrap();
     let dir: PathBuf = std::env::temp_dir().join(format!("bs-spiceinit-{}", std::process::id()));

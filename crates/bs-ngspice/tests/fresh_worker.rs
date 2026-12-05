@@ -15,9 +15,7 @@ fn v_m(w: &bs_ngspice::NgWaves) -> f64 {
 
 #[test]
 fn a_fresh_worker_run_gives_the_same_answer_in_a_new_process() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // without a worker command the runs stay in this process (a library caller that set none)
     let before = bs_ngspice::fresh_runs();
     if std::env::var_os("BSPICE_EXE").is_none() {

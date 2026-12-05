@@ -8,10 +8,7 @@ const SHORT: &str = "* short rc\nV1 in 0 DC 1\nR1 in out 1k\nC1 out 0 1u\n.tran 
 
 #[test]
 fn progress_then_cancel_then_run_again() {
-    if bs_ngspice::NgSpice::get(None).is_err() {
-        eprintln!("ngspice not found; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let h = std::thread::spawn(|| bs_ngspice::run_ngspice(LONG, None));
     // progress appears while it runs
     let t0 = Instant::now();

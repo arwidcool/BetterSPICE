@@ -13,9 +13,7 @@ C1 OUT 0 1n
 
 #[test]
 fn a_capped_run_stops_past_its_points_and_an_uncapped_one_runs_on() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let full = bs_ngspice::run_ngspice(SWITCHING, None).expect("the plain run");
     assert!(full.x.len() > 5000, "the deck must make more than 5,000 points: {}", full.x.len());
     let capped = bs_ngspice::budget::with_max_points(5000, || bs_ngspice::run_ngspice(SWITCHING, None));

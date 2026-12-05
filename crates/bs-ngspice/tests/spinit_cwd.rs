@@ -6,10 +6,7 @@ use std::path::PathBuf;
 
 #[test]
 fn a_spinit_in_the_working_folder_is_not_run() {
-    let Some(dll) = bs_ngspice::find_library() else {
-        eprintln!("skipping: ngspice DLL not found");
-        return;
-    };
+    let Some(dll) = bs_ngspice::find_library() else { bs_ngspice::skip_test!("ngspice library not found") };
     // absolute before the folder changes: `find_library` searches above the working folder
     let dll = std::fs::canonicalize(&dll).unwrap_or(dll);
     let root: PathBuf = std::env::temp_dir().join(format!("bs-spinit-{}", std::process::id()));

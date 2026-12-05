@@ -15,9 +15,7 @@ RL OUT 0 1e5
 
 #[test]
 fn an_operating_point_that_never_ends_stops_with_a_clear_message() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     std::env::set_var("BSPICE_NG_OP_S", "3");
     let t0 = Instant::now();
     let (tx, rx) = std::sync::mpsc::channel();

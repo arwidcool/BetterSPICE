@@ -22,9 +22,7 @@ R2 m 0 3k
 
 #[test]
 fn a_fatal_parse_error_does_not_take_the_next_run_down() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // with a worker (BSPICE_EXE = a bspice build) the run after the fatal error is answered there; without one it
     // is refused with a message that says what to do. Either way the process lives and nothing is half-answered.
     let worker = std::env::var_os("BSPICE_EXE");

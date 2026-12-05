@@ -19,9 +19,7 @@ fn worker_entry() {
 /// run is over.
 #[test]
 fn a_worker_stops_when_the_app_is_gone() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     use std::io::{BufRead, Write};
     use std::process::{Command, Stdio};
     let mut w = Command::new(std::env::current_exe().unwrap()).args(["--ignored", "--exact", "worker_entry", "--nocapture"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
@@ -68,9 +66,7 @@ fn wait_for(what: &str, secs: u64, ok: impl Fn() -> bool) {
 /// All in one test: the pool, the groups and ngspice are process-global.
 #[test]
 fn groups_and_queued_jobs() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     bs_ngspice::set_worker_command(std::env::current_exe().unwrap(), vec!["--ignored".into(), "--exact".into(), "worker_entry".into(), "--nocapture".into()]);
     bs_ngspice::set_parallel(4);
     let job = |group: Option<u64>, deck: &'static str| std::thread::spawn(move || bs_ngspice::scoped(group, || bs_ngspice::run_ngspice(deck, None).map(|w| w.x.len()).map_err(|e| e.code)));

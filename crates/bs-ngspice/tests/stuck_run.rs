@@ -22,9 +22,7 @@ fn worker_entry() {
 
 #[test]
 fn a_stuck_run_does_not_block_the_next_one() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let h = std::thread::spawn(|| bs_ngspice::run_ngspice(STUBBORN, None).map(|_| ()).map_err(|e| (e.code, e.message, e.fix)));
     let t0 = Instant::now();
     while !bs_ngspice::progress().busy {

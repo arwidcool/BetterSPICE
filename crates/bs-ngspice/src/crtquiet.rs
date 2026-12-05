@@ -212,7 +212,10 @@ mod tests {
     /// The real ngspice.dll: its GetProcAddress import is found and pointed at the filter.
     #[test]
     fn ngspice_dll_import_is_hooked() {
-        let Some(path) = crate::find_library() else { return };
+        if !crate::testing::ngspice_present("crtquiet ngspice_dll_import_is_hooked") {
+            return;
+        }
+        let path = crate::find_library().unwrap();
         let ng = crate::NgSpice::get(Some(&path));
         if ng.is_err() {
             return;
