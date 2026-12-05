@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "mutation-gate",
+      "tier": "weekly",
+      "cmd": [
+        "{py}",
+        "tools/test/mutation_gate.py"
+      ],
+      "timeout_s": 10800,
+      "lane": "mutation",
+      "parse": "exit",
+      "est_s": 4300,
+      "needs": [
+        "ngspice"
+      ],
+      "doc": "Rule RL-3.01 (every test must be able to fail): plants each engine bug of verification/mutations/set.txt, builds bspice with it and runs bspice verify (tools/mutation). Fails unless all 16 are caught. About 70 min (5 Dec run: 16 builds of 150-310 s, verifies of 40-170 s). Work folder BS_MUTATION_WORK, default D:/BetterSPICE-temp/mutation-gate.",
+      "uses": [
+        "alone"
+      ]
+    }
+  ]
+}
