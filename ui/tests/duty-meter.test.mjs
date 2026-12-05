@@ -57,7 +57,8 @@ function run(kind, doc, id, pin, ref, name, t0, t1, h) {
   const dt = doc.sim?.dt ?? 1e-7;
   e.setDt(dt);
   let t = 0;
-  while (t < t0 - 1e-15) { adv(Math.min(dt * 1000, t0 - t)); t = frame().t; }
+  // a request the engine cannot advance (time stays put) fails here at once, it never loops (the JS engine on 5 Dec stopped 3.4e-9 s short of 4 ms and answered every later request with no step)
+  for (let stuck = 0; t < t0 - 1e-15;) { adv(Math.min(dt * 1000, t0 - t)); const nt = frame().t; stuck = nt > t ? 0 : stuck + 1; assert.ok(stuck < 50, `${kind}: time does not move at ${nt} (asked to reach ${t0})`); t = nt; }
   // then the live step set to the frame spacing (both engines alike), one frame per step
   e.setDt(h);
   const rows = [];
