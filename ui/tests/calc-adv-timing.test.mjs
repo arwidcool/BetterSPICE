@@ -507,14 +507,14 @@ test('tolerance run LC: the yield of f0 inside the -3 dB band matches the normal
 });
 
 /* ====================================================================== 0.8.1 engine keys (family, tdelay), when a build that has them exists */
-const EXE2 = [process.env.BSPICE_NEW, 'D:/BetterSPICE-temp/agents/E/target/release/bspice.exe'].filter(Boolean).find(p => fs.existsSync(p));
+const EXE2 = [process.env.BSPICE_NEW, process.env.BSPICE_BIN, 'D:/BetterSPICE-temp/agents/E/target/release/bspice.exe'].filter(Boolean).find(p => fs.existsSync(p));
 test('the placed 555 carries family and tdelay for the engine that reads them', () => {
   const r = M555.solve555(st555({}, s => { s.head.chip = 'tlc555'; M555.chipLoad(s); }));
   const u = build(P555.place555(r, ctx, false), 'fam').parts.find(p => p.id === 'U_555');
   assert.equal(u.p.family, 'cmos'); assert.equal(u.p.tdelay, 100e-9);
   assert.equal(build(P555.place555(M555.solve555(d555()), ctx, false), 'fam2').parts.find(p => p.id === 'U_555').p.family, undefined);
 });
-test('555 with a 2 us propagation delay: the 0.8.1 engine (tdelay) matches the model with the delay, not without it', { skip: EXE2 ? false : 'no engine build with tdelay (set BSPICE_NEW)' }, () => {
+test('555 with a 2 us propagation delay: the 0.8.1 engine (tdelay) matches the model with the delay, not without it', { skip: EXE2 ? false : 'no engine build with tdelay (set BSPICE_NEW or BSPICE_BIN)' }, () => {
   for (const chip of ['ne555', 'tlc555']) {
     // the parts are designed for 20 kHz with no delay, then the same parts run with a 2 us delay
     const b = st555({ 't.f': 20e3, 't.duty': 55 }, s => { s.head.chip = chip; M555.chipLoad(s); s.chip.td = 0; s.chip.err = 0; }), rb = M555.solve555(b);

@@ -48,6 +48,9 @@ def sync():
     """working tree (tracked + untracked, not ignored, deleted files dropped) plus the built WASM package into /root/bs."""
     files = subprocess.run(['git', '-C', REPO, 'ls-files', '-z', '-c', '-o', '--exclude-standard'], capture_output=True).stdout.split(b'\0')
     files = [f.decode() for f in files if f and os.path.exists(os.path.join(REPO, f.decode()))]
+    # the copy has no .git: tools/codedocs/check.mjs reads this list (the git file list, without the built WASM package) instead of `git ls-files`
+    gitlist = os.path.join(os.environ.get('TMP', '.'), 'wsl-gitfiles.txt')
+    open(gitlist, 'w', encoding='utf-8', newline='\n').write('\n'.join(dict.fromkeys(files)) + '\n')
     pkg = 'ui/src/engine/wasm/pkg'
     for f in os.listdir(os.path.join(REPO, pkg)):
         files.append(f'{pkg}/{f}')
@@ -57,7 +60,10 @@ def sync():
     p1 = subprocess.Popen(['tar', '-cf', '-', '-T', lst], cwd=REPO, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
     p2 = subprocess.Popen(['wsl.exe', '-d', DISTRO, '--cd', '/root', '-e', 'tar', '-xf', '-', '-C', SRC], stdin=p1.stdout)
     p1.stdout.close()
-    return p2.wait()
+    rc = p2.wait()
+    with open(gitlist, 'rb') as g:
+        rc = rc or subprocess.run(['wsl.exe', '-d', DISTRO, '--cd', '/root', '-e', 'bash', '-c', f'cat > {SRC}/.bs-git-files'], stdin=g).returncode
+    return rc
 
 
 def main():

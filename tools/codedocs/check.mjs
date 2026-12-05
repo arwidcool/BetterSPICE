@@ -44,10 +44,31 @@ export function mirrorExcludes() {
 const inData = d => DATA.some(r => d === r || d.startsWith(r + '/'));
 const dataRoot = d => DATA.find(r => d === r || d.startsWith(r + '/'));
 
+/** The files git tracks. A copy without .git (the WSL test copy) reads the list tools/test/wsl.py writes beside it
+ *  (.bs-git-files, one path per line), or else walks the folder, skipping what git ignores in this repository. */
+function trackedFiles() {
+  if (fs.existsSync(path.join(root, '.git'))) {
+    return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0');
+  }
+  const list = path.join(root, '.bs-git-files');
+  if (fs.existsSync(list)) return fs.readFileSync(list, 'utf8').split(/\r?\n/);
+  const skip = new Set(['.git', 'node_modules', 'target', 'dist', '.wrangler', '__pycache__']);
+  const out = [];
+  const walk = rel => {
+    for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
+      if (skip.has(e.name)) continue;
+      const r = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) walk(r); else out.push(r);
+    }
+  };
+  walk('');
+  return out;
+}
+
 export function checkReadmes() {
   const ex = mirrorExcludes();
-  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
-    .split('\0').filter(Boolean).filter(f => !ex.test(f) && fs.existsSync(path.join(root, f)));
+  const files = trackedFiles()
+    .filter(Boolean).filter(f => !ex.test(f) && fs.existsSync(path.join(root, f)));
   const byDir = new Map();
   for (const f of files) {
     const d = path.posix.dirname(f);

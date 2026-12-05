@@ -46,13 +46,18 @@ def main():
     exe = test_exe()
     bad = []
     with tempfile.TemporaryDirectory() as empty:
+        # the library is also searched next to the program and in the checkout the program was built in (target/...), so
+        # the hidden runs use a copy of the test binary placed in the empty folder
+        import shutil
+        exe_in = os.path.join(empty, 'digital-copy' + os.path.splitext(exe)[1])
+        shutil.copy2(exe, exe_in)
         hide = {'BSPICE_NGSPICE': os.path.join(empty, 'no-such-ngspice')}
-        rc, out = run(exe, empty, dict(hide, BS_REQUIRE_ALL='1'))
+        rc, out = run(exe_in, empty, dict(hide, BS_REQUIRE_ALL='1'))
         ok = rc != 0 and 'BS_REQUIRE_ALL=1' in out and 'ngspice library not found' in out
         print(f'require-all, ngspice hidden: exit {rc}, message {"present" if ok else "MISSING"}')
         if not ok:
             bad.append('BS_REQUIRE_ALL=1 did not fail the tests with a clear message')
-        rc, out = run(exe, empty, hide)
+        rc, out = run(exe_in, empty, hide)
         n = out.count('SKIPPED')
         ok = rc == 0 and n > 0
         print(f'no switch, ngspice hidden: exit {rc}, {n} SKIPPED lines')

@@ -86,7 +86,8 @@
    "timeout_s": 900,
    "lane": "ui",
    "needs": [
-    "wasm"
+    "wasm",
+    "bspice"
    ],
    "parse": "node",
    "est_s": 360,
@@ -233,6 +234,9 @@
     "tools/test/cargo_tests.py",
     "workspace"
    ],
+   "env": {
+    "BSPICE_MODELS": "{models}"
+   },
    "timeout_s": 5400,
    "lane": "cargo",
    "parse": "cargo",
