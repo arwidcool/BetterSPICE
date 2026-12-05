@@ -50,6 +50,10 @@ export const dt = signal(doc.peek().sim.dt || 20e-6);
 export const dtBase = signal(0);
 /** simulated seconds the live view covers per real second, measured every half second while it runs (0: not yet) */
 export const liveRate = signal(0);
+/** mean engine step the live view really took over the last half second (circuit time / accepted steps, from the frames'
+ *  steps and simAdv), 0 until measured. The banner compares it with the max step: far below it, the circuit's own
+ *  switching edges set the step and a raised max step buys nothing. */
+export const liveMeanDt = signal(0);
 /** Live view quality (engine/live/core.ts): exact by default every session, never saved in a circuit. balanced raises
  *  the live step to keep the timebase, fast also holds sine sources too fast for it at their average. */
 export const liveQuality = signal<LiveQuality>('exact');
@@ -666,7 +670,7 @@ function onFrame(m: FrameMsg) {
     return;
   }
   const t0 = performance.now();
-  if (running.peek() && m.steps) trackSimRate(m.time); else rateWall = 0;
+  if (running.peek() && m.steps) { mdSteps += m.steps; mdAdv += m.simAdv; trackSimRate(m.time); } else { rateWall = 0; mdSteps = 0; mdAdv = 0; }
   // (before the rows: with the engine's own net edges the rows are not thresholded again)
   digitalNetEdges(m.ldig, m.sv === layout.sv);
   ingestRows(m);
@@ -883,7 +887,7 @@ export function reset() { void loadEngine(root.peek()); }
 export function setSpeed(s: number) {
   // 1 ps/s ... 10 s/s; the live core shrinks the engine's max step to follow (engine/live/core.ts applyDt)
   speed.value = Math.max(1e-12, Math.min(10, s));
-  simRate = 0; ivSent = 0; liveRate.value = 0;
+  simRate = 0; ivSent = 0; liveRate.value = 0; liveMeanDt.value = 0; mdSteps = 0; mdAdv = 0;
   const t = traces.peek();
   traces.value = { ...t, window: speed.peek() * 6, version: t.version + 1 };
   send({ t: 'speed', speed: speed.peek(), quality: liveQuality.peek() });
@@ -893,7 +897,7 @@ export function setSpeed(s: number) {
  *  accuracy). The toolbar and the banner over the canvas say what each one changes. */
 export function setLiveQuality(q: LiveQuality) {
   liveQuality.value = q;
-  simRate = 0; liveRate.value = 0;
+  simRate = 0; liveRate.value = 0; liveMeanDt.value = 0; mdSteps = 0; mdAdv = 0;
   send({ t: 'speed', speed: speed.peek(), quality: q });
 }
 export function setWindow(w: number) { const t = traces.peek(); traces.value = { ...t, window: w, version: t.version + 1 }; sendSampling(); }
@@ -913,7 +917,7 @@ const SNAPS_MAX = 2000;
 function sampleIv() { return Math.min(speed.peek(), simRate > 0 ? simRate * 1.2 : Infinity) / ROWS_MAX; }
 /** Simulated seconds per wall second really achieved: a circuit that cannot keep up with the timebase would otherwise
  *  get its rows at the requested rate's spacing (1 000 a second, 1.7 us apart, on a buck stepping at 10 ns). */
-let simRate = 0, rateWall = 0, rateT = 0, ivSent = 0;
+let simRate = 0, rateWall = 0, rateT = 0, ivSent = 0, mdSteps = 0, mdAdv = 0;
 scopeFocus.subscribe(() => sendSampling());
 function trackSimRate(t: number) {
   const now = performance.now();
@@ -922,6 +926,8 @@ function trackSimRate(t: number) {
   simRate = (t - rateT) / ((now - rateWall) / 1000);
   rateWall = now; rateT = t;
   liveRate.value = simRate;
+  if (mdSteps > 0 && mdAdv > 0) liveMeanDt.value = mdAdv / mdSteps;
+  mdSteps = 0; mdAdv = 0;
   const iv = sampleIv();
   if (iv > 0 && Math.abs(iv / (ivSent || iv * 2) - 1) > 0.25) { ivSent = iv; sendSampling(); }
 }

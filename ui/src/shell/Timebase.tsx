@@ -7,7 +7,7 @@ import { speed, sim } from './adapters';
 import { eng } from './format';
 import { hotkeyParen } from './commands';
 import { runSpeedLong, runSpeedShort } from './liveSpeed';
-import { dt as liveDt, dtBase, liveQuality, liveRate, liveSimplified, running, setLiveQuality } from '@/state/sim';
+import { dt as liveDt, dtBase, liveMeanDt, liveQuality, liveRate, liveSimplified, running, setLiveQuality } from '@/state/sim';
 import type { LiveQuality } from '@/engine/live/protocol';
 
 import { TB_UNITS, TB_MIN, TB_MAX, tbUnitFor, snapMant, tbSpan, rollTimebase, dragLg } from './timebaseRoll';
@@ -125,10 +125,10 @@ function QualitySelect() {
 /** What the live view does at this timebase: falls behind it (any quality), or keeps it with reduced accuracy
  *  (Balanced / Fast: a raised step, sources held at their average). The banner over the canvas says the same in full. */
 export function liveState() {
-  const d = liveDt.value, b = dtBase.value, sp = speed.value, rate = liveRate.value, q = liveQuality.value;
+  const d = liveDt.value, b = dtBase.value, sp = speed.value, rate = liveRate.value, q = liveQuality.value, mean = liveMeanDt.value;
   const raised = q !== 'exact' && b > 0 && d > b * 1.01;
   const held = liveSimplified.value;
-  return { d, b, sp, rate, q, raised, held, behind: running.value && rate > 0 && rate < 0.8 * sp, reduced: running.value && (raised || held.list.length > 0) };
+  return { d, b, sp, rate, q, mean, raised, held, behind: running.value && rate > 0 && rate < 0.8 * sp, reduced: running.value && (raised || held.list.length > 0) };
 }
 
 function TimebaseNote() {

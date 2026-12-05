@@ -26,3 +26,26 @@ test('toolbar, tooltip and banner all read the one function, none builds its own
     assert.doesNotMatch(src, /eng\(s\.rate/, f + ' still formats the rate by itself');
   }
 });
+
+// R5 follow-up: Balanced raised the max step, but the circuit's switching edges set the real step
+const ns = 1e-9;
+const facts = o => ({ raised: true, behind: true, d: 50 * us, b: 200 * ns, mean: 40 * ns, rate: 40 * us, sp: 200 * us, ...o });
+test('edge-bound circuit: the banner does not claim the raised step; it says the edges set the step', () => {
+  const f = facts({});
+  assert.equal(L.edgeBound(f), true);
+  const t = plain(L.stepClause(f, 'Balanced'));
+  assert.match(t, /^still behind: this circuit's switching edges set the step \(about 40 ns\), so Balanced cannot speed it up\. Running at 0\.2× the timebase$/);
+  assert.doesNotMatch(t, /live step|instead of/);
+});
+test('normal Balanced case (steps follow the raised max, or the view keeps up): the raised step is shown', () => {
+  for (const f of [facts({ mean: 40 * us }), facts({ mean: 0 }), facts({ behind: false, rate: 200 * us }), facts({ mean: 40 * ns, behind: false, rate: 200 * us })]) {
+    assert.equal(L.edgeBound(f), false);
+    assert.equal(plain(L.stepClause(f, 'Balanced')), "live step 50 µs instead of the circuit's 200 ns");
+  }
+  assert.equal(L.stepClause(facts({ raised: false }), 'Exact'), '');
+});
+test('the banner builds its step text from stepClause, not by itself', () => {
+  const src = readFileSync(new URL('../src/shell/LiveQualityBanner.tsx', import.meta.url), 'utf8');
+  assert.match(src, /stepClause\(s, /);
+  assert.doesNotMatch(src, /instead of the circuit's/);
+});

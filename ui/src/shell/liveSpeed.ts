@@ -25,3 +25,21 @@ export function runSpeedLong(rate: number, sp: number): string {
 export function runSpeedShort(rate: number, sp: number): string {
   return `${eng(rate, 's', 3)}/s, ${speedRatio(rate, sp)} the timebase`;
 }
+
+/** What the banner needs to tell the step story: the raised max step `d`, the circuit's own `b`, the mean step really
+ *  taken `mean` (state/sim.ts liveMeanDt, 0 = not measured) and whether the view is behind the timebase. */
+export interface StepFacts { raised: boolean; behind: boolean; d: number; b: number; mean: number; rate: number; sp: number }
+
+/** Balanced or Fast has raised the max step, the view is still behind, and the steps really taken stay far below that
+ *  max (a quarter of it or less): the circuit's switching edges set the step, so raising the max buys nothing. */
+export function edgeBound(s: StepFacts): boolean {
+  return s.raised && s.behind && s.mean > 0 && s.mean < s.d / 4;
+}
+
+/** The banner's step clause (no capital, no full stop). Edge-bound: says so with the mean step and the speed; else the
+ *  raised step against the circuit's own. '' when the step was not raised. */
+export function stepClause(s: StepFacts, qualityLabel: string): string {
+  if (edgeBound(s)) return `still behind: this circuit's switching edges set the step (about ${eng(s.mean, 's', 2)}), so ${qualityLabel} cannot speed it up. Running at ${speedRatio(s.rate, s.sp)} the timebase`;
+  if (s.raised) return `live step ${eng(s.d, 's', 3)} instead of the circuit's ${eng(s.b, 's', 3)}`;
+  return '';
+}

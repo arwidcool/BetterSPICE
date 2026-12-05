@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "live-quality-web",
+      "tier": "prerelease",
+      "cmd": ["{node}", "tools/qa/live-quality.mjs", "--build", "{tmp}/live-quality-dist"],
+      "timeout_s": 420,
+      "lane": "live-quality",
+      "needs": ["wasm"],
+      "uses": ["alone"],
+      "parse": "exit",
+      "est_s": 120,
+      "doc": "ID10: the browser check of Live quality Balanced and Fast (tools/qa/live-quality.mjs). It builds the web UI into the run folder, serves it, and in headless Chrome checks that Balanced keeps 100 ms/s on a 2 ns RC with the raised step shown, Fast holds a 6 MHz source on a 120 Hz one and names it, Exact says it is slower, and going back to Exact clears the banner. Own lane and alone: the check measures speed, so nothing else may load the PC."
+    }
+  ]
+}
