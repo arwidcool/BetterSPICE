@@ -13,6 +13,7 @@ run; a changed mutation gets a new ID.
 
 | File | What it holds |
 |---|---|
+| `RESULTS.md` | The kill table of the last run: which circuits caught each mutation, and the detection rate. |
 | `set.txt` | The mutations, one block each: the file, the exact text to find (once) and its replacement, the bug, what it should break, and what we expected before the run. |
 
 Run it with the driver (see `tools/mutation/README.md`):

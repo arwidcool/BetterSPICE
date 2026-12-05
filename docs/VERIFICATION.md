@@ -21,6 +21,8 @@ Transients 839 signals that are not flat, median 2.0e-11 of the signal's range, 
 edges are compared by their charge between source corners (largest 270 ppm), and 19 known differences (ngspice wrong) are bounded in their
 sidecars. Computed from `bspice verify verification/circuits --json` by the same post-processing as the website's figures.
 
+How sure the suite is to notice a wrong engine: 16 planted engine bugs (a stamp sign, a temperature law, a dropped gmin, the time step error, an AC phase sign, noise scaling, a parameter typo, an off-by-one breakpoint and others, listed in `verification/mutations/set.txt`), each built and run on its own on 5 December 2026: the suite caught 16 of 16. The table is in `verification/mutations/RESULTS.md`.
+
 **2. A library model against its datasheet (the datasheet program, running now).** Every one of the 160,784 catalog models has been run in
 a bench and gave values inside a sanity window for its kind: that is what the "works" label means (it simulates and is plausible), not that
 it matches the datasheet. The stored fits of a part come from the vendor model, not from the datasheet. A real datasheet comparison

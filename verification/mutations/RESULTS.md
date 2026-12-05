@@ -1,0 +1,24 @@
+# Mutation run results (`verification/mutations/RESULTS.md`)
+
+Run of 5 December 2026 at commit 262a68cc6: `tools/mutation` (`mutate-verify run --tests`), one mutation at a time. The last column says whether the engine unit tests also caught it.
+
+| ID | Class | Result | Caught by | Rows moved | Build s | Verify s | Engine tests |
+|---|---|---|---|---|---|---|---|
+| M01 | stamp sign (audit) | killed | gen_xfmr_ratio_k ac, gen_xfmr_ratio_k tran, hg_def_misc ac, hg_def_misc tran and 2 more | 34 | 191 | 49 | killed (8: a_growing_alternation_still_starts_the_joule_thief, ground_symbol_with_a_name_is_its_own_net, matches_the_old_xfmr_at_its_values) |
+| M02 | temperature law (audit) | killed | dio_full_card_tlev ac, dio_full_card_tlev dc, dio_full_card_tlev op, dio_temp_85 dc and 12 more | 52 | 220 | 38 | killed (4: colour_defaults_give_the_datasheet_tempco, igbt_vce_follows_the_circuit_temperature_like_ngspice, operating_points_match_ngspice) |
+| M03 | dropped gmin (audit) | killed | dio_1n4007_rev dc, xfmr_wdg_flyback tran | 235 | 205 | 38 | killed (2: a_grading_coefficient_above_one_is_ngspices, switch_node_ring_flagged_only_when_the_step_cannot_resolve_it) |
+| M04 | timestep control error (audit) | killed | cmos_inverter tran, hg_jfet_tran tran, vdmos_bs250p_switch tran, xfmr_wdg_flyback tran | 489 | 248 | 39 | killed (5: a_growing_alternation_still_starts_the_joule_thief, interleaved_buck_at_20_ns_has_no_loop_limit_cycle, ldo_enable_crossing_lands_the_step) |
+| M05 | AC phase sign (audit) | killed | bjt_2n3904_ce ac, bjt_2n3906_pnp ac, bjt_2sa1576a_pnp ac, bjt_bc547b_ce ac and 79 more | 275 | 204 | 42 | killed (6: a_grading_coefficient_above_one_is_ngspices, ac_rc_lowpass, capacitor_with_esr_and_esl_is_a_series_rlc) |
+| M06 | noise scaling (audit) | killed | gen_opamp_noise noise, gen_res_noise noise, gen_sig_noise_sources noise | 17 | 284 | 49 | killed (1: resistor_thermal_noise_is_taken_at_the_circuit_temperature) |
+| M07 | MOS parameter typo (audit) | killed | hg_def_mos dc, hg_def_mos op, hg_ds_keys ac, hg_ds_keys dc and 8 more | 23 | 261 | 46 | survived |
+| M08 | emission coefficient (audit) | killed | dio_1n4007_ac ac, dio_1n4007_ac op, dio_1n4007_fwd dc, dio_1n4007_fwd op and 52 more | 224 | 304 | 56 | killed (22: bridge_ldo_ac_zero_is_symmetry_not_a_stamp, coarse_step_examples_live_equals_simulate, colour_defaults_give_the_datasheet_tempco) |
+| M09 | stamp sign (history) | killed | gen_wireseg ac, gen_wireseg op, hg_def_misc ac, hg_def_misc tran and 2 more | 24 | 311 | 51 | killed (5: inductor_winding_resistance_follows_the_temperature_coefficient, inductor_with_cp_and_rp_is_a_parallel_resonator, interleaved_buck_at_20_ns_has_no_loop_limit_cycle) |
+| M10 | N/P sign (history) | killed | hg_mos_ac ac, mos_cmos_l2_inverter ac, mos_cmos_l2_inverter dc, mos_cmos_l2_inverter op and 1 more | 12 | 220 | 39 | killed (1: operating_points_match_ngspice) |
+| M11 | sign error (history) | killed | bjt_2n3904_ce ac, bjt_2n3904_ce op, bjt_2n3904_ce tran, bjt_2n3904_gummel dc and 52 more | 271 | 205 | 48 | killed (4: bjt_bias_dependent_base_resistance_ac_gain_equals_the_dc_slope, devices::semi::bjt::tests::base_resistance_derivatives_are_the_derivatives_of_gx, operating_points_match_ngspice) |
+| M12 | off-by-one breakpoint (history) | killed | bjt_2n3904_switch tran, bjt_pnp_switch tran, cmos_inverter tran, dio_1n4148_recovery tran and 32 more | 250 | 222 | 69 | killed (2: kcl_all_types, pulses_shorter_than_a_scope_bin_are_all_caught) |
+| M13 | wrong unit scale (history) | killed | bjt_kull_drive op, bjt_kull_drive tran, gen_sig_dc_sweeps dc, gen_sig_dc_sweeps op and 20 more | 160 | 160 | 39 | killed (8: a_dc_sweep_of_a_sine_with_a_phase_gives_the_sweep_value, a_dragged_sine_frequency_never_tears_the_waveform, a_ramped_frequency_slider_moves_the_frequency_smoothly) |
+| M14 | off-by-one time step (history) | killed | bjt_2n3904_ce tran, bjt_2n3904_switch tran, bjt_bc547b_ce tran, bjt_ce tran and 140 more | 916 | 149 | 165 | killed (33: a_network_package_with_internal_nodes_runs_as_its_parts_drawn_flat, a_newton_crawl_names_the_part_that_fails, a_sine_crosses_the_threshold_where_the_formula_says) |
+| M15 | wrong limit (history) | killed | bjt_2n3906_pnp dc, xfmr_wdg_flyback tran | 206 | 156 | 44 | killed (6: a_hopeless_operating_point_ends_within_its_budget, every_editor_variant_simulates, iso_dcdc_on_an_isolated_ground_floats_at_the_barrier) |
+| M16 | dropped stamp term (history) | killed | dio_1n4007_ac ac, dio_1n4148_recovery tran, dio_bzx_tran tran, dio_full_card_tlev ac and 6 more | 43 | 148 | 168 | killed (1: hard_switched_flyback_runs_with_fast_diode_and_mosfet) |
+
+Detection rate over valid, exercised mutations: 16 of 16. No witness circuit was needed. M07 (a MOS parameter typo) was caught by the verify suite only, not by the engine unit tests.
