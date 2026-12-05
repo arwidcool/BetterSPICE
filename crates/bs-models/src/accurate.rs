@@ -675,7 +675,9 @@ pub fn accurate_deck(c: &Circuit, base_dir: &Path, analyses: &[&str]) -> Result<
 }
 
 /// The netlist File > Export SPICE netlist writes for a circuit with vendor models: the deck Simulate runs, without an
-/// analysis card. `None` when the circuit has no such part (the plain export is the same netlist then).
+/// analysis card. `None` when the circuit has no such part (the plain export is the same netlist then). The lines the
+/// run leaves out of model text (`.control` blocks and the rest, [`bs_ngspice::without_deck_scripts`]) are comments
+/// here too.
 pub fn export_deck_json(json: &str, base_dir: &Path) -> Result<Option<String>, Vec<Diag>> {
     // a circuit that does not load (no ground, a bad file) has no deck to splice: the app's plain export reads it
     // again and says the real cause. Returning the load errors here showed up as "The vendor models could not be read".
@@ -683,7 +685,7 @@ pub fn export_deck_json(json: &str, base_dir: &Path) -> Result<Option<String>, V
     if !needs_accurate(&c) {
         return Ok(None);
     }
-    Ok(Some(accurate_deck(&c, base_dir, &[])?.0))
+    Ok(Some(bs_ngspice::without_deck_scripts(&accurate_deck(&c, base_dir, &[])?.0)))
 }
 
 /// One ngspice option assignment from a circuit file (`rshunt=1e10`): a letter-led name, `=`, a plain value.
@@ -2121,6 +2123,23 @@ mod tests {
         // UX-5: no ground is not a vendor-model problem; the plain export names it
         let nognd = r#"{"bsc":1,"name":"x","sim":{},"parts":[{"id":"R1","type":"res","pins":[[0,0],[8,0]],"p":{"r":1000}}],"wires":[],"labels":[],"probes":[]}"#;
         assert!(super::export_deck_json(nognd, &dir).unwrap().is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The written netlist is the deck Simulate runs: a `.control` block in a part's own model text (inside its
+    /// subcircuit and after it) is a comment there too, and the subcircuit itself stays.
+    #[test]
+    fn export_deck_leaves_out_control_blocks() {
+        let dir = std::env::temp_dir().join(format!("bs_export_ctl_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let text = ".subckt LOAD a b\nR1 a b 4k\n.control\necho inside\n.endc\n.ends\n.control\necho after\n.endc\n";
+        let json = format!(r#"{{"bsc":1,"name":"t","sim":{{}},"parts":[{{"id":"V1","type":"vdc","pins":[[0,0],[0,8]],"p":{{"v":8}}}},{{"id":"G","type":"gnd","pins":[[0,8]]}},
+          {{"id":"U1","type":"subckt","pins":[[0,0],[0,8]],"p":{{"model":"LOAD","pinmap":[0,1],"modelText":{}}}}}],"wires":[],"labels":[],"probes":[]}}"#, serde_json::to_string(text).unwrap());
+        let deck = super::export_deck_json(&json, &dir).unwrap().expect("a part with its own model text needs the deck");
+        // ngspice runs the lines from a `.control` card to `.endc` as commands (first word, any case, any indent)
+        let card = |l: &str| l.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+        assert!(!deck.lines().any(|l| card(l).starts_with(".control") || card(l).starts_with(".endc") || card(l) == "echo"), "{deck}");
+        assert!(deck.lines().any(|l| l.trim() == "R1 a b 4k") && deck.contains("XU1"), "{deck}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -890,6 +890,29 @@ fn export_spice_writes_the_simulate_deck_for_vendor_models_the_kicad_lookup_refu
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// `bspice export-spice` writes the deck Simulate runs: a `.control` block in a model file or in a part's own model
+/// text is a comment there, as in the run (bs_ngspice leaves it out), and the subcircuits themselves stay.
+#[test]
+fn export_spice_leaves_out_control_blocks_of_model_text() {
+    let d = scratch("exportcontrol");
+    std::fs::write(d.join("buf.lib"), "* vendor\n.subckt BUF a b\nR1 a b 2k\n.control\necho in the file\n.endc\n.ends BUF\n").unwrap();
+    let own = ".subckt LOAD a b\nR1 a b 4k\n.ends\n.CONTROL\necho after\n.endc\n";
+    let doc = json!({"bsc": 1, "name": "ctl", "parts": [
+        {"id": "V1", "type": "vdc", "pins": [[0, 0], [0, 4]], "p": {"v": 5}},
+        {"id": "U1", "type": "subckt", "pins": [[0, 0], [8, 0]], "p": {"model": "BUF", "lib": "buf.lib", "pinmap": [0, 1]}},
+        {"id": "U2", "type": "subckt", "pins": [[8, 0], [0, 4]], "p": {"model": "LOAD", "pinmap": [0, 1], "modelText": own}},
+        {"id": "G", "type": "gnd", "pins": [[0, 4]]}], "wires": [], "labels": []});
+    let f = d.join("c.bsc");
+    std::fs::write(&f, doc.to_string()).unwrap();
+    let (code, out, err) = run(&["export-spice", &f.to_string_lossy()]);
+    assert_eq!(code, Some(0), "{out}{err}");
+    // ngspice runs the lines from a `.control` card to `.endc` as commands (first word, any case, any indent)
+    let card = |l: &str| l.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+    assert!(!out.lines().any(|l| card(l).starts_with(".control") || card(l).starts_with(".endc") || card(l) == "echo"), "{out}");
+    assert!(out.contains("XU1 ") && out.contains("XU2 ") && out.contains("R1 a b 2k") && out.contains("R1 a b 4k") && out.trim_end().ends_with(".end"), "{out}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// F16: the D03 memory limit holds for a vendor-model transient too. ngspice's points are known only while it runs, so
 /// the run stops with E_MEMORY once its projected size passes the limit (here 50 MB: 2 s at 1 us is about 2e6 points
 /// of 5 signals, 80 MB of results and 600 MB with the CLI's factor of 7.5 for CSV out), and a run within the limit finishes.

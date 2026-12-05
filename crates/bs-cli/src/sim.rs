@@ -198,40 +198,46 @@ pub fn simulate_path(path: &std::path::Path, analysis: &str, params: &Value) -> 
     }
 }
 
-/// ngspice netlist of a `.bsc` file on disk (child sheets resolved).
+/// ngspice netlist of a `.bsc` file on disk (child sheets resolved). It is the deck Simulate runs: the lines the run
+/// leaves out of model text (`.control` blocks and the rest, `bs_ngspice::without_deck_scripts`) are comments here too.
 pub fn export_spice_path(path: &std::path::Path) -> Result<String, Vec<DiagJson>> {
     #[cfg(feature = "spice-export")]
     {
-        let c = imp::load_in(&read_file(path)?, &base_of(path))?;
-        let subckt = c.parts.iter().any(|p| p.kind == "subckt" && p.str("model").map(|m| !m.is_empty()).unwrap_or(false));
-        // a built-in part with a vendor model (an op-amp with a catalog modelId) runs that model in Simulate, so the
-        // export is the deck Simulate runs too: it wrote the behavioural stand-in before, which is not what Simulate runs
-        if !subckt && bs_models::accurate::needs_accurate(&c) {
-            if let Ok((deck, _)) = bs_models::accurate::accurate_deck(&c, &base_of(path), &[]) {
-                return Ok(deck);
-            }
-        }
-        if subckt {
-            // the deck Simulate runs, as File > Export SPICE netlist writes it (bs_models::accurate::export_deck_json):
-            // each p.lib / modelId found as Simulate and verify find it (bs_models::accurate::resolve_vendor). Only a
-            // model that lookup does not know falls back to the KiCad-Spice-Library lookup, and when neither finds it
-            // the error is verify's (bs_verify::vendor::simulate_deck): the file and every place both lookups tried
-            let dir = base_of(path);
-            return match bs_models::accurate::accurate_deck(&c, &dir, &[]) {
-                Ok((deck, _)) => Ok(deck),
-                Err(_) => {
-                    let lib = bs_verify::vendor::default_library();
-                    bs_verify::vendor::simulate_deck(&c, Some(&dir), lib.as_deref(), None)
-                        .map_err(|m| vec![DiagJson::error("E_MODEL", m, "Check the part's model / lib / pinmap, set BSPICE_MODELS to the Model library folder, or convert the model file by hand.")])
-                }
-            };
-        }
-        Ok(bs_engine::export::to_spice(&c))
+        spice_deck_of(path).map(|d| bs_ngspice::without_deck_scripts(&d))
     }
     #[cfg(not(feature = "spice-export"))]
     {
         export_spice(&read_file(path)?)
     }
+}
+
+#[cfg(feature = "spice-export")]
+fn spice_deck_of(path: &std::path::Path) -> Result<String, Vec<DiagJson>> {
+    let c = imp::load_in(&read_file(path)?, &base_of(path))?;
+    let subckt = c.parts.iter().any(|p| p.kind == "subckt" && p.str("model").map(|m| !m.is_empty()).unwrap_or(false));
+    // a built-in part with a vendor model (an op-amp with a catalog modelId) runs that model in Simulate, so the
+    // export is the deck Simulate runs too: it wrote the behavioural stand-in before, which is not what Simulate runs
+    if !subckt && bs_models::accurate::needs_accurate(&c) {
+        if let Ok((deck, _)) = bs_models::accurate::accurate_deck(&c, &base_of(path), &[]) {
+            return Ok(deck);
+        }
+    }
+    if subckt {
+        // the deck Simulate runs, as File > Export SPICE netlist writes it (bs_models::accurate::export_deck_json):
+        // each p.lib / modelId found as Simulate and verify find it (bs_models::accurate::resolve_vendor). Only a
+        // model that lookup does not know falls back to the KiCad-Spice-Library lookup, and when neither finds it
+        // the error is verify's (bs_verify::vendor::simulate_deck): the file and every place both lookups tried
+        let dir = base_of(path);
+        return match bs_models::accurate::accurate_deck(&c, &dir, &[]) {
+            Ok((deck, _)) => Ok(deck),
+            Err(_) => {
+                let lib = bs_verify::vendor::default_library();
+                bs_verify::vendor::simulate_deck(&c, Some(&dir), lib.as_deref(), None)
+                    .map_err(|m| vec![DiagJson::error("E_MODEL", m, "Check the part's model / lib / pinmap, set BSPICE_MODELS to the Model library folder, or convert the model file by hand.")])
+            }
+        };
+    }
+    Ok(bs_engine::export::to_spice(&c))
 }
 
 pub fn engine_available() -> bool {
