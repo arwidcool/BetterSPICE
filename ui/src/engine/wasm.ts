@@ -528,6 +528,10 @@ export function notExported(text: string): string[] {
   return [...text.matchAll(/^\* (\S+) \([^)]*\)[^:\n]*: approximate-class model, not exported$/gm)].map(m => m[1]);
 }
 
+/** Text for a `* ...` comment line of a netlist: every control character (line breaks too) is a space, the rule of the
+ *  Rust exporter (bs_engine::export::comment_text, Unicode category Cc). */
+const commentText = (s: string) => String(s).replace(/\p{Cc}/gu, ' ');
+
 /** ngspice netlist of a circuit through the WASM engine's exportSpice (File → Export SPICE netlist). Parts the engine
  *  does not simulate are left out and listed in a comment at the top. Throws Diag[] (as an Error with .diags) on failure. */
 export async function exportSpiceNetlist(doc: BscDoc): Promise<{ text: string; left: string[] }> {
@@ -538,7 +542,8 @@ export async function exportSpiceNetlist(doc: BscDoc): Promise<{ text: string; l
     const d = left.size ? { ...doc, parts: doc.parts.filter(p => !left.has(p.id)) } : doc;
     try {
       let text = String(m.exportSpice(JSON.stringify(d)));
-      const names = [...left.keys()].map(id => { const p = doc.parts.find(x => x.id === id)!; return `${id} (${p.type}${p.variant ? ' ' + p.variant : ''})`; });
+      // the names go on a `*` comment line: a line break in an id or type from the file would start a card of its own
+      const names = [...left.keys()].map(id => { const p = doc.parts.find(x => x.id === id)!; return commentText(`${id} (${p.type}${p.variant ? ' ' + p.variant : ''})`); });
       if (names.length) {
         const nl = text.indexOf('\n');
         const note = `* Left out (symbol only, no simulation model): ${names.join(', ')}\n`;

@@ -143,6 +143,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `mos-presets.test.mjs` | The Set from rating presets of a generic N-channel MOSFET and the hint that names them. |
 | `mosfet-caps.test.mjs` | A generic MOSFET or IGBT is placed with the capacitances of a real part of its class, and older parts keep theirs. |
 | `net-label-pin.test.mjs` | Moving a net label leaves every other label's flag where it is, also after reopening. |
+| `netlist-export-notes.test.mjs` | File > Export SPICE netlist through the WASM engine: the note of parts left out stays one comment line, whatever their ids and types hold. |
 | `no-wasm-analyses.test.mjs` | With the WASM engine not loaded, AC, DC sweep, noise, pole-zero and loop gain say what is missing and why. |
 | `noise-pz.test.mjs` | Noise and pole-zero analyses in the UI: band integration, result shapes, setup defaults and refusals. |
 | `noteops.test.mjs` | An in-place note edit writes one op list, so it is one undo step. |
