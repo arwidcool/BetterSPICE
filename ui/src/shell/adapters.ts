@@ -64,7 +64,9 @@ export function applyOps(ops: Op[] | Op, author: Author = 'user', summary?: stri
 export function setParam(id: string, key: string, value: unknown, author: Author = 'user') { S.setParam(id, key, value, author); }
 export function undo() { C.undo(); }
 export function redo() { C.redo(); }
-export function saveDocJson(): string { const s = C.serialize(); C.markSaved(docTitle.value); return s; }
+/** The whole circuit as .bsc text for a copy (Share > Save .bsc): modules kept in their own files inside it. A copy is
+ *  not the circuit's file, so the circuit stays as it was (unsaved edits stay unsaved, its file stays its file). */
+export function saveDocJson(): string { return C.serialize(C.root.peek(), true); }
 
 // Mirror the editor's activity log into the shell's (which also holds runs, take-overs and AI presence events).
 // AI-authored edits also drive the presence bar ("Following AI: <name> · <action>") until the agent goes quiet.
