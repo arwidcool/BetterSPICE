@@ -270,6 +270,23 @@ function centroid(amp: ArrayLike<number>, k0: number, k1: number): number {
   for (let k = Math.max(0, k0); k <= Math.min(amp.length - 1, k1); k++) { const p = amp[k] * amp[k]; sw += p; s += p * k; }
   return sw ? s / sw : (k0 + k1) / 2;
 }
+/** Mean-square level of a tone at bin k that lies so close to DC (k <= lobe) that its lower skirt overlaps the DC lobe
+ *  (a window's DC response is zero from bin `lobe` up, so only the upper skirt is clean): the lower skirt is taken as the
+ *  mirror image of the upper one, and a neighbouring tone's skirt is never read twice. Only bins k-w .. k+w count. */
+function nearDcMeanSquare(amp: ArrayLike<number>, k: number, w: number, enbw: number): number {
+  let s = amp[k] * amp[k];
+  for (let d = 1; d <= w && k + d < amp.length; d++) s += 2 * amp[k + d] * amp[k + d];
+  return s / (2 * enbw);
+}
+/** Fraction of a bin by which a tone near DC lies above (+) or below (-) its peak bin k, from the clean upper neighbour only.
+ *  Exact for a Hann window (offset = (2r - 1) / (r + 1), r = amp[k+1] / amp[k]); other windows: the tone is taken at the bin. */
+function nearDcOffset(amp: ArrayLike<number>, k: number, enbw: number): number {
+  if (Math.abs(enbw - 1.5) > 0.02 || !(amp[k] > 0) || k + 1 >= amp.length) return 0;
+  const r = amp[k + 1] / amp[k];
+  return Math.max(-0.5, Math.min(0.5, (2 * r - 1) / (r + 1)));
+}
+/** Half width of the band read for a tone near DC: one bin less than the lobe, so neighbouring harmonics stay apart. */
+const nearDcWidth = (lobe: number) => Math.max(1, lobe - 1);
 const medianOf = (a: number[]) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
 /** Median amplitude of the bins around k (excluding +-skip), a local noise floor. */
 function localFloor(amp: ArrayLike<number>, k: number, skip: number, span = 24): number {
@@ -288,7 +305,13 @@ export function findPeaks(amp: ArrayLike<number>, df: number, enbw: number, lobe
   for (let k = 1; k < n - 1; k += step) all.push(amp[k]);
   const floor = medianOf(all) * ratio;
   const cand: number[] = [];
-  for (let k = 1 + lobe; k < n - 1; k++) if (amp[k] > floor && amp[k] >= amp[k - 1] && amp[k] > amp[k + 1]) cand.push(k);
+  // From bin `lobe` up (a fundamental in bin 2 of a two-period record with a Hann window): the window's DC response is zero
+  // there, so DC leakage cannot make a peak, but bin `lobe` must also stand clear of the DC bin itself.
+  for (let k = Math.max(2, lobe); k < n - 1; k++) {
+    if (!(amp[k] > floor && amp[k] >= amp[k - 1] && amp[k] > amp[k + 1])) continue;
+    if (k === lobe && !(amp[k] > 1e-6 * amp[0])) continue;
+    cand.push(k);
+  }
   cand.sort((a, b) => amp[b] - amp[a]);
   const out: Peak[] = [];
   // minRel: leave out peaks below this fraction of the strongest (1e-3 = 60 dB down), like a peak threshold line
@@ -296,6 +319,11 @@ export function findPeaks(amp: ArrayLike<number>, df: number, enbw: number, lobe
   for (const k of cand) {
     if (out.length >= max || amp[k] < lowest) break;
     if (out.some(p => Math.abs(p.k - k) <= 2 * lobe)) continue;
+    if (k <= lobe) {
+      // too close to DC to read the lower skirt (see nearDcMeanSquare)
+      out.push({ k, f: (k + nearDcOffset(amp, k, enbw)) * df, rms: Math.sqrt(nearDcMeanSquare(amp, k, nearDcWidth(lobe), enbw)) });
+      continue;
+    }
     const c = centroid(amp, k - lobe, k + lobe);
     out.push({ k, f: c * df, rms: Math.sqrt(bandMeanSquare(amp, k - lobe, k + lobe, enbw)) });
   }
@@ -325,9 +353,13 @@ export function distortion(amp: ArrayLike<number>, df: number, enbw: number, lob
   const p0 = peaks[0], k0 = p0.k;
   // the fundamental band is re-centred on the interpolated frequency
   const fc = p0.f / df;
-  const band = (kc: number) => [Math.round(kc) - lobe, Math.round(kc) + lobe] as const;
+  // A fundamental in the DC lobe's reach (bin 2 of a two-period record): bands are one bin narrower, the lower skirt is read
+  // from its mirror image, the tone sits at its bin, and harmonics may share the bin between two bands (only the centre counts).
+  const nearDc = Math.round(fc) <= lobe;
+  const hw = nearDc ? nearDcWidth(lobe) : lobe;
+  const band = (kc: number) => [Math.round(kc) - hw, Math.round(kc) + hw] as const;
   const [a1, b1] = band(fc);
-  const pf = bandMeanSquare(amp, a1, b1, enbw);
+  const pf = nearDc ? nearDcMeanSquare(amp, Math.round(fc), hw, enbw) : bandMeanSquare(amp, a1, b1, enbw);
   if (!(pf > 0)) return null;
   const used = new Uint8Array(n);
   for (let k = Math.max(0, a1); k <= Math.min(nyq, b1); k++) used[k] = 1;
@@ -341,16 +373,19 @@ export function distortion(amp: ArrayLike<number>, df: number, enbw: number, lob
     let kb = Math.round(kh), best = -1;
     for (let q = Math.round(kh) - reach; q <= Math.round(kh) + reach; q++) if (q > 0 && q < nyq && amp[q] > best) { best = amp[q]; kb = q; }
     if (best < 0) continue;
-    const [a, b] = band(centroid(amp, kb - lobe, kb + lobe));
+    const kc = nearDc ? kb : centroid(amp, kb - hw, kb + hw);
+    const [a, b] = band(kc);
     if (a <= 0) continue;
     // a harmonic must stand out of its neighbourhood, else it is noise (counted with the noise)
     if (!(amp[kb] > 3 * localFloor(amp, kb, lobe + 1))) continue;
+    // (near DC a harmonic must also be a peak of its own: a bin on the fundamental's falling skirt is not one)
+    if (nearDc && !(amp[kb] >= amp[kb - 1] && amp[kb] >= amp[kb + 1])) continue;
     let clash = false;
-    for (let k = a; k <= b; k++) if (used[k]) { clash = true; break; }
+    if (nearDc) clash = !!used[kb]; else for (let k = a; k <= b; k++) if (used[k]) { clash = true; break; }
     if (clash) continue;
-    const ms = bandMeanSquare(amp, a, b, enbw);
+    const ms = nearDc ? nearDcMeanSquare(amp, kb, hw, enbw) : bandMeanSquare(amp, a, b, enbw);
     for (let k = a; k <= b; k++) used[k] = 1;
-    harmonics.push({ h, f: centroid(amp, kb - lobe, kb + lobe) * df, rms: Math.sqrt(ms) });
+    harmonics.push({ h, f: kc * df, rms: Math.sqrt(ms) });
     ph += ms;
   }
   // noise: every bin above the DC lobe that no tone band covers

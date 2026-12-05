@@ -204,3 +204,53 @@ test('BUG-HN1-1: SNR of an off-bin tone under the default Hann window is not cap
     near(d.enob, (56.99 - 1.76) / 6.02, 0.15, w + ' ENOB');
   }
 });
+
+// A fundamental in FFT bin 2 (two periods in the record): the peak search used to start at bin 1 + lobe and picked a harmonic.
+// Closed form: the harmonics are put in at exact amplitudes, so THD = sqrt(sum a_h^2) / a_1. On two periods the Hann window
+// lets neighbouring harmonics (every 2 bins here) share bins, and the DC lobe hides the fundamental's lower skirt (read from its
+// mirror image), so the figure is held to 3 % of itself rather than the 0.1 % of a long record.
+test('fundamental in bin 2 (two periods): found as the fundamental, THD within 3 % of the closed form', () => {
+  const n = 4096, f = 2 * FS / n;
+  const A = [1, 0, 0.2, 0, 0.12, 0, 0.07, 0, 0.04];     // harmonics 1..9, odd only like a symmetric clipper
+  const x = sig(A.map((a, i) => [a, (i + 1) * f, 0.4 * i]).filter(t => t[0] > 0), 0, n);
+  const want = Math.sqrt(A.slice(1).reduce((s, a) => s + a * a, 0)) / A[0];
+  for (const w of ['hann', 'hamming']) {   // lobe 2: bin 2 is the first bin clear of the DC lobe
+    const sp = S.spectrumOf(x, DT, w), d = S.distortion(sp.amp, sp.df, sp.enbw, S.windowInfo(w).lobe);
+    assert.ok(d, w + ' found a tone');
+    near(d.f0, f, sp.df * 0.2, w + ' f0');
+    near(d.thd, want, want * 0.03, w + ' THD');
+    assert.equal(d.harmonics.length, 4, w + ' harmonics');
+  }
+});
+
+test('DC plus a tone in bin 2: the tone is the fundamental, its level is not inflated by DC', () => {
+  const n = 4096, f = 2 * FS / n;
+  const x = sig([[1, f]], 0, n).map(v => v + 0.3);
+  const sp = S.spectrumOf(x, DT, 'hann'), d = S.distortion(sp.amp, sp.df, sp.enbw, 2);
+  assert.ok(d);
+  near(d.f0, f, sp.df * 0.05, 'f0');
+  near(d.rms, 1 / Math.SQRT2, 0.01, 'rms');
+  assert.ok(d.thd < 1e-6, 'a pure tone has no distortion, got ' + d.thd);
+});
+
+test('pure DC (and DC with a little noise): no peak in the DC lobe or bin 2, whatever the window', () => {
+  for (const noise of [0, 1e-6]) {
+    const x = sig([], noise, 4096).map(v => v + 0.7);
+    for (const w of ['hann', 'blackmanharris', 'flattop', 'rect']) {
+      const sp = S.spectrumOf(x, DT, w);
+      // (rounding noise far from DC may still show up as a "peak"; that was always so, and is not what this test is about)
+      const near0 = S.findPeaks(sp.amp, sp.df, sp.enbw, S.windowInfo(w).lobe, 20, 4).filter(p => p.k <= S.windowInfo(w).lobe + 1);
+      assert.equal(near0.length, 0, `${w} noise ${noise}: ${near0.map(p => p.k)}`);
+    }
+  }
+});
+
+test('a pure tone near bin 2 (1.994 and 2.3 periods): its own skirt is not read as harmonics, frequency within 0.05 bin', () => {
+  for (const per of [1.994, 2.3]) {
+    const n = 4096, x = Float64Array.from({ length: n }, (_, k) => 0.3 * Math.sin(2 * Math.PI * per * k / n));
+    const sp = S.spectrumOf(x, 1 / n, 'hann'), d = S.distortion(sp.amp, sp.df, sp.enbw, 2);
+    assert.ok(d, 'found');
+    near(d.f0 / sp.df, per, 0.05, per + ' f0 in bins');
+    assert.ok(d.thd < 0.005, per + ' THD ' + d.thd);
+  }
+});

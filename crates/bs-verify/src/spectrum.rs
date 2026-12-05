@@ -236,6 +236,34 @@ fn centroid(amp: &[f64], k0: isize, k1: isize) -> f64 {
     }
 }
 
+/// Mean-square level of a tone at bin `k` that lies so close to DC (`k <= lobe`) that its lower skirt overlaps the DC lobe
+/// (a window's DC response is zero from bin `lobe` up, so only the upper skirt is clean): the lower skirt is taken as the
+/// mirror image of the upper one, and a neighbouring tone's skirt is never read twice. Only bins `k - w ..= k + w` count.
+fn near_dc_mean_square(amp: &[f64], k: usize, w: usize, enbw: f64) -> f64 {
+    let mut s = amp[k] * amp[k];
+    for d in 1..=w {
+        if k + d < amp.len() {
+            s += 2.0 * amp[k + d] * amp[k + d];
+        }
+    }
+    s / (2.0 * enbw)
+}
+
+/// Fraction of a bin by which a tone near DC lies above (+) or below (-) its peak bin `k`, from the clean upper neighbour only.
+/// Exact for a Hann window (offset = (2r - 1) / (r + 1), r = amp[k+1] / amp[k]); other windows: the tone is taken at the bin.
+fn near_dc_offset(amp: &[f64], k: usize, enbw: f64) -> f64 {
+    if (enbw - 1.5).abs() > 0.02 || !(amp[k] > 0.0) || k + 1 >= amp.len() {
+        return 0.0;
+    }
+    let r = amp[k + 1] / amp[k];
+    ((2.0 * r - 1.0) / (r + 1.0)).clamp(-0.5, 0.5)
+}
+
+/// Half width of the band read for a tone near DC: one bin less than the lobe, so neighbouring harmonics stay apart.
+fn near_dc_width(lobe: usize) -> usize {
+    lobe.saturating_sub(1).max(1)
+}
+
 fn median_of(a: &[f64]) -> f64 {
     let mut b = a.to_vec();
     b.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
@@ -275,7 +303,11 @@ pub fn find_peaks(amp: &[f64], df: f64, enbw: f64, lobe: usize, max: usize, rati
     let step = (n / 1024).max(1);
     let all: Vec<f64> = (1..n - 1).step_by(step).map(|k| amp[k]).collect();
     let floor = median_of(&all) * ratio;
-    let mut cand: Vec<usize> = (1 + lobe..n - 1).filter(|&k| amp[k] > floor && amp[k] >= amp[k - 1] && amp[k] > amp[k + 1]).collect();
+    // From bin `lobe` up (a fundamental in bin 2 of a two-period record with a Hann window): the window's DC response is zero
+    // there, so DC leakage cannot make a peak, but bin `lobe` must also stand clear of the DC bin itself.
+    let mut cand: Vec<usize> = (lobe.max(2)..n - 1)
+        .filter(|&k| amp[k] > floor && amp[k] >= amp[k - 1] && amp[k] > amp[k + 1] && (k != lobe || amp[k] > 1e-6 * amp[0]))
+        .collect();
     cand.sort_by(|&a, &b| amp[b].partial_cmp(&amp[a]).unwrap_or(std::cmp::Ordering::Equal));
     let mut out: Vec<Peak> = vec![];
     for k in cand {
@@ -283,6 +315,11 @@ pub fn find_peaks(amp: &[f64], df: f64, enbw: f64, lobe: usize, max: usize, rati
             break;
         }
         if out.iter().any(|p| p.k.abs_diff(k) <= 2 * lobe) {
+            continue;
+        }
+        if k <= lobe {
+            // too close to DC to read the lower skirt (see near_dc_mean_square)
+            out.push(Peak { k, f: (k as f64 + near_dc_offset(amp, k, enbw)) * df, rms: near_dc_mean_square(amp, k, near_dc_width(lobe), enbw).sqrt() });
             continue;
         }
         let (a, b) = (k as isize - lobe as isize, (k + lobe) as isize);
@@ -328,9 +365,14 @@ pub fn distortion(amp: &[f64], df: f64, enbw: f64, lobe: usize, max_harmonic: us
     let peaks = find_peaks(amp, df, enbw, lobe, 1, 6.0);
     let p0 = peaks.first()?;
     let fc = p0.f / df;
-    let band = |kc: f64| (kc.round() as isize - lobe_i, kc.round() as isize + lobe_i);
+    // A fundamental in the DC lobe's reach (bin 2 of a two-period record): bands are one bin narrower, the lower skirt is read
+    // from its mirror image, the tone sits at its bin, and harmonics may share a bin between two bands (only the centre counts).
+    let near_dc = fc.round() <= lobe as f64;
+    let hw = if near_dc { near_dc_width(lobe) } else { lobe };
+    let hw_i = hw as isize;
+    let band = |kc: f64| (kc.round() as isize - hw_i, kc.round() as isize + hw_i);
     let (a1, b1) = band(fc);
-    let pf = band_mean_square(amp, a1, b1, enbw);
+    let pf = if near_dc { near_dc_mean_square(amp, fc.round() as usize, hw, enbw) } else { band_mean_square(amp, a1, b1, enbw) };
     if !(pf > 0.0) {
         return None;
     }
@@ -357,21 +399,27 @@ pub fn distortion(amp: &[f64], df: f64, enbw: f64, lobe: usize, max_harmonic: us
         if best < 0.0 {
             continue;
         }
-        let (a, b) = band(centroid(amp, kb - lobe_i, kb + lobe_i));
+        let kc = if near_dc { kb as f64 } else { centroid(amp, kb - hw_i, kb + hw_i) };
+        let (a, b) = band(kc);
         if a <= 0 {
             continue;
         }
         if !(amp[kb as usize] > 3.0 * local_floor(amp, kb as usize, lobe + 1)) {
             continue;
         }
-        if (a..=b.min(nyq as isize)).any(|k| used[k as usize]) {
+        let clash = if near_dc { used[kb as usize] } else { (a..=b.min(nyq as isize)).any(|k| used[k as usize]) };
+        if clash {
             continue;
         }
-        let ms = band_mean_square(amp, a, b, enbw);
+        // (near DC a harmonic must also be a peak of its own: a bin on the fundamental's falling skirt is not one)
+        if near_dc && !(amp[kb as usize] >= amp[kb as usize - 1] && amp[kb as usize] >= amp[kb as usize + 1]) {
+            continue;
+        }
+        let ms = if near_dc { near_dc_mean_square(amp, kb as usize, hw, enbw) } else { band_mean_square(amp, a, b, enbw) };
         for k in a..=b.min(nyq as isize) {
             used[k as usize] = true;
         }
-        harmonics.push(Harmonic { h, f: centroid(amp, kb - lobe_i, kb + lobe_i) * df, rms: ms.sqrt() });
+        harmonics.push(Harmonic { h, f: kc * df, rms: ms.sqrt() });
         ph += ms;
     }
     let (mut noise, mut n_bins, mut n_used) = (0.0, 0usize, 0usize);
@@ -451,6 +499,57 @@ mod tests {
         assert_eq!(d.harmonics.len(), 2);
         assert!((d.rms - 1.0 / 2f64.sqrt()).abs() < 1e-3);
         assert!(d.sinad > 39.0 && d.sfdr > 38.0 && d.sfdr < 42.0, "sfdr {}", d.sfdr);
+    }
+
+    /// A fundamental in FFT bin 2 (two periods in the record), odd harmonics like a symmetric clipper. The peak search used to
+    /// start at bin 1 + lobe and picked a harmonic. Closed form: THD = sqrt(sum a_h^2) / a_1. On two periods neighbouring
+    /// harmonics (every 2 bins) share bins in a Hann window and the DC lobe hides the fundamental's lower skirt (read from its
+    /// mirror image), so the figure is held to 3 % of itself, not the 0.1 % of a long record.
+    #[test]
+    fn a_fundamental_in_bin_two_is_found_and_its_thd_is_close_to_the_closed_form() {
+        let (n, dt) = (4096usize, 1e-6f64);
+        let f = 2.0 / (n as f64 * dt);
+        let a = [1.0, 0.0, 0.2, 0.0, 0.12, 0.0, 0.07, 0.0, 0.04];
+        let u: Vec<f64> = (0..n)
+            .map(|k| a.iter().enumerate().map(|(i, &x)| x * (2.0 * PI * (i + 1) as f64 * f * k as f64 * dt + 0.4 * i as f64).sin()).sum())
+            .collect();
+        let want = a[1..].iter().map(|x| x * x).sum::<f64>().sqrt() / a[0];
+        for w in ["hann", "hamming"] {
+            let sp = spectrum_of(&u, dt, w);
+            let d = distortion(&sp.amp, sp.df, sp.enbw, lobe_of(w), 9).expect(w);
+            assert!((d.f0 - f).abs() < sp.df * 0.2, "{w} f0 {}", d.f0);
+            assert!((d.thd - want).abs() < want * 0.03, "{w} thd {} vs {}", d.thd, want);
+            assert_eq!(d.harmonics.len(), 4, "{w} harmonics");
+        }
+    }
+
+    /// DC plus a tone in bin 2: the tone is the fundamental and DC does not inflate its level. Pure DC: no peak in the DC lobe (rounding noise further out may show as a peak, as it always did).
+    #[test]
+    fn dc_is_never_taken_for_a_fundamental_near_bin_two() {
+        let (n, dt) = (4096usize, 1e-6f64);
+        let f = 2.0 / (n as f64 * dt);
+        let u: Vec<f64> = (0..n).map(|k| 0.3 + (2.0 * PI * f * k as f64 * dt).sin()).collect();
+        let sp = spectrum_of(&u, dt, "hann");
+        let d = distortion(&sp.amp, sp.df, sp.enbw, lobe_of("hann"), 9).expect("tone found");
+        assert!((d.f0 - f).abs() < sp.df * 0.05 && (d.rms - 1.0 / 2f64.sqrt()).abs() < 0.01 && d.thd < 1e-6, "{} {} {}", d.f0, d.rms, d.thd);
+        let dc = vec![0.7; n];
+        for w in ["hann", "blackmanharris", "flattop", "rect"] {
+            let sp = spectrum_of(&dc, dt, w);
+            let near0: Vec<usize> = find_peaks(&sp.amp, sp.df, sp.enbw, lobe_of(w), 20, 4.0).iter().map(|p| p.k).filter(|&k| k <= lobe_of(w) + 1).collect();
+            assert!(near0.is_empty(), "{w}: {near0:?}");
+        }
+    }
+
+    /// A pure tone at 1.994 and 2.3 periods: its own skirt must not be read as harmonics, and its frequency is within 0.05 bin.
+    #[test]
+    fn a_pure_tone_near_bin_two_has_no_harmonics() {
+        let n = 4096usize;
+        for per in [1.994f64, 2.3] {
+            let u: Vec<f64> = (0..n).map(|k| 0.3 * (2.0 * PI * per * k as f64 / n as f64).sin()).collect();
+            let sp = spectrum_of(&u, 1.0 / n as f64, "hann");
+            let d = distortion(&sp.amp, sp.df, sp.enbw, 2, 9).expect("tone found");
+            assert!((d.f0 / sp.df - per).abs() < 0.05 && d.thd < 0.005, "{per}: f0 {} bins, thd {}", d.f0 / sp.df, d.thd);
+        }
     }
 
     #[test]
