@@ -1,6 +1,6 @@
 // LO1, REL-12: a way back to the version before an update. A patch only goes forward (bs-update patch.rs refusal), so the
 // Updates dialog offers "Go back to <version>" (the version before the last update the app installed: update.rs
-// previous_version) with the steps of putting that version's full setup over this copy, and opens its release page.
+// previous_version) with the steps to get there: the full setup (0.5.0 or older), or the 0.5.0 full setup then that version's patch (0.6.0 on), and opens its release page.
 // The Rust side (history note, release page address) is tested in src-tauri update.rs. Run: node --test ui/tests/update-go-back.test.mjs
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,10 +17,18 @@ test('the steps back say what the app cannot do, name the version, the setup to 
   const w = U.goBackSteps('0.9.0', '1.0.0', 'windows-x64');
   assert.match(w.lead, /cannot be undone from inside BetterSPICE: a patch only goes forward/);
   assert.match(w.lead, /go back to 0\.9\.0/);
-  assert.match(w.steps[0], /setup for Windows .* of 0\.9\.0/);
+  // 0.9.0 is a patch-only release on Windows: the 0.5.0 full setup first, then the 0.9.0 patch
+  assert.match(w.lead, /install the 0\.5\.0 full setup first, then the patch of 0\.9\.0/);
+  assert.match(w.steps[0], /setup for Windows .* of 0\.5\.0/);
   assert.match(w.steps[1], /Uninstall before installing/);
   assert.match(w.steps[1], /Delete the application data unticked/);
-  assert.match(w.steps[2], /offers 1\.0\.0 again/);
+  assert.match(w.steps[2], /BetterSPICE-0\.9\.0-Windows-Patch\.exe/);
+  assert.match(w.steps[3], /offers 1\.0\.0 again/);
+  // 0.5.0 and older are full setups: one install, no patch step
+  const old = U.goBackSteps('0.5.0', '1.0.0', 'windows-x64');
+  assert.doesNotMatch(old.lead, /first/);
+  assert.match(old.steps[0], /setup for Windows .* of 0\.5\.0/);
+  assert.equal(old.steps.length, 3);
   assert.match(w.after, /not touched/);
   assert.match(U.goBackSteps('0.9.0', '1.0.0', 'macos-arm64').steps[0], /\.dmg/);
   assert.match(U.goBackSteps(null, '1.0.0', 'linux-deb-x86_64').lead, /go back to an earlier version/);

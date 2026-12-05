@@ -111,16 +111,42 @@ export function UpdatePill() {
 
 /** How to go back to `v` (the version before the last update), or to any earlier version (null). What the app can do and what
  *  it cannot: it does not download or run an older setup itself, and a patch never goes back. */
+/** The last full setup before the releases that hold patches only (on Windows, Debian and Arch). */
+const LAST_FULL_SETUP = '0.5.0';
+
+/** True when version `a` is `b` or older (plain x.y.z numbers). */
+function atOrBefore(a: string, b: string): boolean {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d < 0; }
+  return true;
+}
+
 export function goBackSteps(v: string | null, current: string, platform: string): { lead: string; steps: string[]; after: string } {
   const which = v ?? 'an earlier version';
   const win = platform.startsWith('windows');
-  const file = win ? `the setup for Windows (the Full setup if you use the vendor model library from it)` : platform.startsWith('macos') ? 'the Mac app (.dmg)' : 'the package for your system (AppImage, .deb or the Arch package)';
+  const mac = platform.startsWith('macos');
+  const pkg = mac ? 'the Mac app (.dmg)' : win ? 'the setup for Windows (the Full setup if you use the vendor model library)' : 'the package for your system (AppImage, .deb or the Arch package)';
+  const uninstall = win ? 'When it says a newer version is installed, choose Uninstall before installing. In the uninstaller leave Delete the application data unticked, so your settings stay.' : 'Install it over this copy.';
+  // Mac always ships a full app. Elsewhere a version up to 0.5.0 is a full setup too; later ones need 0.5.0 first, then the patch.
+  const direct = mac || (v !== null && atOrBefore(v, LAST_FULL_SETUP));
+  if (direct) {
+    return {
+      lead: `An update cannot be undone from inside BetterSPICE: a patch only goes forward. To go back to ${which}, install its full setup over this copy.`,
+      steps: [
+        `Close BetterSPICE. Download ${pkg}${v ? ` of ${v}` : ''} from the release page below.`,
+        win ? `Run it. ${uninstall}` : 'Install it the way you installed this copy.',
+        `Turn off Check for updates automatically (below, or in the Help menu), or the next daily check offers ${current} again.`,
+      ],
+      after: `Your circuits are your own files and are not touched. Circuits saved with ${current} open in ${which}: anything it does not know is ignored there and kept in the file.`,
+    };
+  }
+  const patch = win ? `BetterSPICE-${v ?? '<version>'}-Windows-Patch.exe` : `BetterSPICE-${v ?? '<version>'}-Linux-deb-Patch (or -Arch-Patch on Arch)`;
   return {
-    lead: `An update cannot be undone from inside BetterSPICE: a patch only goes forward. To go back to ${which}, install its full setup over this copy.`,
+    lead: `An update cannot be undone from inside BetterSPICE: a patch only goes forward. To go back to ${which}, install the ${LAST_FULL_SETUP} full setup first, then the patch of ${which}.`,
     steps: [
-      `Open the release page below and download ${file}${v ? ` of ${v}` : ''}.`,
-      win ? 'Close BetterSPICE and run the setup. When it says a newer version is installed, choose Uninstall before installing. In the uninstaller leave Delete the application data unticked, so your settings stay.'
-        : 'Close BetterSPICE and install it the way you installed this copy.',
+      `Close BetterSPICE. Download ${pkg} of ${LAST_FULL_SETUP} from the ${LAST_FULL_SETUP} release page on GitHub. Releases since 0.6.0 hold patches only.`,
+      `Run the ${LAST_FULL_SETUP} setup. ${uninstall}`,
+      `Then install the patch of ${which}: ${patch}, from its release page below.`,
       `Turn off Check for updates automatically (below, or in the Help menu), or the next daily check offers ${current} again.`,
     ],
     after: `Your circuits are your own files and are not touched. Circuits saved with ${current} open in ${which}: anything it does not know is ignored there and kept in the file.`,
