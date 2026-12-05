@@ -1203,7 +1203,7 @@ pub fn report_doc(json: &str, path: Option<&std::path::Path>, a: &Value) -> Resu
 pub fn verify_doc(json: &str, path: Option<&std::path::Path>) -> Value {
     let file = path.map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_else(|| "untitled.bsc".into());
     if bs_ngspice::find_library().is_none() {
-        return json!({"file": file, "pass": false, "error": "ngspice is not installed, so there is nothing to compare with. Run scripts/fetch-ngspice.ps1 (or set BSPICE_NGSPICE to the ngspice shared library)."});
+        return json!({"file": file, "pass": false, "error": format!("ngspice is not installed, so there is nothing to compare with. {}", bs_ngspice::missing_fix())});
     }
     let base = path.and_then(|p| p.parent()).unwrap_or(std::path::Path::new("."));
     let circuit = match bs_engine::circuit::parse_file(json) {

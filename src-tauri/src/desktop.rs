@@ -562,6 +562,8 @@ pub async fn app_info<R: Runtime>(app: tauri::AppHandle<R>) -> Value {
         "ngspice": ngspice,
         // the status bar's "ngspice ready / not found" (it used to say ready either way)
         "ngspiceFound": bs_ngspice::find_library().is_some(),
+        // what to do when it is not found, for this system (the same text as E_NGSPICE_MISSING's fix)
+        "ngspiceFix": bs_ngspice::missing_fix(),
         // PSpice (Cadence-encrypted vendor models only; under Wine on Linux): {found, path, wine, via, steps}
         "pspice": bs_cli::models_cmd::bs_models::pspice::status(),
         "webview": tauri::webview_version().unwrap_or_else(|e| format!("unknown ({e})")),

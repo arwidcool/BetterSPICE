@@ -2352,7 +2352,7 @@ pub fn versions() -> (String, String) {
                 ver
             }
         }
-        None => "ngspice not found (run scripts/fetch-ngspice.ps1)".into(),
+        None => "ngspice not found".into(),
     };
     (ours, ng)
 }
