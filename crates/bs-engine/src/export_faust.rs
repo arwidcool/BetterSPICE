@@ -19,6 +19,9 @@ use crate::math::CrMath as _;
 use crate::num::C64;
 use crate::pz::{PzResult, PzRoot};
 
+pub mod dk;
+pub mod verify;
+
 /// Voltage sources an export takes as inputs.
 pub const INPUT_KINDS: &[&str] = &["vsin", "vdc", "vpulse", "vpwl", "vfunc", "vsquare", "battery"];
 /// Extension parts built from linear primitives only (docs/DEVICES_EXT.md): not listed as linearized.
@@ -43,6 +46,35 @@ pub struct FaustOpts {
     pub fmax: f64,
     /// The circuit file's name, written in the header.
     pub source_name: Option<String>,
+    /// The method: `sos`, `dk`, or the default (`dk` when the circuit has a diode, transistor or multiplier, else `sos`).
+    pub method: Method,
+    /// Sample rates of the `dk` program (it holds one set of matrices per rate); empty takes [`dk::DEFAULT_SRS`].
+    pub srs: Vec<f64>,
+    /// Newton iterations per sample of the `dk` program; 0 chooses them ([`dk::choose_iters`]).
+    pub iters: usize,
+}
+
+/// How the export models the circuit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Method {
+    /// `dk` when the circuit has a part the dk method keeps nonlinear, else `sos`.
+    #[default]
+    Auto,
+    /// Small-signal transfer as second-order sections (phase 1).
+    Sos,
+    /// Nodal DK method: the distortion of diodes, BJTs, JFETs and multipliers (phase 2).
+    Dk,
+}
+
+impl Method {
+    pub fn parse(s: &str) -> Option<Method> {
+        match s.to_ascii_lowercase().as_str() {
+            "auto" => Some(Method::Auto),
+            "sos" => Some(Method::Sos),
+            "dk" => Some(Method::Dk),
+            _ => None,
+        }
+    }
 }
 
 /// The inputs, outputs and controls a Faust program of the circuit can have.
@@ -142,7 +174,12 @@ impl Section {
 #[derive(Clone, Debug)]
 pub struct FaustExport {
     pub text: String,
+    /// `sos` or `dk`
+    pub method: &'static str,
+    /// The cascades of the `sos` method.
     pub sos: Vec<Sos>,
+    /// The model of the `dk` method.
+    pub dk: Option<dk::DkModel>,
     pub notes: Vec<Diag>,
 }
 
@@ -259,6 +296,14 @@ pub fn to_faust(c: &Circuit, o: &FaustOpts) -> Result<FaustExport, Vec<Diag>> {
             _ => {}
         }
     }
+    let use_dk = match o.method {
+        Method::Dk => true,
+        Method::Sos => false,
+        Method::Auto => c.parts.iter().any(|p| dk_port(p)),
+    };
+    if use_dk {
+        return to_faust_dk(c, o, &io, &inputs, &outputs);
+    }
     let fmax = if o.fmax > 0.0 { o.fmax } else { DEFAULT_FMAX };
     let so = SimOptions::for_circuit(c);
     let mut paths: Vec<Option<Sos>> = Vec::new();
@@ -311,7 +356,129 @@ pub fn to_faust(c: &Circuit, o: &FaustOpts) -> Result<FaustExport, Vec<Diag>> {
         }
     }
     let text = write(c, o, &io, &inputs, &outputs, &paths, fmax);
-    Ok(FaustExport { text, sos: paths.into_iter().flatten().collect(), notes })
+    Ok(FaustExport { text, method: "sos", sos: paths.into_iter().flatten().collect(), dk: None, notes })
+}
+
+/// A part the dk method keeps nonlinear (a port).
+pub fn dk_port(p: &crate::circuit::Part) -> bool {
+    matches!(p.kind.as_str(), "diode" | "led" | "njf" | "pjf" | "mult") || (matches!(p.kind.as_str(), "npn" | "pnp") && p.variant.as_deref() != Some("prebias"))
+}
+
+fn plural(n: usize, one: &str, many: &str) -> String {
+    if n == 1 { one.to_string() } else { many.to_string() }
+}
+
+fn to_faust_dk(c: &Circuit, o: &FaustOpts, io: &Interface, inputs: &[String], outputs: &[String]) -> Result<FaustExport, Vec<Diag>> {
+    let srs: Vec<f64> = if o.srs.is_empty() { dk::DEFAULT_SRS.to_vec() } else { o.srs.clone() };
+    if srs.iter().any(|s| !(s.is_finite() && *s >= 1000.0)) {
+        return Err(err("A sample rate of the dk method is not a rate in Hz.", "Give rates such as 48000 or 44100,48000,96000."));
+    }
+    let mut srs = srs;
+    srs.sort_by(f64::total_cmp);
+    srs.dedup();
+    let mut m = dk::build(c, inputs, outputs, &srs, o.iters.max(1))?;
+    if o.iters > 0 {
+        m.iters_why = "set by --iters".into();
+    } else {
+        let (n, why) = dk::choose_iters(c, &m);
+        m.iters = n;
+        m.iters_why = why;
+    }
+    let mut notes = Vec::new();
+    if !m.linearized.is_empty() {
+        let n = m.linearized.len();
+        notes.push(
+            Diag::warning(
+                codes::W_FAUST,
+                format!("{} {} kept as {} small-signal model at the operating point (no clipping, no rails).", m.linearized.join(", "), plural(n, "is", "are"), plural(n, "its", "their")),
+                "Keep the signal inside their linear range, or use Simulate to see their limits.",
+            )
+            .with_parts(m.linearized.clone()),
+        );
+    }
+    if !m.ignored.is_empty() {
+        notes.push(Diag::warning(codes::W_FAUST, format!("The Faust model leaves out {}.", m.ignored.join("; ")), "Compare with Simulate where it matters."));
+    }
+    if !m.fixed_caps.is_empty() {
+        let n = m.fixed_caps.len();
+        notes.push(Diag::warning(
+            codes::W_FAUST,
+            format!("The junction capacitances of {} {} fixed at {} operating-point value.", m.fixed_caps.join(", "), plural(n, "are", "are"), plural(n, "their", "their")),
+            "They matter only at high frequencies or for fast switching.",
+        ));
+    }
+    if !m.gmin_nodes.is_empty() {
+        notes.push(Diag::warning(
+            codes::W_FAUST,
+            format!("{} {} set by nonlinear parts only and {} held to ground by 1e-12 S.", m.gmin_nodes.join(", "), plural(m.gmin_nodes.len(), "is", "are"), plural(m.gmin_nodes.len(), "is", "are")),
+            "Add a resistor from that node to ground or to a rail.",
+        ));
+    }
+    if !io.controls.is_empty() {
+        let names: Vec<String> = io.controls.iter().map(|k| format!("{}.{}", k.part, k.key)).collect();
+        notes.push(Diag::warning(codes::W_FAUST, format!("{} {} frozen at the value in the file.", names.join(", "), plural(names.len(), "is", "are")), "Change the value in the circuit and export again."));
+    }
+    let text = m.faust(&dk_head(c, o, io, &m));
+    Ok(FaustExport { text, method: "dk", sos: Vec::new(), dk: Some(m), notes })
+}
+
+fn dk_head(c: &Circuit, o: &FaustOpts, io: &Interface, m: &dk::DkModel) -> String {
+    use std::fmt::Write as _;
+    let ct = crate::export::comment_text;
+    let name = if c.file.name.trim().is_empty() { o.source_name.clone().unwrap_or_else(|| "circuit".into()) } else { c.file.name.clone() };
+    let mut t = String::new();
+    let _ = writeln!(t, "// {}", ct(&name));
+    let _ = writeln!(t, "// Faust model written by BetterSPICE {} (bspice export-faust, method dk).", env!("CARGO_PKG_VERSION"));
+    if let Some(src) = &o.source_name {
+        let _ = writeln!(t, "// Circuit file: {}", ct(src));
+    }
+    let _ = writeln!(t, "//");
+    let _ = writeln!(t, "// The circuit as a state-space system around its nonlinear parts (nodal DK method, trapezoidal");
+    let _ = writeln!(t, "// rule): {} state{}, {} port voltage{} solved by {} Newton iteration{} per sample", m.nx, if m.nx == 1 { "" } else { "s" }, m.nv, if m.nv == 1 { "" } else { "s" }, m.iters, if m.iters == 1 { "" } else { "s" });
+    let _ = writeln!(t, "// ({}).", ct(&m.iters_why));
+    let ports: Vec<String> = m.ports.iter().map(|p| format!("{} ({})", p.id, p.kind)).collect();
+    if !ports.is_empty() {
+        let _ = writeln!(t, "// Nonlinear parts: {}", ct(&ports.join(", ")));
+    }
+    if !m.linearized.is_empty() {
+        let _ = writeln!(t, "// Linearized at the operating point: {}", ct(&m.linearized.join(", ")));
+    }
+    let _ = writeln!(t, "// Signal level: 1.0 is 1 V. The inputs are the source voltages less their DC value, the outputs");
+    let _ = writeln!(t, "// have their DC value removed, and the program starts at the operating point:");
+    for (i, u) in m.inputs.iter().enumerate() {
+        let _ = writeln!(t, "//   input {i}: {} (DC {} V)", ct(u), short(m.u_op[i]));
+    }
+    for (i, y) in m.outputs.iter().enumerate() {
+        let _ = writeln!(t, "//   output {i}: V({}) (DC {} V)", ct(y), short(m.y_op[i]));
+    }
+    let rates: Vec<String> = m.sets.iter().map(|s| format!("{}", s.sr)).collect();
+    let _ = writeln!(t, "// Sample rates: {} Hz (another rate takes the nearest set, and its frequencies scale with it).", rates.join(", "));
+    let _ = writeln!(t, "// Compile with -double.");
+    if !io.controls.is_empty() {
+        let _ = writeln!(t, "//");
+        let _ = writeln!(t, "// Frozen controls:");
+        for k in &io.controls {
+            let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
+            let _ = writeln!(t, "//   {}.{} = {} ({}{})", ct(&k.part), ct(&k.key), k.value, ct(&k.kind), taper);
+        }
+    }
+    let _ = writeln!(t);
+    let _ = writeln!(t, "declare name \"{}\";", quoted(&name));
+    let _ = writeln!(t, "declare bspice_version \"{}\";", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(t, "declare bspice_method \"dk\";");
+    if let Some(src) = &o.source_name {
+        let _ = writeln!(t, "declare bspice_source \"{}\";", quoted(src));
+    }
+    let _ = writeln!(t, "declare bspice_sr \"{}\";", rates.join(","));
+    let _ = writeln!(t);
+    t
+}
+
+/// A value for a comment: 4 significant digits.
+fn short(x: f64) -> String {
+    let s = format!("{:.4e}", x);
+    let v: f64 = s.parse().unwrap_or(x);
+    format!("{}", v + 0.0)
 }
 
 fn roots_text(p: usize, z: usize) -> String {

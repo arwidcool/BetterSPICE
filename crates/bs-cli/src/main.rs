@@ -39,7 +39,9 @@ USAGE
                                              phase margin, gain margin
   bspice render <file.bsc> --png <out.png> [--scale 20]
   bspice export-spice <file.bsc> [-o out.cir]   ngspice netlist of the circuit
-  bspice export-faust <file.bsc> [--source V1,V2] [--output VOUT] [--fmax 20k] [--list] [-o out.dsp]
+  bspice export-faust <file.bsc> [--method auto|sos|dk] [--source V1,V2] [--output VOUT] [--fmax 20k]
+                   [--sr 44100,48000] [--iters 8] [--list] [-o out.dsp]
+  bspice verify-faust <file.bsc|folder>...   (each Faust export against the engine: sos against AC, dk against tran)
                                              Faust program of an audio circuit: the small-signal transfer from
                                              each input source to each output at the operating point, as
                                              second-order sections (inputs: Setup's AC source, else the sine
@@ -132,7 +134,8 @@ fn known_options(cmd: &str, a: &Args) -> Option<&'static [&'static str]> {
         "loopgain" => &["reltol", "rescue", "at", "break", "fstart", "f-start", "fstop", "f-stop", "ppd", "pts-per-dec", "points", "out", "o"],
         "render" => &["png", "o", "out", "scale"],
         "export-spice" => &["o", "out"],
-        "export-faust" => &["source", "src", "output", "node", "fmax", "list", "o", "out"],
+        "export-faust" => &["source", "src", "output", "node", "fmax", "method", "sr", "iters", "list", "o", "out"],
+        "verify-faust" => &[],
         "ngspice" => &["analysis", "a", "out", "o", "timeout"],
         "verify" => &["all", "grid", "failures", "html", "json", "no-cache", "cache"],
         "verify-vendor" => &["models", "html"],
@@ -325,6 +328,7 @@ fn main() -> ExitCode {
         "export-faust" => cmd_export_faust(&args),
         "ngspice" => cmd_ngspice(&args),
         "verify" => cmd_verify(&args),
+        "verify-faust" => cmd_verify_faust(&args),
         "verify-vendor" => cmd_verify_vendor(&args),
         "verify-approx" => cmd_verify_approx(&args),
         "verify-status" => {
@@ -785,6 +789,60 @@ fn cmd_export_spice(args: &Args) -> ExitCode {
 
 /// `bspice export-faust`: the Faust program of an audio circuit (bs_engine::export_faust), on stdout or in `-o`; its notes
 /// go to stderr as JSON lines, so the program on stdout stays clean.
+/// `bspice verify-faust`: every Faust export of the circuits named (a folder: its `.bsc` files) checked against the
+/// engine (bs_engine::export_faust::verify), one line per output; exits with 1 when a check fails or a circuit errs.
+fn cmd_verify_faust(args: &Args) -> ExitCode {
+    if args.pos.is_empty() {
+        return usage_err("verify-faust needs .bsc files or folders");
+    }
+    let mut files = Vec::new();
+    for p in &args.pos {
+        let path = Path::new(p);
+        if path.is_dir() {
+            let mut v: Vec<_> = match std::fs::read_dir(path) {
+                Ok(r) => r.filter_map(|e| e.ok().map(|e| e.path())).filter(|f| f.extension().is_some_and(|x| x == "bsc")).collect(),
+                Err(e) => return usage_err(&format!("cannot read the folder {p}: {e}")),
+            };
+            v.sort();
+            files.extend(v);
+        } else {
+            files.push(path.to_path_buf());
+        }
+    }
+    let (mut pass, mut fail, mut skip, mut err) = (0, 0, 0, 0);
+    for f in &files {
+        let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        match bs_cli::sim::verify_faust_path(f) {
+            Ok(Err(why)) => {
+                skip += 1;
+                println!("SKIP   {name}: {why}");
+            }
+            Ok(Ok(checks)) => {
+                let ok = checks.iter().all(|c| c.4);
+                if ok {
+                    pass += 1;
+                } else {
+                    fail += 1;
+                }
+                for (method, what, value, tol, p, how) in checks {
+                    println!("{}  {name}  {method}  {what}  {value:.2e} (tol {tol:.0e}, {how})", if p { "PASS " } else { "FAIL " });
+                }
+            }
+            Err(d) => {
+                err += 1;
+                let m = d.first().map(|x| x.message.clone()).unwrap_or_default();
+                println!("ERROR  {name}: {m}");
+            }
+        }
+    }
+    println!("{} circuits: {pass} pass, {fail} fail, {skip} skipped, {err} errors", files.len());
+    if fail + err > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
 fn cmd_export_faust(args: &Args) -> ExitCode {
     let Some(file) = args.pos.first() else { return usage_err("export-faust needs a .bsc file") };
     if let Err(c) = read(file) {
@@ -810,7 +868,26 @@ fn cmd_export_faust(args: &Args) -> ExitCode {
             _ => return usage_err(&format!("--fmax needs a frequency in Hz above 0 (for example 20k), not `{v}`")),
         },
     };
-    match bs_cli::sim::export_faust_path(Path::new(file), names(&["source", "src"]), names(&["output", "node"]), fmax) {
+    let method = args.opt(&["method"]).unwrap_or("auto").to_ascii_lowercase();
+    if !matches!(method.as_str(), "auto" | "sos" | "dk") {
+        return usage_err(&format!("--method takes auto, sos or dk, not `{method}`"));
+    }
+    let mut srs = Vec::new();
+    for v in names(&["sr"]) {
+        match bs_engine::params::parse_value(&v) {
+            Some(f) if f.is_finite() && f >= 1000.0 => srs.push(f),
+            _ => return usage_err(&format!("--sr needs sample rates in Hz (for example 48000 or 44.1k,48k), not `{v}`")),
+        }
+    }
+    let iters = match args.opt(&["iters"]) {
+        None => 0,
+        Some(v) => match v.parse::<usize>() {
+            Ok(n) if (1..=100).contains(&n) => n,
+            _ => return usage_err(&format!("--iters needs a number of Newton iterations from 1 to 100, not `{v}`")),
+        },
+    };
+    let f = bs_cli::sim::FaustCli { inputs: names(&["source", "src"]), outputs: names(&["output", "node"]), fmax, method, srs, iters };
+    match bs_cli::sim::export_faust_path(Path::new(file), f) {
         Ok((text, notes)) => {
             for n in &notes {
                 let mut v = n.to_value();

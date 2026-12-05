@@ -1,4 +1,4 @@
-"""Check the Faust programs written by `bspice export-faust` against the analog cascade they encode.
+"""Check the Faust programs written by `bspice export-faust --method sos` against the analog cascade they encode.
 
 For each example: export it, then for each h_* definition render its frequency response with faustprobe
 (double precision, 48 kHz) and compare it with
@@ -64,7 +64,7 @@ worst = 0.0
 for f in files:
     name = os.path.basename(f)[:-4]
     dsp = os.path.join(outdir, name + ".dsp")
-    r = subprocess.run([bspice, "export-faust", f, "-o", dsp], capture_output=True, text=True)
+    r = subprocess.run([bspice, "export-faust", f, "--method", "sos", "-o", dsp], capture_output=True, text=True)
     if r.returncode != 0:
         print(f"{name:72} not exported"); continue
     defs = parse(open(dsp).read())

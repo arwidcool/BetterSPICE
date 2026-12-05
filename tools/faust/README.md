@@ -1,8 +1,10 @@
 # Faust export tools (`tools/faust/`)
 
-Checks of the Faust programs that `bspice export-faust` writes (`crates/bs-engine/src/export_faust.rs`, contract in
-`docs/FAUST_EXPORT.md`). The cargo tests prove that each cascade rebuilds the AC analysis. This folder checks the other
-half: what Faust makes of the program. It needs `faustprobe`, the offline probe of faust-rs, on the PATH.
+Checks of the Faust programs that `bspice export-faust` writes with the `sos` method (`crates/bs-engine/src/export_faust.rs`,
+contract in `docs/FAUST_EXPORT.md`). The cargo tests prove that each cascade rebuilds the AC analysis. This folder checks
+the other half: what Faust makes of the program. It needs `faustprobe`, the offline probe of faust-rs, on the PATH. The
+`dk` programs are checked by `crates/bs-engine/tests/export_faust_dk.rs`, which renders them with `faustprobe` too, and
+against the engine by `bspice verify-faust`.
 
 ## Files
 

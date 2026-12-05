@@ -236,17 +236,66 @@ pub fn export_spice_path(path: &std::path::Path) -> Result<String, Vec<DiagJson>
 
 /// Faust program of a `.bsc` file on disk (`bspice export-faust`, bs_engine::export_faust) with the export's notes. Empty
 /// lists take the circuit's own inputs and outputs, fmax 0 the default.
-pub fn export_faust_path(path: &std::path::Path, inputs: Vec<String>, outputs: Vec<String>, fmax: f64) -> Result<(String, Vec<DiagJson>), Vec<DiagJson>> {
+/// The options of `bspice export-faust` (bs_engine::export_faust::FaustOpts without the engine types).
+#[derive(Clone, Debug, Default)]
+pub struct FaustCli {
+    pub inputs: Vec<String>,
+    pub outputs: Vec<String>,
+    /// 0: the default
+    pub fmax: f64,
+    /// `auto`, `sos` or `dk` (checked by the caller)
+    pub method: String,
+    /// empty: the default rates
+    pub srs: Vec<f64>,
+    /// 0: the default
+    pub iters: usize,
+}
+
+pub fn export_faust_path(path: &std::path::Path, f: FaustCli) -> Result<(String, Vec<DiagJson>), Vec<DiagJson>> {
     #[cfg(feature = "engine")]
     {
+        use bs_engine::export_faust::{FaustOpts, Method};
         let c = imp::load_in(&read_file(path)?, &base_of(path))?;
-        let o = bs_engine::export_faust::FaustOpts { inputs, outputs, fmax, source_name: path.file_name().map(|n| n.to_string_lossy().into_owned()) };
+        let o = FaustOpts {
+            inputs: f.inputs,
+            outputs: f.outputs,
+            fmax: f.fmax,
+            source_name: path.file_name().map(|n| n.to_string_lossy().into_owned()),
+            method: Method::parse(&f.method).unwrap_or_default(),
+            srs: f.srs,
+            iters: f.iters,
+        };
         let x = bs_engine::export_faust::to_faust(&c, &o).map_err(imp::conv)?;
         Ok((x.text, imp::conv(x.notes)))
     }
     #[cfg(not(feature = "engine"))]
     {
-        let _ = (path, inputs, outputs, fmax);
+        let _ = (path, f);
+        Err(vec![faust_engine_missing()])
+    }
+}
+
+/// One circuit of `bspice verify-faust`: its sidecar (`<name>.faust.json`, if any), then the checks of
+/// bs_engine::export_faust::verify. Ok(None) when the sidecar skips it, with the reason.
+pub fn verify_faust_path(path: &std::path::Path) -> Result<Result<Vec<(String, String, f64, f64, bool, String)>, String>, Vec<DiagJson>> {
+    #[cfg(feature = "engine")]
+    {
+        use bs_engine::export_faust::verify::{verify, Spec};
+        let side = path.with_extension("faust.json");
+        let spec = match std::fs::read_to_string(&side) {
+            Ok(t) => Spec::parse(&t).map_err(|e| vec![DiagJson::error("E_FILE", format!("{}: {e}.", side.display()), "Fix the sidecar: keys method, source, output, sr, stop, tol, skip, note.")])?,
+            Err(_) => Spec::default(),
+        };
+        if let Some(why) = &spec.skip {
+            return Ok(Err(why.clone()));
+        }
+        let c = imp::load_in(&read_file(path)?, &base_of(path))?;
+        let checks = verify(&c, &spec).map_err(imp::conv)?;
+        Ok(Ok(checks.into_iter().map(|k| (k.method.to_string(), k.what, k.value, k.tol, k.pass, k.how)).collect()))
+    }
+    #[cfg(not(feature = "engine"))]
+    {
+        let _ = path;
         Err(vec![faust_engine_missing()])
     }
 }
@@ -275,7 +324,7 @@ pub fn faust_interface_path(path: &std::path::Path) -> Result<String, Vec<DiagJs
         for p in &io.outputs {
             let _ = writeln!(t, "  {} {}  ({})", mark(p.default), p.name, p.why);
         }
-        let _ = writeln!(t, "controls (frozen at their value by the sos method):");
+        let _ = writeln!(t, "controls (frozen at their value in the file):");
         if io.controls.is_empty() {
             let _ = writeln!(t, "    none");
         }
@@ -284,8 +333,15 @@ pub fn faust_interface_path(path: &std::path::Path) -> Result<String, Vec<DiagJs
             let log = if k.log { ", log" } else { "" };
             let _ = writeln!(t, "    {}.{} = {}  ({}{}, {} to {}{})", k.part, k.key, k.value, k.kind, taper, k.min, k.max, log);
         }
-        if !io.linearized.is_empty() {
-            let _ = writeln!(t, "linearized at the operating point: {}", io.linearized.join(", "));
+        let ports: Vec<&str> = c.parts.iter().filter(|p| bs_engine::export_faust::dk_port(p)).map(|p| p.id.as_str()).collect();
+        let method = if ports.is_empty() { "sos" } else { "dk" };
+        let _ = writeln!(t, "method (default): {method}");
+        if !ports.is_empty() {
+            let _ = writeln!(t, "kept nonlinear by the dk method: {}", ports.join(", "));
+        }
+        let rest: Vec<&str> = io.linearized.iter().map(|s| s.as_str()).filter(|s| !ports.contains(s)).collect();
+        if !rest.is_empty() {
+            let _ = writeln!(t, "linearized at the operating point: {}", rest.join(", "));
         }
         Ok(t)
     }

@@ -1,0 +1,4 @@
+{
+  "note": "VC is the control voltage: it ramps from 0 to 3 V in the transient analysis, so it is an input of the program too",
+  "source": ["VIN", "VC"]
+}

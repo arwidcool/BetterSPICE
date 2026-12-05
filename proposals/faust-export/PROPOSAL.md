@@ -5,16 +5,37 @@ Status on 5 December 2026. This is an analysis and a plan. It describes
 `code` are relative to the root of the repository unless they name a file of this
 folder.
 
-**Progress.** Phases 0 and 1 are done on the `faust` branch: `bspice export-faust`
-(with `--list`) writes the `sos` method, contract in `docs/FAUST_EXPORT.md`, code in
-`crates/bs-engine/src/export_faust.rs`, tests in
-`crates/bs-engine/tests/export_faust.rs`. 27 of the 28 audio examples export (52
-transfers). Each cascade rebuilds the AC analysis within 1e-5, and the Faust
-programs match their coefficients within 4e-9 (`faustprobe --freqresp`). The one
-difference from the analog response is the bilinear transform near Nyquist on steep
-low-pass responses (`docs/FAUST_EXPORT.md`, "How close it is"). Not done in
-phase 1: the verification sidecars (`.faust.json`) and `bspice verify-faust`, which
-come with phase 2. Phase 2 (the DK core) is next.
+**Progress.** Phases 0, 1 and 2 are done on the `faust` branch. The contract is
+`docs/FAUST_EXPORT.md`.
+
+- Phases 0 and 1: `bspice export-faust` (with `--list`) writes the `sos` method, code in
+  `crates/bs-engine/src/export_faust.rs`, tests in
+  `crates/bs-engine/tests/export_faust.rs`. 27 of the 28 audio examples export (52
+  transfers). Each cascade rebuilds the AC analysis within 1e-5, and the Faust
+  programs match their coefficients within 4e-9 (`faustprobe --freqresp`). The one
+  difference from the analog response is the bilinear transform near Nyquist on steep
+  low-pass responses.
+- Phase 2: the `dk` method (`crates/bs-engine/src/export_faust/dk.rs`), the default for
+  circuits with a diode, LED, BJT, JFET or multiplier. It also adds `bspice verify-faust`
+  with its `.faust.json` sidecars. Every audio example passes it (27 checked, the beeper
+  skipped): the overdrive stages within 5.3e-3 of `analysis::tran` at 48 kHz, the diode
+  limiter 5e-5, the envelope follower 3.1e-3, the JFET buffer 7e-6. The Faust programs
+  compute what the Rust model computes within 3e-14 (`faustprobe`, in
+  `crates/bs-engine/tests/export_faust_dk.rs`).
+- Phase 2 differs from the plan below in five ways:
+  - the linear network comes from the engine's own linearization of each part
+    (`Engine::linearize_device`), not from stamps written again;
+  - the op-amp is its linearized macro model (gain and gain-bandwidth, no rails), not the
+    ideal op-amp, so the rail-clipping port of phase 5 is still to come;
+  - the MOSFET has no port yet and is linearized;
+  - the Newton step is limited as ngspice limits a junction voltage, and the states take
+    the currents of the last linearization, so too few iterations cost accuracy but
+    cannot blow up. The number of iterations is chosen per circuit by running the model,
+    not read from a bargraph;
+  - the matrices are held for 44.1, 48, 88.2 and 96 kHz, and the nearest set is picked at
+    init.
+
+Phase 3 (live controls) is next.
 
 Files in this folder:
 

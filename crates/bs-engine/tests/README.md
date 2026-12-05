@@ -29,7 +29,8 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | `doctor.rs` | The convergence doctor retries a failed run with a ladder of settings, names the one that worked, and never touches a run that converges. |
 | `edge_cancel_same.rs` | A transient cancelled at 100 different moments ends with the cancel message, and the next run gives exactly the numbers of an uncancelled run. |
 | `examples_live.rs` | The shipped example circuits run in the live engine, the same path as the WASM live view. |
-| `export_faust.rs` | The Faust export against the AC analysis on the audio examples and an RC low-pass, and every program it writes compiled with `faust` when it is on the PATH. |
+| `export_faust.rs` | The Faust export's `sos` method against the AC analysis on the audio examples and an RC low-pass, and every program it writes (either method) compiled with `faust` when it is on the PATH. |
+| `export_faust_dk.rs` | The Faust export's `dk` method: `verify-faust` on the audio examples (the model against the transient analysis), the Faust programs against the Rust model with `faustprobe` when it is on the PATH, diodes merged into one port, too few Newton iterations, an RC low-pass as its bilinear transform. |
 | `export_names.rs` | No shipped example has a part that needs a renamed element in the exported ngspice deck. |
 | `ext_amux.rs` | `amux`: decoding, enable, on-resistance against supply, timing, clamps and supply check. |
 | `ext_analog.rs` | `darr`, `timer556`, `pot_dual`, `xfmr_multi`, `bridge_sensor`, `asensor`, `inamp`, `isense_hall`, `mult`, `audioamp`, `digipot` and `display`. |

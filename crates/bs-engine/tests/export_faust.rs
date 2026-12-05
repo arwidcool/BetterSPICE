@@ -1,8 +1,9 @@
 //! The Faust export (`bs_engine::export_faust`, method sos) against the AC analysis, on the audio examples and on small
-//! circuits with a known answer. When the `faust` compiler is on the PATH, every program written must also compile.
+//! circuits with a known answer. When the `faust` compiler is on the PATH, every program written (sos or dk, the
+//! default method of each circuit) must also compile. The dk method has its own tests in `export_faust_dk.rs`.
 
 use bs_engine::analysis;
-use bs_engine::export_faust::{fnum, to_faust, FaustOpts, Sos};
+use bs_engine::export_faust::{fnum, to_faust, FaustOpts, Method, Sos};
 use bs_engine::num::C64;
 
 fn example_files() -> Vec<std::path::PathBuf> {
@@ -45,7 +46,7 @@ fn every_cascade_rebuilds_the_ac_response_when_no_root_is_dropped() {
     for f in example_files() {
         let name = f.file_name().unwrap().to_string_lossy().into_owned();
         let c = load(&f);
-        let o = FaustOpts { fmax: 1e15, ..Default::default() };
+        let o = FaustOpts { fmax: 1e15, method: Method::Sos, ..Default::default() };
         let x = match to_faust(&c, &o) {
             Ok(x) => x,
             Err(d) if NO_AUDIO_INPUT.contains(&name.as_str()) => {
@@ -77,7 +78,7 @@ fn the_default_cut_changes_the_response_by_at_most_its_error_at_fmax() {
             continue;
         }
         let c = load(&f);
-        let x = to_faust(&c, &FaustOpts::default()).unwrap();
+        let x = to_faust(&c, &FaustOpts { method: Method::Sos, ..Default::default() }).unwrap();
         for s in &x.sos {
             let tol = s.drop_error_db.abs() + 1e-3;
             for (fq, h) in ac_response(&c, s) {

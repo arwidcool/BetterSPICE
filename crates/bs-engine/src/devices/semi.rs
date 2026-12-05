@@ -387,3 +387,73 @@ impl Device for Igbt {
         }
     }
 }
+
+// ---------------------------------------------------------------- Faust export (export_faust::dk)
+
+/// A junction diode as the Faust export's nodal DK method sees it: the junction current
+/// `is (exp(v / vte) - 1) - is exp(-(bv + v) / vtebrk) + gmin v` at the device temperature, behind `rs`. `ignored`
+/// names the model features the export leaves out (they change the current only where they matter: recombination,
+/// high injection, tunnelling, a sidewall with its own emission coefficient, soft reverse recovery).
+#[derive(Clone, Debug)]
+pub struct DiodeDk {
+    /// anode, cathode (nets)
+    pub a: usize,
+    pub k: usize,
+    pub is: f64,
+    pub vte: f64,
+    pub bv: Option<f64>,
+    pub vtebrk: f64,
+    pub rs: f64,
+    pub ignored: Vec<&'static str>,
+}
+
+/// A Gummel-Poon BJT as the Faust export sees it: the junction currents at the device temperature (IS, BF, BR, NF,
+/// NR, ISE, NE, ISC, NC, VAF, VAR, IKF, IKR) behind RB, RC and RE, all in the npn sense (`pnp` flips every voltage
+/// and current), already multiplied by the instance multiplier.
+#[derive(Clone, Debug)]
+pub struct BjtDk {
+    /// collector, base, emitter (nets)
+    pub c: usize,
+    pub b: usize,
+    pub e: usize,
+    pub pnp: bool,
+    pub is_be: f64,
+    pub is_bc: f64,
+    pub vtf: f64,
+    pub vtr: f64,
+    pub ise: f64,
+    pub vte: f64,
+    pub isc: f64,
+    pub vtc: f64,
+    pub bf: f64,
+    pub br: f64,
+    pub inv_vaf: f64,
+    pub inv_var: f64,
+    pub inv_ikf: f64,
+    pub inv_ikr: f64,
+    pub rb: f64,
+    pub rc: f64,
+    pub re: f64,
+    pub ignored: Vec<&'static str>,
+}
+
+/// A JFET as the Faust export sees it: the gate diodes and the drain current of jfetload.c (Sydney University form,
+/// with B) at the device temperature, in the n-channel sense (`pjf` flips every voltage and current), behind RD and
+/// RS, already multiplied by area and instance multiplier.
+#[derive(Clone, Debug)]
+pub struct JfetDk {
+    /// drain, gate, source (nets)
+    pub d: usize,
+    pub g: usize,
+    pub s: usize,
+    pub pjf: bool,
+    pub is: f64,
+    pub vtn: f64,
+    pub vto: f64,
+    pub beta: f64,
+    pub lambda: f64,
+    pub b: f64,
+    pub bfac: f64,
+    pub rd: f64,
+    pub rs: f64,
+}

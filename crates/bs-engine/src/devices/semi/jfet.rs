@@ -491,3 +491,32 @@ impl Device for Jfet {
         vec![(self.sgs, self.md.charge(t, vgs, t.tcgs * self.md.area).0), (self.sgd, self.md.charge(t, vgd, t.tcgd * self.md.area).0)]
     }
 }
+
+impl Jfet {
+    /// The Faust export's view of this JFET (`export_faust::dk`).
+    pub fn dk(&self) -> super::JfetDk {
+        let (md, t) = (&self.md, &self.t);
+        let m = md.mult;
+        super::JfetDk {
+            d: self.n[0],
+            g: self.n[1],
+            s: self.n[2],
+            pjf: md.pjf,
+            is: t.tsat * md.area * m,
+            vtn: t.vt * md.n,
+            vto: t.tthr,
+            beta: t.tbeta * md.area * m,
+            lambda: md.lambda,
+            b: md.b,
+            bfac: t.bfac,
+            rd: if md.rd != 0.0 { md.rd / (md.area * m) } else { 0.0 },
+            rs: if md.rs != 0.0 { md.rs / (md.area * m) } else { 0.0 },
+        }
+    }
+    /// The gate-source and gate-drain capacitances at `vgs`, `vgd` (n-channel sense), times area and multiplier.
+    pub fn dk_caps(&self, vgs: f64, vgd: f64) -> (f64, f64) {
+        let (md, t) = (&self.md, &self.t);
+        let k = md.area * md.mult;
+        (md.charge(t, vgs, t.tcgs * k).1, md.charge(t, vgd, t.tcgd * k).1)
+    }
+}
