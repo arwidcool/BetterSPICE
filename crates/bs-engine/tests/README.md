@@ -75,6 +75,7 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | `fx4_device_derivs.rs` | The BJT's bias-dependent base resistance has its derivative in the matrix, so the small-signal gain matches the DC sweep. |
 | `gear2.rs` | Gear-2 integration: second order, less damping than backward Euler, and the trapezoidal rule untouched. |
 | `generic_astable_live.rs` | An astable multivibrator of generic transistors runs in the live view without Newton cycling. |
+| `golden_values.rs` | The engine reader of value text (`parse_value`, `parse_rkm`, `part_value`) reads every text in `tests/fixtures/values.json` to the same number as the UI reader. |
 | `graphics_entries.rs` | A graphics entry needs a `kind` and an `[x, y]` position, as the app's editor reads it. |
 | `hb_newton_walk.rs` | A transient failure that ngspice does not have: a Darlington pair cut off at once when a switch opens. |
 | `hh_dc_sweep_lowpass.rs` | A DC sweep point of a regulator is its operating point, with the input low-pass in steady state. |

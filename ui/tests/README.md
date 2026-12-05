@@ -67,6 +67,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `fuse-label.test.mjs` | A fuse's value label and its double-click edit the same quantity (rating, opening temperature or trip current). |
 | `fuse-pop.test.mjs` | A blown fuse, tripped breaker or tripped PPTC draws open with its word and a flash, in the editor and the JS engine. |
 | `geometry-big-graphic.test.mjs` | A huge circle, long line or diagonal wire does not slow label placement, and labels still clear big graphics. |
+| `golden-values.test.mjs` | The UI reader of value text (`engineValue`, `partNum`) reads every text in `tests/fixtures/values.json` to the same number as the Rust reader. |
 | `guide-data.test.mjs` | The in-app guide's text handling: section ids, search over the manual's sections and entities in plain text. |
 | `guide-fresh.test.mjs` | `ui/public/guide/guide.json` equals what the manual sources write now. |
 | `h1-fuzz.test.mjs` | Turn, mirror and move of a whole document keeps what is connected to what, and the inverse restores it. |
