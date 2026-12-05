@@ -132,7 +132,7 @@ export function quickFixes(d: Diag): { label: string; title: string; run: () => 
           return;
         }
       }
-      showToast(`No straight wire at least 7 grid long and free of crossing wires leaves ${dio.id}: place a resistor in series with it by hand.`, 6000, { kind: 'warn' });
+      showToast(`No free wire at ${dio.id}: add the resistor by hand.`, 6000, { kind: 'warn' });
     };
     return [{ label: 'Add 330 Ω in series', title: `Put a 330 Ω resistor between ${dio.id} and the source (one undo step)`, run }];
   }
