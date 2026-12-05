@@ -10,6 +10,8 @@ Helpers for the setups and packages that are not made by Tauri alone. The model 
 | `build-model-setup.sh` | Builds the Windows model library setup around the model zip, using the NSIS that Tauri downloads and `bs-unzip.exe`. |
 | `build-ngspice-linux.sh` | Builds ngspice 47 as a shared library for the Linux packages and lays it out like `vendor/ngspice/bin`. |
 | `build-ngspice-macos.sh` | The same for the Mac app, as `libngspice.dylib`, without OpenMP. |
+| `mac-sign.mjs` | Signs the Mac bundle's ngspice libraries and code models with the app's identity, innermost first. `prepare-bundle.mjs` runs it before Tauri signs the app. |
+| `mac-sign.test.mjs` | Node test of the signing plan and the Mac signing config (`node --test`, tier entry `mac-sign-plan`). |
 | `dedupe-zip.py` | Drops duplicate names from a zip's central directory in place, keeping the first copy of each. |
 | `install-model-library.sh` | Unpacks the model library zip for one user or, with `--system`, for everyone on Linux. Option `--uninstall`. |
 | `model-library.nsi` | The NSIS script of the Windows model library setup: unpacks into the install folder's `models`, per user. |

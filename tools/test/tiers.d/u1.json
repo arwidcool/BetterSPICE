@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "mac-sign-plan",
+      "tier": "quick",
+      "cmd": ["{node}", "--test", "scripts/installer/mac-sign.test.mjs"],
+      "timeout_s": 60,
+      "lane": "scripts",
+      "parse": "exit",
+      "est_s": 1,
+      "doc": "U1: the Mac bundle's signing plan (scripts/installer/mac-sign.mjs). Every ngspice library and code model is signed once, inside out, with the app's identity, before Tauri signs the app; the app keeps the hardened runtime and has the disable-library-validation entitlement. Runs on any system; the real check on a Mac is tools/qa/mac-ngspice-check.sh in codemagic.yaml."
+    }
+  ]
+}

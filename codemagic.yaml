@@ -87,6 +87,8 @@ workflows:
           test -f "$APP/Contents/Resources/vendor/ngspice/bin/libngspice.dylib"
           "$APP/Contents/MacOS/bspice" --version
           mkdir -p shots
+          # the bundled ngspice loads under the hardened runtime (signatures, entitlement, a divider in bspice ngspice)
+          (set -o pipefail; bash tools/qa/mac-ngspice-check.sh "$APP" | tee shots/ngspice-check.txt) || exit 1
           "$APP/Contents/MacOS/betterspice" > shots/app.log 2>&1 &
           PID=$!
           sleep 20
@@ -141,6 +143,8 @@ workflows:
           echo "installed library: $(find "/Library/Application Support/BetterSPICE/models" -type f | wc -l | tr -d ' ') files"
           node tools/qa/vendor-follower.cjs /Applications/BetterSPICE.app/Contents/MacOS/bspice | tee shots/vendor.txt
           grep -q "RESULT V(OUT) final=1.0001127" shots/vendor.txt
+          # the installed app's bspice runs ngspice (1.0.0 failed here: library validation refused libngspice.dylib)
+          (set -o pipefail; bash tools/qa/mac-ngspice-check.sh /Applications/BetterSPICE.app | tee shots/ngspice-installed.txt) || exit 1
       - name: Update test, an older build updates itself from the newest release
         script: |
           if [ "$UPDATE_TEST" != "true" ]; then echo "skipped (start the build with UPDATE_TEST=true to run it)"; exit 0; fi

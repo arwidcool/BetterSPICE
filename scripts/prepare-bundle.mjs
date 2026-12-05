@@ -4,11 +4,14 @@
 // - checks that ngspice (vendor/ngspice/bin/ngspice.dll, scripts/fetch-ngspice.ps1) is there, since the bundle copies
 //   that folder to <install>/vendor/ngspice/bin, where bs-ngspice finds it next to the exe, and drops the absolute
 //   `codemodel` / `osdi` paths from its spinit;
+// - on a Mac, signs that folder's libraries and code models with the app's identity (scripts/installer/mac-sign.mjs),
+//   before Tauri signs bspice and the app, so the bundle is signed inside out;
 // Stops the build with the reason when either is missing: an installer without them used to be built silently.
 import { existsSync, mkdirSync, copyFileSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { signAll } from './installer/mac-sign.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fail = m => { console.error(`[prepare-bundle] ${m}`); process.exit(1); };
@@ -27,6 +30,15 @@ if (existsSync(spinit)) {
   if (kept.length !== lines.length) {
     writeFileSync(spinit, kept.join(''));
     console.log(`[prepare-bundle] ${spinit}: ${lines.length - kept.length} codemodel/osdi lines with absolute paths removed`);
+  }
+}
+
+if (process.platform === 'darwin') {
+  try {
+    const n = signAll(dirname(dll));
+    console.log(`[prepare-bundle] ${n} ngspice libraries and code models signed`);
+  } catch (e) {
+    fail(e.message);
   }
 }
 

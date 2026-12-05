@@ -13,7 +13,7 @@ Scripts that build the engine for the browser, fetch ngspice, prepare the instal
 | `ensure-wasm.mjs` | Builds the WASM package only when it is missing or older than the engine sources. |
 | `fetch-ngspice.ps1` | Downloads the ngspice 47 shared library package for Windows and unpacks it into `vendor/ngspice/bin`. Its spinit keeps no `codemodel` or `osdi` line: bs-ngspice loads the code models from the library's own folder. |
 | `mcp-e2e.mjs` | End-to-end check of the agent platform through `bspice mcp`: creates a symbol and part, wires a circuit, runs a transient, reads measurements, takes a screenshot, builds the report and verifies against ngspice. |
-| `prepare-bundle.mjs` | Builds `bspice` in release, copies it to `src-tauri/binaries/` for Tauri's `externalBin`, and checks that ngspice is present. Drops the `codemodel` and `osdi` lines (absolute paths) from the bundled spinit. Stops the build with the reason when bspice or ngspice is missing. |
+| `prepare-bundle.mjs` | Builds `bspice` in release, copies it to `src-tauri/binaries/` for Tauri's `externalBin`, and checks that ngspice is present. On a Mac, signs ngspice's libraries and code models with the app's identity (`installer/mac-sign.mjs`). Drops the `codemodel` and `osdi` lines (absolute paths) from the bundled spinit. Stops the build with the reason when bspice or ngspice is missing. |
 
 ## Folders
 

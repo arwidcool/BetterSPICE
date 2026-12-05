@@ -14,7 +14,8 @@ The Tauri 2 shell of BetterSPICE. The Rust crate `betterspice` (library `betters
 | `tauri.full.json` | Overlay that adds the model library zip and `bs-unzip.exe` as resources and an offline WebView2 installer. |
 | `tauri.full.linux.json` | Overlay that adds the unpacked model library folder as a resource on Linux. |
 | `tauri.linux.conf.json` | Linux bundle config: deb and AppImage targets, MIME type and icon files. |
-| `tauri.macos.conf.json` | macOS bundle config: app and dmg targets, minimum system version. |
+| `tauri.macos.conf.json` | macOS bundle config: app and dmg targets, minimum system version, ad-hoc signing with the hardened runtime and `macos.entitlements`. |
+| `macos.entitlements` | The Mac app's one entitlement, `disable-library-validation`: an ad-hoc signature has no Team ID, so without it the hardened runtime refuses the bundled ngspice. |
 | `tauri.prereq.json` | Overlay that adds the staged prerequisite installers as resources. |
 | `tauri.ti-offline.json` | Overlay that adds the offline TI PSpice model library zip as a resource. |
 | `tauri.ti.json` | Overlay that adds the TI PSpice setup program as a resource. |

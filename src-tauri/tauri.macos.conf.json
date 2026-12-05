@@ -7,6 +7,8 @@
     ],
     "macOS": {
       "signingIdentity": "-",
+      "hardenedRuntime": true,
+      "entitlements": "macos.entitlements",
       "minimumSystemVersion": "11.0"
     }
   }

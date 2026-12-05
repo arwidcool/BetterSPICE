@@ -90,6 +90,7 @@ This folder holds the end-to-end QA scripts. Most are Node scripts (`.mjs`) that
 | `lo1-go-back-exe.mjs` | After an update the Updates dialog offers Go back to the previous version and lists the steps, with the update servers offline. |
 | `lo1-web-checks.mjs` | The web app against the Worker run locally (never the live service), with screenshots. |
 | `logfolder-export-exe.mjs` | Two desktop-only paths: Help > Open log folder (a recording explorer stand-in) and the SPICE export error for a circuit with no ground. |
+| `mac-ngspice-check.sh` | On a Mac: the app's signature, the hardened runtime and entitlement of both executables, the signatures of ngspice and its code models, and `bspice ngspice` on a divider (2.5 V). Run by `codemagic.yaml` on the built and the installed app. |
 | `mac-smoke.sh` | The macOS smoke test run right after the `.app` is built: version, validate, op, transient, verify and the app's control API. |
 | `make-parallel-exe.py` | Copies a harness exe with distinct identifiers and debug ports so several UI lanes can run at the same time. |
 | `menus.mjs` | Clicks every menu entry and toolbar button on a fresh page and records what visibly happened. |
