@@ -1139,7 +1139,7 @@ pub fn trap_ringing(w: &Waves) -> Option<(String, usize)> {
 /// `tests/df_ring.rs`): a lossless LC tank at 8, 20 and 50 points per period, series RLC steps at Q 2 to 200 at 20 and
 /// 50 points per period, a transformer's leakage ring at 10 and 200 points per period, and a bare switch node ringing
 /// at 12 ns with 1 ns steps are not flagged: a ring the steps resolve never reverses at consecutive points. The same
-/// switch node with a 10 ns step (about one point per ring period) is flagged: a real ring the step cannot resolve
+/// switch node with a 5 ns step (about two points per ring period) is flagged: a real ring the step cannot resolve
 /// alternates from point to point and cannot be told from the numerical oscillation at that step, which is why the
 /// message tells the reader to halve the step and to compare with the ring period of the stray L and C.
 pub fn trap_ringing_at(w: &Waves) -> Option<TrapRing> {

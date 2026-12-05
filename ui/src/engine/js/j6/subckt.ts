@@ -375,7 +375,7 @@ class Equiv extends Dev {
     // (a POLY source, a resistor that does not iterate) runs on the Rust interface when any unit does: limitLoad and
     // converged below then also hand the iterating units their update() (a diode array behind a series resistor had
     // the resistor's flag, and its diodes were never limited: 1e287 V)
-    this.rust = this.units.some(([d]) => d.rust); this.atLoad = d0.atLoad; this.open = this.units.some(([d]) => d.open);
+    this.rust = this.units.some(([d]) => d.rust); this.open = this.units.some(([d]) => d.open);
     this.nInternal = this.nodes + this.units.reduce((s, [d]) => s + d.nInternal, 0);
     this.nBranch = this.units.reduce((s, [d]) => s + d.nBranch, 0);
     this._wired = null;

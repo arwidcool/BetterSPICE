@@ -4,9 +4,9 @@
 import { nv, stG, stI, Edge, sigmoid, softplus, VT, type Ctx } from '../devices';
 import { CLed } from '../j1/common';
 
-/** The solution of an accepted step for a part whose integration states are taken at its last Newton load (JsEngine hands
- *  its accept and lte that iterate): `xs` is the x of the part's stamp context, the engine's iterate array, which holds the
- *  solution once the step is accepted. Rust gives pin currents and readouts at the solution (Device::pin_currents). */
+/** The solution of an accepted step: `xs` is the x of the part's stamp context, the engine's iterate array, which holds the
+ *  solution once the step is accepted (JsEngine hands accept and lte the solution too, and the parts that own states load
+ *  once more there, as engine.rs load_states_at_solution does). Rust gives pin currents and readouts at the solution. */
 export const solCtx = (c: Ctx, xs: Float64Array | null): Ctx => (xs && xs !== c.x && xs.length === c.x.length ? { ...c, x: xs } : c);
 /** common.rs T_EDGE: the on / off blend of a contact or a triac moves over this time */
 export const T_EDGE = 1e-6;

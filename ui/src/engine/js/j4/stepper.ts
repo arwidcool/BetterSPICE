@@ -82,8 +82,8 @@ class Stepper extends Dev {
     if (!c.dc) { c.z[row(this.w)] -= this.stW.hist(c); c.z[row(this.th)] -= this.stTh.hist(c); }
     for (const d of this.wd) c.z[this.ib(d.k)] += d.st.hist(c);
   }
-  /** the engine's solution array (the x every Newton load reads): accept() is given the iterate of the last load (the
-   *  states are recorded there, as engine.rs does), the pin currents are those of the solution (Device::pin_currents) */
+  /** the engine's solution array (the x every Newton load reads): accept() and the pin currents are the solution's
+   *  (engine.rs load_states_at_solution, Device::pin_currents) */
   xs: Float64Array | null = null;
   stampNL(c: Ctx) {
     this.xs = c.x;

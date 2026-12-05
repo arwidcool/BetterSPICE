@@ -142,7 +142,6 @@ class Ferrite extends Dev {
 /** board.rs Cap3: in - out through rdc + l_thru (split in halves), c from the midpoint to gnd */
 class Cap3 extends Dev {
   spec: ParamSpec = {};
-  atLoad = true;
   nInternal = 1; nBranch = 2;
   l1 = new Coil(0, 0, 0, 0); l2 = new Coil(0, 0, 0, 0); cap!: Cap2; cv = 100e-9;
   setup() {
@@ -171,7 +170,6 @@ class Cap3 extends Dev {
 /** board.rs Cmc (no curve): two windings a1 -> b1, a2 -> b2 (dots at ak) of dcr and l, coupled by m = k l */
 class Cmc extends Dev {
   spec: ParamSpec = {};
-  atLoad = true;
   nBranch = 2;
   l = 1e-3; m = 0; dcr = 0.05; f1 = new State(); f2 = new State();
   setup() { const p = this.part; this.l = num(p, 'l', 1e-3); this.dcr = num(p, 'dcr', 0.05); this.m = num(p, 'k', 0.995) * this.l; }
@@ -207,7 +205,6 @@ class Cmc extends Dev {
 /** board.rs Supercap (cap variant supercap): esr into c (internal node), a slow branch r2 + c2, rleak across */
 export class Supercap extends Dev {
   spec: ParamSpec = {};
-  atLoad = true;
   nInternal = 2;
   c = 1; esr = 0.1; r2 = 1; c2v = 0.1; rleak = Infinity; c1!: Cap2; c2!: Cap2; vLast = 0;
   setup() {

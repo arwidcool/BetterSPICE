@@ -60,7 +60,7 @@ interface Tail { tf: number; frac: number; s: number; iPrev: number; tPrev: numb
 
 class Igbt extends Dev {
   spec: ParamSpec = {};
-  nl = true; iter = true; rust = true; atLoad = true;
+  nl = true; iter = true; rust = true;
   dio!: Dev; mos!: Dev; fwd: Dev | null = null; tail: Tail | null = null;
   cce: [Cap2, number] | null = null; cgc: [Cap2, number] | null = null;
   built = false; wired = false; xs: Float64Array | null = null;
@@ -157,7 +157,7 @@ class Igbt extends Dev {
       tl.s = c.dc || dt <= 0 ? i : i + (tl.s - i) * Math.exp(-dt / tl.tf);
       tl.iPrev = i; tl.tPrev = c.t;
     }
-    // the inner parts take their states at the last load's iterate; the pin currents are semi.rs pin_currents at the solution
+    // the inner parts take their states at the solution; the pin currents are semi.rs pin_currents there too
     for (const d of this.subs()) d.accept(c);
     const cs = solCtx(c, this.xs), out = [0, 0, 0], om = this.mosPins(cs);
     out[0] = this.diodeI(this.dio, cs); out[1] = om[1]; out[2] = om[2];

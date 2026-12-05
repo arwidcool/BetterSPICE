@@ -466,7 +466,6 @@ type El =
 /** cmc_curve.rs CmcCurve: the fitted network (Chain, CellDev, NlCoil) with the two windings' ideal 1:1 onto M */
 export class CmcCurve extends Dev {
   spec: ParamSpec = {};
-  atLoad = true;
   els: El[] = []; ie = [0, 0]; x = [0, 0]; vm = 0; vd = -1; hasZd = false; ok = true;
   setup() {
     const p = this.part;

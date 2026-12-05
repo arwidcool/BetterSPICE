@@ -207,36 +207,15 @@
     "P1"
    ]
   },
-  "dcmotor/fan": {
-   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (an ODE solve of the same circuit, Radau at rtol 1e-12, matches the JS engine to 5e-9 V and the WASM engine to 1.4e-4 V)",
-   "tol": {
-    "op": 1e-06,
-    "tran": 0.0002
-   }
-  },
-  "inamp": {
-   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (against the same circuit at a tenth of the step the WASM error falls from 8.2e-4 to 2.8e-5 V, the JS error stays at 6e-6)",
-   "tol": {
-    "op": 1e-06,
-    "tran": 0.001
-   }
-  },
-  "inamp/rg": {
-   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (against the same circuit at a tenth of the step the WASM error falls from 8.2e-4 to 2.8e-5 V, the JS error stays at 6e-6)",
-   "tol": {
-    "op": 1e-06,
-    "tran": 0.001
-   }
-  },
   "offline": {
-   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (with the extra load at the solution both agree to 1e-5)",
+   "why": "the same block as offline/flyback (power2.rs Offline, one control integrator for every variant): the integrator node winds up at the DC point of this circuit and the LU solve carries its round-off into the pins, so the engines round differently and the difference does not shrink with the step (1.4e-3 V at 1 us, 8e-4 V at 0.1 us, 2.5e-2 V at 2 ms with 10 ns steps, measured 5 Dec after both engines take the integration states at the solution). An anti-windup on the integrator would remove it, a model decision left open (report w4f-engine-numerics.md)",
    "tol": {
     "op": 1e-06,
     "tran": 0.0015
    }
   },
   "offline/buck": {
-   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (with the extra load at the solution both agree to 1e-5)",
+   "why": "the same block as offline/flyback (power2.rs Offline, one control integrator for every variant): the integrator node winds up at the DC point of this circuit and the LU solve carries its round-off into the pins, so the engines round differently and the difference does not shrink with the step (1.4e-3 V at 1 us, 8e-4 V at 0.1 us, 2.5e-2 V at 2 ms with 10 ns steps, measured 5 Dec after both engines take the integration states at the solution). An anti-windup on the integrator would remove it, a model decision left open (report w4f-engine-numerics.md)",
    "tol": {
     "op": 1e-06,
     "tran": 0.0015

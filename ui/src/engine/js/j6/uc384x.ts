@@ -93,9 +93,8 @@ class Lag {
 class Uc384x extends Dev {
   spec: ParamSpec = {};
   nl = true; iter = true; perStep = true; rust = true;
-  // engine.rs takes the COMP capacitor's charge at the last Newton load (accept and lte get that iterate), the discrete
-  // decisions, pin currents and readouts are made at the solution (xs, the stamp context's x)
-  atLoad = true;
+  // the COMP capacitor's charge, the discrete decisions, pin currents and readouts are the solution's (engine.rs
+  // load_states_at_solution; xs is the stamp context's x)
   ok = true;
   pp: UcP = ucP({ id: '', type: 'uc384x', pins: [], p: {} } as unknown as BscPart);
   cout: Cap2 | null = null;
@@ -147,7 +146,7 @@ class Uc384x extends Dev {
   }
   accept(cl: Ctx) {
     if (!this.ok) return;
-    // the capacitor at the last load's iterate, the rest at the solution
+    // the capacitor and the rest at the solution
     if (this.pp.ea_cout > 0) this.cout!.accept(cl, this.pp.ea_cout);
     const c = solCtx(cl, this.xs);
     if (this.decide(c)) this.changed = true;

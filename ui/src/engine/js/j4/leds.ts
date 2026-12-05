@@ -79,8 +79,7 @@ class LedArray extends Dev {
     if (old.length === leds.length) leds.forEach(([l], k) => { l.vd = old[k][0].vd; l.id = old[k][0].id; l.gd = old[k][0].gd; });
     this.leds = leds; this.ifRef = ift;
   }
-  /** the engine's solution array: accept() is given the iterate of the last load, the pin currents are those of the
-   *  solution (Device::pin_currents) */
+  /** the engine's solution array: accept() and the pin currents are the solution's (Device::pin_currents) */
   xs: Float64Array | null = null;
   stampNL(c: Ctx) { this.xs = c.x; if (this.ok) for (const [l] of this.leds) l.stamp(c); }
   limitLoad(c: Ctx, _pred: boolean) {

@@ -156,6 +156,7 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | `seq_logic.rs` | Sequential logic parts: truth tables, edges, asynchronous inputs, and their electrical model against the `dff`. |
 | `sheet_paths.rs` | Where a sheet file is read from: relative to the parent's folder, `..` included. A path with a drive, share or root is refused and not read, and so is a sheet file over 64 MB. |
 | `spice_names.rs` | A source written with ngspice's parameter names is read as BetterSPICE's, and a part that sets both is told which one is used. |
+| `states_at_solution.rs` | The integration states of a converged transient step and of the operating point are the solution's: a current step into C and a diode against its closed form (second order in the step), and a diode with a diffusion charge that stays at its operating point. |
 | `stress.rs` | Overstress warnings: each code with a circuit that triggers it and one that must not. |
 | `subckt.rs` | Generic subcircuit or IC: no model, vendor model, behavioural equivalent. |
 | `temperature.rs` | The circuit temperature `sim.temp` against hand calculations with the SPICE temperature equations and datasheet tempcos. |

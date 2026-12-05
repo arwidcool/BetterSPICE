@@ -54,7 +54,6 @@ type Kind = 'parallel' | 'bvd' | 'active';
 
 class Transducer extends Dev {
   spec: ParamSpec = {};
-  atLoad = true;
   ok = true; kind: Kind = 'parallel';
   // parallel: coil a -> m, rm, lm m -> b, cm m -> b. bvd: c0 a -> b, mot a -> m, cm m -> b
   coil: Coil | null = null; lm: Coil | null = null; cm: Cap2 | null = null; c0: Cap2 | null = null;
@@ -98,7 +97,7 @@ class Transducer extends Dev {
       this.pRef = vr * vr / (2 * rm);
     } else if (v === 'active' || v === 'active_piezo') {
       this.kind = 'active'; this.req = vr / ir; this.vmin = num(p, 'v_min', 3);
-      this.nl = true; this.iter = true; this.rust = true; this.atLoad = false;
+      this.nl = true; this.iter = true; this.rust = true;
       this.pRef = vr * ir;
     } else {
       const r = num(p, 'r', 16), rm = r, lm = rm / (w0 * q), cm = q / (w0 * rm);

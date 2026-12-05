@@ -133,7 +133,7 @@ class Thy {
     const cmd = this.trigger(c, c.t);
     return this.main.event(c, c.t, cmd) || (this.third !== null && this.third.event(c)) || this.glowArc(c, c.t) !== this.arc;
   }
-  /** at the solution `c`, the capacitor's charge from `cl`, the iterate of the last Newton load */
+  /** at the solution `c` (`cl` is the same point: engine.rs load_states_at_solution) */
   accept(c: Ctx, cl: Ctx): boolean {
     const dc = !!c.dc, cmd = this.trigger(c, c.t), was = this.main.on();
     let ch = this.main.accept(c, c.t, cmd, dc);
@@ -171,9 +171,8 @@ class Thyristor extends Dev {
   nl = true; iter = true; rust = true;
   ok = true; th!: Thy; built = false;
   diags: Wd[] = [];
-  /** engine.rs takes a gas tube's capacitor charge at the last Newton load: accept and lte get that iterate, the discrete
-   *  decisions and the pin currents are made at the solution (xs, the stamp context's x) */
-  atLoad = true;
+  /** a gas tube's capacitor charge, its discrete decisions and its pin currents are the solution's (engine.rs
+   *  load_states_at_solution; xs is the stamp context's x) */
   xs: Float64Array | null = null;
   setup() {
     const p = this.part, v = p.variant;
@@ -278,7 +277,7 @@ class Mov extends Dev {
   stampNL(c: Ctx) { this.xs = c.x; const v = this.vlast, [i, g] = this.iv(v); stG(c, this.m, this.n[1], g); stI(c, this.m, this.n[1], i - g * v); }
   converged(c: Ctx) { return Math.abs(nv(c, this.m) - nv(c, this.n[1]) - this.vlast) < 1e-3 * this.v1 / this.alpha; }
   accept(c0: Ctx) {
-    // the energy and the pin currents at the solution, the capacitor's charge at the last load
+    // the energy, the pin currents and the capacitor's charge at the solution
     const c = solCtx(c0, this.xs), v = nv(c, this.m) - nv(c, this.n[1]), pw = v * this.iv(v)[0], h = c.t - (c.tp ?? c.t);
     if (!c.dc && h > 0) this.energy += 0.5 * (pw + this.pAcc) * h;
     this.pAcc = pw;

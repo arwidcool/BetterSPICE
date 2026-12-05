@@ -339,6 +339,8 @@ pub struct Engine {
     dig_buf: Vec<DigitalValue>,
     has_digital: Vec<usize>,
     all_linear: bool,
+    /// the parts that own integration states, in part order (load_states_at_solution)
+    st_devs: Vec<usize>,
     pub lte_dev: Option<usize>,
     /// Use backward Euler only (no trapezoidal).
     pub force_be: bool,
@@ -412,9 +414,10 @@ const RING_FLOOR_V: f64 = 1e-3;
 /// ... and against the largest |dq/dt| the state had so far in the run.
 const RING_REL: f64 = 1e-3;
 
-/// Devices `reload_at_solution` loads again: the MOSFETs and JFETs, whose `limvds` / `fetlim` hold a step from 0 V to the
-/// converged solution without the iteration noticing, and the capacitors and inductors, which keep the charge or flux of the
-/// last Newton load (a JFET's drain capacitor started the transient 5 mV off the operating point). Every other device either
+/// Devices `reload_at_solution` loads again besides every part that owns integration states (which keeps the charge or flux
+/// of the last Newton load otherwise: a JFET's drain capacitor started the transient 5 mV off the operating point, a diode's
+/// diffusion charge 3.3 uV, a fan's rotor 8 mrad/s): the MOSFETs and JFETs, whose `limvds` / `fetlim` hold a step from 0 V
+/// to the converged solution without the iteration noticing, and the capacitors and inductors. Every other device either
 /// keeps no state from the load or limits through `noncon`.
 fn reload_kind(kind: &str) -> bool {
     matches!(kind, "nmos" | "pmos" | "njf" | "pjf" | "cap" | "ind")
@@ -474,6 +477,9 @@ impl Engine {
         }
         let nu = unk.len();
         let all_linear = c.parts.iter().all(crate::devices::part_is_linear);
+        let mut st_devs = st.owner.clone();
+        st_devs.sort_unstable();
+        st_devs.dedup();
         Ok(Engine {
             parts: c.parts.iter().map(part_ref).collect(),
             net_names: c.nets.iter().map(|n| n.name.clone()).collect(),
@@ -521,6 +527,7 @@ impl Engine {
             dig_buf: Vec::new(),
             has_digital,
             all_linear,
+            st_devs,
             lte_dev: None,
             force_be: false,
             gear2: false,
@@ -860,11 +867,34 @@ impl Engine {
                     }
                 }
                 if ok {
+                    if mode == Mode::Tran {
+                        self.load_states_at_solution(args);
+                    }
                     return Ok(it + 1);
                 }
             }
         }
         Err(NewtonFail::NoConv)
+    }
+
+    /// Load the parts that keep integration states once more at the converged solution (in `xg`), so the charges and
+    /// fluxes the step keeps (and its truncation check reads) are the solution's. The last Newton load was at the iterate
+    /// before it, up to reltol of each node away (the ngspice way). A current step into C parallel to a diode, against
+    /// its closed form: at 1 us steps 4.3e-6 V off with the states of the last load (ngspice 4.3e-6 V too), 5.6e-7 V with
+    /// them at the solution; at 0.1 us 4.4e-8 V and 4.8e-9 V (tests/states_at_solution.rs). Only the parts that own states
+    /// are loaded (serial); the matrix and right-hand side it leaves are not used (the next solve starts from zero).
+    fn load_states_at_solution(&mut self, args: crate::par::LoadArgs) {
+        let args = crate::par::LoadArgs { init: false, pred: false, ..args };
+        self.vals.iter_mut().for_each(|v| *v = 0.0);
+        self.rhs.iter_mut().for_each(|v| *v = 0.0);
+        if let crate::par::Par::On(_) = &self.par {
+            self.load_all(args);
+            return;
+        }
+        let mut cx = args.ctx(&self.xg, crate::par::Stamps::direct(&mut self.vals), crate::par::Stamps::direct(&mut self.rhs), crate::par::StView::of(&mut self.st));
+        for &k in &self.st_devs {
+            self.devs[k].load(&mut cx);
+        }
     }
 
     /// 64 eps * the largest |A_rj x_j| row sum at the new solution (still in `rhs`).
@@ -1288,7 +1318,7 @@ impl Engine {
                 max_step: self.max_step,
             };
             for (i, d) in self.devs.iter_mut().enumerate() {
-                if reload_kind(&self.parts[i].kind) {
+                if reload_kind(&self.parts[i].kind) || self.st_devs.binary_search(&i).is_ok() {
                     d.load(&mut cx);
                 }
             }

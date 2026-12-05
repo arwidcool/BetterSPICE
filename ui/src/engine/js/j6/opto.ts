@@ -84,9 +84,8 @@ class Opto extends Dev {
       this.nInternal = 1 + (bOwn ? 0 : 1) + (darl ? 1 : 0);
       this.out = { kind: 'bjt', q1, q2, k, scale: darl ? 1 / (bf * (bf + 1)) : 1 / bf, c, b: bOwn ? n[4] : 0, bOwn };
     }
-    // engine.rs takes the LED capacitance's and the filter's charges at the last Newton load: accept and lte get that iterate,
-    // the discrete decisions and the pin currents are made at the solution (xs, the stamp context's x)
-    this.atLoad = true;
+    // the LED capacitance's and the filter's charges, the discrete decisions and the pin currents are the solution's
+    // (engine.rs load_states_at_solution; xs is the stamp context's x)
     this.warned = false;
     this.pinI = this.n.map(() => 0);
     this.wired = false;

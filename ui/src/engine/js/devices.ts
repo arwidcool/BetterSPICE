@@ -168,11 +168,6 @@ export abstract class Dev {
   /** The part follows engine.rs newton with the Rust device interface: limitLoad before its stamps, converged after the
    *  solve, instead of update(). */
   rust = false;
-  /** Its integration states (and the history its accept keeps) are taken at the point of the last Newton load, as
-   *  engine.rs records them (LoadCtx::integrate in the last load, States::rotate at accept): the engine gives lte() and
-   *  accept() the iterate the last stamps used. A linear part's last load is that iterate, a part on the Rust interface
-   *  stamped there (no junction was limited in a converged iteration). */
-  atLoad = false;
   /** Whether the part has a discrete state (an own event()): its accept() decides at the solution, so it keeps c.x. */
   get discrete(): boolean { return this.event !== Dev.prototype.event; }
   /** Whether the part gives frame extras (an own extra()). */
@@ -225,7 +220,6 @@ class Res extends Dev {
 /** First symbol of an isolated ground domain: r_iso in parallel with c_iso (backward Euler) to the main ground.
  *  JsEngine creates it for one symbol per domain. */
 export class IsoGnd extends Dev {
-  atLoad = true;
   spec: ParamSpec = { r_iso: { def: 1e9, gt: 0 }, c_iso: { def: 1e-11, min: 0 } };
   // passive.rs IsoGnd: c_iso is a Cap2, integrated by the engine's rule like every capacitor (trapezoidal; it was backward
   // Euler here), and one of the engine's integration states
@@ -261,7 +255,6 @@ class Pot extends Dev {
   }
 }
 class Cap extends Dev {
-  atLoad = true;
   spec: ParamSpec = { c: { def: 1e-6, gt: 0 }, ic: { def: undefined }, esr: { def: 0, min: 0 } };
   /** vprev: the voltage of the capacitance itself (behind the ESR), iprev: its current, v2: its voltage one accepted point
    *  before vprev (Gear-2) */
@@ -306,7 +299,6 @@ class Cap extends Dev {
   restore(s: any) { if (Array.isArray(s)) { this.vprev = s[0]; this.iprev = s[1]; } else if (typeof s === 'number') this.vprev = s; }
 }
 class Ind extends Dev {
-  atLoad = true;
   spec: ParamSpec = { l: { def: 1e-3, gt: 0 }, ic: { def: undefined }, dcr: { def: 0, min: 0 } };
   /** iprev: the current, vprev: the voltage across the inductance itself (without the DCR drop, the flux's derivative),
    *  i2: the current one accepted point before iprev (Gear-2) */
@@ -339,7 +331,6 @@ class Ind extends Dev {
   restore(s: any) { if (Array.isArray(s)) { this.iprev = s[0]; this.vprev = s[1]; if (s.length >= 3) this.i2 = s[2]; } else if (typeof s === 'number') this.iprev = s; }
 }
 class Xfmr extends Dev {
-  atLoad = true;
   spec: ParamSpec = { lp: { def: 1e-3, gt: 0 }, ratio: { def: 1, gt: 0 }, k: { def: 0.999, min: 0, max: 0.99999 } };
   nBranch = 2;
   i1 = 0; i2 = 0;
@@ -1087,7 +1078,6 @@ class ModelJunction extends Junction {
   igTo(v: number) { const [i, g] = this.md.dc(this.T, v, 1e-12); this.gi = i; this.gg = g; }
 }
 class Diode extends Dev {
-  atLoad = true;
   spec: ParamSpec = { is: { def: 1e-14, gt: 0 }, n: { def: 1, gt: 0 }, rs: { def: 0, min: 0 }, bv: { def: Infinity, gt: 0 }, ibv: { def: 1e-3 }, cj0: { def: 0 }, tt: { def: 0 } };
   nl = true; iter = true;
   j = new Junction();
@@ -1318,7 +1308,6 @@ function depletion(v: number, cz: number, pot: number, mj: number, fc: number): 
   return [cz * f1 + cz / f2 * (f3 * (v - fv) + (mj / (2 * pot)) * (v * v - fv * fv)), cz / f2 * (f3 + mj * v / pot)];
 }
 class Bjt extends Dev {
-  atLoad = true;
   // The Gummel-Poon subset of the Rust engine (devices/semi/bjt.rs, ngspice bjtload.c) at the nominal temperature:
   // IS, BF, BR, NF, NR, VAF, VAR, IKF, IKR, ISE / NE, ISC / NC, RB, RE, RC, depletion charges CJE / VJE / MJE and
   // CJC / VJC / MJC with FC, transit times TF and TR, gmin across both junctions. The JS model before had no Early
@@ -1575,7 +1564,6 @@ const MOS_STAMPS: [number, number][] = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], 
  *  their temperature update (beta J1; they ran on the level 1 equations before). The model before F17 had the channel, a
  *  body diode and the gate capacitors only: no bulk junctions, no RD from Rds(on), a voltage test of its own in Newton. */
 class Mos extends Dev {
-  atLoad = true;
   spec: ParamSpec = { vto: { def: 2 }, kp: { def: 0.1, gt: 0 }, lambda: { def: 0.01, min: 0 }, bodyDiode: { def: 0 }, cgs: { def: 0 }, cgd: { def: 0 }, rds_on: { def: undefined } };
   nl = true; iter = true; rust = true;
   ty = 1;
@@ -3658,7 +3646,6 @@ function multiWindings(variant: string | undefined, p: Record<string, number>): 
   }
 }
 class XfmrMulti extends Dev {
-  atLoad = true;
   spec: ParamSpec = { lp: { def: 1e-3, gt: 0 }, ratio: { def: 1, gt: 0 }, ratio2: { def: undefined, gt: 0 }, ratio_aux: { def: 0.2, gt: 0 }, k: { def: undefined, min: 0, max: 1 }, rp: { def: 0, min: 0 }, rs: { def: 0, min: 0 }, n: { def: 100, gt: 0 } };
   // analog.rs XfmrMulti: coupled windings, L_i = lp n_i^2, M_ij = k sqrt(L_i L_j) (k 0.999, flyback 0.98), each a branch with
   // its resistance (rp on the first, rs on the others, at least 1 uOhm) and its flux sum_j M_ij i_j

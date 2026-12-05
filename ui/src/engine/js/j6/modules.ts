@@ -154,7 +154,6 @@ const MicAny = function (part: BscPart, n: number[]) { return part.variant === '
 /** modules.rs Rlc: elements (kind, a, b, value): 0 R, 1 L (a branch), 2 C; node k >= pins = internal node, -1 = ground */
 class Rlc extends Dev {
   spec: ParamSpec = {};
-  atLoad = true;
   el: [number, number, number, number][] = []; coils: Coil[] = []; caps: Cap2[] = []; mutual: number | null = null; f1 = new State(); f2 = new State(); ok = true;
   setup() {
     const p = this.part, n = this.n.length, bad = badVariant(p);

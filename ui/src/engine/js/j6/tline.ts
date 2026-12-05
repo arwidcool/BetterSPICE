@@ -436,7 +436,7 @@ class TLineX extends Dev {
   }
   accept(cl: Ctx) {
     if (!this.ok) { this.pinI = this.n.map(() => 0); return; }
-    // the charges and fluxes at the last Newton load (engine.rs States), the waves and pin currents at the solution
+    // the charges and fluxes (engine.rs States, loaded at the solution), the waves and pin currents at the solution
     for (const e of this.els) {
       if (e.k === 'ind') e.coil.accept(cl, this.u(e.a), this.u(e.b), this.b(e.br));
       else if (e.k === 'cap') this.capOf(e).accept(cl, e.c);

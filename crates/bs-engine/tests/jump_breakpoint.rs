@@ -48,7 +48,10 @@ fn jump_with_a_breakpoint_inside_it_still_completes() {
     // converge (the state cannot flip in so short a step): without a way back that step fell to 3e-14 s and the run went
     // on from there. The full jump is tried after the cut one, so the run does what it always did: one step of the full
     // size, which lands within a maximum step of the breakpoint. The cut itself is `jump_step` (unit tests in engine.rs).
-    let ms = 1e-5;
+    // The maximum step is 30 us: with the integration states taken at the solution (item 1.8) the 10 us run of FR1 flips
+    // without a jump up to 0.1 s, and at 20 us the 4 us cut converges; at 30 us the first jump is at 15.4 ms and its cut
+    // does not converge (measured 5 Dec).
+    let ms = 3e-5;
     let (tj, stop) = find_jump(ms);
     let mut e = engine_at_jump(ms, stop);
     while e.t < tj {

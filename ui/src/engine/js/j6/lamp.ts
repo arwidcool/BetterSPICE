@@ -71,7 +71,7 @@ class Lamp extends Dev {
   T = T_AMB; P = 0; xs: Float64Array | null = null;
   accept(c0: Ctx) {
     if (!this.ok) return;
-    // the charge the last load integrated: cth times the (limited) rise it used
+    // the charge of the load at the solution (JsEngine loads the part once more there): cth times the rise it used
     const u = this.tLast - T_AMB;
     if (c0.dc) { this.st.v = u; this.st.i = 0; } else this.st.accept(c0, this.cth * u, this.cth * this.st.v, u);
     // the pin current and the readouts at the solution

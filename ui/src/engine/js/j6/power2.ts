@@ -525,7 +525,6 @@ function offI(p: OffP, v: ArrayLike<number>, i: FdOut) {
 }
 const OFF_TAU = 1e-3, OFF_K = 0.02;
 class Offline extends P2 {
-  atLoad = true;
   pv: OffP = { ilim: 0.25, vfb: 1.65, rds: 24, vreg: 5.85 };
   q1 = 0; q2 = 0; c1 = 0; fv = [0, 0, 0, 0, 0];
   build() {

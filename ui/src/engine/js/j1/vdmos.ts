@@ -252,7 +252,6 @@ class QSt {
 }
 
 class Vdmos extends Dev {
-  atLoad = true;
   spec: ParamSpec = {};
   nl = true; iter = true; rust = true;
   md!: Md; T!: ReturnType<typeof tempUpdate>; ty = 1;
