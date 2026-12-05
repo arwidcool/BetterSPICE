@@ -50,6 +50,7 @@ const PartWizard = lazyComponent(() => import('@/panels/wizard/PartWizard').then
 import { ModelDialog, openModelDialog } from '@/panels/model/ModelDialog';
 const ImportReport = lazyComponent(() => import('@/panels/import/ImportReport').then(m => m.ImportReport));
 const ExportImage = lazyComponent(() => import('@/panels/export/ExportImage').then(m => m.ExportImage));
+const ExportFaust = lazyComponent(() => import('@/panels/export/ExportFaust').then(m => m.ExportFaust));
 const ReportDialog = lazyComponent(() => import('@/panels/report/ReportDialog').then(m => m.ReportDialog));
 const CalcWindow = lazyComponent(() => import('@/calc/CalcWindow').then(m => m.CalcWindow));
 // Help > Connect Claude: the hosted web app only (ui/src/web/claude)
@@ -173,6 +174,7 @@ export function App() {
       {dialog.value === 'model' && <Modal><ModelDialog /></Modal>}
       {dialog.value === 'import' && <Modal><ImportReport /></Modal>}
       {dialog.value === 'export' && <Modal><ExportImage /></Modal>}
+      {dialog.value === 'faust' && <Modal><ExportFaust /></Modal>}
       {dialog.value === 'share' && <Modal><ShareDialog /></Modal>}
       {dialog.value === 'report' && <Modal><ReportDialog /></Modal>}
       {(dialog.value === 'about' || dialog.value === 'shortcuts') && <Modal key={dialog.value}><HelpDialogs /></Modal>}

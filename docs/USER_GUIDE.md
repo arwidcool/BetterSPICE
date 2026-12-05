@@ -1351,6 +1351,10 @@ edits the same document you see, with the same operations as your own clicks.
   law and is compared point by point. Relays, manual switches, motors, self-heating thermal parts, memories and
   microcontrollers have no netlist equivalent and are still listed in the comment. For a circuit with a vendor model,
   `bspice export-spice` writes the netlist Simulate runs (see section 5).
+- **Export Faust program** (File > Export Faust program (.dsp)…) writes an audio circuit as a Faust program: the
+  small-signal response as second-order sections (sos), or the nonlinear circuit solved sample by sample with its pots
+  as live sliders (dk). The dialog previews the program and lets you pick the inputs, outputs, sliders and sample
+  rates. CLI: `bspice export-faust f.bsc -o f.dsp`. See [docs/FAUST_EXPORT.md](FAUST_EXPORT.md).
 - **Share link** (File > Share link…) puts the open circuit into a web address and copies it. The circuit travels
   inside the address, after the `#`, compressed: nothing is uploaded and no server is involved. Whoever opens the
   link in a browser sees the circuit running in the [viewer](#15-the-browser-viewer-share-links-and-interactive-html),

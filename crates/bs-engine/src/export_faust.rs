@@ -60,6 +60,86 @@ pub struct FaustOpts {
     pub controls: Option<Vec<String>>,
 }
 
+impl FaustOpts {
+    /// The options as JSON, the same keys as `bspice export-faust`'s (the WASM `exportFaust`, the MCP `export_faust`):
+    /// `source` and `output` (a list, or a string `"V1,V2"`), `method` (`auto`, `sos`, `dk`), `sr` (a rate or a list),
+    /// `iters`, `controls` (a list of part ids, or `"none"`; absent takes every control the dk program can make live),
+    /// `fmax`, `sourceName` (the file name for the header). Unknown keys are refused.
+    pub fn from_json(v: &serde_json::Value) -> Result<FaustOpts, Vec<Diag>> {
+        use serde_json::Value as V;
+        let o = match v {
+            V::Null => return Ok(FaustOpts::default()),
+            V::Object(o) => o,
+            _ => return Err(err("The Faust export options are not a JSON object.", "Pass an object such as {\"method\": \"dk\"}.")),
+        };
+        for k in o.keys() {
+            if !["source", "output", "method", "sr", "iters", "controls", "fmax", "sourceName", "out"].contains(&k.as_str()) {
+                return Err(err(format!("`{k}` is not a Faust export option."), "Use source, output, method, sr, iters, controls, fmax."));
+            }
+        }
+        let list = |k: &str| -> Result<Vec<String>, Vec<Diag>> {
+            match o.get(k) {
+                None | Some(V::Null) => Ok(Vec::new()),
+                Some(V::String(s)) => Ok(s.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect()),
+                Some(V::Array(a)) => a.iter().map(|x| x.as_str().map(|s| s.trim().to_string()).ok_or_else(|| err(format!("`{k}` holds something other than names."), "Give names as strings."))).collect(),
+                Some(_) => Err(err(format!("`{k}` is neither a name list nor a string."), "Give a list such as [\"V1\"] or a string \"V1,V2\".")),
+            }
+        };
+        let num = |x: &V| x.as_f64().or_else(|| x.as_str().and_then(crate::params::parse_value));
+        let method = match o.get("method") {
+            None | Some(V::Null) => Method::Auto,
+            Some(m) => m.as_str().and_then(Method::parse).ok_or_else(|| err(format!("`{m}` is not a method of the Faust export."), "Use auto, sos or dk."))?,
+        };
+        let srs: Vec<f64> = match o.get("sr") {
+            None | Some(V::Null) => Vec::new(),
+            Some(V::Array(a)) => a.iter().map(|x| num(x).ok_or_else(|| err(format!("`{x}` is not a sample rate."), "Give rates in Hz, such as 48000."))).collect::<Result<_, _>>()?,
+            Some(V::String(s)) => s.split(',').filter(|x| !x.trim().is_empty()).map(|x| crate::params::parse_value(x.trim()).ok_or_else(|| err(format!("`{x}` is not a sample rate."), "Give rates in Hz, such as 48000 or 44.1k."))).collect::<Result<_, _>>()?,
+            Some(x) => vec![num(x).ok_or_else(|| err(format!("`{x}` is not a sample rate."), "Give rates in Hz, such as 48000."))?],
+        };
+        let iters = match o.get("iters") {
+            None | Some(V::Null) => 0,
+            Some(x) => match x.as_u64() {
+                Some(n) if (1..=100).contains(&n) => n as usize,
+                _ => return Err(err(format!("`{x}` is not a number of Newton iterations."), "Give a whole number from 1 to 100, or leave it out to let the export choose.")),
+            },
+        };
+        let controls = match o.get("controls") {
+            None | Some(V::Null) => None,
+            Some(V::String(s)) if s.trim().eq_ignore_ascii_case("none") => Some(Vec::new()),
+            Some(_) => {
+                let l = list("controls")?;
+                Some(if l.len() == 1 && l[0].eq_ignore_ascii_case("none") { Vec::new() } else { l })
+            }
+        };
+        let fmax = match o.get("fmax") {
+            None | Some(V::Null) => 0.0,
+            Some(x) => match num(x) {
+                Some(f) if f.is_finite() && f > 0.0 => f,
+                _ => return Err(err(format!("`{x}` is not a frequency."), "Give fmax in Hz, such as 20000 or 20k.")),
+            },
+        };
+        Ok(FaustOpts {
+            inputs: list("source")?,
+            outputs: list("output")?,
+            fmax,
+            source_name: o.get("sourceName").and_then(|x| x.as_str()).map(|s| s.to_string()),
+            method,
+            srs,
+            iters,
+            controls,
+        })
+    }
+}
+
+impl FaustExport {
+    /// `{text, method, notes, controls}`: what the WASM `exportFaust` and the MCP `export_faust` return (`controls`: the
+    /// live ones, the sliders of a `dk` program).
+    pub fn to_json(&self) -> serde_json::Value {
+        let controls: Vec<&str> = self.dk.as_ref().map(|m| m.controls.iter().map(|k| k.part.as_str()).collect()).unwrap_or_default();
+        serde_json::json!({"text": self.text, "method": self.method, "notes": self.notes, "controls": controls})
+    }
+}
+
 /// How the export models the circuit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Method {
@@ -93,6 +173,10 @@ pub struct Interface {
     pub controls: Vec<Control>,
     /// Nonlinear parts: the `sos` method exports their small-signal model at the operating point.
     pub linearized: Vec<String>,
+    /// The parts the `dk` method keeps nonlinear (its ports).
+    pub ports: Vec<String>,
+    /// The method the export takes when none is named: `dk` with ports or a live control, else `sos`.
+    pub method: String,
 }
 
 #[derive(Clone, Debug, serde::Serialize)]
@@ -117,6 +201,8 @@ pub struct Control {
     /// The taper of a pot: `linear`, `log` or `rlog`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub taper: Option<String>,
+    /// The `dk` program can make it live ([`live_capable`]).
+    pub live: bool,
 }
 
 /// One section of a cascade, with analog coefficients.
@@ -266,7 +352,7 @@ pub fn interface(c: &Circuit) -> Interface {
                 Some("rlog") => "rlog",
                 _ => "linear",
             };
-            controls.push(Control { part: p.id.clone(), key: "pos".into(), value: p.num("pos", 0.5).clamp(0.0, 1.0), min: 0.0, max: 1.0, log: false, kind: p.kind.clone(), taper: Some(taper.into()) });
+            controls.push(Control { part: p.id.clone(), key: "pos".into(), value: p.num("pos", 0.5).clamp(0.0, 1.0), min: 0.0, max: 1.0, log: false, kind: p.kind.clone(), taper: Some(taper.into()), live: false });
         }
     }
     for fp in &c.file.parts {
@@ -287,16 +373,22 @@ pub fn interface(c: &Circuit) -> Interface {
                 log: r.get("log").and_then(|v| v.as_bool()).unwrap_or(false),
                 kind: p.kind.clone(),
                 taper: None,
+                live: false,
             });
         }
     }
+    for i in 0..controls.len() {
+        controls[i].live = live_capable(c, &controls[i]);
+    }
+    let ports: Vec<String> = c.parts.iter().filter(|p| dk_port(p)).map(|p| p.id.clone()).collect();
+    let method = if ports.is_empty() && !controls.iter().any(|k| k.live) { "sos" } else { "dk" }.to_string();
     let linearized = c
         .parts
         .iter()
         .filter(|p| !crate::devices::part_is_linear(p) && !LINEAR_EXT.contains(&p.kind.as_str()) && !matches!(p.kind.as_str(), "probe" | "label"))
         .map(|p| p.id.clone())
         .collect();
-    Interface { inputs, outputs, controls, linearized }
+    Interface { inputs, outputs, controls, linearized, ports, method }
 }
 
 fn err(m: impl Into<String>, fix: impl Into<String>) -> Vec<Diag> {

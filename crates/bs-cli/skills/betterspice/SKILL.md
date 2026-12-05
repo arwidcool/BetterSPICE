@@ -110,4 +110,5 @@ really must be drawn that way, and the reason is stored in the circuit.
 - Vendor models: `list_parts`, `parts_get`, `model_info` (key figures of a SPICE model and where each number comes
   from), `place_part` (needs the app).
 - `verify_circuit` runs the open circuit in BetterSPICE and in ngspice and compares them; `tolerance` runs Monte Carlo
-  or worst case; `get_report` writes an HTML report.
+  or worst case; `get_report` writes an HTML report; `export_faust` writes an audio circuit as a Faust program
+  (`.dsp`): `sos` for the small-signal response, `dk` for the nonlinear circuit with its pots as live sliders.

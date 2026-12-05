@@ -859,6 +859,30 @@ pub fn export_spice(bsc_json: &str) -> Result<String, JsValue> {
     Ok(bs_engine::export::to_spice_deck(&c, &[]))
 }
 
+/// Faust program of an audio circuit (File -> Export Faust): `opts_json` holds the options of `bspice export-faust`
+/// (`{"method": "dk", "source": ["V1"], "output": ["OUT"], "controls": ["P1"], "sr": [48000], "iters": 8}`, every key
+/// optional, bs_engine::export_faust::FaustOpts::from_json). Returns `{text, method, notes, controls}`. Throws
+/// EngineError when the circuit does not load or cannot be exported.
+#[cfg(feature = "engine")]
+#[wasm_bindgen(js_name = exportFaust)]
+pub fn export_faust(bsc_json: &str, opts_json: &str) -> Result<JsValue, JsValue> {
+    let c = bs_engine::load(bsc_json).map_err(|d| imp::throw(&d))?;
+    let v: serde_json::Value = if opts_json.trim().is_empty() { serde_json::Value::Null } else { serde_json::from_str(opts_json).map_err(|e| imp::throw(&[bs_engine::Diag::error(bs_engine::diag::codes::E_PARAM, format!("The Faust export options are not JSON: {e}."), "Pass an object such as {\"method\": \"dk\"}.")]))? };
+    let o = bs_engine::export_faust::FaustOpts::from_json(&v).map_err(|d| imp::throw(&d))?;
+    let x = bs_engine::export_faust::to_faust(&c, &o).map_err(|d| imp::throw(&d))?;
+    Ok(to_js(&x.to_json()))
+}
+
+/// What a Faust program of the circuit can take and give (the Export Faust dialog): `{inputs, outputs, controls,
+/// linearized, ports, method}`, each input and output with `default`, each control with `live` (bs_engine::export_faust::
+/// interface). Throws EngineError when the circuit does not load.
+#[cfg(feature = "engine")]
+#[wasm_bindgen(js_name = faustInterface)]
+pub fn faust_interface(bsc_json: &str) -> Result<JsValue, JsValue> {
+    let c = bs_engine::load(bsc_json).map_err(|d| imp::throw(&d))?;
+    Ok(to_js(&bs_engine::export_faust::interface(&c)))
+}
+
 /// Types the engine simulates: `{ "res": [], "diode": ["rectifier", ...], ... }`; any other type is symbol only.
 #[cfg(feature = "engine")]
 #[wasm_bindgen]

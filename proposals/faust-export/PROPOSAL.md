@@ -5,7 +5,7 @@ Status on 5 December 2026. This is an analysis and a plan. It describes
 `code` are relative to the root of the repository unless they name a file of this
 folder.
 
-**Progress.** Phases 0 to 3 are done on the `faust` branch. The contract is
+**Progress.** Phases 0 to 4 are done on the `faust` branch. The contract is
 `docs/FAUST_EXPORT.md`.
 
 - Phases 0 and 1: `bspice export-faust` (with `--list`) writes the `sos` method, code in
@@ -53,7 +53,15 @@ folder.
     of the file's positions removed;
   - capacitor sliders stay frozen, and so do the other `sliders` parameters.
 
-Phase 4 (in the product) is next.
+- Phase 4: the export is in the product. The WASM engine has `exportFaust` and
+  `faustInterface` (options read by `FaustOpts::from_json`, shared with the MCP tool).
+  File > Export Faust program (.dsp)… opens `ui/src/panels/export/ExportFaust.tsx`, which
+  previews the program and picks the method, inputs, outputs, live sliders and sample rates.
+  The MCP tool `export_faust` (and `bspice app export-faust`) runs on the window's document
+  when the app is open. The manual, the user guide, `AGENT_API.md`, the skill and the
+  READMEs describe it.
+
+Phase 5 (the extras) is next.
 
 Files in this folder:
 

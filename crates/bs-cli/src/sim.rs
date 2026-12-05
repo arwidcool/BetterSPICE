@@ -278,6 +278,30 @@ pub fn export_faust_path(path: &std::path::Path, f: FaustCli) -> Result<(String,
     }
 }
 
+/// The Faust export of an in-memory document saved at `path` (sheet files resolve next to it), for the MCP
+/// `export_faust`: `opts` as bs_engine::export_faust::FaustOpts::from_json reads them (an `out` key is the caller's).
+/// Returns `{text, method, notes, controls}`.
+pub fn export_faust_doc(json: &str, path: Option<&std::path::Path>, opts: &Value) -> Result<Value, Vec<DiagJson>> {
+    #[cfg(feature = "engine")]
+    {
+        use bs_engine::export_faust::{to_faust, FaustOpts};
+        let base = path.map(base_of).unwrap_or_else(|| std::path::PathBuf::from("."));
+        let c = imp::load_in(json, &base)?;
+        let mut o = FaustOpts::from_json(opts).map_err(imp::conv)?;
+        if o.source_name.is_none() {
+            o.source_name = path.and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
+        }
+        let x = to_faust(&c, &o).map_err(imp::conv)?;
+        let controls: Vec<String> = x.dk.as_ref().map(|m| m.controls.iter().map(|k| k.part.clone()).collect()).unwrap_or_default();
+        Ok(serde_json::json!({"text": x.text, "method": x.method, "notes": imp::conv(x.notes), "controls": controls}))
+    }
+    #[cfg(not(feature = "engine"))]
+    {
+        let _ = (json, path, opts);
+        Err(vec![faust_engine_missing()])
+    }
+}
+
 /// One circuit of `bspice verify-faust`: its sidecar (`<name>.faust.json`, if any), then the checks of
 /// bs_engine::export_faust::verify. Ok(None) when the sidecar skips it, with the reason.
 pub fn verify_faust_path(path: &std::path::Path) -> Result<Result<Vec<(String, String, f64, f64, bool, String)>, String>, Vec<DiagJson>> {
@@ -331,16 +355,13 @@ pub fn faust_interface_path(path: &std::path::Path) -> Result<String, Vec<DiagJs
         if io.controls.is_empty() {
             let _ = writeln!(t, "    none");
         }
-        let mut live = 0;
         for k in &io.controls {
             let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
             let log = if k.log { ", log" } else { "" };
-            let on = bs_engine::export_faust::live_capable(&c, k);
-            live += on as usize;
-            let _ = writeln!(t, "  {} {}.{} = {}  ({}{}, {} to {}{})", mark(on), k.part, k.key, k.value, k.kind, taper, k.min, k.max, log);
+            let _ = writeln!(t, "  {} {}.{} = {}  ({}{}, {} to {}{})", mark(k.live), k.part, k.key, k.value, k.kind, taper, k.min, k.max, log);
         }
-        let ports: Vec<&str> = c.parts.iter().filter(|p| bs_engine::export_faust::dk_port(p)).map(|p| p.id.as_str()).collect();
-        let method = if ports.is_empty() && live == 0 { "sos" } else { "dk" };
+        let ports: Vec<&str> = io.ports.iter().map(|s| s.as_str()).collect();
+        let method = io.method.as_str();
         let _ = writeln!(t, "method (default): {method}");
         if !ports.is_empty() {
             let _ = writeln!(t, "kept nonlinear by the dk method: {}", ports.join(", "));

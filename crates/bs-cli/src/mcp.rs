@@ -144,6 +144,12 @@ pub fn tools() -> Vec<Value> {
             json!({"out": {"type": "string"}, "sections": {"type": "array", "items": {"type": "string", "enum": ["summary", "parts", "tran", "ac", "dc", "step", "tol", "spectrum", "diagnostics", "appendix"]}, "description": "sections to include, default all"}, "runMissing": {"type": "boolean", "description": "also run the analyses the circuit has no setup for, with default settings"}, "theme": {"type": "string", "enum": ["auto", "dark", "light"], "description": "screen colours, default auto (the viewer's own). Printing always uses paper colours"}, "fftProbe": {"type": "string"}, "fftWindow": {"type": "string", "enum": ["hann", "hamming", "blackman", "blackmanharris", "flattop", "rect"]}, "maxChars": {"type": "integer"}, "html": {"type": "boolean", "description": "true: the result also holds the whole HTML"}}),
             &[],
         ),
+        tool(
+            "export_faust",
+            "Write the open circuit as a Faust program (.dsp, for plugins, the web, embedded targets). Method sos: the small-signal transfer as second-order sections. Method dk: the circuit with the distortion of its diodes, BJTs, JFETs and multipliers, and its pots and resistor sliders as live sliders. Options as `bspice export-faust` (docs/FAUST_EXPORT.md): `source` and `output` (default: the AC source or the sine sources, the voltage probes), `method` (auto, sos, dk), `sr` (dk sample rates), `iters` (dk Newton iterations), `controls` (dk live controls, part ids, or \"none\"), `fmax` (sos). `out` writes the file. Returns `text` (the program), `method`, `notes` (W_FAUST: linearized parts, frozen controls, dropped poles), `controls` (the live sliders) and `out` when written.",
+            json!({"source": {"type": "array", "items": {"type": "string"}, "description": "input source ids, in the order of the Faust inputs"}, "output": {"type": "array", "items": {"type": "string"}, "description": "output nets (OUT, or OUT,REF for a difference)"}, "method": {"type": "string", "enum": ["auto", "sos", "dk"]}, "sr": {"description": "dk sample rates in Hz: a number or a list"}, "iters": {"type": "integer"}, "controls": {"type": "array", "items": {"type": "string"}, "description": "part ids of the dk live controls; [\"none\"] freezes them all"}, "fmax": {}, "out": {"type": "string", "description": "a .dsp path to write"}}),
+            &[],
+        ),
         tool("verify_circuit", "Run the open circuit in BetterSPICE and in ngspice and compare (op, transient, AC; the .verify.json next to the file, else automatic settings). Per analysis and signal: error, tolerance, pass.", json!({}), &[]),
         tool("get_events", "Events since the last call (what the user did in the app: circuit.changed with ops, selection.changed, view.changed, sim.state, sim.diags). Empty in headless mode.", json!({}), &[]),
     ])
@@ -169,7 +175,7 @@ pub const APP_ONLY: &[&str] = &["select", "view_focus", "view_set", "open_panel"
 
 /// Tools the MCP server always computes itself (bs-verify, ngspice), on the app's engine-input document when the
 /// app is connected so the result matches what the user sees.
-const LOCAL_WITH_DOC: &[&str] = &["get_report", "verify_circuit"];
+const LOCAL_WITH_DOC: &[&str] = &["get_report", "verify_circuit", "export_faust"];
 
 // ---------------------------------------------------------------- app connection
 
@@ -957,13 +963,13 @@ impl Headless {
                 let d = self.doc_mut()?.clone();
                 Ok(json!({"path": self.path.as_ref().map(|p| p.to_string_lossy().to_string()), "doc": d}))
             }
-            "get_report" | "verify_circuit" => {
+            "get_report" | "verify_circuit" | "export_faust" => {
                 let d = self.doc_mut()?.to_string();
                 let p = self.path.clone();
-                if name == "get_report" {
-                    report_doc(&d, p.as_deref(), a).map_err(tool_err)
-                } else {
-                    Ok(verify_doc(&d, p.as_deref()))
+                match name {
+                    "get_report" => report_doc(&d, p.as_deref(), a).map_err(tool_err),
+                    "export_faust" => faust_doc(&d, p.as_deref(), a),
+                    _ => Ok(verify_doc(&d, p.as_deref())),
                 }
             }
             "list_examples" => hub::native("list_examples", a).unwrap(),
@@ -1194,6 +1200,21 @@ pub fn report_doc(json: &str, path: Option<&std::path::Path>, a: &Value) -> Resu
     let mut r = json!({"out": out.to_string_lossy(), "bytes": html.len(), "text": html_text(&html, max)});
     if a.get("html").and_then(|v| v.as_bool()).unwrap_or(false) {
         r["html"] = json!(html);
+    }
+    Ok(r)
+}
+
+/// `export_faust`: the Faust program of a document saved at `path` (sheet files resolve next to it), written to `out`
+/// when given. The options are `bspice export-faust`'s, as JSON (bs_engine::export_faust::FaustOpts::from_json).
+pub fn faust_doc(json: &str, path: Option<&std::path::Path>, a: &Value) -> Result<Value, hub::RpcError> {
+    let mut r = crate::sim::export_faust_doc(json, path, a).map_err(diags_err)?;
+    if let Some(o) = a.get("out").and_then(|v| v.as_str()) {
+        let out = PathBuf::from(o);
+        if path.is_some_and(|p| crate::fsx::same_file(p, &out)) {
+            return Err(tool_err(format!("The Faust output {} is the circuit file itself, so it was not written (it would replace the circuit). Pass another `out`, such as a .dsp file.", out.display())));
+        }
+        crate::fsx::write_text(&out, r["text"].as_str().unwrap_or_default()).map_err(tool_err)?;
+        r["out"] = json!(out.to_string_lossy());
     }
     Ok(r)
 }
@@ -1753,7 +1774,11 @@ impl Session {
                         }
                         let path = v.get("path").and_then(|p| p.as_str()).map(PathBuf::from);
                         let text = doc.to_string();
-                        let r = if name == "get_report" { report_doc(&text, path.as_deref(), args).map_err(tool_err)? } else { verify_doc(&text, path.as_deref()) };
+                        let r = match name {
+                            "get_report" => report_doc(&text, path.as_deref(), args).map_err(tool_err)?,
+                            "export_faust" => faust_doc(&text, path.as_deref(), args)?,
+                            _ => verify_doc(&text, path.as_deref()),
+                        };
                         return Ok((r, "app"));
                     }
                     Err(e) if e.code == hub::E_NO_UI => self.app = None,
@@ -2160,6 +2185,25 @@ mod platform_tests {
             {"op": "add", "part": {"type": "gnd", "id": "G1", "pins": [[0, 4]]}}
         ]})).unwrap();
         h.call("simulate", &json!({"analysis": "op"})).expect("a circuit with parts runs");
+    }
+
+    /// export_faust works on the open document: the Baxandall tone control comes out as a dk program with its two
+    /// potentiometers as live sliders; `out` writes the text, and an unknown option is refused with its name.
+    #[test]
+    fn export_faust_writes_a_dk_program_with_live_controls() {
+        let mut h = Headless::default();
+        let bsc = format!("{}/../../examples/audio/baxandall-bass-treble-tone-control-op-amp.bsc", env!("CARGO_MANIFEST_DIR"));
+        h.call("open_circuit", &json!({"path": bsc})).unwrap();
+        let out = std::env::temp_dir().join(format!("bs-mcp-faust-{}.dsp", std::process::id()));
+        let r = h.call("export_faust", &json!({"method": "dk", "sr": [48000], "out": out.to_string_lossy()})).unwrap();
+        assert_eq!(r["method"], "dk", "{r}");
+        assert_eq!(r["controls"], json!(["P1", "P2"]), "{r}");
+        let text = r["text"].as_str().unwrap();
+        assert!(text.contains("hslider(\"P1\""), "{text}");
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), text);
+        let _ = std::fs::remove_file(&out);
+        let e = h.call("export_faust", &json!({"metod": "dk"})).expect_err("unknown option");
+        assert!(e.message.contains("metod"), "{}", e.message);
     }
 
     /// A run held as columns (bs_cols markers, 8 bytes a number) answers simulate, get_waveform, get_measurements and

@@ -618,6 +618,11 @@ table.meas.spec td { white-space: normal; overflow-wrap: anywhere; }
 .exp-row .seg { justify-self: start; }
 .exp-prev { padding: 14px; display: grid; place-items: center; min-height: 0; overflow: auto; background: var(--ground); }
 .exp-prev img { max-width: 100%; max-height: 100%; border: 1px solid var(--rule); }
+.fx-prev { place-items: stretch; align-content: start; gap: 8px; }
+.fx-prev pre { margin: 0; font: 11.5px/1.45 'JetBrains Mono', monospace; color: var(--text); white-space: pre; overflow: auto; }
+.fx-checks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 400; }
+.fx-checks label { display: inline-flex; align-items: center; gap: 4px; }
+.fx-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
 .logic-host { position: absolute; inset: 0; }
 .prow .btn2 { justify-self: start; }
 

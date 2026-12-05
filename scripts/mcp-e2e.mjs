@@ -89,7 +89,7 @@ const init = await rpc('initialize', { protocolVersion: '2025-06-18', clientInfo
 check(!!init.result?.serverInfo, 'initialize', init.result?.serverInfo?.name);
 const tl = await rpc('tools/list', {});
 const names = tl.result.tools.map(t => t.name);
-for (const n of ['create_symbol', 'create_part', 'place_part', 'parts_list', 'parts_get', 'symbols_list', 'list_examples', 'open_example', 'import_file', 'run_analysis', 'get_report', 'verify_circuit'])
+for (const n of ['create_symbol', 'create_part', 'place_part', 'parts_list', 'parts_get', 'symbols_list', 'list_examples', 'open_example', 'import_file', 'run_analysis', 'get_report', 'verify_circuit', 'export_faust'])
   check(names.includes(n), `tool ${n} listed`);
 check(names.every(n => /^[a-zA-Z0-9_-]{1,64}$/.test(n)), 'tool names are valid MCP names');
 

@@ -40,6 +40,18 @@ bspice verify-faust <file.bsc|folder>...
 The notes of the export (code `W_FAUST`) go to stderr as JSON lines, so the program on stdout stays clean. An error
 goes to stdout as a JSON line and the command exits with 1. `bspice verify-faust` is described below.
 
+## In the app and for agents
+
+- **File > Export Faust program (.dsp)…** opens a dialog that shows the program as the options change: the method
+  (Auto names the one it takes), the inputs and outputs (ticked: the defaults), and for `dk` the live sliders and the
+  sample rates. Its notes show under the program. Export .dsp saves `<name>.dsp` (a download in the browser), Copy
+  puts the text on the clipboard. Sheets are flattened first, as for the SPICE netlist. The desktop app and the
+  browser both run the export in the WASM engine (`exportFaust`, `faustInterface`).
+- The MCP tool **`export_faust`** takes the options of the command as JSON (`source`, `output` and `controls` as
+  lists, `method`, `sr`, `iters`, `fmax`) and returns `{text, method, notes, controls}`; `out` also writes the file.
+  `bspice mcp` computes it itself, on the window's document when the app runs (`get_engine_input`), else on the
+  headless one. `bspice app export-faust` calls it from a shell.
+
 ## What the export takes
 
 - **Inputs**: the AC source of Setup (`sim.ac.source`). When the circuit has none, every sine source (`vsin`). An
@@ -273,5 +285,8 @@ circuits and skips 1.
 | `crates/bs-engine/src/devices/semi/{diode,bjt,jfet}.rs` | `dk`, `dk_cap`, `dk_caps`: each device's parameters at its temperature, and its capacitances at a bias |
 | `crates/bs-engine/tests/export_faust.rs` | The `sos` tests of the table above, and a compile of every program (either method) when `faust` is on the PATH |
 | `crates/bs-engine/tests/export_faust_dk.rs` | `verify-faust` on the audio examples, the Faust programs against the Rust model with `faustprobe` (controls moved too), the Baxandall at 25 pairs of pot positions, resistor sliders, `controls`, and small cases |
-| `crates/bs-cli/src/main.rs`, `crates/bs-cli/src/sim.rs` | `bspice export-faust`, `--list` and `bspice verify-faust` |
+| `crates/bs-cli/src/main.rs`, `crates/bs-cli/src/sim.rs` | `bspice export-faust`, `--list` and `bspice verify-faust`; `export_faust_doc`, shared with the MCP tool |
+| `crates/bs-cli/src/mcp.rs` | The MCP tool `export_faust` (`faust_doc`) |
+| `crates/bs-wasm/src/lib.rs` | `exportFaust` and `faustInterface` for the UI; the options are read by `FaustOpts::from_json` |
+| `ui/src/panels/export/ExportFaust.tsx`, `ui/src/engine/wasm.ts` | The File > Export Faust program dialog and its WASM calls |
 | `tools/faust/verify.py` | The `sos` faustprobe rows of the table above: each program rendered and compared with its coefficients and with the analog cascade |
