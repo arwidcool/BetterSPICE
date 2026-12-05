@@ -1,0 +1,49 @@
+# Allowed mentions of the OLD version in a release sweep (tools/release/version_sweep.py).
+# One line per rule:   file glob ||| regex ||| reason          (the reason is required)
+# The glob is matched against the label the sweep prints: a repo path, site/<path> (website source),
+# site-tools/<path>, staging/<path> (a --site folder) or extra/<file>. {V} stands for the old version being swept
+# (in the glob and in the regex), so the same rules serve every release. Everything not matched here fails the sweep.
+# A mention is allowed only when it is history: a dated measurement, "from X" in a feature note, a release note of that
+# version, a test fixture. A mention that says what is current (banner, badge, download, "Version X for Windows") is
+# never allowed: fix it. Add a line only with a reason a reader can check.
+
+# ---- dated measurements and feature history, in any text -------------------------------------------------------
+* ||| [Mm]easured (on|with|in) {V} ||| a measurement stays dated with the version it was taken on
+* ||| ^(?!.*class="n")(?!.*\$\{N\.).*\({V}, \d{1,2} [A-Z][a-z]+ 20\d\d ||| "(1.0.0, 28 November 2026)": a dated figure; a table row that prints today's number is not matched, it must name the new version
+* ||| \d{1,2} [A-Z][a-z]+ 20\d\d, {V}\b ||| a result dated "5 December 2026, 1.1.0" names the run it came from
+* ||| \d{1,2} [A-Z][a-z]+ 20\d\d \({V}[,)] ||| "29 November 2026 (1.0.0)": a dated measurement
+* ||| {V} \(\d{1,2} [A-Z][a-z]+ 20\d\d ||| "1.0.0 (28 November 2026)": a dated measurement
+* ||| \b{V} run\b ||| "the 1.0.0 run": a named earlier run
+* ||| (In|in|Of|of) the {V} (catalog|run|gate|hunt|release) ||| names an earlier release as the place a result comes from
+* ||| Pictures retaken with {V} on \d ||| a dated picture note
+* ||| (from|From|since|Since|New in|new in|Before|before|Added in|added in|introduced in) (version )?{V}\b ||| a feature note naming the release that introduced it
+* ||| \*\*{V}\*\*|{V} (added|brought|gave|made) ||| the release history in the What's new and README summaries
+* ||| (\(|, ){V}(\)|,|\.|:)? (hunt|HX|V\d|the) ||| "(1.0.0 hunt)": the review a note comes from
+* ||| BetterSPICE/{V} ||| a sample user-agent string in the privacy text
+
+* ||| , {V}(\.\*\*| \(\w+\)\.\*\*)|\*\*[^*]*\({V}\)|\({V}[;)]|\({V}\):|^\W*{V}: ||| a feature note that names the release that introduced or changed it ("..., 1.0.0.**", "(1.0.0)")
+
+# ---- source comments: a comment naming the release a change belongs to is history ------------------------------
+crates/** ||| (?<!:)//|/\*|\*/|^\s*\* ||| source comment
+src-tauri/** ||| (?<!:)//|/\*|\*/|^\s*\* ||| source comment
+ui/src/** ||| (?<!:)//|/\*|\*/|^\s*\* ||| source comment
+scripts/** ||| ^\s*#|(?<!:)//|"""|\(1\.0\.0's ||| script comment or docstring
+web/** ||| (?<!:)//|^\s*\* ||| source comment
+codemagic.yaml ||| ^\s*# ||| build config comment
+tools/manual/scenes*.mjs ||| (?<!:)// ||| manual scene script comment
+tools/qa/** ||| (?<!:)//|/\*|^\s*#|"""|^\s*\* ||| QA script header: the release a check was written for
+
+# ---- whole files that are history or test data -----------------------------------------------------------------
+docs/release/{V}-* ||| . ||| the change list of that release
+tools/release-email/** ||| . ||| the release-email tests run on the recorded releases of that version
+tools/report-receiver/** ||| . ||| receiver tests send a sample report that names a version
+tools/test/** ||| . ||| test fixtures and golden data that name the version they were taken on
+ui/tests/** ||| . ||| UI tests with sample versions
+crates/*/tests/** ||| . ||| engine tests; headers name the review the check came from
+verification/** ||| . ||| verification circuits and generators note the release that added them
+scripts/release/test_*.py ||| . ||| release script tests use a sample earlier version
+crates/bs-update/src/** ||| "{V}"|{V}"|\({V} ||| update-check tests use a sample installed version
+src-tauri/src/update.rs ||| {V} ||| update tests use sample versions
+ui/src/shell/whatsnew.ts ||| version: '{V}' ||| the What's new entry of that release (history)
+ui/public/guide/** ||| . ||| the in-app guide names earlier releases in its history notes (the sweep checks its own header version through the manual build)
+scripts/release/catalog_snapshot.py ||| catalog-{V} ||| the usage text's example file name

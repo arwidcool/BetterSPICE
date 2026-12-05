@@ -4,7 +4,7 @@
   stage [--out DIR]       update.json with the read-only token, for the builds to carry beside the app. The token comes from
                           ~/.betterspice/update_token.txt (read-only, this repo only; none needed once the repo is public). No token: the file says so
                           and the app can't check by itself (a patch file still installs).
-  publish --version V --commit C --dir DIR [--notes-file F] [--prerelease] [--dry-run]
+  publish --version V --commit C --dir DIR [--notes-file F] [--prerelease] [--dry-run] [--allow-stale-version REASON]
                           one release, tag betterspice-v<V>: every package found in DIR, app.json and its signature, checked by
                           name against the rules below. A draft until everything has arrived.
   add --version V --commit C --dir DIR   more packages on a release that is out, and a new signed app.json listing everything in DIR
@@ -184,10 +184,34 @@ def check_notices():
         sys.exit('third-party notices check failed: ' + (r.stdout + r.stderr).strip())
 
 
+def check_version_sweep(version, reason):
+    """No release goes out while an old version or an old figure is still in the repo or the website source
+    (tools/release/version_sweep.py). --allow-stale-version REASON goes ahead and logs the reason."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    cmd = [sys.executable, '-I', str(root / 'tools' / 'release' / 'version_sweep.py'), '--to', version]
+    site = os.environ.get('BS_SITE_STAGING', '')
+    if site:
+        cmd += ['--site', site]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300, stdin=subprocess.DEVNULL, cwd=root)
+    if r.returncode == 0:
+        print(r.stdout.strip().splitlines()[-1])
+        return
+    log = root / '.claude' / 'version-sweep-override.log'
+    if reason:
+        with open(log, 'a', encoding='utf-8') as f:
+            f.write(f"{datetime.datetime.now().isoformat(timespec='seconds')} publish {version}: {reason}"+chr(10))
+        print(f'version sweep failed, going on because of --allow-stale-version ({reason}); logged in {log}')
+        return
+    tail = chr(10).join((r.stdout + r.stderr).strip().splitlines()[-12:])
+    sys.exit('version sweep failed: the old version or an old figure is still named (details: python tools/release/version_sweep.py --to ' + version + ')' + chr(10) + tail + chr(10) + 'Fix them, or go on with --allow-stale-version "<reason>".')
+
+
 def cmd_publish(a):
     notes = open(a.notes_file, encoding='utf-8').read().strip() if a.notes_file else a.notes
     check_no_mentions(notes)
     check_notices()
+    if not a.dry_run:
+        check_version_sweep(a.version, a.allow_stale_version)
     m = manifest(a.version, a.commit[:8], a.dir, notes, a.min_from)
     check_no_token(m, a.dir)
     for p in m['packages']:
@@ -387,6 +411,7 @@ def main():
     p.add_argument('--bs-patch', default='bs-patch')
     p.add_argument('--prerelease', action='store_true')
     p.add_argument('--dry-run', action='store_true')
+    p.add_argument('--allow-stale-version', default='', metavar='REASON', help='publish although the version sweep fails; the reason is logged')
     q = sub.add_parser('add')
     q.add_argument('--version', required=True)
     q.add_argument('--commit', required=True)

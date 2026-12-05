@@ -9,6 +9,7 @@ One file per work package. `run_tier.py` reads every `*.json` here next to `../t
 | `ib3.json` | The entries that run the tests marked ignored. |
 | `ib4.json` | `ib4-loud-skips`: the self check of the loud skips. |
 | `id10.json` | `live-quality-web`: the browser check of Live quality. |
+| `p18-version-sweep.json` | `version-sweep-selftest` and `version-sweep-report` (prerelease tier, item P18): the self test of `tools/release/version_sweep.py` and the sweep itself in report mode. |
 | `v100.json` | The real-app scripts of 1.0.0. |
 | `v5.json` | `close-box`, `dpi-scale`, `update-local`, `linux-smoke`. |
 | `u1.json` | `mac-sign-plan` (item U1): the Mac signing plan and config, `scripts/installer/mac-sign.test.mjs`. |

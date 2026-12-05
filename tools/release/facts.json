@@ -1,0 +1,25 @@
+{
+  "about": "Figures that change with a release, per release. version_sweep.py --facts-update --to X.Y.Z stores the current values (from ui/public/catalog/categories.json, datasheet-check.json, the dsfix entries of the models-*.json files and the examples/ folder); the sweep looks for the old release's figures in prose and site files. 1.0.0 is as its README and site stated it.",
+  "releases": {
+    "1.0.0": {
+      "date": "2026-11-29",
+      "models": 169574,
+      "datasheet_records": 9294,
+      "datasheet_pass": 1867,
+      "datasheet_partial": 7168,
+      "datasheet_flagged": 259,
+      "examples": 1000
+    },
+    "1.1.0": {
+      "date": "2026-12-05",
+      "models": 160784,
+      "datasheet_records": 12116,
+      "datasheet_pass": 2634,
+      "datasheet_partial": 9289,
+      "datasheet_flagged": 193,
+      "unverified": 148668,
+      "corrected": 303,
+      "examples": 1000
+    }
+  }
+}

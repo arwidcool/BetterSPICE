@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "version-sweep-selftest",
+      "tier": "prerelease",
+      "cmd": ["{py}", "-I", "tools/release/version_sweep.py", "--selftest"],
+      "timeout_s": 60,
+      "lane": "version-sweep",
+      "parse": "exit",
+      "est_s": 3,
+      "doc": "P18: the self test of the release version sweep. It plants an old version in a doc, in a website page and in a package file and checks that each is caught, that a dated line named in the allow list is not, and that 11.0.0, 1.0.0.1, 1.0.0-rc.1 and the version in another project's URL are not matched."
+    },
+    {
+      "id": "version-sweep-report",
+      "tier": "prerelease",
+      "cmd": ["{py}", "-I", "tools/release/version_sweep.py", "--report", "--no-site-tools"],
+      "timeout_s": 120,
+      "lane": "version-sweep",
+      "parse": "exit",
+      "est_s": 10,
+      "doc": "P18: the sweep itself in report mode on the working tree (previous release tag to the workspace version): prints every unexplained mention of the old version or of an old figure, and never fails the tier. The gates (release.py publish, deploy.sh live) are where it fails."
+    }
+  ]
+}

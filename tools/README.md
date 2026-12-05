@@ -20,6 +20,7 @@ This folder holds the scripts around the code: test runners, QA scripts that dri
 | `e2e/` | Browser end-to-end suite that builds the UI and drives it in headless Chrome. |
 | `headless-defaults/` | Generator of the part defaults the command line uses when it adds a part. |
 | `import/` | Generator of the LTspice standard symbol table for the importer. |
+| `release/` | The release version sweep (every place that names the version or a changing figure), its allow list and facts, and the checklist for any release. |
 | `manual/` | Build of the PDF manual and the in-app guide from one set of chapter sources. |
 | `model-index/` | The model catalog pipeline: indexing, audits, validation baking, replacements and retirement. |
 | `mutation/` | The mutation driver of `bspice verify`: plants the engine bugs of `verification/mutations/set.txt` one at a time and counts the ones the suite catches. |

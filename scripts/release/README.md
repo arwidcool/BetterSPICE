@@ -24,7 +24,7 @@ The release chain, run from the build PC. The full flow, in order, is in [RELEAS
 | `public_push.sh` | Builds the filtered public mirror of the repository and checks it. With `--push` it also pushes `main` and the tags to GitHub. |
 | `qpush.sh` | Quick push of the newest local commits onto the existing filtered mirror, for commits that touch no excluded path. |
 | `release.env.example` | The template of `release.env`: names the locations of the work folder, key file, base installs and archive. It holds no secret. |
-| `release.py` | Publishes releases: `stage`, `publish`, `add`, `latest`, `delete`, `list` and `web`. Signs `app.json` and names packages by rule. |
+| `release.py` | Publishes releases: `stage`, `publish`, `add`, `latest`, `delete`, `list` and `web`. Signs `app.json` and names packages by rule. `publish` first runs the version sweep (`tools/release/version_sweep.py`) and stops while it fails, unless `--allow-stale-version "<reason>"` is given (logged). |
 | `smoke_core.sh` | The smoke checks of a built app on Linux and macOS, sourced by `test_linux_smoke.sh` and the Mac smoke script. |
 | `test_linux_patch.sh` | Applies the Linux update patch to a real older package in a clean distro and checks the result. |
 | `test_linux_smoke.sh` | Runs the CLI and a headless start of a built AppImage in a throwaway distro. |
