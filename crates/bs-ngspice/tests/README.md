@@ -7,7 +7,7 @@ Integration tests that run real ngspice decks. Each skips with a message when th
 | File | What it does |
 |---|---|
 | `deck_allowlist.rs` | Every device and code model the loaded ngspice lists (`devhelp`) was reviewed for the deck allowlist (`deck_allow`): an ngspice update or a spinit with one more code model fails here until someone reviews it. |
-| `deck_file_read.rs` | A circuit or model file cannot make ngspice read a file by an absolute path through a code model (`filesource`); the circuit around a left-out card still runs and the warning names the card and why. |
+| `deck_file_read.rs` | A circuit or model file cannot make ngspice read a file by an absolute path through a code model (`filesource`). The circuit around a left-out card still runs and the warning names the card and why. |
 | `deck_quoted_temp.rs` | An element card with `temp`, `temper` or `vt` in quotes (a stimulus file in a temp folder) stopped ngspice or ended its process: it is left out, the circuit around it runs, the warning names it and the next run works. The deck runs in a child process with a 60 s limit, so the test never hangs or goes down with ngspice. |
 | `fatal_parse.rs` | A deck ngspice cannot parse (undefined parameter in a subcircuit header) must leave the next run working with the right answer. |
 | `fix_text.rs` | The E_NGSPICE_MISSING fix text: one short instruction per system (Windows, macOS, Linux), and the real error carries it. |

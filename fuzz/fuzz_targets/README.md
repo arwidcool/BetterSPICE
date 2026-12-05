@@ -1,6 +1,6 @@
 # fuzz_targets
 
-The six cargo-fuzz targets (audit item 2.2). Each is a few lines: it feeds the bytes of one input to a reader and lets libFuzzer look for a panic, a hang or a memory blow-up. They are built from `../Cargo.toml`; how to run them is in [../README.md](../README.md).
+The six cargo-fuzz targets (audit item 2.2). Each is a few lines: it feeds the bytes of one input to a reader and lets libFuzzer look for a panic, a hang or a memory blow-up. They are built from `../Cargo.toml`. How to run them is in [../README.md](../README.md).
 
 | File | What it fuzzes |
 |---|---|
