@@ -1,0 +1,358 @@
+*#### basics/battery-internal-resistance-voltage-sag-alkaline-vs-nimh.bsc
+* Battery internal resistance: an alkaline AA and a NiMH AA sag very differently under a 0.6 A load pulse
+* exported by bs-engine for ngspice
+VBA VBA_int 0 DC 1.5e0
+RBA_R CELL_A VBA_int 2.5e-1
+RLA CELL_A N_10_6 2.2e0
+BSA N_10_6 0 I=V(N_10_6,0)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_16_7,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_16_7,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_16_7,0)-(2.5e0))/(1e-9),0),1)))
+VSAV N_16_7 0 DC 0 PWL(0 0 2e-3 0 2.001e-3 5e0 7e-3 5e0 7.001e-3 0 1.2e-2 0)
+VBB VBB_int 0 DC 1.2e0
+RBB_R CELL_B VBB_int 3e-2
+RLB CELL_B N_10_22 2.2e0
+BSB N_10_22 0 I=V(N_10_22,0)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_16_23,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_16_23,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_16_23,0)-(2.5e0))/(1e-9),0),1)))
+VSBV N_16_23 0 DC 0 PWL(0 0 2e-3 0 2.001e-3 5e0 7e-3 5e0 7.001e-3 0 1.2e-2 0)
+*#### basics/capacitive-divider-with-leakage-dc-vs-ac-split.bsc
+* Capacitive voltage divider with leakage: a fast step divides by the capacitors, then settles to the resistors
+* exported by bs-engine for ngspice
+VS N_4_12 0 DC 0 PWL(0 0 2e-2 0 2.01e-2 5e0 3e-1 5e0)
+VA TOP N_4_12 DC 0 SIN(0 2e0 1e3 0 0 0)
+C1 TOP MID 1e-8
+C2 MID 0 3e-8
+R1 TOP MID 1e6
+R2 MID 0 1e7
+*#### basics/capacitor-charge-sharing.bsc
+* Charge sharing between two capacitors
+* exported by bs-engine for ngspice
+C1 C1 0 1e-5 IC=1e1
+RA C1 0 1e8
+RB C2 0 1e8
+BSW C1 C2 I=V(C1,C2)*2e-1*exp((-2.6021583203494448e1)+(2.6021583203494448e1)*min(max((V(N_15_13,0)-(2e0))/(5e-1),0),1)*min(max((V(N_15_13,0)-(2e0))/(5e-1),0),1)*(3-2*min(max((V(N_15_13,0)-(2e0))/(5e-1),0),1)))
+C2 C2 0 1e-5 IC=0
+VP N_15_13 0 DC 0 PWL(0 0 1e-3 0 1.0001e-3 5e0 1e0 5e0)
+*#### basics/cccs-current-mirror-gain-10-led.bsc
+* Current-controlled current source: a 1 mA signal drives a 10 mA LED
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+R1 VCC IN 5e3
+R2 VCC N_20_12 2.2e2
+D1 N_20_12 K DM_D1
+VX1_SENSE IN 0 0
+FX1 K 0 VX1_SENSE 1e1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### basics/ccvs-4-20ma-loop-receiver.bsc
+* Receiver for a 4 to 20 mA current loop: the loop current becomes 1 to 5 V
+* exported by bs-engine for ngspice
+V24 V24 0 DC 2.4e1
+ITX V24 N_10_12 DC 4e-3 PULSE(4e-3 2e-2 0 1e-2 1e-2 0 2e-2)
+VX1_SENSE N_10_12 0 0
+HX1 OUT 0 VX1_SENSE 2.5e2
+R1 OUT ADC 1e3
+C1 ADC 0 1e-6
+DZ 0 ADC DM_DZ
+.model DM_DZ D(IS=1e-14 N=1.5e0 RS=8e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+*#### basics/ccvs-current-to-voltage-converter.bsc
+* Current-controlled voltage source as a current to voltage converter
+* exported by bs-engine for ngspice
+I1 0 IN DC 0 SIN(0 1e-2 5e1 0 0 0)
+VX1_SENSE IN SN 0
+HX1 OUT 0 VX1_SENSE 1e2
+RS SN 0 4.7e1
+RL OUT 0 1e4
+*#### basics/ccvs-dc-wattmeter-with-multiplier.bsc
+* DC wattmeter: a current-controlled voltage source and an analog multiplier
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VX1_SENSE V12 N_8_15 0
+HX1 IOUT 0 VX1_SENSE 1e0
+IL N_8_15 0 DC 0 PULSE(0 4e0 0 5e-2 5e-2 0 1e-1)
+* M1 (mult) on IOUT 0 V12 0 0 WATT VP15 VN15: approximate-class model, not exported
+VP VP15 0 DC 1.5e1
+VN 0 VN15 DC 1.5e1
+* TP1 (tp) on WATT: approximate-class model, not exported
+*#### basics/delta-wye-transformation-equivalent-networks.bsc
+* Delta to wye transformation: a resistor triangle and its star give the same terminal voltages
+* exported by bs-engine for ngspice
+V1 N_4_8 0 DC 1.2e1
+RS N_4_8 A_delta 1e2
+RAB A_delta B_delta 1.2e2
+RCA A_delta C_delta 3e2
+RBC B_delta C_delta 1.8e2
+RLB B_delta 0 2e2
+RLC C_delta 0 3e2
+V2 N_4_30 0 DC 1.2e1
+RS2 N_4_30 A_wye 1e2
+RA A_wye N_20_30 6e1
+RB N_20_30 B_wye 3.6e1
+RC N_20_30 C_wye 9e1
+RLB2 B_wye 0 2e2
+RLC2 C_wye 0 3e2
+*#### basics/kirchhoff-two-loop-network-mesh-currents.bsc
+* Kirchhoff laws: two batteries and three resistors, branch currents and node voltage
+* exported by bs-engine for ngspice
+V1 N_4_8 0 DC 1e1
+R1 N_4_8 NODE_A 1e2
+R3 NODE_A 0 2e2
+R2 NODE_A N_24_8 5e1
+V2 N_24_8 0 DC 4e0
+*#### basics/lc-tank.bsc
+* LC tank ringing
+* exported by bs-engine for ngspice
+C1 TANK 0 1e-6 IC=5e0
+L1 TANK N_18_6 1e-3
+R1 N_18_6 0 1e0
+*#### basics/led-current-limit.bsc
+* LED with series resistor
+* exported by bs-engine for ngspice
+V1 N_4_2 0 DC 5e0
+R1 N_4_2 LED 2.2e2
+D1 LED 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### basics/mems-32-khz-oscillator-watch-alarm-beeper.bsc
+* A watch-style alarm beeper: a 32.768 kHz MEMS oscillator, two dividers and a piezo buzzer
+* exported by bs-engine for ngspice
+VS V5 0 DC 5e0
+* X1 (xo) on V5 0 CLK V5: approximate-class model, not exported
+* U1 (divider) on CLK TONE 0: approximate-class model, not exported
+* U2 (divider) on TONE GATE 0: approximate-class model, not exported
+* G1 (and): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AG1_ADC [TONE GATE] [ag1_i0 ag1_i1] AG1_adc
+BG1_S0 ag1_s0 0 V = tanh((V(TONE) - 2.5e0)/5e-2)
+CG1_S0 ag1_s0 0 1e-12
+BG1_S1 ag1_s1 0 V = tanh((V(GATE) - 2.5e0)/5e-2)
+CG1_S1 ag1_s1 0 1e-12
+AG1_G [ag1_i0 ag1_i1] ag1_o0 AG1_g
+AG1_DAC [ag1_o0] [ag1_u0] AG1_dac
+BG1_O0 ag1_v0 0 V = 5e0*(min(max(V(ag1_u0), 0), 1))*(min(max(V(ag1_u0), 0), 1))*(3 - 2*(min(max(V(ag1_u0), 0), 1)))
+RG1_O0 ag1_v0 BEEP 5e1
+RB BEEP N_66_15 1e2
+* BZ (buzzer) on N_66_15 0: approximate-class model, not exported
+.model AG1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AG1_g d_and(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AG1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### basics/parallel-resonant-tank-current-magnification-16khz.bsc
+* Parallel resonant tank at 16 kHz: the circulating current is 10 times the current drawn from the source
+* exported by bs-engine for ngspice
+V1 N_4_8 0 DC 0 SIN(0 1e0 1.5915e4 0 0 0)
+RS N_4_8 TANK 1e4
+RL1_DCR L1_dcr 0 1e1
+L1 TANK L1_dcr 1e-3
+C1 TANK 0 1e-7
+*#### basics/pjf-idss-current-source-led.bsc
+* P-channel JFET as a constant-current source for an LED
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 6e0 PWL(0 6e0 1e-2 1.2e1)
+J1 LK VIN VIN JM_J1
+D1 LK N_24_12 DM_D1
+R1 N_24_12 0 4.7e2
+.model JM_J1 PJF(VTO=-2e0 BETA=1e-3 LAMBDA=0 RD=0 RS=0 CGS=0 CGD=0 PB=1e0 IS=1e-14 N=1e0 FC=5e-1 B=1e0 TCV=0 BEX=0 EG=1.11e0)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### basics/potentiometer-dimmer.bsc
+* Potentiometer as adjustable divider
+* exported by bs-engine for ngspice
+V1 N_4_2 0 DC 9e0
+RP1A N_4_2 WIPER 7.05e3
+RP1B WIPER 0 3.0500000000000005e3
+R1 WIPER N_17_6 3.3e2
+D1 N_17_6 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### basics/power-factor-correction-capacitor.bsc
+* Power factor correction with a parallel capacitor
+* exported by bs-engine for ngspice
+V1 LINE 0 DC 0 SIN(0 1.7e2 6e1 0 0 0)
+RS LINE N_12_9 1e-2
+R1 N_12_9 N_14_19 2e1
+L1 N_14_19 0 4e-2
+RSW N_12_9 N_18_15 1e-3
+CP N_18_15 0 6.4e-5
+*#### basics/rc-charge.bsc
+* RC charge and discharge
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 PULSE(0 5e0 0 1e-6 1e-6 5e-3 1e-2)
+R1 IN C1 1e3
+C1 C1 0 1e-6
+*#### basics/rc-integrator-differentiator-square-wave.bsc
+* RC integrator and differentiator on a square wave
+* exported by bs-engine for ngspice
+V1 IN 0 DC -2.5e0 PULSE(-2.5e0 2.5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+R1 IN INTEGRATED 5e4
+C1 INTEGRATED 0 1e-7
+C2 IN DIFFERENTIATED 2e-8
+R2 DIFFERENTIATED 0 1e3
+*#### basics/resistor-divider-as-supply-load-regulation.bsc
+* A resistor divider is not a power supply: the load pulls the output down
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VL N_8_19 0 DC 0 PULSE(0 1e0 5e-3 1e-6 1e-6 1e0 2e0)
+RA V12 DIVIDER 7e3
+RB DIVIDER 0 5e3
+BSL1 DIVIDER N_23_11 I=V(DIVIDER,N_23_11)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_8_19,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_8_19,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_8_19,0)-(2e-1))/(3e-1),0),1)))
+RLD1 N_23_11 0 1e3
+RC V12 N_13_33 7e3
+RD N_13_33 0 5e3
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(V(V12)), abs(0))))*tanh(1e5*(V(N_13_33) - V(BUFFERED) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(V(V12)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(V12) - 0
+BU1_LO xu1_lo 0 V = 0 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(V(V12)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(BUFFERED) - V(xu1_vt))
+BU1_OUT BUFFERED 0 I = V(xu1_io)
+BU1_VP V12 0 I = 1e-3*((max(min(V(V12) - 0 - 0.5, 1), 0))*(max(min(V(V12) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V12) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+BSL2 BUFFERED N_33_31 I=V(BUFFERED,N_33_31)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_8_19,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_8_19,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_8_19,0)-(2e-1))/(3e-1),0),1)))
+RLD2 N_33_31 0 1e3
+*#### basics/rl-step.bsc
+* RL current rise
+* exported by bs-engine for ngspice
+V1 N_4_2 0 DC 0 PULSE(0 1e1 0 1e-6 1e-6 5e-3 1e-2)
+R1 N_4_2 L1 1e2
+L1 L1 0 1e-1
+*#### basics/rlc-damping-comparison.bsc
+* Series RLC step response: overdamped, critical, underdamped
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 PULSE(0 1e0 1e-4 1e-8 1e-8 7e-4 1.5e-3)
+R0 IN N_16_11 1e2
+L0 N_16_11 OVERDAMPED 1e-3
+C0 OVERDAMPED 0 1e-6
+R1 IN N_16_17 6.32e1
+L1 N_16_17 CRITDAMPED 1e-3
+C1 CRITDAMPED 0 1e-6
+R2 IN N_16_23 1e1
+L2 N_16_23 UNDERDAMPED 1e-3
+C2 UNDERDAMPED 0 1e-6
+*#### basics/rlc-series-resonance.bsc
+* RLC series resonance
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e0 5.033e3 0 0 0)
+R1 IN N_11_2 3.3e1
+L1 N_11_2 VC 1e-2
+C1 VC 0 1e-7
+*#### basics/rnet-bus4-led-array-counter-pattern.bsc
+* Four LEDs on a 4-bit counter with one bussed resistor package for their current limits
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999999e-2 1e-1)
+* U1 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [CLK] [au1_i0] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+AU1_LO au1_lo AU1_lo
+AU1_HI au1_hi AU1_hi
+AU1_FF0 au1_hi au1_i0 au1_lo au1_lo au1_o0 au1_n0 AU1_ff
+AU1_FF1 au1_o0 au1_i0 au1_lo au1_lo au1_o1 au1_n1 AU1_ff
+AU1_GT2 [au1_o0 au1_o1] au1_t2 AU1_and
+AU1_FF2 au1_t2 au1_i0 au1_lo au1_lo au1_o2 au1_n2 AU1_ff
+AU1_GT3 [au1_o0 au1_o1 au1_o2] au1_t3 AU1_and
+AU1_FF3 au1_t3 au1_i0 au1_lo au1_lo au1_o3 au1_n3 AU1_ff
+AU1_DAC [au1_o0 au1_o1 au1_o2 au1_o3] [au1_u0 au1_u1 au1_u2 au1_u3] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 Q0 5e1
+BU1_O1 au1_v1 0 V = 5e0*(min(max(V(au1_u1), 0), 1))*(min(max(V(au1_u1), 0), 1))*(3 - 2*(min(max(V(au1_u1), 0), 1)))
+RU1_O1 au1_v1 Q1 5e1
+BU1_O2 au1_v2 0 V = 5e0*(min(max(V(au1_u2), 0), 1))*(min(max(V(au1_u2), 0), 1))*(3 - 2*(min(max(V(au1_u2), 0), 1)))
+RU1_O2 au1_v2 Q2 5e1
+BU1_O3 au1_v3 0 V = 5e0*(min(max(V(au1_u3), 0), 1))*(min(max(V(au1_u3), 0), 1))*(3 - 2*(min(max(V(au1_u3), 0), 1)))
+RU1_O3 au1_v3 Q3 5e1
+D0 Q0 N_20_13 DM_D0
+D1 Q1 N_20_15 DM_D1
+D2 Q2 N_20_17 DM_D2
+D3 Q3 N_20_19 DM_D3
+* N1 (rnet) on 0 N_20_13 N_20_15 N_20_17 N_20_19: approximate-class model, not exported
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_lo d_pulldown
+.model AU1_hi d_pullup
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D0 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### basics/superposition.bsc
+* Two sources, superposition
+* exported by bs-engine for ngspice
+V1 N_4_2 0 DC 1e1
+R1 N_4_2 MID 5e3
+R2 MID 0 5e3
+R3 MID N_19_2 1e3
+I1 0 N_19_2 DC 1e-3
+*#### basics/t-pad-attenuator-two-10db-pads-50-ohm.bsc
+* Two 10 dB T-pad attenuators in a 50 Ω system: 10 dB at the middle, 20 dB at the load
+* exported by bs-engine for ngspice
+V1 N_4_8 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+RS N_4_8 IN 5e1
+RA1 IN N_20_8 2.61e1
+RB1 N_20_8 MID 2.61e1
+RC1 N_20_8 0 3.48e1
+RA2 MID N_38_8 2.61e1
+RB2 N_38_8 OUT 2.61e1
+RC2 N_38_8 0 3.48e1
+RL OUT 0 5e1
+*#### basics/thevenin-equivalent-network-vs-original-load-step.bsc
+* Thevenin equivalent: a three-resistor network and its 8 V and 1.67 kΩ stand-in
+* exported by bs-engine for ngspice
+V1 N_4_8 0 DC 1.2e1
+R1 N_4_8 N_12_8 1e3
+R2 N_12_8 0 2e3
+R3 N_12_8 LOAD_A 1e3
+RLA LOAD_A 0 1e3
+RXA LOAD_A N_26_12 1e3
+BSA N_26_12 0 I=V(N_26_12,0)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_28_13,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_28_13,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_28_13,0)-(2.5e0))/(1e-9),0),1)))
+VSAV N_28_13 0 DC 0 PWL(0 0 5e-3 0 5.0001e-3 5e0 1.2e-2 5e0)
+VT N_4_26 0 DC 8e0
+RT N_4_26 LOAD_B 1.66667e3
+RLB LOAD_B 0 1e3
+RXB LOAD_B N_26_30 1e3
+BSB N_26_30 0 I=V(N_26_30,0)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_28_31,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_28_31,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_28_31,0)-(2.5e0))/(1e-9),0),1)))
+VSBV N_28_31 0 DC 0 PWL(0 0 5e-3 0 5.0001e-3 5e0 1.2e-2 5e0)
+*#### basics/transformer-impedance-reflection.bsc
+* Transformer turns ratio and impedance reflection
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 0 SIN(0 1e1 1e3 0 0 0)
+RS SOURCE PRIMARY 1e2
+RT1_RP PRIMARY XT1_p 1e-6
+RT1_RS LOAD XT1_s 1e-6
+LT1_P XT1_p 0 5e-1
+LT1_S XT1_s 0 4.5e0
+KT1 LT1_P LT1_S 9.999e-1
+RL LOAD 0 9e2
+*#### basics/uln2803-solenoid-valve-driver-paralleled-channels-com-clamp.bsc
+* An 8-channel Darlington array driving four 12 V solenoid valves with two channels in parallel each
+* exported by bs-engine for ngspice
+V1 IN1 0 DC 0 PULSE(0 3.3e0 1e-2 1e-6 1e-6 6e-2 1e0)
+V2 N_8_18 0 DC 0 PULSE(0 3.3e0 3e-2 1e-6 1e-6 6e-2 1e0)
+V3 N_12_22 0 DC 0 PULSE(0 3.3e0 5e-2 1e-6 1e-6 6e-2 1e0)
+V4 N_16_26 0 DC 0 PULSE(0 3.3e0 7e-2 1e-6 1e-6 6e-2 1e0)
+* U1 (darr) on IN1 IN1 N_8_18 N_8_18 N_12_22 N_12_22 N_16_26 N_16_26 0 N_30_7 N_33_13 N_33_13 N_33_17 N_33_17 OUT2 OUT2 OUT1 OUT1: approximate-class model, not exported
+* S4 (solenoid) on N_33_13 N_30_7: approximate-class model, not exported
+* S3 (solenoid) on N_33_17 N_30_7: approximate-class model, not exported
+* S2 (solenoid) on OUT2 N_30_7: approximate-class model, not exported
+* S1 (solenoid) on OUT1 N_30_7: approximate-class model, not exported
+VS N_30_7 0 DC 1.2e1
+*#### basics/vccs-gm-c-integrator-triangle.bsc
+* Voltage-controlled current source and a capacitor make an integrator
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 PWL(0 0 1e-4 1e-1 5e-3 1e-1 5e-3 -1e-1 1e-2 -1e-1 1.01e-2 1e-1 1.5e-2 1e-1 1.5e-2 -1e-1 2e-2 -1e-1 2.01e-2 1e-1 2.5e-2 1e-1 2.5e-2 -1e-1 3e-2 -1e-1)
+G1 0 OUT IN 0 1e-3
+C1 OUT 0 1e-6
+RB OUT 0 1e7
+*#### basics/voltage-divider.bsc
+* Voltage divider with load
+* exported by bs-engine for ngspice
+V1 N_4_2 0 DC 1e1
+R1 N_4_2 VOUT 1e4
+R2 VOUT 0 1e4
+RL VOUT 0 1e4
+*#### basics/wheatstone-bridge-null-detector.bsc
+* Wheatstone bridge: balanced and unbalanced
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 5e0
+R1 N_8_9 A 1e3
+R3 A 0 1e3
+R2 N_8_9 B 1e3
+R4 B 0 1e3
+R5 N_8_9 C 1e3
+R7 C 0 1e3
+R6 N_8_9 D 1e3
+R8 D 0 1.2e3

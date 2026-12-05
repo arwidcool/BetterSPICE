@@ -1,0 +1,140 @@
+*#### motors/bldc-hall-xor-tachometer.bsc
+* Tachometer from the Hall sensors: two XOR gates make six pulses a turn
+* exported by bs-engine for ngspice
+VU N_3_1 0 DC 0 SIN(0 8e0 5e1 0 0 0)
+VV N_9_2 0 DC -6.92820323027551e0 SIN(0 8e0 5e1 0 0 -1.2e2)
+VW N_15_3 0 DC 6.928203230275507e0 SIN(0 8e0 5e1 0 0 -2.4e2)
+V5 VCC 0 DC 5e0
+* M1 (bldc) on N_3_1 N_9_2 N_15_3 HA HB HC VCC 0: approximate-class model, not exported
+RA VCC HA 1e4
+RB VCC HB 1e4
+RC VCC HC 1e4
+* X1 (xor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AX1_ADC [HA HB] [ax1_i0 ax1_i1] AX1_adc
+BX1_S0 ax1_s0 0 V = tanh((V(HA) - 2.5e0)/5e-2)
+CX1_S0 ax1_s0 0 1e-12
+BX1_S1 ax1_s1 0 V = tanh((V(HB) - 2.5e0)/5e-2)
+CX1_S1 ax1_s1 0 1e-12
+AX1_G [ax1_i0 ax1_i1] ax1_o0 AX1_g
+AX1_DAC [ax1_o0] [ax1_u0] AX1_dac
+BX1_O0 ax1_v0 0 V = 5e0*(min(max(V(ax1_u0), 0), 1))*(min(max(V(ax1_u0), 0), 1))*(3 - 2*(min(max(V(ax1_u0), 0), 1)))
+RX1_O0 ax1_v0 N_61_4 5e1
+* X2 (xor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AX2_ADC [N_61_4 HC] [ax2_i0 ax2_i1] AX2_adc
+BX2_S0 ax2_s0 0 V = tanh((V(N_61_4) - 2.5e0)/5e-2)
+CX2_S0 ax2_s0 0 1e-12
+BX2_S1 ax2_s1 0 V = tanh((V(HC) - 2.5e0)/5e-2)
+CX2_S1 ax2_s1 0 1e-12
+AX2_G [ax2_i0 ax2_i1] ax2_o0 AX2_g
+AX2_DAC [ax2_o0] [ax2_u0] AX2_dac
+BX2_O0 ax2_v0 0 V = 5e0*(min(max(V(ax2_u0), 0), 1))*(min(max(V(ax2_u0), 0), 1))*(3 - 2*(min(max(V(ax2_u0), 0), 1)))
+RX2_O0 ax2_v0 TACH 5e1
+RDT TACH N_77_20 3.3e2
+DT N_77_20 0 DM_DT
+.model AX1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AX1_g d_xor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AX1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AX2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AX2_g d_xor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AX2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_DT D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### motors/bldc-sine-drive-with-load-torque.bsc
+* Brushless motor under load: the phase current rises, the speed stays locked
+* exported by bs-engine for ngspice
+VU PU 0 DC 0 SIN(0 8e0 5e1 0 0 0)
+VV N_26_18 0 DC -6.92820323027551e0 SIN(0 8e0 5e1 0 0 -1.2e2)
+VW N_26_29 0 DC 6.928203230275507e0 SIN(0 8e0 5e1 0 0 -2.4e2)
+V5 VCC 0 DC 5e0
+* M1 (bldc) on PU N_26_18 N_26_29 HA HB HC VCC 0: approximate-class model, not exported
+RA VCC HA 1e4
+RB VCC HB 1e4
+RC VCC HC 1e4
+*#### motors/bldc-three-phase-sine-drive-hall.bsc
+* Brushless motor on a three-phase sine drive, with its Hall sensors
+* exported by bs-engine for ngspice
+VU PU 0 DC 0 SIN(0 8e0 5e1 0 0 0)
+VV N_26_18 0 DC -6.92820323027551e0 SIN(0 8e0 5e1 0 0 -1.2e2)
+VW N_26_29 0 DC 6.928203230275507e0 SIN(0 8e0 5e1 0 0 -2.4e2)
+V5 VCC 0 DC 5e0
+* M1 (bldc) on PU N_26_18 N_26_29 HA HB HC VCC 0: approximate-class model, not exported
+RA VCC HA 1e4
+RB VCC HB 1e4
+RC VCC HC 1e4
+*#### motors/discrete-mosfet-h-bridge-motor.bsc
+* Discrete MOSFET H-bridge for a DC motor
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VA A 0 DC 1.2e1 PWL(0 1.2e1 1e-2 1.2e1 1.0001e-2 0 7e-2 0 7.000100000000001e-2 1.2e1 1.5e-1 1.2e1 1.50001e-1 1.2e1)
+VB B 0 DC 1.2e1 PWL(0 1.2e1 1e-2 1.2e1 1.0001e-2 1.2e1 9e-2 1.2e1 9.0001e-2 0 1.5e-1 0 1.50001e-1 0)
+MP1 OA A V12 V12 MM_MP1 L=1e-4 W=1e-4
+DP1_BODY OA V12 DBODY_MP1
+MN1 OA A 0 0 MM_MN1 L=1e-4 W=1e-4
+DN1_BODY 0 OA DBODY_MN1
+MP2 OB B V12 V12 MM_MP2 L=1e-4 W=1e-4
+DP2_BODY OB V12 DBODY_MP2
+MN2 OB B 0 0 MM_MN2 L=1e-4 W=1e-4
+DN2_BODY 0 OB DBODY_MN2
+* M1 (dcmotor) on OA OB: approximate-class model, not exported
+.model MM_MP1 PMOS(LEVEL=1 VTO=-2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MP1 D(IS=1e-12 N=1)
+.model MM_MN1 NMOS(LEVEL=1 VTO=2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MN1 D(IS=1e-12 N=1)
+.model MM_MP2 PMOS(LEVEL=1 VTO=-2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MP2 D(IS=1e-12 N=1)
+.model MM_MN2 NMOS(LEVEL=1 VTO=2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MN2 D(IS=1e-12 N=1)
+*#### motors/h-bridge-speed-direction-ramp.bsc
+* H-bridge driver with PWM speed and direction
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+* U1 (ctrl) on 0 IN1 IN2 0: approximate-class model, not exported
+* U2 (hbridge) on V12 0 IN1 IN2 OUT1 OUT2: approximate-class model, not exported
+* M1 (dcmotor) on OUT1 OUT2: approximate-class model, not exported
+*#### motors/motor-soft-start-rc-gate.bsc
+* Motor soft start with an RC on the MOSFET gate
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VE EN 0 DC 0 PWL(0 0 1e-2 0 1.0001e-2 1.2e1 1e-1 1.2e1 1.00001e-1 0 1.5e-1 0)
+RG EN GATE 1e4
+CG GATE 0 2.2e-6
+* M1 (dcmotor) on V12 DRAIN: approximate-class model, not exported
+D1 DRAIN V12 DM_D1
+MQ1 DRAIN GATE 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 DRAIN DBODY_MQ1
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=3e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### motors/stepper-driver-step-dir-a4988.bsc
+* Stepper driver module (A4988 style) with STEP and DIR
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VS VCC 0 DC 5e0
+* U1 (ctrl) on 0 STEP DIR 0: approximate-class model, not exported
+* U2 (stepdrv) on 0 0 0 0 VCC VCC STEP DIR V12 0 N_35_24 N_35_26 N_35_28 N_35_30 VCC N_35_32: approximate-class model, not exported
+* M1 (stepper) on N_35_24 N_35_26 N_35_28 N_35_30: approximate-class model, not exported
+*#### motors/stepper-full-step-drive.bsc
+* Bipolar stepper in full-step mode
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VS VCC 0 DC 5e0
+* U1 (ctrl) on 0 AIN1 AIN2 BIN1 BIN2 0: approximate-class model, not exported
+* U2 (hbridge2) on AIN1 AIN2 BIN1 BIN2 N_35_21 N_35_23 N_35_25 N_35_27 V12 0 VCC: approximate-class model, not exported
+* M1 (stepper) on N_35_21 N_35_23 N_35_25 N_35_27: approximate-class model, not exported
+*#### motors/stepper-half-step-drive.bsc
+* Bipolar stepper in half-step mode
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VS VCC 0 DC 5e0
+* U1 (ctrl) on 0 AIN1 AIN2 BIN1 BIN2 0: approximate-class model, not exported
+* U2 (hbridge2) on AIN1 AIN2 BIN1 BIN2 N_35_21 N_35_23 N_35_25 N_35_27 V12 0 VCC: approximate-class model, not exported
+* M1 (stepper) on N_35_21 N_35_23 N_35_25 N_35_27: approximate-class model, not exported
+*#### motors/vibration-motor-pulse-driver.bsc
+* Vibration motor driven in pulses
+* exported by bs-engine for ngspice
+V3 V3 0 DC 3.3e0
+VE EN 0 DC 0 PULSE(0 3.3e0 2e-2 1e-6 1e-6 6e-2 2e-1)
+* M1 (dcmotor) on V3 DRAIN: approximate-class model, not exported
+D1 DRAIN V3 DM_D1
+MQ1 DRAIN EN 0 0 MM_MQ1 L=1e-4 W=1e-4
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=1e0 KP=2e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)

@@ -1,0 +1,528 @@
+*#### protection/automotive-load-dump-clamp.bsc
+* Automotive load-dump transient and TVS
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 1.2e1 PWL(0 1.2e1 5e-2 1.2e1 5.01e-2 8e1 2.5e-1 8e1 4e-1 1.2e1)
+RS SOURCE MODULE 4e0
+D1 0 MODULE DM_D1
+RL MODULE 0 1e2
+.model DM_D1 D(IS=1e-12 N=1.5e0 RS=1.2e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=3.86e1 IBV=5e-3)
+*#### protection/efuse-current-limit-and-shutdown.bsc
+* Electronic fuse (eFuse): current limit and thermal shutdown
+* exported by bs-engine for ngspice
+V1 N_8_10 0 DC 1.2e1
+* U1 (loadsw) on N_8_10 OUT N_8_10 N_13_19 0: approximate-class model, not exported
+RIL N_13_19 0 5e4
+C1 OUT 0 2.2e-5
+RL OUT 0 1e1
+BSW OUT N_24_22 I=V(OUT,N_24_22)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_20_10,0)-(2e0))/(5e-1),0),1)*min(max((V(N_20_10,0)-(2e0))/(5e-1),0),1)*(3-2*min(max((V(N_20_10,0)-(2e0))/(5e-1),0),1)))
+RF N_24_22 0 1e0
+VF N_20_10 0 DC 0 PULSE(0 5e0 6e-3 1e-7 1e-7 8e-3 1e0)
+*#### protection/electronic-fuse-adjustable-current-limit-resistor-short-test.bsc
+* Electronic fuse with an adjustable current limit that cuts off a shorted load
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 1.2e1
+* U1 (loadsw) on VIN VOUT VIN N_19_11 0: approximate-class model, not exported
+RIL N_19_11 0 4e4
+CO VOUT 0 1e-5
+RL VOUT 0 1.2e1
+BS1 VOUT N_34_14 I=V(VOUT,N_34_14)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_36_11,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_36_11,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_36_11,0)-(2.5e0))/(1e-9),0),1)))
+RF N_34_14 0 9.5e-1
+VF N_36_11 0 DC 0 PWL(0 0 2e-2 0 2.01e-2 5e0 4e-2 5e0)
+*#### protection/esd-array-surge-clamp.bsc
+* ESD protection array on a data line
+* exported by bs-engine for ngspice
+V1 PULSE 0 DC 0 PULSE(0 1.5e3 5e-8 2e-9 6e-8 3e-8 1e-3)
+R1 PULSE PIN 3.3e2
+* U1 (esd) on PIN N_10_26 0: approximate-class model, not exported
+V2 N_10_26 0 DC 3.3e0
+*#### protection/esd-array-usb-data-line-protection.bsc
+* USB data lines protected by a two-channel ESD array with a VBUS rail
+* exported by bs-engine for ngspice
+VT SRC 0 DC 0 PWL(0 0 5e-7 0 5.049999999999999e-7 1.5e1 6e-7 1.5e1 6.049999999999999e-7 0 2e-6 0)
+VB VBUS 0 DC 5e0
+RS SRC DP 1e2
+* U1 (esd) on DP DM VBUS 0: approximate-class model, not exported
+RD DP 0 1e4
+RM DM 0 1e4
+*#### protection/fuse-blow-on-short.bsc
+* Fast fuse blowing on a short circuit
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+RS N_2_2 N_7_2 5e-1
+* F1 (fuse): exported at its cold resistance; ngspice does not blow it
+RF1 N_7_2 VLOAD 1e-1
+RL VLOAD 0 2.4e1
+BS1 VLOAD 0 I=V(VLOAD,0)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_19_5,0)-(0))/(1e0),0),1)*min(max((V(N_19_5,0)-(0))/(1e0),0),1)*(3-2*min(max((V(N_19_5,0)-(0))/(1e0),0),1)))
+VS1 N_19_5 0 DC 0 PWL(0 0 2e-2 0 2.01e-2 5e0 4e-2 5e0)
+*#### protection/fuse-families.bsc
+* Very fast, fast and slow fuses on the same overload
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 0 PWL(0 0 1e-2 0 1.01e-2 1.2e1 3e0 1.2e1)
+* F1 (fuse): exported at its cold resistance; ngspice does not blow it
+RF1 N_2_2 N_8_7 1e-1
+* F2 (fuse): exported at its cold resistance; ngspice does not blow it
+RF2 N_2_2 N_15_7 1e-1
+* F3 (fuse): exported at its cold resistance; ngspice does not blow it
+RF3 N_2_2 N_22_7 1e-1
+R1 N_8_7 0 4.26e0
+R2 N_15_7 0 4.26e0
+R3 N_22_7 0 4.26e0
+*#### protection/hot-swap-current-limit-sense-resistor-transistor.bsc
+* Hot-swap switch: soft start and a transistor current limit across a sense resistor
+* exported by bs-engine for ngspice
+V12 N_8_8 0 DC 1.2e1
+VG VG 0 DC 2e1
+VE N_8_32 0 DC 0 PULSE(0 1e0 5e-3 1e-6 1e-6 1e0 2e0)
+BSWE VG N_12_18 I=V(VG,N_12_18)*1e0*exp((-2.072326583694641e1)+(2.072326583694641e1)*min(max((V(N_8_32,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_8_32,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_8_32,0)-(2e-1))/(3e-1),0),1)))
+RG N_12_18 GATE 1e4
+CG GATE 0 2.2e-6
+RGP GATE OUT 1e6
+M1 N_8_8 GATE N_17_34 N_17_34 MM_M1 L=1e-4 W=1e-4
+DM1_BODY N_17_34 N_8_8 DBODY_M1
+CM1_GS GATE N_17_34 1.5e-9
+CM1_GD GATE N_8_8 1.5e-10
+RS N_17_34 OUT 1e-1
+Q1 GATE N_17_34 OUT QM_Q1
+CL OUT 0 4.7e-4
+RL OUT 0 2.4e1
+BSWF OUT N_29_43 I=V(OUT,N_29_43)*9.99999999999999e3*exp((-2.993360620892259e1)+(2.993360620892259e1)*min(max((V(N_8_41,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_8_41,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_8_41,0)-(2e-1))/(3e-1),0),1)))
+RF N_29_43 0 1e-1
+VF N_8_41 0 DC 0 PULSE(0 1e0 1.5e-1 1e-6 1e-6 5e-2 2e0)
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### protection/ideal-diode-reverse-battery-protection-versus-schottky.bsc
+* Reverse battery protection with an ideal-diode switch compared with a Schottky diode
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 0 PWL(0 0 1e-3 1.2e1 2e-2 1.2e1 2.01e-2 -1.2e1 4e-2 -1.2e1)
+* U1 (loadsw) on VIN VIDEAL VIN 0: approximate-class model, not exported
+CO VIDEAL 0 2.2e-5
+RL VIDEAL 0 1.2e1
+D1 VIN VSCH DM_D1
+C2 VSCH 0 2.2e-5
+R2 VSCH 0 1.2e1
+.model DM_D1 D(IS=5e-6 N=1.05e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### protection/inductive-kickback-clamp-comparison.bsc
+* Inductive kickback: bare, diode-clamped, and zener-clamped
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 1.2e1
+VG GATE 0 DC 0 PULSE(0 1e1 5e-4 1e-7 1e-7 1.5e-3 4e-3)
+RLA_DCR LA_dcr DRAIN_BARE 2e1
+LA VCC LA_dcr 1e-2
+MA DRAIN_BARE GATE 0 0 MM_MA L=1e-4 W=1e-4
+CMA_GS GATE 0 5e-10
+CMA_GD GATE DRAIN_BARE 5e-11
+RLB_DCR LB_dcr DRAIN_DIODE 2e1
+LB VCC LB_dcr 1e-2
+MB DRAIN_DIODE GATE 0 0 MM_MB L=1e-4 W=1e-4
+CMB_GS GATE 0 5e-10
+CMB_GD GATE DRAIN_DIODE 5e-11
+DB DRAIN_DIODE VCC DM_DB
+RLC_DCR LC_dcr DRAIN_ZENER 2e1
+LC VCC LC_dcr 1e-2
+MC DRAIN_ZENER GATE 0 0 MM_MC L=1e-4 W=1e-4
+CMC_GS GATE 0 5e-10
+CMC_GD GATE DRAIN_ZENER 5e-11
+DC DRAIN_ZENER N_26_13 DM_DC
+DZC VCC N_26_13 DM_DZC
+.model MM_MA NMOS(LEVEL=1 VTO=3e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MB NMOS(LEVEL=1 VTO=3e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_DB D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model MM_MC NMOS(LEVEL=1 VTO=3e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_DC D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DZC D(IS=1e-14 N=1.5e0 RS=3e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=2.4e1 IBV=5e-3)
+*#### protection/industrial-24v-digital-input-divider-zener-clamp-3v3.bsc
+* 24 V digital input for a 3.3 V microcontroller: divider, zener clamp and filter
+* exported by bs-engine for ngspice
+V1 FIELD 0 DC 0 PWL(0 0 1e-3 0 1.1e-3 2.4e1 3e-3 2.4e1 3.0001e-3 6e1 3.1e-3 6e1 3.1001e-3 2.4e1 5e-3 2.4e1)
+R1 FIELD PIN 2.2e4
+DZ 0 PIN DM_DZ
+R2 PIN 0 2.2e3
+C1 PIN 0 1e-9
+* TP1 (tp) on PIN: approximate-class model, not exported
+.model DM_DZ D(IS=1e-14 N=1e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=3.6e0 IBV=5e-3)
+*#### protection/lamp-inrush-tolerant-overcurrent-trip-csa.bsc
+* Lamp circuit protection that ignores the cold-filament inrush but trips on a short
+* exported by bs-engine for ngspice
+V12 N_4_8 0 DC 0 PWL(0 0 1e-3 1.2e1 3e-1 1.2e1)
+V5 VCC 0 DC 5e0
+RS N_4_8 N_17_12 1e-2
+MQ1 LAMP GATE N_17_12 N_17_12 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY LAMP N_17_12 DBODY_MQ1
+* U1 (csa) on N_4_8 N_17_12 IOUT VCC 0: approximate-class model, not exported
+* LP (lamp) on LAMP 0: approximate-class model, not exported
+BS1 LAMP 0 I=V(LAMP,0)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_46_16,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_46_16,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_46_16,0)-(2.5e0))/(1e-9),0),1)))
+VF N_46_16 0 DC 0 PWL(0 0 2e-1 0 2.001e-1 5e0 3e-1 5e0)
+* U2 (ocp) on IOUT GATE 0: approximate-class model, not exported
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### protection/latching-electronic-fuse-12v-ocp-shunt.bsc
+* Latching electronic fuse for a 12 V rail with a shunt and an overcurrent block
+* exported by bs-engine for ngspice
+V1 V12 0 DC 1.2e1
+VF N_38_8 0 DC 0 PWL(0 0 2e-2 0 2.01e-2 5e0 6e-2 5e0)
+RL V12 LOAD 1.2e1
+BS1 V12 LOAD I=V(V12,LOAD)*5e-1*exp((-2.0030118656386467e1)+(2.0030118656386467e1)*min(max((V(N_38_8,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_38_8,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_38_8,0)-(2.5e0))/(1e-9),0),1)))
+MQ1 LOAD GATE CS CS MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY CS LOAD DBODY_MQ1
+RS CS 0 2e-2
+* U1 (ocp) on CS GATE 0: approximate-class model, not exported
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### protection/mains-emi-filter-x2-cmc-y-capacitor-conducted-noise.bsc
+* Mains EMI filter with X2 capacitor, common-mode choke and a second capacitor against 150 kHz noise
+* exported by bs-engine for ngspice
+VM N_4_6 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+VG N_12_6 N_4_6 DC 0 SIN(0 1e1 1.5e5 0 0 0)
+RN N_12_6 LINE 2e1
+* F1 (fuse): exported at its cold resistance; ngspice does not blow it
+RF1 LINE FUSED 1e-1
+CX FUSED 0 1e-7
+RXL1_0 FUSED XL1_m0 3e-1
+LXL1_0 XL1_m0 N_48_8 1e-2
+RXL1_1 0 XL1_m1 3e-1
+LXL1_1 XL1_m1 N_48_12 1e-2
+KXL1 LXL1_0 LXL1_1 9.9e-1
+* U1 (psu_module) on N_48_8 N_48_12 OUT 0: approximate-class model, not exported
+RCY_ESR N_48_8 CY_esr 5e-2
+CY CY_esr N_48_12 4.7e-7
+RL OUT 0 1e1
+*#### protection/mosfet-gate-protection-zener-series-resistor-pulldown.bsc
+* MOSFET gate protection: a series resistor, a zener and a pull-down against a voltage spike
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VG DRV 0 DC 0 PWL(0 0 1e-3 0 1.001e-3 2.8e1 1.005e-3 2.8e1 1.006e-3 1e1 2e-3 1e1 2.001e-3 0 3e-3 0)
+RG DRV GATE 2.2e1
+RGS GATE 0 1e4
+DZ 0 GATE DM_DZ
+MQ1 DRAIN GATE 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 DRAIN DBODY_MQ1
+RL V12 DRAIN 1.2e1
+.model DM_DZ D(IS=1e-14 N=1e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1.5e1 IBV=5e-3)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=3e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### protection/mosfet-soft-start-inrush-limiter.bsc
+* P-MOSFET soft-start (slow gate turn-on)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 PULSE(0 1.2e1 1e-3 1e-6 1e-6 1e0 2e0)
+M1 OUT GATE IN IN MM_M1 L=1e-4 W=1e-4
+DM1_BODY OUT IN DBODY_M1
+CM1_GS GATE IN 1e-10
+CM1_GD GATE OUT 1e-11
+C1 IN GATE 1e-7
+R1 GATE 0 2.2e5
+C2 OUT 0 1e-3
+RL OUT 0 2.4e1
+.model MM_M1 PMOS(LEVEL=1 VTO=-2e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+*#### protection/mov-24v-dc-input-surge-clamp-with-fuse.bsc
+* 24 V DC input protected by a fuse and a varistor against a voltage spike
+* exported by bs-engine for ngspice
+VS SPIKE 0 DC 2.4e1 PWL(0 2.4e1 1e-3 2.4e1 1.001e-3 1.5e2 1.2e-3 1.5e2 1.201e-3 2.4e1 3e-3 2.4e1)
+RS SPIKE N_12_6 2e0
+* F1 (fuse): exported at its cold resistance; ngspice does not blow it
+RF1 N_12_6 RAIL 1.2340677254400191e-2
+* MV1 (varistor): bulk resistance, power-law branch, capacitance (the energy account is the engine's)
+RMV1_RB RAIL xmv1_core 1e0
+BMV1_I xmv1_core 0 I = ((V(xmv1_core) - 0) > 0 ? 1 : -1)*1e-3*(exp(min(3e1*ln(max(abs((V(xmv1_core) - 0)), 1e-30)/4.7e1), 8e1)/8)**8) + 1e-12*(V(xmv1_core) - 0)
+CMV1_C RAIL 0 1e-10
+RCL_ESR RAIL CL_esr 5e-2
+CL CL_esr 0 1e-5
+RL RAIL 0 2.4e1
+*#### protection/mov-mains-surge.bsc
+* Varistor clamping a mains surge
+* exported by bs-engine for ngspice
+VS VLINE N_2_9 DC 0 PWL(0 0 5e-3 0 5.0012e-3 2e3 5.02e-3 1e3 5.1e-3 1e2 5.2e-3 0 2e-2 0)
+VAC N_2_9 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+RLINE VLINE VLOAD 1e1
+* RV1 (varistor): bulk resistance, power-law branch, capacitance (the energy account is the engine's)
+RV1_RB VLOAD xrv1_core 5e-1
+BRV1_I xrv1_core 0 I = ((V(xrv1_core) - 0) > 0 ? 1 : -1)*1e-3*(exp(min(3e1*ln(max(abs((V(xrv1_core) - 0)), 1e-30)/4.3e2), 8e1)/8)**8) + 1e-12*(V(xrv1_core) - 0)
+CRV1_C VLOAD 0 1e-9
+RL VLOAD 0 1e3
+*#### protection/ntc-inrush-current-limiter.bsc
+* NTC thermistor inrush limiter
+* exported by bs-engine for ngspice
+V1 BUS 0 DC 0 PULSE(0 1.7e2 1e-3 1e-5 1e-5 1e0 2e0)
+* RT (ntc) on BUS WITH_NTC: approximate-class model, not exported
+C1 WITH_NTC 0 4.7e-4
+RL1 WITH_NTC 0 1e2
+RW BUS WITHOUT 1e-1
+C2 WITHOUT 0 4.7e-4
+RL2 WITHOUT 0 1e2
+*#### protection/op-amp-input-protection-series-resistor-schottky-clamps.bsc
+* Op-amp input protection with a series resistor and two Schottky clamp diodes
+* exported by bs-engine for ngspice
+V5 VP5 0 DC 5e0
+VS VIN 0 DC -2e1 PWL(0 -2e1 1e-2 2e1 2e-2 -2e1)
+RS VIN IN 1e4
+D1 IN VP5 DM_D1
+D2 0 IN DM_D2
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VP5)), abs(0))))*tanh(1e5*(V(IN) - V(OUT) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VP5)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(VP5) - 0
+BU1_LO xu1_lo 0 V = 0 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VP5)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+BU1_VP VP5 0 I = 1e-3*((max(min(V(VP5) - 0 - 0.5, 1), 0))*(max(min(V(VP5) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VP5) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+.model DM_D1 D(IS=1e-8 N=1e0 RS=5e-1 CJO=7e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-8 N=1e0 RS=5e-1 CJO=7e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### protection/overvoltage-disconnect-pmos.bsc
+* Overvoltage disconnect (zener-triggered P-MOSFET switch)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 5e0 PULSE(5e0 2.5e1 0 5e-2 5e-2 0 1e-1)
+M1 OUT GATE IN IN MM_M1 L=1e-4 W=1e-4
+DM1_BODY OUT IN DBODY_M1
+R1 GATE 0 1e5
+R2 IN N_10_13 1e3
+DZ1 0 N_10_13 DM_DZ1
+R3 N_10_13 N_18_13 1e3
+Q2 GATE N_18_13 IN QM_Q2
+RL OUT 0 1e2
+C1 OUT 0 1e-5
+.model MM_M1 PMOS(LEVEL=1 VTO=-2e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=5e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1.5e1 IBV=5e-3)
+.model QM_Q2 PNP(IS=1.41e-15 BF=1.8e2 NF=1e0 BR=4.977e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=8.06e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=4.95e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1.87e1)
+*#### protection/polarity-insensitive-dc-input-bridge-rectifier-reverse-plug.bsc
+* Polarity-insensitive DC input: a bridge rectifier that accepts the plug either way round
+* exported by bs-engine for ngspice
+V1 JP JM DC 1.2e1 PWL(0 1.2e1 2e-2 1.2e1 2.01e-2 -1.2e1 4e-2 -1.2e1)
+* BR (bridge) on JP JM VOUT 0: approximate-class model, not exported
+C1 VOUT 0 1e-4
+RL VOUT 0 1.2e2
+*#### protection/ptc-resettable-overcurrent-limiter.bsc
+* PTC thermistor as a self-resetting overcurrent limiter
+* exported by bs-engine for ngspice
+V12 VCC 0 DC 1.2e1
+VF FAULT 0 DC 0 PWL(0 0 5e0 0 5.001e0 5e0 2e1 5e0)
+* PT (ptc) on VCC LOAD: approximate-class model, not exported
+RL LOAD 0 1e1
+BS1 LOAD 0 I=V(LOAD,0)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(FAULT,0)-(2.5e0))/(1e-9),0),1)*min(max((V(FAULT,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(FAULT,0)-(2.5e0))/(1e-9),0),1)))
+*#### protection/reverse-polarity-nmos.bsc
+* Reverse-polarity protection with a low-side NMOS
+* exported by bs-engine for ngspice
+VBAT VBAT 0 DC 1.2e1 PWL(0 1.2e1 1e-2 1.2e1 1.01e-2 -1.2e1 2e-2 -1.2e1 2.01e-2 1.2e1 3e-2 1.2e1)
+RL VBAT LOADN 2.4e1
+M1 0 GATE LOADN LOADN MM_M1 L=1e-4 W=1e-4
+DM1_BODY LOADN 0 DBODY_M1
+CM1_GS GATE LOADN 1.5e-9
+CM1_GD GATE 0 1.5e-10
+RG VBAT GATE 1e4
+DZ LOADN GATE DM_DZ
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_DZ D(IS=1e-14 N=1.5e0 RS=5e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1.5e1 IBV=5e-3)
+*#### protection/reverse-polarity-pmos-orientation-and-diode-loss.bsc
+* Reverse-polarity protection: diode loss, P-MOSFET, and the P-MOSFET fitted backwards
+* exported by bs-engine for ngspice
+VB BAT 0 DC 0 PWL(0 0 1e-3 1.2e1 2e-2 1.2e1 2.01e-2 -1.2e1 1e0 -1.2e1)
+D1 BAT DIODE DM_D1
+RL1 DIODE 0 4e0
+M2 BAT 0 PMOS PMOS MM_M2 L=1e-4 W=1e-4
+DM2_BODY BAT PMOS DBODY_M2
+CM2_GS 0 PMOS 1e-9
+CM2_GD 0 BAT 1e-10
+RL2 PMOS 0 4e0
+M3 BACKWARDS 0 BAT BAT MM_M3 L=1e-4 W=1e-4
+DM3_BODY BACKWARDS BAT DBODY_M3
+CM3_GS 0 BAT 1e-9
+CM3_GD 0 BACKWARDS 1e-10
+RL3 BACKWARDS 0 4e0
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model MM_M2 PMOS(LEVEL=1 VTO=-2e0 KP=2e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model MM_M3 PMOS(LEVEL=1 VTO=-2e0 KP=2e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M3 D(IS=1e-12 N=1)
+*#### protection/scr-crowbar.bsc
+* SCR crowbar overvoltage protection
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 5e0 PWL(0 5e0 5e-3 5e0 4e-2 8e0 5e-2 8e0)
+RS N_2_2 N_7_2 2e-1
+* F1 (fuse): exported at its cold resistance; ngspice does not blow it
+RF1 N_7_2 VRAIL 4.061261981781178e-2
+DZ GATE VRAIL DM_DZ
+RG2 GATE 0 1e2
+* SCR1 (scr) on VRAIL 0 GATE: approximate-class model, not exported
+RL VRAIL 0 1e1
+.model DM_DZ D(IS=1e-14 N=1.5e0 RS=5e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.6e0 IBV=5e-3)
+*#### protection/telecom-line-gdt-pptc-tvs-lightning-surge.bsc
+* Telephone line protected by a gas discharge tube, polyfuses and a TVS array
+* exported by bs-engine for ngspice
+VS N_4_10 0 DC 0 PWL(0 0 1e-7 0 1.3e-6 1e3 5e-5 5e2 1e-4 1e2 1.5e-4 0)
+RS N_4_10 LINE 4e1
+* G1 (gdt) on LINE N_12_14 0: approximate-class model, not exported
+RR N_12_14 0 1e0
+* F1 (pptc): exported at its untripped resistance; ngspice does not trip it
+RF1 LINE CARD 1e1
+* F2 (pptc): exported at its untripped resistance; ngspice does not trip it
+RF2 N_12_14 N_22_14 1e1
+RL CARD N_22_14 6e2
+* T1 (esd) on CARD N_22_14 0: approximate-class model, not exported
+*#### protection/three-stage-surge-protection.bsc
+* Coordinated three-stage surge protection (GDT, inductor, TVS)
+* exported by bs-engine for ngspice
+V0 N_10_19 0 DC 2.4e1
+VS SOURCE N_10_19 DC 0 PWL(0 0 1e-5 0 1.4e-5 4e3 2.5e-5 2e3 6e-5 3e2 1e-4 0 1.2e-4 0)
+RS SOURCE LINE 2e1
+* G1 (gdt) on LINE 0: approximate-class model, not exported
+RL1_DCR L1_dcr PROTECTED 5e-2
+L1 LINE L1_dcr 1e-5
+D1 0 PROTECTED DM_D1
+RL PROTECTED 0 1e2
+.model DM_D1 D(IS=1e-12 N=1.5e0 RS=3e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=3.3e1 IBV=5e-3)
+*#### protection/tvs-standoff-voltage-versus-supply-tolerance.bsc
+* TVS standoff voltage: a 12 V part on a 14.4 V rail conducts all the time
+* exported by bs-engine for ngspice
+VS SOURCE 0 DC 0 PWL(0 0 2e-3 1.44e1 2e-2 1.44e1 2.001e-2 4e1 3e-2 4e1 3.001e-2 1.44e1 1e0 1.44e1)
+RS1 SOURCE RAIL_12V_TVS 5e-1
+DT1 0 RAIL_12V_TVS DM_DT1
+RM1 RAIL_12V_TVS 0 1e2
+RS2 SOURCE RAIL_16V_TVS 5e-1
+DT2 0 RAIL_16V_TVS DM_DT2
+RM2 RAIL_16V_TVS 0 1e2
+.model DM_DT1 D(IS=1e-14 N=1.5e0 RS=3e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1.33e1 IBV=5e-3)
+.model DM_DT2 D(IS=1e-14 N=1.5e0 RS=3e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1.78e1 IBV=5e-3)
+*#### protection/tvs-surge-clamp.bsc
+* TVS diode clamping a surge on a 24 V line
+* exported by bs-engine for ngspice
+VS VLINE N_2_9 DC 0 PWL(0 0 2e-5 0 2.8e-5 5e2 4e-5 2.5e2 7e-5 6e1 1.1e-4 0 1.5e-4 0)
+VDC N_2_9 0 DC 2.4e1
+RW VLINE VLOAD 2e0
+D1 0 VLOAD DM_D1
+RL VLOAD 0 2.4e1
+.model DM_D1 D(IS=1e-12 N=1.5e0 RS=7e-2 CJO=5e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=2.7e1 IBV=1e-3)
+*#### protection/usb-data-lines-common-mode-choke-esd-array.bsc
+* USB data lines with an ESD array and a common-mode choke against a discharge and noise
+* exported by bs-engine for ngspice
+V1 N_24_2 0 DC 5e0
+VP N_10_8 N_4_8 DC -3e-1 PULSE(-3e-1 3e-1 0 5e-9 5e-9 5e-8 1e-7)
+VN N_10_16 N_4_8 DC 3e-1 PULSE(3e-1 -3e-1 0 5e-9 5e-9 5e-8 1e-7)
+VC N_4_8 0 DC 0 SIN(0 1e0 2e7 0 0 0)
+RS1 N_10_8 DP 2.2e1
+RS2 N_10_16 N_16_16 2.2e1
+VE N_8_0 0 DC 0 PWL(0 0 2e-9 0 2.7e-9 8e3 6e-8 8e3 6.1e-8 0 1.5e-6 0)
+RE N_8_0 DP 3.3e2
+* U1 (esd) on DP 0 N_16_16 N_27_11 N_24_2 N_27_13: approximate-class model, not exported
+RXL1_0 N_27_11 XL1_m0 1e-1
+LXL1_0 XL1_m0 RXN 1e-5
+RXL1_1 N_27_13 XL1_m1 1e-1
+LXL1_1 XL1_m1 RXP 1e-5
+KXL1 LXL1_0 LXL1_1 9.995e-1
+RL1 RXN 0 4.5e1
+RL2 RXP 0 4.5e1
+*#### protection/usb-port-polyfuse-short-circuit-fault-lamp.bsc
+* USB host port with a resettable polyfuse and a fault lamp on a shorted cable
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* F1 (pptc): exported at its untripped resistance; ngspice does not trip it
+RF1 VCC VBUS 2.1000000000000002e-1
+RCB_ESR VBUS CB_esr 5e-2
+CB CB_esr 0 1e-4
+RL VBUS 0 1.2e1
+BS1 VBUS 0 I=V(VBUS,0)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_34_7,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_34_7,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_34_7,0)-(2.5e0))/(1e-9),0),1)))
+VF N_34_7 0 DC 0 PWL(0 0 1e-2 0 1.01e-2 5e0 5e-1 5e0)
+R1 VCC REF 1e4
+R2 REF 0 4.02e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(REF) - V(VBUS) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi FAULT 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(FAULT))/1e1)) > 0 ? ((((V(au1_oi) - V(FAULT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(FAULT))/1e1))*(((V(au1_oi) - V(FAULT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(FAULT))/1e1)) - 0.5*1e-6) : 0)
+R3 FAULT N_34_24 4.7e2
+D3 N_34_24 0 DM_D3
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### protection/usb-port-short-circuit-hiccup-ocp.bsc
+* USB port short-circuit protection that retries every 5 ms (hiccup mode)
+* exported by bs-engine for ngspice
+V1 VBUS 0 DC 5e0
+VF N_38_8 0 DC 0 PWL(0 0 1.5e-2 0 1.51e-2 5e0 4.2e-2 5e0 4.21e-2 0 6e-2 0)
+RL VBUS LOAD 1e1
+BS1 VBUS LOAD I=V(VBUS,LOAD)*4.999999999999999e0*exp((-2.233270374938051e1)+(2.233270374938051e1)*min(max((V(N_38_8,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_38_8,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_38_8,0)-(2.5e0))/(1e-9),0),1)))
+MQ1 LOAD GATE CS CS MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY CS LOAD DBODY_MQ1
+RS CS 0 5e-2
+* U1 (ocp) on CS GATE 0: approximate-class model, not exported
+RCL_ESR VBUS CL_esr 2e-2
+CL CL_esr LOAD 1e-5
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### protection/usb-vbus-hot-plug-overshoot-ceramic-damping.bsc
+* USB VBUS hot plug: cable inductance rings a ceramic capacitor to almost twice the supply
+* exported by bs-engine for ngspice
+VU CABLE 0 DC 0 PULSE(0 5e0 2e-5 5e-7 5e-7 1e0 2e0)
+RLC1_DCR LC1_dcr CERAMIC 5e-2
+LC1 CABLE LC1_dcr 1.5e-6
+RCC1_ESR CERAMIC CC1_esr 5e-3
+CC1 CC1_esr 0 2.2e-5
+RLD1 CERAMIC 0 5e1
+RLC2_DCR LC2_dcr WITH_TVS 5e-2
+LC2 CABLE LC2_dcr 1.5e-6
+RCC2_ESR WITH_TVS CC2_esr 5e-3
+CC2 CC2_esr 0 2.2e-5
+RLD2 WITH_TVS 0 5e1
+DT2 0 WITH_TVS DM_DT2
+RLC3_DCR LC3_dcr DAMPED 5e-2
+LC3 CABLE LC3_dcr 1.5e-6
+RCC3_ESR DAMPED CC3_esr 5e-3
+CC3 CC3_esr 0 2.2e-5
+RLD3 DAMPED 0 5e1
+RCE3_ESR DAMPED CE3_esr 5e-1
+CE3 CE3_esr 0 1e-4
+.model DM_DT2 D(IS=1e-14 N=1.5e0 RS=3e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6.4e0 IBV=5e-3)
+*#### protection/uvlo-comparator-load-disconnect.bsc
+* Undervoltage lockout with hysteresis (load disconnect)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 6e0 PULSE(6e0 1.2e1 0 5e-2 5e-2 0 1e-1)
+R1 IN SENSE 1e4
+R2 SENSE 0 1e4
+RH N_11_11 SENSE 2.2e5
+VR N_8_49 0 DC 4.5e0
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SENSE) - V(N_8_49) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(IN) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi N_11_11 1e1
+BU1_Q IN 0 I = 1e-4*(min(max(((V(IN) - 0) - 0.5)/1,0),1)*min(max(((V(IN) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(IN) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(N_11_11))/1e1)) > 0 ? ((((V(au1_oi) - V(N_11_11))/1e1)) < 1e-6 ? (((V(au1_oi) - V(N_11_11))/1e1))*(((V(au1_oi) - V(N_11_11))/1e1))/(2*1e-6) : (((V(au1_oi) - V(N_11_11))/1e1)) - 0.5*1e-6) : 0)
+BS1 IN LOAD I=V(IN,LOAD)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_11_11,0)-(3.6e0))/(8.999999999999999e-1),0),1)*min(max((V(N_11_11,0)-(3.6e0))/(8.999999999999999e-1),0),1)*(3-2*min(max((V(N_11_11,0)-(3.6e0))/(8.999999999999999e-1),0),1)))
+RL LOAD 0 4.7e1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)

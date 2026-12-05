@@ -1,0 +1,477 @@
+*#### electromechanical/cable-voltage-drop-wireseg.bsc
+* Voltage drop in a 10 m cable to a 12 V lamp load
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+* J1 (conn) on V12 0: approximate-class model, not exported
+RW1_DCR LW1_dcr LOAD 3.448000000000001e-1
+LW1 V12 LW1_dcr 2.0144852171481603e-5
+RW2_DCR LW2_dcr RET 3.448000000000001e-1
+LW2 0 LW2_dcr 2.0144852171481603e-5
+* J2 (conn) on LOAD RET: approximate-class model, not exported
+RL LOAD RET 2.4e1
+* TP1 (tp) on V12: approximate-class model, not exported
+* TP2 (tp) on LOAD: approximate-class model, not exported
+* TP3 (tp) on RET: approximate-class model, not exported
+*#### electromechanical/dip-switch-decoder-138.bsc
+* DIP-switch address into a 74HC138 decoder
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+* SW1 (sw) on V5 A V5 B V5 C V5 G2A: approximate-class model, not exported
+* U1 (logic) on A B C G2A 0 V5 N_25_5 0 N_25_7 Y5 N_25_10 N_25_13 N_25_15 N_25_17 N_25_19 V5: approximate-class model, not exported
+R1 A 0 1e4
+R2 B 0 1e4
+R3 C 0 1e4
+R4 G2A 0 1e4
+D0 N_37_26 N_25_19 DM_D0
+RD0 N_37_26 V5 6.8e2
+D1 N_37_22 N_25_17 DM_D1
+RD1 N_37_22 V5 6.8e2
+D2 N_37_18 N_25_15 DM_D2
+RD2 N_37_18 V5 6.8e2
+D3 N_37_14 N_25_13 DM_D3
+RD3 N_37_14 V5 6.8e2
+D4 N_37_10 N_25_10 DM_D4
+RD4 N_37_10 V5 6.8e2
+D5 N_37_6 Y5 DM_D5
+RD5 N_37_6 V5 6.8e2
+D6 N_37_2 N_25_7 DM_D6
+RD6 N_37_2 V5 6.8e2
+D7 N_37__2 N_25_5 DM_D7
+RD7 N_37__2 V5 6.8e2
+.model DM_D0 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D7 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/dpdt-motor-reversing.bsc
+* DPDT relay reversing a DC motor
+* exported by bs-engine for ngspice
+VCC V12 0 DC 1.2e1
+* K1 (relay) on V12 N_9_15 MA V12 0 MB 0 V12: approximate-class model, not exported
+D1 N_9_15 V12 DM_D1
+Q1 N_9_15 N_9_19 0 QM_Q1
+RB N_5_19 N_9_19 2.2e3
+VIN N_5_19 0 DC 0 PULSE(0 5e0 4e-1 1e-5 1e-5 4e-1 8e-1)
+* M1 (dcmotor) on MA MB: approximate-class model, not exported
+RS MA N_18_22 4.7e1
+CS N_18_22 MB 1e-6
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### electromechanical/high-side-pmos-load-switch.bsc
+* High-side P-channel load switch with logic-level control
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VE EN 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 2.499999e-3 5e-3)
+MQ1 LOAD GATE V12 V12 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY LOAD V12 DBODY_MQ1
+R1 V12 GATE 1e5
+Q2 GATE N_18_34 0 QM_Q2
+R2 EN N_18_34 2.2e3
+RL LOAD 0 1e2
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-2e0 KP=1e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model QM_Q2 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+*#### electromechanical/latching-relay-set-reset.bsc
+* Latching relay: set and reset buttons
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+* SW1 (sw) on V5 N_6_6: approximate-class model, not exported
+* SW2 (sw) on V5 N_12_6: approximate-class model, not exported
+* K1 (relay_latch) on N_6_6 0 N_12_6 0 V5 NO NC: approximate-class model, not exported
+R1 NO N_24_10 3.3e2
+D1 N_24_10 0 DM_D1
+R2 NC N_28_9 3.3e2
+D2 N_28_9 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/latching-relay-single-coil-driven-by-h-bridge.bsc
+* Single-coil latching relay set and reset by an H-bridge driver
+* exported by bs-engine for ngspice
+V5 VM 0 DC 5e0
+V12 V12 0 DC 1.2e1
+VS1 IN1 0 DC 0 PWL(0 0 6e-2 0 6.01e-2 5e0 8e-2 5e0 8.01e-2 0 1e-1 0)
+VS2 IN2 0 DC 0 PWL(0 0 1e-2 0 1.01e-2 5e0 3e-2 5e0 3.01e-2 0 1e-1 0)
+* U1 (hbridge) on VM 0 IN1 IN2 OUT1 OUT2: approximate-class model, not exported
+* K1 (relay_latch) on OUT2 OUT1 V12 LNO LNC: approximate-class model, not exported
+* LNO (lamp) on LNO 0: approximate-class model, not exported
+* LNC (lamp) on LNC 0: approximate-class model, not exported
+*#### electromechanical/low-side-nmos-load-switch.bsc
+* Low-side N-channel load switch with flyback diode
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VE EN 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 9.999999e-3 2e-2)
+* K1 (relay) on V12 DRAIN V12 LOAD: approximate-class model, not exported
+D1 DRAIN V12 DM_D1
+MQ1 DRAIN N_22_34 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 DRAIN DBODY_MQ1
+R1 EN N_22_34 1e2
+R2 N_22_34 0 1e5
+RD2 LOAD N_42_14 4.7e2
+D2 N_42_14 0 DM_D2
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=1e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/mcu-toggle-latching-relay-with-contact-feedback.bsc
+* One-button toggle for a dual-coil latching relay that reads its own contact back
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+V12 V12 0 DC 1.2e1
+* U1 (mcu) on VCC 0 BTN FB FBN RST SET: approximate-class model, not exported
+BSB 0 BTN I=V(0,BTN)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_7_14,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_7_14,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_7_14,0)-(2.5e0))/(1e-9),0),1)))
+VB N_7_14 0 DC 0 PWL(0 0 2e-2 0 2.01e-2 5e0 4e-2 5e0 4.01e-2 0 1.5e-1 0 1.501e-1 5e0 1.7e-1 5e0 1.701e-1 0 2.7e-1 0 2.701e-1 5e0 2.9e-1 5e0 2.901e-1 0 3.5e-1 0)
+* U2 (darr) on RST SET 0 0 0 0 0 0 VCC 0 0 0 0 0 N_43_23 N_43_25: approximate-class model, not exported
+* K1 (relay_latch) on VCC N_43_23 VCC N_43_25 0 LNO LNC 0 FB FBN: approximate-class model, not exported
+* LNC (lamp) on V12 LNC: approximate-class model, not exported
+* LNO (lamp) on V12 LNO: approximate-class model, not exported
+*#### electromechanical/mux-scanner-4051.bsc
+* 4051 analog mux scanning eight inputs
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+RL0 V5 N_8_9 1e3
+RL1 N_8_9 N_8_11 1e3
+RL2 N_8_11 N_8_13 1e3
+RL3 N_8_13 N_8_15 1e3
+RL4 N_8_15 N_8_17 1e3
+RL5 N_8_17 N_8_19 1e3
+RL6 N_8_19 N_8_21 1e3
+RL7 N_8_21 N_8_23 1e3
+RL8 N_8_23 0 1e3
+* U1 (amux) on N_8_9 N_8_11 N_8_13 N_8_15 N_8_17 N_8_19 N_8_21 N_8_23 Z S0 S1 S2 0 V5 0 0: approximate-class model, not exported
+RZ Z 0 1e5
+* U2 (logic) on V5 CLOCK 0 0 0 0 V5 0 V5 V5 QD S2 S1 S0 RCO V5: approximate-class model, not exported
+VCLK CLOCK 0 DC 0 PULSE(0 5e0 0 1e-8 1e-8 5e-4 1e-3)
+*#### electromechanical/ntc-thermal-shutdown.bsc
+* NTC thermal shutdown with relay
+* exported by bs-engine for ngspice
+VCC V12 0 DC 1.2e1
+* RT1 (ntc) on V12 SENSE: approximate-class model, not exported
+RB1 SENSE 0 3.6e3
+R2 V12 VREF 1e4
+R3 VREF 0 1e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 2e-1 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(VREF) - V(SENSE) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 1e-1
+BU1_RST au1_rst 0 V = (-1e-1) - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd) - 1e-1)/1e-3) + tanh((V(au1_vd) + 1e-1)/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(V12) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi COMPARATOR_OUT 1e1
+BU1_Q V12 0 I = 1e-4*(min(max(((V(V12) - 0) - 0.5)/1,0),1)*min(max(((V(V12) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(V12) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(COMPARATOR_OUT))/1e1))*(((V(au1_oi) - V(COMPARATOR_OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) - 0.5*1e-6) : 0)
+RB COMPARATOR_OUT N_22_12 4.7e3
+Q1 N_22_8 N_22_12 0 QM_Q1
+* K1 (relay) on V12 N_22_8 V12 HEATER: approximate-class model, not exported
+D1 N_22_8 V12 DM_D1
+RH HEATER 0 2.4e1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### electromechanical/optocoupler-isolated-switch.bsc
+* Optocoupler isolated MOSFET switch
+* exported by bs-engine for ngspice
+VIN VIN 0 DC 0 PULSE(0 5e0 2e-4 1e-7 1e-7 1e-3 2e-3)
+R1 VIN N_7_7 3.3e2
+* U1 (opto) on N_7_7 0 N_13_2 GATE: approximate-class model, not exported
+RE GATE 0 1e4
+M1 DRAIN GATE 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN DBODY_M1
+CM1_GS GATE 0 1.5e-9
+CM1_GD GATE DRAIN 1.5e-10
+RL N_13_2 N_20_6 1e3
+D1 N_20_6 DRAIN DM_D1
+V12 N_13_2 0 DC 1.2e1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/pptc-short-circuit.bsc
+* Resettable PTC fuse tripping on a short
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1 PWL(0 1.2e1 5e0 1.2e1 5.001e0 0 6.5e0 0 6.501e0 1.2e1 1e1 1.2e1)
+* F1 (pptc): exported at its untripped resistance; ngspice does not trip it
+RF1 N_2_2 VLOAD 2.1000000000000002e-1
+RL VLOAD 0 4.7e1
+BS1 VLOAD 0 I=V(VLOAD,0)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_17_7,0)-(0))/(1e0),0),1)*min(max((V(N_17_7,0)-(0))/(1e0),0),1)*(3-2*min(max((V(N_17_7,0)-(0))/(1e0),0),1)))
+VF N_17_7 0 DC 0 PWL(0 0 2e0 0 2.001e0 5e0 4e0 5e0 4.001e0 0 1e1 0)
+*#### electromechanical/relay-buzzer-self-interrupting.bsc
+* Relay buzzer (self-interrupting coil)
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+* K1 (relay) on V12 COILN COILN 0: approximate-class model, not exported
+D1 COILN V12 DM_D1
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/relay-driver-flyback.bsc
+* Relay driver with flyback diode
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+* K1 (relay) on V5 COIL V5 NO NC: approximate-class model, not exported
+D1 COIL V5 DM_D1
+Q1 COIL N_9_17 0 QM_Q1
+RB IN N_9_17 1e3
+VIN IN 0 DC 0 PULSE(0 5e0 5e-3 1e-6 1e-6 2e-2 4e-2)
+R1 NO N_24_10 3.3e2
+D2 N_24_10 0 DM_D2
+R2 NC N_28_9 3.3e2
+D3 N_28_9 0 DM_D3
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/relay-logic-gates-and-or-not.bsc
+* Relay logic: AND, OR and NOT
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 1.2e1 0 1e-9 1e-9 3.9999999e-2 8e-2)
+VB B 0 DC 0 PULSE(0 1.2e1 0 1e-9 1e-9 7.9999999e-2 1.6e-1)
+V12 V12 0 DC 1.2e1
+* K1 (relay) on A 0 V12 N_24_18: approximate-class model, not exported
+* K2 (relay) on B 0 N_24_18 AND: approximate-class model, not exported
+* K3 (relay) on A 0 V12 OR: approximate-class model, not exported
+* K4 (relay) on B 0 V12 OR: approximate-class model, not exported
+* K5 (relay) on A 0 V12 NOT: approximate-class model, not exported
+RD1 AND N_46_20 4.7e2
+D1 N_46_20 0 DM_D1
+RD2 OR N_46_38 4.7e2
+D2 N_46_38 0 DM_D2
+RD3 NOT N_46_50 4.7e2
+D3 N_46_50 0 DM_D3
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/relay-release-time-diode-versus-diode-zener.bsc
+* Relay coil clamp: a plain flyback diode releases late, a diode with a zener or a resistor releases fast
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+V5 V5 0 DC 5e0
+VG GATE 0 DC 0 PULSE(0 5e0 5e-3 1e-7 1e-7 1.2e-2 1e0)
+* K1 (relay) on V12 DRAIN1 V5 CONTACT1: approximate-class model, not exported
+RC1 CONTACT1 0 1e3
+M1 DRAIN1 GATE 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN1 DBODY_M1
+CM1_GS GATE 0 1.5e-9
+CM1_GD GATE DRAIN1 1.5e-10
+DF1 DRAIN1 V12 DM_DF1
+* K2 (relay) on V12 DRAIN2 V5 CONTACT2: approximate-class model, not exported
+RC2 CONTACT2 0 1e3
+M2 DRAIN2 GATE 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 DRAIN2 DBODY_M2
+CM2_GS GATE 0 1.5e-9
+CM2_GD GATE DRAIN2 1.5e-10
+DF2 DRAIN2 N_25_24 DM_DF2
+RF2 N_25_24 V12 1e3
+* K3 (relay) on V12 DRAIN3 V5 CONTACT3: approximate-class model, not exported
+RC3 CONTACT3 0 1e3
+M3 DRAIN3 GATE 0 0 MM_M3 L=1e-4 W=1e-4
+DM3_BODY 0 DRAIN3 DBODY_M3
+CM3_GS GATE 0 1.5e-9
+CM3_GD GATE DRAIN3 1.5e-10
+DF3 DRAIN3 N_42_24 DM_DF3
+DZF3 V12 N_42_24 DM_DZF3
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_DF1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model DM_DF2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model MM_M3 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M3 D(IS=1e-12 N=1)
+.model DM_DF3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DZF3 D(IS=1e-14 N=1.5e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=2.4e1 IBV=5e-3)
+*#### electromechanical/relay-self-hold-start-stop.bsc
+* Relay self-holding circuit (start / stop)
+* exported by bs-engine for ngspice
+VSTART START 0 DC 0 PWL(0 0 5e-3 0 5.001e-3 1.2e1 8e-3 1.2e1 8.001e-3 0 6e-2 0 6.0001e-2 1.2e1 6.3e-2 1.2e1 6.3001e-2 0 1e-1 0)
+VSTOP STOPV 0 DC 1.2e1 PWL(0 1.2e1 4e-2 1.2e1 4.0001e-2 0 4.4e-2 0 4.4001e-2 1.2e1 1e-1 1.2e1)
+D1 START COILP DM_D1
+* K1 (relay) on COILP 0 STOPV COILP: approximate-class model, not exported
+D2 0 COILP DM_D2
+RD3 COILP N_43_20 4.7e2
+D3 N_43_20 0 DM_D3
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/relay-timer-555-monostable.bsc
+* Timed relay with a 555 monostable
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+VT TRIGIN 0 DC 9e0 PWL(0 9e0 1e-2 9e0 1.0001e-2 0 1.1e-2 0 1.1001e-2 9e0 1e-1 9e0)
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_22_34 5e3
+RU1_R2 N_22_34 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_22_34) - 0) - (V(TRIGIN) - 0)
+BU1_CH au1_ch 0 V = (V(TH) - 0) - 1e0*(V(N_22_34) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi OUT 1e1
+BU1_D TH 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(TH) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(OUT))/1e1))*(((V(au1_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+CC N_22_34 0 1e-8
+RA VCC TH 2.7e4
+CA TH 0 1e-6
+* K1 (relay) on OUT 0 V9 LAMP: approximate-class model, not exported
+VL V9 0 DC 9e0
+D1 0 OUT DM_D1
+RD2 LAMP N_52_20 4.7e2
+D2 N_52_20 0 DM_D2
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/rotary-encoder-direction.bsc
+* Rotary encoder with a direction flip-flop
+* exported by bs-engine for ngspice
+* SW1 (encoder) on A 0 B: approximate-class model, not exported
+RA V5 B 1e4
+RB V5 A 1e4
+* U1 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [A B] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(A) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(B) - 2.5e0)/5e-2)
+CU1_S1 au1_s1 0 1e-12
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_i0 au1_i1 au1_lo au1_lo au1_o0 au1_o1 AU1_ff
+AU1_DAC [au1_o0 au1_o1] [au1_u0 au1_u1] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 DIR 5e1
+BU1_O1 au1_v1 0 V = 5e0*(min(max(V(au1_u1), 0), 1))*(min(max(V(au1_u1), 0), 1))*(3 - 2*(min(max(V(au1_u1), 0), 1)))
+RU1_O1 au1_v1 NDIR 5e1
+VCC V5 0 DC 5e0
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### electromechanical/solenoid-low-side-switch-flyback.bsc
+* Pull solenoid on a low-side MOSFET with a flyback diode
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VG G 0 DC 0 PULSE(0 5e0 5e-3 1e-6 1e-6 7e-2 5e-1)
+* L1 (solenoid) on V12 DRAIN: approximate-class model, not exported
+D1 DRAIN V12 DM_D1
+MQ1 DRAIN G 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 DRAIN DBODY_MQ1
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### electromechanical/solenoid-valve-peak-and-hold.bsc
+* Valve solenoid with peak and hold drive from an AND and an OR gate
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VC CMD 0 DC 0 PWL(0 0 5e-3 0 5.001e-3 5e0 1.2e-1 5e0 1.2001e-1 0 1.5e-1 0)
+VP N_15_25 0 DC 0 PWL(0 0 5e-3 0 5.001e-3 5e0 3.5e-2 5e0 3.5001e-2 0 1.5e-1 0)
+VW N_15_34 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.99999e-4 1e-3)
+* U1 (or): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [N_15_25 N_15_34] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(N_15_25) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(N_15_34) - 2.5e0)/5e-2)
+CU1_S1 au1_s1 0 1e-12
+AU1_G [au1_i0 au1_i1] au1_o0 AU1_g
+AU1_DAC [au1_o0] [au1_u0] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 N_27_16 5e1
+* U2 (and): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU2_ADC [CMD N_27_16] [au2_i0 au2_i1] AU2_adc
+BU2_S0 au2_s0 0 V = tanh((V(CMD) - 2.5e0)/5e-2)
+CU2_S0 au2_s0 0 1e-12
+BU2_S1 au2_s1 0 V = tanh((V(N_27_16) - 2.5e0)/5e-2)
+CU2_S1 au2_s1 0 1e-12
+AU2_G [au2_i0 au2_i1] au2_o0 AU2_g
+AU2_DAC [au2_o0] [au2_u0] AU2_dac
+BU2_O0 au2_v0 0 V = 5e0*(min(max(V(au2_u0), 0), 1))*(min(max(V(au2_u0), 0), 1))*(3 - 2*(min(max(V(au2_u0), 0), 1)))
+RU2_O0 au2_v0 G 5e1
+* L1 (solenoid) on V12 DRAIN: approximate-class model, not exported
+D1 DRAIN V12 DM_D1
+MQ1 DRAIN G 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 DRAIN DBODY_MQ1
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_g d_or(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_g d_and(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### electromechanical/ssr-zero-cross-lamp.bsc
+* Zero-cross solid-state relay switching a mains lamp
+* exported by bs-engine for ngspice
+VCTRL CTRL 0 DC 0 PULSE(0 5e0 9e-3 1e-6 1e-6 4.1e-2 1e0)
+R1 CTRL N_7_7 3.3e2
+* K1 (ssr) on N_7_7 0 LAMPN 0: approximate-class model, not exported
+* LP1 (lamp) on LAMPN MAINS: approximate-class model, not exported
+VAC MAINS 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+*#### electromechanical/two-relay-interlock.bsc
+* Two-relay electrical interlock (forward / reverse)
+* exported by bs-engine for ngspice
+VF FWD 0 DC 0 PWL(0 0 5e-3 0 5.001e-3 1.2e1 4e-2 1.2e1 4.0001e-2 0 1e-1 0)
+VR REV 0 DC 0 PWL(0 0 2e-2 0 2.0001e-2 1.2e1 7e-2 1.2e1 7.000100000000001e-2 0 1e-1 0)
+* K1 (relay) on K1P 0 REV N_25_21 K2P: approximate-class model, not exported
+* K2 (relay) on K2P 0 FWD N_41_21 K1P: approximate-class model, not exported
+D1 0 K1P DM_D1
+D2 0 K2P DM_D2
+RDA K1P N_51_18 4.7e2
+DA N_51_18 0 DM_DA
+RDB K2P N_51_26 4.7e2
+DB N_51_26 0 DM_DB
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DA D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DB D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### electromechanical/uln2003-relay-bank.bsc
+* Relay bank driven by a ULN2003 Darlington array
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+V1 IN1 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.4999999000000002e-2 5e-2)
+V2 IN2 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999999e-2 1e-1)
+V3 IN3 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.9999999e-2 2e-1)
+* U1 (darr) on IN1 IN2 IN3 0 0 0 0 0 V12 N_35_18 N_35_20 N_35_22 N_35_24 N_35_26 N_35_28 O1: approximate-class model, not exported
+* K1 (relay) on V12 O1 V12 L1: approximate-class model, not exported
+* K2 (relay) on V12 N_35_28 V12 L2: approximate-class model, not exported
+* K3 (relay) on V12 N_35_26 V12 L3: approximate-class model, not exported
+RD1 L1 N_56_10 4.7e2
+D1 N_56_10 0 DM_D1
+RD2 L2 N_56_24 4.7e2
+D2 N_56_24 0 DM_D2
+RD3 L3 N_56_38 4.7e2
+D3 N_56_38 0 DM_D3
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

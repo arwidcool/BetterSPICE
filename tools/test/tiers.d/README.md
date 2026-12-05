@@ -11,4 +11,5 @@ One file per work package. `run_tier.py` reads every `*.json` here next to `../t
 | `id10.json` | `live-quality-web`: the browser check of Live quality. |
 | `v100.json` | The real-app scripts of 1.0.0. |
 | `v5.json` | `close-box`, `dpi-scale`, `update-local`, `linux-smoke`. |
+| `w3c.json` | `netlist-guard` (quick) and `edit-guard` (prerelease), audit item 2.3. `netlist-guard` runs `tools/test/netlist_guard.py`: the ngspice netlist of every circuit in `examples/` against the golden copy in `tools/netlist-golden/*.cir`, and a changed netlist without its golden section in the same commit fails with a diff that names the circuit. `edit-guard` runs `tools/test/netlist_guard_edits.mjs`: rotate, mirror, move and paste on every example, connections compared before and after, against `tools/netlist-golden/edits.txt`. |
 | `wp1.json` to `wp5.json` | The entries of the work packages: verify and pins, live view, UI, edge suites, identity, performance, real app and WSL. |

@@ -1,0 +1,583 @@
+*#### batteries-and-charging/battery-internal-resistance.bsc
+* Battery internal resistance under pulsed load
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 3.7e0
+RB1_R VBAT VB1_int 5e-2
+R1 VBAT 0 1e1
+R2 VBAT N_14_6 1e0
+BS1 N_14_6 0 I=V(N_14_6,0)*1.9999999999999991e2*exp((-2.6021583203494448e1)+(2.6021583203494448e1)*min(max((V(LOADON,0)-(2.4e0))/(1.0000000000000009e-1),0),1)*min(max((V(LOADON,0)-(2.4e0))/(1.0000000000000009e-1),0),1)*(3-2*min(max((V(LOADON,0)-(2.4e0))/(1.0000000000000009e-1),0),1)))
+VP LOADON 0 DC 0 PULSE(0 5e0 1e-2 1e-5 1e-5 2e-2 5e-2)
+*#### batteries-and-charging/battery-voltage-measurement-switched-divider-zero-standby-drain.bsc
+* Battery voltage measurement with a switched divider that draws no current in standby
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 4.07e0
+RB1_P VBAT VB1_pol 2e-2
+CB1_P VBAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1e-1
+MQ1 N_15_12 N_6_10 VBAT VBAT MM_MQ1 L=1e-4 W=1e-4
+VG N_6_10 0 DC 3.3e0 PULSE(3.3e0 0 2e-2 1e-5 1e-5 2e-3 1e-1)
+R1 N_15_12 ADC 4.7e5
+R2 ADC 0 4.7e5
+CA ADC 0 1e-9
+* TP1 (tp) on ADC: approximate-class model, not exported
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-1.5e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### batteries-and-charging/coin-cell-pulse-load-voltage-sag-bulk-capacitor.bsc
+* Coin cell with a pulsed load: why a small radio needs a bulk capacitor
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 3e0
+RB1_P VBAT VB1_pol 2e-2
+CB1_P VBAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1.5e1
+RC1_ESR VBAT C1_esr 5e-1
+C1 C1_esr 0 2.2e-4
+BS1 VBAT N_18_12 I=V(VBAT,N_18_12)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_20_9,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_20_9,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_20_9,0)-(2.5e0))/(1e-9),0),1)))
+RLD N_18_12 0 1e2
+VP N_20_9 0 DC 0 PULSE(0 5e0 1e-2 1e-5 1e-5 1e-3 1e-1)
+*#### batteries-and-charging/constant-current-battery-discharge-tester-op-amp-mosfet.bsc
+* Constant-current discharge tester for a battery with an op-amp, a MOSFET and a shunt
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 4.135e0
+RB1_P BAT VB1_pol 2e-2
+CB1_P BAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1e-1
+MQ1 BAT N_8_14 VS VS MM_MQ1 L=1e-4 W=1e-4
+RS VS 0 5e-1
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(VREF) - V(VS) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(N_8_14) - V(xu1_vt))
+BU1_OUT N_8_14 0 I = V(xu1_io)
+VR VREF 0 DC 2.5e-1
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### batteries-and-charging/diode-or-power-path.bsc
+* Diode-OR power path: USB or battery
+* exported by bs-engine for ngspice
+VUSB USB 0 DC 5e0 PWL(0 5e0 2e-2 5e0 2.01e-2 0 4e-2 0 4.01e-2 5e0 6e-2 5e0)
+VB1 VB1_int 0 DC 3.9e0
+RB1_R N_6_6 VB1_int 8e-2
+D1 USB VSYS DM_D1
+D2 N_6_6 VSYS DM_D2
+C1 VSYS 0 1e-5
+* U1 (reg, ldo): behavioural power block, set 3.3e0 V, dropout 2.5e-1 V, output resistance 5e-2 ohm, limit 6e-1 A, lag 2e-5 s
+BU1_VI xu1_vi 0 V = V(VSYS) - 0
+BU1_VO xu1_vo 0 V = V(V3V3) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (0.5*(((0.5*((3.3e0) + (V(xu1_vi) - 2.5e-1) - sqrt(((3.3e0) - (V(xu1_vi) - 2.5e-1))*((3.3e0) - (V(xu1_vi) - 2.5e-1)) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((3.3e0) + (V(xu1_vi) - 2.5e-1) - sqrt(((3.3e0) - (V(xu1_vi) - 2.5e-1))*((3.3e0) - (V(xu1_vi) - 2.5e-1)) + 2e-2*2e-2)))) - (0))*(((0.5*((3.3e0) + (V(xu1_vi) - 2.5e-1) - sqrt(((3.3e0) - (V(xu1_vi) - 2.5e-1))*((3.3e0) - (V(xu1_vi) - 2.5e-1)) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu1_on)
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 2e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+RU1_LP xu1_lp 0 1
+CU1_LP xu1_lp 0 1e-3
+BU1_LP 0 xu1_lp I = V(xu1_vi)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0 + 1e-3*(V(xu1_vi) - V(xu1_lp))*V(xu1_on)
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/5e-2
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)*(V(xu1_x0)/6e-1)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_xs)) > 0 ? ((V(xu1_xs)) < 1e-6 ? (V(xu1_xs))*(V(xu1_xs))/(2*1e-6) : (V(xu1_xs)) - 0.5*1e-6) : 0) + 5.5e-5*V(xu1_on)
+BU1_IN VSYS 0 I = V(xu1_iin)
+BU1_OUT 0 V3V3 I = V(xu1_xs)
+C2 V3V3 0 1e-5
+RL V3V3 0 3.3e1
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### batteries-and-charging/dw01a-liion-protection-short-circuit.bsc
+* Li-ion cell protection with a DW01A and two MOSFETs, load short-circuit
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 3.7e0
+RB1_P BP VB1_pol 2e-2
+CB1_P BP VB1_pol 2e3
+RB1_R VB1_pol VB1_int 5e-2
+R1 BP N_14_14 1e2
+C1 N_14_14 0 1e-7
+* U1 (batprot) on OD CSN OC 0 N_14_14 0: approximate-class model, not exported
+R2 CSN PM 2e3
+MQ1 N_29_31 OD 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_29_31 DBODY_MQ1
+MQ2 N_29_31 OC PM PM MM_MQ2 L=1e-4 W=1e-4
+DQ2_BODY PM N_29_31 DBODY_MQ2
+RL BP PM 1e1
+BS1 BP PM I=V(BP,PM)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_52_20,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_52_20,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_52_20,0)-(2.5e0))/(1e-9),0),1)))
+VF N_52_20 0 DC 0 PWL(0 0 3e-2 0 3.0001e-2 5e0 8e-2 5e0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=1e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model MM_MQ2 NMOS(LEVEL=1 VTO=1e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ2 D(IS=1e-12 N=1)
+*#### batteries-and-charging/dw01a-overcharge-cutoff-wrong-charger.bsc
+* Li-ion overcharge cut-off by a DW01A when a charger puts out too much
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 4.07e0
+RB1_P BP VB1_pol 2e-2
+CB1_P BP VB1_pol 2e3
+RB1_R VB1_pol VB1_int 2e-1
+R1 BP N_14_14 1e2
+C1 N_14_14 0 1e-7
+* U1 (batprot) on OD CSN OC 0 N_14_14 0: approximate-class model, not exported
+R2 CSN PM 2e3
+MQ1 N_29_31 OD 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_29_31 DBODY_MQ1
+MQ2 N_29_31 OC PM PM MM_MQ2 L=1e-4 W=1e-4
+DQ2_BODY PM N_29_31 DBODY_MQ2
+RS BP N_44_14 5e-1
+VC N_44_14 PM DC 4e0 PWL(0 4e0 4e-1 4.7e0 1.5e0 4.7e0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=1e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model MM_MQ2 NMOS(LEVEL=1 VTO=1e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ2 D(IS=1e-12 N=1)
+*#### batteries-and-charging/dw01a-overdischarge-cutoff-and-charger-release.bsc
+* Li-ion over-discharge cut-off by a DW01A and release when a charger is connected
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 3.5250000000000004e0
+RB1_P BP VB1_pol 2e-2
+CB1_P BP VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1.5e-1
+R1 BP N_14_14 1e2
+C1 N_14_14 0 1e-7
+* U1 (batprot) on OD CSN OC 0 N_14_14 0: approximate-class model, not exported
+R2 CSN PM 2e3
+MQ1 N_29_31 OD 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_29_31 DBODY_MQ1
+MQ2 N_29_31 OC PM PM MM_MQ2 L=1e-4 W=1e-4
+DQ2_BODY PM N_29_31 DBODY_MQ2
+RL BP PM 1e1
+BS1 BP N_52_18 I=V(BP,N_52_18)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_54_15,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_54_15,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_54_15,0)-(2.5e0))/(1e-9),0),1)))
+RC N_52_18 N_52_24 1e0
+VC N_52_24 PM DC 5e0
+VS N_54_15 0 DC 0 PWL(0 0 1e0 0 1.001e0 5e0 2.5e0 5e0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=1e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model MM_MQ2 NMOS(LEVEL=1 VTO=1e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ2 D(IS=1e-12 N=1)
+*#### batteries-and-charging/lead-acid-float-charger-chgctl-12v.bsc
+* Lead-acid float charger for a 12 V battery with a charge controller
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 1.5e1
+MQ1 CS GATE VIN VIN MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY CS VIN DBODY_MQ1
+CQ1_GS GATE VIN 1e-9
+CQ1_GD GATE CS 2e-10
+* U1 (chgctl) on VIN BAT 0 CS GATE: approximate-class model, not exported
+RS CS BAT 1e-1
+VB1 VB1_int 0 DC 1.1879999999999999e1
+RB1_P BAT VB1_pol 2e-2
+CB1_P BAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 5e-1
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-1.5e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### batteries-and-charging/li-ion-cc-cv-linear-charger-chgctl-pass-fet.bsc
+* Li-ion linear charger with a charge controller, a P-channel pass switch and a sense resistor
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 5e0
+MQ1 CS GATE VIN VIN MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY CS VIN DBODY_MQ1
+CQ1_GS GATE VIN 1e-9
+CQ1_GD GATE CS 2e-10
+* U1 (chgctl) on VIN BAT 0 CS GATE: approximate-class model, not exported
+RS CS BAT 1e-1
+VB1 VB1_int 0 DC 3e0
+RB1_P BAT VB1_pol 2e-2
+CB1_P BAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1e-1
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-1.5e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### batteries-and-charging/li-ion-discharge-curve.bsc
+* Li-ion cell discharge curve under constant load
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 4.2e0
+RB1_P CELL VB1_pol 2e-2
+CB1_P CELL VB1_pol 2e3
+RB1_R VB1_pol VB1_int 2e-1
+RL CELL 0 1e2
+*#### batteries-and-charging/li-ion-fuel-gauge-four-led-comparator-ladder.bsc
+* Li-ion fuel gauge with four LEDs and a comparator ladder
+* exported by bs-engine for ngspice
+RA VBAT N_10_12 4.53e4
+RB N_10_12 N_10_20 4.53e3
+RC N_10_20 N_10_28 2.61e3
+RD N_10_28 N_10_36 2.37e3
+RE N_10_36 0 4.53e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(N_10_12) - V(VREF) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi N_27_11 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(N_27_11))/1e1)) > 0 ? ((((V(au1_oi) - V(N_27_11))/1e1)) < 1e-6 ? (((V(au1_oi) - V(N_27_11))/1e1))*(((V(au1_oi) - V(N_27_11))/1e1))/(2*1e-6) : (((V(au1_oi) - V(N_27_11))/1e1)) - 0.5*1e-6) : 0)
+RL1 N_27_11 N_31_11 3.3e2
+D1 N_31_11 0 DM_D1
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(N_10_20) - V(VREF) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi N_27_19 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(N_27_19))/1e1)) > 0 ? ((((V(au2_oi) - V(N_27_19))/1e1)) < 1e-6 ? (((V(au2_oi) - V(N_27_19))/1e1))*(((V(au2_oi) - V(N_27_19))/1e1))/(2*1e-6) : (((V(au2_oi) - V(N_27_19))/1e1)) - 0.5*1e-6) : 0)
+RL2 N_27_19 N_31_19 3.3e2
+D2 N_31_19 0 DM_D2
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(N_10_28) - V(VREF) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi N_27_27 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(N_27_27))/1e1)) > 0 ? ((((V(au3_oi) - V(N_27_27))/1e1)) < 1e-6 ? (((V(au3_oi) - V(N_27_27))/1e1))*(((V(au3_oi) - V(N_27_27))/1e1))/(2*1e-6) : (((V(au3_oi) - V(N_27_27))/1e1)) - 0.5*1e-6) : 0)
+RL3 N_27_27 N_31_27 3.3e2
+D3 N_31_27 0 DM_D3
+* U4 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU4_VD au4_vd 0 V = V(N_10_36) - V(VREF) + 0
+BU4_SET au4_set 0 V = V(au4_vd) - 0
+BU4_RST au4_rst 0 V = 0 - V(au4_vd)
+AU4_ADS [au4_set] [au4_ds] AU4_ads
+AU4_ADR [au4_rst] [au4_dr] AU4_adr
+AU4_OR [au4_ds au4_dr] au4_en AU4_or
+AU4_BD au4_ds au4_dd AU4_buf
+AU4_LO au4_lo AU4_lo
+AU4_FF au4_dd au4_en au4_lo au4_lo au4_q au4_qb AU4_ff
+AU4_DAC [au4_q] [au4_u] AU4_dac
+BU4_SC xu4_sc 0 V = tanh((V(au4_vd))/1e-3)
+CU4_SC xu4_sc 0 1e-12
+BU4_O au4_oi 0 V = (V(VCC) - 0)*(min(max(V(au4_u),0),1)*min(max(V(au4_u),0),1)*(3-2*min(max(V(au4_u),0),1)))
+RU4_O au4_oi N_27_35 1e1
+BU4_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au4_oi) - V(N_27_35))/1e1)) > 0 ? ((((V(au4_oi) - V(N_27_35))/1e1)) < 1e-6 ? (((V(au4_oi) - V(N_27_35))/1e1))*(((V(au4_oi) - V(N_27_35))/1e1))/(2*1e-6) : (((V(au4_oi) - V(N_27_35))/1e1)) - 0.5*1e-6) : 0)
+RL4 N_27_35 N_31_35 3.3e2
+D4 N_31_35 0 DM_D4
+VB VBAT 0 DC 4.2e0 PWL(0 4.2e0 1e-1 3e0 1.2e-1 3e0)
+V5 VCC 0 DC 5e0
+VR VREF 0 DC 1.8e0
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model AU4_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU4_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU4_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU4_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU4_lo d_pulldown
+.model AU4_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU4_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D4 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### batteries-and-charging/lifepo4-cc-cv-linear-charger-chgctl-pass-fet.bsc
+* LiFePO4 cell charger with a charge controller: constant current, then constant voltage
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 5e0
+MQ1 CS N_13_14 VIN VIN MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY CS VIN DBODY_MQ1
+* U1 (chgctl) on VIN BAT 0 CS N_13_14: approximate-class model, not exported
+RS CS BAT 1e-1
+VB1 VB1_int 0 DC 2.75e0
+RB1_P BAT VB1_pol 2e-2
+CB1_P BAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1e-1
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-1.5e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### batteries-and-charging/liion-undervoltage-cutoff-versus-unprotected.bsc
+* Li-ion over-discharge: a cut-off switch stops at 3.2 V, the unprotected cell runs on
+* exported by bs-engine for ngspice
+V5 V5 0 DC 5e0
+VT N_8_17 0 DC 3.25e0
+VB1 VB1_int 0 DC 3.68e0
+RB1_P UNPROTECTED VB1_pol 2e-2
+CB1_P UNPROTECTED VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1e-1
+RL1 UNPROTECTED 0 1e1
+VB2 VB2_int 0 DC 3.68e0
+RB2_P PROTECTED VB2_pol 2e-2
+CB2_P PROTECTED VB2_pol 2e3
+RB2_R VB2_pol VB2_int 1e-1
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 1e-1 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(PROTECTED) - V(N_8_17) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 5e-2
+BU2_RST au2_rst 0 V = (-5e-2) - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd) - 5e-2)/1e-3) + tanh((V(au2_vd) + 5e-2)/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(V5) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi N_22_21 1e1
+BU2_Q V5 0 I = 1e-4*(min(max(((V(V5) - 0) - 0.5)/1,0),1)*min(max(((V(V5) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(V5) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(N_22_21))/1e1)) > 0 ? ((((V(au2_oi) - V(N_22_21))/1e1)) < 1e-6 ? (((V(au2_oi) - V(N_22_21))/1e1))*(((V(au2_oi) - V(N_22_21))/1e1))/(2*1e-6) : (((V(au2_oi) - V(N_22_21))/1e1)) - 0.5*1e-6) : 0)
+BS2 PROTECTED LOAD_PROTECTED I=V(PROTECTED,LOAD_PROTECTED)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_22_21,0)-(1e0))/(1.5e0),0),1)*min(max((V(N_22_21,0)-(1e0))/(1.5e0),0),1)*(3-2*min(max((V(N_22_21,0)-(1e0))/(1.5e0),0),1)))
+RL2 LOAD_PROTECTED 0 1e1
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+*#### batteries-and-charging/linear-cccv-charger.bsc
+* Linear CC/CV charger for a Li-ion cell
+* exported by bs-engine for ngspice
+VUSB N_2_2 0 DC 5e0
+* U1 (reg, ldo): behavioural power block, set 4.2e0 V, dropout 3e-1 V, output resistance 2e-2 ohm, limit 5e-1 A, lag 2e-5 s
+BU1_VI xu1_vi 0 V = V(N_2_2) - 0
+BU1_VO xu1_vo 0 V = V(VCHG) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (0.5*(((0.5*((4.2e0) + (V(xu1_vi) - 3e-1) - sqrt(((4.2e0) - (V(xu1_vi) - 3e-1))*((4.2e0) - (V(xu1_vi) - 3e-1)) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((4.2e0) + (V(xu1_vi) - 3e-1) - sqrt(((4.2e0) - (V(xu1_vi) - 3e-1))*((4.2e0) - (V(xu1_vi) - 3e-1)) + 2e-2*2e-2)))) - (0))*(((0.5*((4.2e0) + (V(xu1_vi) - 3e-1) - sqrt(((4.2e0) - (V(xu1_vi) - 3e-1))*((4.2e0) - (V(xu1_vi) - 3e-1)) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu1_on)
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 2e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+RU1_LP xu1_lp 0 1
+CU1_LP xu1_lp 0 1e-3
+BU1_LP 0 xu1_lp I = V(xu1_vi)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0 + 1e-3*(V(xu1_vi) - V(xu1_lp))*V(xu1_on)
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/2e-2
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)*(V(xu1_x0)/5e-1)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_xs)) > 0 ? ((V(xu1_xs)) < 1e-6 ? (V(xu1_xs))*(V(xu1_xs))/(2*1e-6) : (V(xu1_xs)) - 0.5*1e-6) : 0) + 1e-3*V(xu1_on)
+BU1_IN N_2_2 0 I = V(xu1_iin)
+BU1_OUT 0 VCHG I = V(xu1_xs)
+RS VCHG VCELL 1e-1
+VB1 VB1_int 0 DC 3.6e0
+RB1_R VCELL VB1_int 1.5e-1
+*#### batteries-and-charging/lm317-nimh-constant-current-charger.bsc
+* LM317 constant-current NiMH charger
+* exported by bs-engine for ngspice
+V1 IN 0 DC 9e0
+* U1 (ldo, adj3): the adjustable variants are not exported
+R1 N_15_9 N_17_20 1.25e1
+D1 N_17_20 PACK DM_D1
+VB1 VB1_int 0 DC 2.44e0
+RB1_P PACK VB1_pol 2e-2
+CB1_P PACK VB1_pol 2e3
+RB1_R VB1_pol VB1_int 2e-1
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### batteries-and-charging/low-battery-monitor.bsc
+* Low-battery monitor with a comparator
+* exported by bs-engine for ngspice
+V1 VBAT 0 DC 4.2e0 PWL(0 4.2e0 1e1 3e0)
+R1 VBAT SENSE 2e4
+R2 SENSE 0 1e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 2e-2 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(N_12_10) - V(SENSE) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 1e-2
+BU1_RST au1_rst 0 V = (-1e-2) - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd) - 1e-2)/1e-3) + tanh((V(au1_vd) + 1e-2)/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VBAT) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi N_20_9 1e1
+BU1_Q VBAT 0 I = 1e-4*(min(max(((V(VBAT) - 0) - 0.5)/1,0),1)*min(max(((V(VBAT) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VBAT) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(N_20_9))/1e1)) > 0 ? ((((V(au1_oi) - V(N_20_9))/1e1)) < 1e-6 ? (((V(au1_oi) - V(N_20_9))/1e1))*(((V(au1_oi) - V(N_20_9))/1e1))/(2*1e-6) : (((V(au1_oi) - V(N_20_9))/1e1)) - 0.5*1e-6) : 0)
+VR_REF xvr_int 0 DC 1.2e0
+RVR_OUT N_12_10 xvr_int 1e-1
+R3 N_20_9 N_26_9 1e3
+D1 N_26_9 0 DM_D1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### batteries-and-charging/mcp73831-liion-charger-usb-status-led.bsc
+* MCP73831 Li-ion charger from USB with a status LED
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+RCIN_ESR VCC CIN_esr 1e-2
+CIN CIN_esr 0 4.7e-6
+* U1 (charger) on STAT 0 BAT VCC N_19_14: approximate-class model, not exported
+RP N_19_14 0 2e3
+RD1 VCC N_35_13 1e3
+D1 N_35_13 STAT DM_D1
+VB1 VB1_int 0 DC 3.6e0
+RB1_P BAT VB1_pol 2e-2
+CB1_P BAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1.5e-1
+RCB_ESR BAT CB_esr 1e-2
+CB CB_esr 0 4.7e-6
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### batteries-and-charging/offline-flyback-variant-bridge-lead-acid-charger.bsc
+* Off-line switcher IC with a bridge rectifier as a 125 mA charger for a 12 V lead-acid battery
+* exported by bs-engine for ngspice
+VM N_4_12 N_4_16 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+* B1 (bridge) on N_4_12 N_4_16 BUS 0: approximate-class model, not exported
+RC1_ESR BUS C1_esr 5e-1
+C1 C1_esr 0 4.7e-5
+* U1 (offline) on BUS SW N_24_17 N_27_19: approximate-class model, not exported
+RFB N_24_17 SW 1e3
+CB N_27_19 SW 1e-7
+D2 0 SW DM_D2
+RL1_DCR L1_dcr OUT 2e0
+L1 SW L1_dcr 2e-3
+VB2 VB2_int 0 DC 1.218e1
+RB2_P OUT VB2_pol 2e-2
+CB2_P OUT VB2_pol 2e3
+RB2_R VB2_pol VB2_int 5e-1
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### batteries-and-charging/powerbank-boost.bsc
+* Power bank: Li-ion cell to 5 V with a boost block
+* exported by bs-engine for ngspice
+VB1 VB1_int 0 DC 3.7e0
+RB1_R CELL VB1_int 5e-2
+* U1 (reg, boost): behavioural power block, set 5e0 V, dropout 3e-1 V, output resistance 5e-2 ohm, limit 2.5e0 A, lag 5e-5 s; the switching ripple is not exported
+BU1_VI xu1_vi 0 V = V(CELL) - 0
+BU1_VO xu1_vo 0 V = V(VUSB) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (0.5*((5e0) + (V(xu1_vi) - 0.4) + sqrt(((5e0) - (V(xu1_vi) - 0.4))*((5e0) - (V(xu1_vi) - 0.4)) + 2e-2*2e-2)))*V(xu1_on) + max(V(xu1_vi) - 0.4, 0)*(1 - V(xu1_on))
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 5e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/5e-2
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)*(V(xu1_x0)/2.5e0)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_vo)*V(xu1_xs)) > 0 ? ((V(xu1_vo)*V(xu1_xs)) < 1e-6 ? (V(xu1_vo)*V(xu1_xs))*(V(xu1_vo)*V(xu1_xs))/(2*1e-6) : (V(xu1_vo)*V(xu1_xs)) - 0.5*1e-6) : 0)/(9.2e-1*(0.5*((abs(V(xu1_vi))) + (0.5) + sqrt(((abs(V(xu1_vi))) - (0.5))*((abs(V(xu1_vi))) - (0.5)) + 5e-2*5e-2))))*V(xu1_on) + 1e-4*V(xu1_on)
+BU1_IN CELL 0 I = V(xu1_iin)
+BU1_OUT 0 VUSB I = V(xu1_xs)
+RC1_ESR VUSB C1_esr 1e-2
+C1 C1_esr 0 2.2e-5
+RL VUSB 0 5e0
+*#### batteries-and-charging/solar-blocking-diode.bsc
+* Solar panel charging through a blocking diode
+* exported by bs-engine for ngspice
+VPV N_2_2 0 DC 0 PWL(0 0 2e0 0 5e0 2e1 8e0 0 1e1 0)
+RPV N_2_2 VPANEL 1.5e1
+D1 VPANEL VBAT DM_D1
+VB1 VB1_int 0 DC 1.26e1
+RB1_R VBAT VB1_int 5e-2
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### batteries-and-charging/solar-cell-iv-power-curve.bsc
+* Solar panel I-V and power curve
+* exported by bs-engine for ngspice
+* PV (solar) on PANEL 0: approximate-class model, not exported
+IL PANEL 0 DC 0 PULSE(0 9.9e-1 0 1.998e-1 2e-4 0 2e-1)
+*#### batteries-and-charging/solar-lead-acid-float-charger-chgctl.bsc
+* Solar panel float charger for a 12 V lead-acid battery with a charge controller
+* exported by bs-engine for ngspice
+* PV (solar) on PVP 0: approximate-class model, not exported
+D1 PVP VIN DM_D1
+MQ1 CS GATE VIN VIN MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY CS VIN DBODY_MQ1
+CQ1_GS GATE VIN 1e-9
+CQ1_GD GATE CS 2e-10
+* U1 (chgctl) on VIN BAT 0 CS GATE: approximate-class model, not exported
+RS CS BAT 1e-1
+VB1 VB1_int 0 DC 1.1879999999999999e1
+RB1_P BAT VB1_pol 2e-2
+CB1_P BAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 5e-1
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-1.5e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### batteries-and-charging/supercap-backup-ride-through.bsc
+* Supercapacitor backup (ride-through) with diode OR
+* exported by bs-engine for ngspice
+V1 RAIL 0 DC 5e0 PWL(0 5e0 4e-2 5e0 4.01e-2 0 1e0 0)
+D1 RAIL LOAD DM_D1
+RC RAIL N_8_27 1e1
+D3 N_8_27 SUPERCAP DM_D3
+CS SUPERCAP 0 1e0 IC=5e0
+D2 SUPERCAP LOAD DM_D2
+RL LOAD 0 1e2
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model DM_D3 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### batteries-and-charging/tp4056-li-ion-charger-ntc-temperature-window.bsc
+* TP4056 Li-ion charger that pauses outside a temperature window set by an NTC
+* exported by bs-engine for ngspice
+V1 USB 0 DC 5e0
+* U1 (charger) on TEMP N_14_14 0 USB BAT N_29_14 CHRG USB: approximate-class model, not exported
+RP N_14_14 0 1.2e3
+R1 USB TEMP 5.1e3
+* NT (ntc) on TEMP 0: approximate-class model, not exported
+VBT VBT_int 0 DC 3.79e0
+RBT_P BAT VBT_pol 2e-2
+CBT_P BAT VBT_pol 2e3
+RBT_R VBT_pol VBT_int 5e-2
+R3 USB N_33_22 4.7e2
+D3 N_33_22 CHRG DM_D3
+R4 USB N_37_22 4.7e2
+D4 N_37_22 N_29_14 DM_D4
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### batteries-and-charging/tp4056-liion-charger.bsc
+* TP4056 single-cell Li-ion charger
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (charger) on N_12_13 N_6_11 0 VCC BAT STDBY CHRG VCC: approximate-class model, not exported
+RP N_6_11 0 1.2e3
+RT N_12_13 0 1e4
+VB1 VB1_int 0 DC 3.45e0
+RB1_P BAT VB1_pol 2e-2
+CB1_P BAT VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1.5e-1
+RC VCC N_34_17 1e3
+DLC N_34_17 CHRG DM_DLC
+.model DM_DLC D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### batteries-and-charging/two-cell-shunt-balancing.bsc
+* Two-cell series charger with zener shunt balancing
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 8.6e0
+R1 N_8_9 TOP 2e1
+VB1 VB1_int MID_CELL_2 DC 4.135e0
+RB1_P TOP VB1_pol 2e-2
+CB1_P TOP VB1_pol 2e3
+RB1_R VB1_pol VB1_int 2e-1
+DZ1 MID_CELL_2 TOP DM_DZ1
+VB2 VB2_int 0 DC 3.79e0
+RB2_P MID_CELL_2 VB2_pol 2e-2
+CB2_P MID_CELL_2 VB2_pol 2e3
+RB2_R VB2_pol VB2_int 2e-1
+DZ2 0 MID_CELL_2 DM_DZ2
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4.1e0 IBV=5e-3)
+.model DM_DZ2 D(IS=1e-14 N=1.5e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4.1e0 IBV=5e-3)

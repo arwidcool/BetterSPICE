@@ -1,0 +1,992 @@
+*#### vendor-chip-regulators/boost-tps40210-rhp-zero-loop-measured.bsc
+* Current-mode boost 5 V to 12 V 0.5 A with its loop measured and the right-half-plane zero (TPS40210)
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 5e0
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 4.7e-5
+RL1_DCR L1_dcr SWA 1e-2
+L1 VIN L1_dcr 1e-5
+RCO1_ESR OUT CO1_esr 1e-2
+CO1 CO1_esr 0 4.7e-5
+RCO2_ESR OUT CO2_esr 1e-2
+CO2 CO2_esr 0 4.7e-5
+RL OUT 0 2.4e1
+RLS OUT N_40_19 2.4e1
+M2 N_40_19 GL 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 N_40_19 DBODY_M2
+CM2_GS GL 0 1.5e-9
+CM2_GD GL N_40_19 1.5e-10
+VL GL 0 DC 0 PULSE(0 1e1 1e-3 1e-7 1e-7 5e-4 1e0)
+VINJ OUT N DC 0
+RT N FB 1.62e5
+RB FB 0 1e4
+RZC FB N_24_43 7.5e4
+RCZC_ESR N_24_43 CZC_esr 1e-2
+CZC CZC_esr COMP 3.3e-9
+RCPC_ESR FB CPC_esr 1e-2
+CPC CPC_esr COMP 1.8e-10
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+* vendor-model instances
+XU1 OUT FB 0 SWA VIN COMP TPS40210Avg
+* vendor model TPS40210Avg from <models>/library/raw/ti-regulators/TPS40210/SLUC088_tps40210avg.lib
+.SUBCKT TPS40210AMP_0  20 8 3 21 PARAMS: ISINK= 1M, ISOURCE=150U, VHIGH=8, VLOW=100M, POLE=200, GAIN=5000
+RIN 20 8 8MEG
+CP1 11 21 {1/(6.28*(GAIN/100U)*POLE)}
+E1 5 21 11 21 1
+R9 5 2 5
+D14 2 13 DMOD
+IS 13 21 {ISINK/100}
+Q1 21 13 16 QPMOD
+ISRC 7 3 {ISOURCE}
+D12 3 7 DMOD
+D15 21 11 DCLAMP
+G1 21 11 20 8 100U
+V1 7 21 {VHIGH-0.6V}
+V4 3 16 {VLOW-38MV}
+RP1 11 21 {GAIN/100U}
+.MODEL QPMOD PNP
+.MODEL DCLAMP D (RS=10 BV=10 IBV=0.01)
+.MODEL DMOD D (TT=1N CJO=10P)
+.ends
+.SUBCKT TPSVBIAS_0  VPLUS VMINUS VINP VINM VIN DUTY
+E VPLUS VMINUS VALUE { V(VINP, VINM) - V(VIN)*V(DUTY)/20 }
+.ends
+.SUBCKT XFMR 1 2 3 4 PARAMS: RATIO=1
+RPAR 1 2 1MEG
+EA 5 4 VALUE = { V(1,2)*RATIO }
+GA 1 2 VALUE = { I(VMA)*RATIO }
+RSER 6 3 1U
+VMA 5 6
+RP2 5 0 100MEG
+RP3 6 0 100MEG
+.ends
+.SUBCKT BOOST_0  1   7   5  40    6 PARAMS: L=10U NC=1 RB=0.058 F=611K EFF=.93 TS=75N
+GB1 1 7 VALUE={ V(4)*I(VM1)/(EFF*V(1)) }
+EB2 2 7 VALUE={ IF ( V(5) > 0 , (V(5)*NC/(RB)) + (V(1)*TS/L) , 0 ) }
+EB3 3 7 VALUE={ IF ( V(2)-(1*V(4)/(L * F * (1+(1*V(4)/V(1))))) > 0 , V(2)-(1*V(4)/(L * F * (1+(1*V(4)/V(1))))) , 0 ) }
+GB4 7 8 VALUE={ L * F * EFF * (V(2)*V(2)-V(3)*V(3))/(2*V(4)) }
+EB5 6 7 VALUE={ IF ( L * F * (V(2)-V(3))/V(1) < 1 , L * F * (V(2)-V(3))/V(1) , 1 ) }
+VM1 8 4
+X9 4 7 40 1 XFMR PARAMS: RATIO=1
+.ends
+.SUBCKT TPS40210Avg VOUT FB GND IND VIN COMP PARAMS: L=10U NC=1 RB=0.058 F=611K EFF=.93 TS=75N
+V1          8 0  5
+VS4         9 GND  700M
+VS3         COMP 10  800M
+D1          7 VOUT  D_MBRS340T3
+D2          8 7  D_SSR8045
+XU4          9 FB COMP 0   TPS40210AMP_0
+XU3          11 0 10 0 VIN 12   TPSVBIAS_0
+XU1          IND 0 11 7 12   BOOST_0 params: L={L} NC={NC} RB={RB} F={F} EFF={EFF} TS= {TS}
+.MODEL D_MBRS340T3  D (IS=182.183u RS=31.26m N=1.403 BV=40 IBV=0.1m CJO=492.728p M=0.464 TT=1n)
+.MODEL D_SSR8045  D IS=9.3983E-6 N=1.9085 RS=4.8543E-3 CJO=2.8578E-9 M=.3333 VJ=.75 ISR=175.46E-6 BV=200 IBV=12.938E-3 TT=1.4427E-12
+.ends
+.end
+*#### vendor-chip-regulators/boost-uc3843-12v-24v-current-limit.bsc
+* Boost converter 12 V to 24 V 1 A with slope compensation and current limit (UC3843)
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 1.2e1
+RCIN_ESR VIN CIN_esr 5e-2
+CIN CIN_esr 0 1e-4
+RL1_DCR L1_dcr SW 3e-2
+L1 VIN L1_dcr 1e-4
+M1 SW N_14_31 N_18_35 N_18_35 MM_M1 L=1e-4 W=1e-4
+DM1_BODY N_18_35 SW DBODY_M1
+CM1_GS N_14_31 N_18_35 1.5e-9
+CM1_GD N_14_31 SW 1.5e-10
+RG GATE N_14_31 1e1
+RGS N_14_31 N_18_35 1e4
+RCS N_18_35 0 3.3e-1
+D1 SW OUT DM_D1
+RCO_ESR OUT CO_esr 5e-2
+CO CO_esr 0 2.2e-4
+RL OUT 0 2.4e1
+R1 OUT FB 8.66e4
+R2 FB 0 1e4
+RT VREF RTCT 1e4
+RCT_ESR RTCT CT_esr 2e-2
+CT CT_esr 0 1.5e-9
+RCR_ESR VREF CR_esr 5e-2
+CR CR_esr 0 1e-7
+RCP COMP N_27_46 4.7e4
+RCCP_ESR N_27_46 CCP_esr 5e-2
+CCP CCP_esr FB 2.2e-9
+RCHF_ESR COMP CHF_esr 5e-2
+CHF CHF_esr FB 1e-10
+RSL RTCT N_31_63 4.7e3
+RCSL_ESR N_31_63 CSL_esr 5e-2
+CSL CSL_esr CS 1e-9
+RF N_18_35 CS 1e3
+RCF_ESR CS CF_esr 5e-2
+CF CF_esr 0 2.2e-10
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=2e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+* vendor-model instances
+XU1 COMP FB CS RTCT 0 GATE VIN VREF uc3843
+* vendor model uc3843 from <models>/library/raw/bordodynov/lib/lib/sub/UC3843.sub
+.subckt uc3843 Err Vfb Ifb Osc Com Out Vcc Ref
+BI1 Vcc COM I=pwl(min(max(V(Vcc,COM), 0), 1), 0, 0, 1, .2m)
+AD1 %gd(COM Vcc) m_34V
+VA1_lxhi A1_lxhi COM {2.5}
+VA1_lxlo A1_lxlo COM {0}
+RA1_lxpd A1_lxh A1_lxlo 1meg
+SA1_lx A1_lxh A1_lxhi Vcc COM A1_lxsw
+.model A1_lxsw SW(VT={8.2} VH={abs(0.3)} RON=1 ROFF=1e12)
+EA1_lxp A1_lxo_p COM A1_lxh COM 1
+RA1_lxrp A1_lxo_p N004 {1k}
+R1 Vcc N004 8e6
+C1 N004 COM 1p
+BS1 N003 Vcc I=0.1*tanh(V(N003,Vcc)*exp(-(27.6310211159+(-27.6310211159)*(min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*(3-2*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)))))/0.1)
+AD2 %gd(N003 Vcc) V65
+C2 2v5 COM 1p
+RC2_par 2v5 COM 240
+R2 2v5 N003 240
+R3 Ref N003 280m
+C3 COM Ref 10p
+C4 Osc COM 5p
+RC4_par Osc COM 10meg
+C5 Vfb COM 1p
+R4 N006 Vfb 165k
+C6 Err N006 1p
+RC6_par Err N006 10G
+BA4 COM Err I=(((-3.5e-3)*tanh(((5)*(-V(N006,2v5)))/(-3.5e-3))+(-2.5e-3))*((V(fault,Com)) > 0.5 ? 0 : 1))-(1/(1))*max(V(Err,COM)-(6),0)+(1/(1))*max((0.7)-V(Err,COM),0)
+RA4_out Err COM 25k
+CA4_out Err COM 5p
+C7 Ifb COM 5p
+R5 N009 Ifb 75k
+C8 N009 COM 1p
+AD3 %gd(Err N011) m_2R
+AD4 %gd(N011 COM) m_1R
+C9 N011 COM 0.1p
+RC9_par N011 COM 1e6
+VA6_lxhi A6_lxhi COM {1}
+VA6_lxlo A6_lxlo COM {0}
+RA6_lxpd A6_lxh A6_lxlo 1meg
+SA6_lx A6_lxh A6_lxhi Ref COM A6_lxsw
+.model A6_lxsw SW(VT={4.8} VH={abs(.1)} RON=1 ROFF=1e12)
+BA6_lxn A6_lxo_n COM V=(1)+(0)-V(A6_lxh,COM)
+RA6_lxrn A6_lxo_n fault {1}
+CA6_lxcn fault COM {(200n)/2.2/(1)}
+BS2 Out Vcc I=(-0.5*((V(Vcc,Out)-(1.2))+sqrt((V(Vcc,Out)-(1.2))*(V(Vcc,Out)-(1.2))+1e-6)))*exp(-(11.512925465+(-10.8197782844)*(min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*(3-2*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)))))
+BS3 Com Out I=V(Com,Out)*exp(-(12.6115377536+(-10.8197782844)*(min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*(3-2*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)))))
+C10 Vcc COM 20p
+C11 Out Com 20p
+VA2_lxhi A2_lxhi COM {1}
+VA2_lxlo A2_lxlo COM {0}
+RA2_lxpd A2_lxh A2_lxlo 1meg
+SA2_lx A2_lxh A2_lxhi N009 N011 A2_lxsw
+.model A2_lxsw SW(VT={1m} VH={abs(1m)} RON=1 ROFF=1e12)
+EA2_lxp A2_lxo_p COM A2_lxh COM 1
+RA2_lxrp A2_lxo_p N010 {1}
+CA2_lxcp N010 COM {(100n)/2.2/(1)}
+* A3 N005 -> XSPICE (crate::digital)
+VA7_lxhi A7_lxhi COM {1}
+VA7_lxlo A7_lxlo COM {0}
+RA7_lxpd A7_lxh A7_lxlo 1meg
+SA7_lx A7_lxh A7_lxhi Osc COM A7_lxsw
+.model A7_lxsw SW(VT={1.75} VH={abs(0.85)} RON=1 ROFF=1e12)
+EA7_lxp A7_lxo_p COM A7_lxh COM 1
+RA7_lxrp A7_lxo_p N005 {1}
+CA7_lxcp N005 COM {(100n)/2.2/(1)}
+G2 Osc COM N005 COM 8.3m
+BA5_lx A5_lxh 0 V=(0)+((1)-(0))*(1-(1-(0.5+0.5*tanh((V(N005,0)-(((1)+(0))/2))/1m)))*(1-(0.5+0.5*tanh((V(fault,0)-(((1)+(0))/2))/1m))))
+EA5_lxp A5_lxo_p 0 A5_lxh 0 1
+RA5_lxrp A5_lxo_p N007 {1}
+CA5_lxcp N007 0 {(100n)/2.2/(1)}
+.model m_1R sidiode(vfwd=1 ron=1 roff=1e12)
+.model m_2R sidiode(vfwd=1.3 ron=2e6 roff=1e12)
+.model m_34V sidiode(ron=.5 vfwd=.5 vrev=34 rrev=22 roff=1e12)
+.model ref SW(vh=-11m)
+.model Ho SW(vt=.48 vh=-.25 ron=2 roff=100k)
+.model Lo SW(vt=-.52 vh=-.25 ron=6 roff=300k)
+.model V65 sidiode(vfwd=0.65 roff=1e12)
+abso1 [bsd3_N008] [bsa1_d] bs1_dac1
+.model bs1_dac1 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=2e-7 t_fall=2e-7)
+bbso1 0 n008 I=(v(COM)+0+v(bsa1_d)*(1-0)-v(n008))/1
+bbsi2 bsa2_n 0 V=v(n005)-v(COM)
+absi2 [bsa2_n] [bsd_in2_n005] bs1_adc2
+.model bs1_adc2 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+bbsi3 bsa3_n 0 V=v(n010)-v(COM)
+absi3 [bsa3_n] [bsd_in3_n010] bs1_adc3
+.model bs1_adc3 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+aA3_sg [bsd_in2_n005 ~bsd_in3_n010] bsd1_A3_set bs1_A3_msg
+.model bs1_A3_msg d_and(rise_delay=1e-12 fall_delay=1e-12)
+aA3_rg bsd_in3_n010 bsd2_A3_rst bs1_A3_mrg
+.model bs1_A3_mrg d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+aA3 bsd1_A3_set bsd2_A3_rst bsd_hi NULL NULL bsd3_N008 NULL bs1_A3_m
+.model bs1_A3_m d_srlatch(sr_delay=1e-8 enable_delay=1e-8 set_delay=1e-8 reset_delay=1e-8 rise_delay=1e-12 fall_delay=1e-12)
+absd_hi bsd_hi bs_dhi
+.model bs_dhi d_pullup
+.model bs_dac01 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-10 t_fall=1e-10)
+.ends
+.end
+*#### vendor-chip-regulators/buck-tps40195-type3-loop-measured.bsc
+* Voltage-mode buck 12 V to 3.3 V 5 A with a type III compensator and its measured loop (TPS40195)
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 1.2e1
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 4.7e-5
+RL1_DCR L1_dcr OUT 5e-3
+L1 N_19_30 L1_dcr 2.2e-6
+RCO1_ESR OUT CO1_esr 6e-3
+CO1 CO1_esr 0 4.7e-5
+RCO2_ESR OUT CO2_esr 6e-3
+CO2 CO2_esr 0 4.7e-5
+RL OUT 0 1.32e0
+RLS OUT N_48_19 1.32e0
+M2 N_48_19 GL 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 N_48_19 DBODY_M2
+CM2_GS GL 0 1.5e-9
+CM2_GD GL N_48_19 1.5e-10
+VL GL 0 DC 0 PULSE(0 1e1 1.5e-3 1e-7 1e-7 1e-3 1e0)
+VINJ OUT N DC 0
+RT N FB 1e4
+RB FB 0 2.18e3
+RZ3 N N_16_47 1.3e2
+RCZ3_ESR N_16_47 CZ3_esr 1e-2
+CZ3 CZ3_esr FB 2.7e-9
+RZ2 FB N_32_41 1.74e3
+RCZ1_ESR N_32_41 CZ1_esr 1e-2
+CZ1 CZ1_esr COMP 2.2e-8
+RCP2_ESR FB CP2_esr 1e-2
+CP2 CP2_esr COMP 1.8e-10
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+* vendor-model instances
+XU1 FB COMP VIN N_19_30 0 TPS40195AVG
+* vendor model TPS40195AVG from <models>/library/raw/ti-pspice/SLVC181/TPS40195_PSpice_01Oct2008/TPS40195_Avg/tps40195avg.lib
+.SUBCKT TPS40190AMP Vcc In Out RTN
+R1 1 0 1k
+C1 1 0 0.0032u
+R2 1 2 500k
+C2 2 0 0.5p
+G1 0 1 7 In 1
+D2 0 1 _DCLAMP
+.MODEL _DCLAMP D BV=5 IBV=1m RS=1
+EB3 3 RTN Value = {IF(V(2)>5,5,IF(V(2)<0.3,0.3,V(2)))}
+Ro 3 4 100
+D3 4 6 _D4_mod
+.MODEL _D4_mod D N=0.5
+D4 Out 6 _D4_mod
+I1 6 4 DC=1m
+I2 6 Out DC=1m
+Vbias 7 RTN DC=0.591
+R5 RTN Vcc 100k
+.ends
+.SUBCKT UTD_TPS40190avg 1 2 PARAMS: K=1 TD=0.45U
+RIN 1 0 1E15
+E1 3 0 1 0 {K}
+T1 3 0 2 0 Z0=1 TD={TD}
+R1 2 0 1
+.ends
+.SUBCKT PWM_TPS40190avg 1 2 3 4 5
+R1 1 2 1MEG
+E 6 2 Value= { V(1,2) * V(4,5) }
+G 1 2 Value= { V(6,3) * V(4,5) * 1K }
+R2 6 3 1M
+.ends
+.SUBCKT TPS40195AVG FB COMP VIN VOUT GND
+X_U3         VBP FB COMP GND tps40190amp PARAMS:
+V_V3         VBP GND 5
+X_U4         COMP N50594 UTD_TPS40190AVG PARAMS: K=1 TD=1u
+X_U1         VIN GND VOUT N51506 GND PWM_TPS40190AVG
+V_V1         N50594 N51506 0.5
+.ends
+.end
+*#### vendor-chip-regulators/dcm-boost-pfc-uc3843-230vac-400v.bsc
+* Fixed on-time boost PFC, 230 V AC to 420 V 120 W, UC3843 as a fixed on-time controller
+* exported by bs-engine for ngspice
+VAC N_8_15 N_8_19 DC 0 SIN(0 3.253e2 5e1 0 0 0)
+RIN N_8_15 N_12_17 2.2e0
+CX N_12_17 N_8_19 1e-7
+RN N_8_19 0 1e7
+D1 N_12_17 REC DM_D1
+D2 N_8_19 REC DM_D2
+D3 0 N_12_17 DM_D3
+D4 0 N_8_19 DM_D4
+RCF_ESR REC CF_esr 5e-2
+CF CF_esr 0 2.2e-7
+RL1_DCR L1_dcr SW 2e-1
+L1 REC L1_dcr 5e-4
+M1 SW N_30_27 N_35_29 N_35_29 MM_M1 L=1e-4 W=1e-4
+DM1_BODY N_35_29 SW DBODY_M1
+CM1_GS N_30_27 N_35_29 1.2e-9
+CM1_GD N_30_27 SW 8e-12
+RG GATE N_30_27 1e1
+RGS N_30_27 N_35_29 1e4
+RCS N_35_29 0 5e-2
+DB SW OUT DM_DB
+RCO_ESR OUT CO_esr 2e-1
+CO CO_esr 0 1e-4 IC=4e2
+RL OUT 0 1.5e3
+R1 OUT FB 1.6e6
+R2 FB 0 1e4
+VB VCC 0 DC 1.5e1
+RT VREF RTCT 1e4
+RCT_ESR RTCT CT_esr 2e-2
+CT CT_esr 0 1.5e-9
+RCR_ESR VREF CR_esr 5e-2
+CR CR_esr 0 1e-7
+RCP COMP N_37_38 1e5
+RCCP_ESR N_37_38 CCP_esr 5e-2
+CCP CCP_esr FB 4.7e-6 IC=-8e-1
+RSL RTCT N_41_53 1e3
+RCSL_ESR N_41_53 CSL_esr 5e-2
+CSL CSL_esr CS 2.2e-9
+RF N_35_29 CS 1e3
+RCF2_ESR CS CF2_esr 5e-2
+CF2 CF2_esr 0 2.2e-10
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model MM_M1 NMOS(LEVEL=1 VTO=3.5e0 KP=1.5e-1 LAMBDA=5e-3 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_DB D(IS=2e-9 N=1.3e0 RS=4e-1 CJO=1e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=5e-8 BV=8e2 IBV=1e-3)
+* vendor-model instances
+XU1 COMP FB CS RTCT 0 GATE VCC VREF uc3843
+* vendor model uc3843 from <models>/library/raw/bordodynov/lib/lib/sub/UC3843.sub
+.subckt uc3843 Err Vfb Ifb Osc Com Out Vcc Ref
+BI1 Vcc COM I=pwl(min(max(V(Vcc,COM), 0), 1), 0, 0, 1, .2m)
+AD1 %gd(COM Vcc) m_34V
+VA1_lxhi A1_lxhi COM {2.5}
+VA1_lxlo A1_lxlo COM {0}
+RA1_lxpd A1_lxh A1_lxlo 1meg
+SA1_lx A1_lxh A1_lxhi Vcc COM A1_lxsw
+.model A1_lxsw SW(VT={8.2} VH={abs(0.3)} RON=1 ROFF=1e12)
+EA1_lxp A1_lxo_p COM A1_lxh COM 1
+RA1_lxrp A1_lxo_p N004 {1k}
+R1 Vcc N004 8e6
+C1 N004 COM 1p
+BS1 N003 Vcc I=0.1*tanh(V(N003,Vcc)*exp(-(27.6310211159+(-27.6310211159)*(min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*(3-2*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)))))/0.1)
+AD2 %gd(N003 Vcc) V65
+C2 2v5 COM 1p
+RC2_par 2v5 COM 240
+R2 2v5 N003 240
+R3 Ref N003 280m
+C3 COM Ref 10p
+C4 Osc COM 5p
+RC4_par Osc COM 10meg
+C5 Vfb COM 1p
+R4 N006 Vfb 165k
+C6 Err N006 1p
+RC6_par Err N006 10G
+BA4 COM Err I=(((-3.5e-3)*tanh(((5)*(-V(N006,2v5)))/(-3.5e-3))+(-2.5e-3))*((V(fault,Com)) > 0.5 ? 0 : 1))-(1/(1))*max(V(Err,COM)-(6),0)+(1/(1))*max((0.7)-V(Err,COM),0)
+RA4_out Err COM 25k
+CA4_out Err COM 5p
+C7 Ifb COM 5p
+R5 N009 Ifb 75k
+C8 N009 COM 1p
+AD3 %gd(Err N011) m_2R
+AD4 %gd(N011 COM) m_1R
+C9 N011 COM 0.1p
+RC9_par N011 COM 1e6
+VA6_lxhi A6_lxhi COM {1}
+VA6_lxlo A6_lxlo COM {0}
+RA6_lxpd A6_lxh A6_lxlo 1meg
+SA6_lx A6_lxh A6_lxhi Ref COM A6_lxsw
+.model A6_lxsw SW(VT={4.8} VH={abs(.1)} RON=1 ROFF=1e12)
+BA6_lxn A6_lxo_n COM V=(1)+(0)-V(A6_lxh,COM)
+RA6_lxrn A6_lxo_n fault {1}
+CA6_lxcn fault COM {(200n)/2.2/(1)}
+BS2 Out Vcc I=(-0.5*((V(Vcc,Out)-(1.2))+sqrt((V(Vcc,Out)-(1.2))*(V(Vcc,Out)-(1.2))+1e-6)))*exp(-(11.512925465+(-10.8197782844)*(min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*(3-2*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)))))
+BS3 Com Out I=V(Com,Out)*exp(-(12.6115377536+(-10.8197782844)*(min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*(3-2*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)))))
+C10 Vcc COM 20p
+C11 Out Com 20p
+VA2_lxhi A2_lxhi COM {1}
+VA2_lxlo A2_lxlo COM {0}
+RA2_lxpd A2_lxh A2_lxlo 1meg
+SA2_lx A2_lxh A2_lxhi N009 N011 A2_lxsw
+.model A2_lxsw SW(VT={1m} VH={abs(1m)} RON=1 ROFF=1e12)
+EA2_lxp A2_lxo_p COM A2_lxh COM 1
+RA2_lxrp A2_lxo_p N010 {1}
+CA2_lxcp N010 COM {(100n)/2.2/(1)}
+* A3 N005 -> XSPICE (crate::digital)
+VA7_lxhi A7_lxhi COM {1}
+VA7_lxlo A7_lxlo COM {0}
+RA7_lxpd A7_lxh A7_lxlo 1meg
+SA7_lx A7_lxh A7_lxhi Osc COM A7_lxsw
+.model A7_lxsw SW(VT={1.75} VH={abs(0.85)} RON=1 ROFF=1e12)
+EA7_lxp A7_lxo_p COM A7_lxh COM 1
+RA7_lxrp A7_lxo_p N005 {1}
+CA7_lxcp N005 COM {(100n)/2.2/(1)}
+G2 Osc COM N005 COM 8.3m
+BA5_lx A5_lxh 0 V=(0)+((1)-(0))*(1-(1-(0.5+0.5*tanh((V(N005,0)-(((1)+(0))/2))/1m)))*(1-(0.5+0.5*tanh((V(fault,0)-(((1)+(0))/2))/1m))))
+EA5_lxp A5_lxo_p 0 A5_lxh 0 1
+RA5_lxrp A5_lxo_p N007 {1}
+CA5_lxcp N007 0 {(100n)/2.2/(1)}
+.model m_1R sidiode(vfwd=1 ron=1 roff=1e12)
+.model m_2R sidiode(vfwd=1.3 ron=2e6 roff=1e12)
+.model m_34V sidiode(ron=.5 vfwd=.5 vrev=34 rrev=22 roff=1e12)
+.model ref SW(vh=-11m)
+.model Ho SW(vt=.48 vh=-.25 ron=2 roff=100k)
+.model Lo SW(vt=-.52 vh=-.25 ron=6 roff=300k)
+.model V65 sidiode(vfwd=0.65 roff=1e12)
+abso1 [bsd3_N008] [bsa1_d] bs1_dac1
+.model bs1_dac1 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=2e-7 t_fall=2e-7)
+bbso1 0 n008 I=(v(COM)+0+v(bsa1_d)*(1-0)-v(n008))/1
+bbsi2 bsa2_n 0 V=v(n005)-v(COM)
+absi2 [bsa2_n] [bsd_in2_n005] bs1_adc2
+.model bs1_adc2 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+bbsi3 bsa3_n 0 V=v(n010)-v(COM)
+absi3 [bsa3_n] [bsd_in3_n010] bs1_adc3
+.model bs1_adc3 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+aA3_sg [bsd_in2_n005 ~bsd_in3_n010] bsd1_A3_set bs1_A3_msg
+.model bs1_A3_msg d_and(rise_delay=1e-12 fall_delay=1e-12)
+aA3_rg bsd_in3_n010 bsd2_A3_rst bs1_A3_mrg
+.model bs1_A3_mrg d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+aA3 bsd1_A3_set bsd2_A3_rst bsd_hi NULL NULL bsd3_N008 NULL bs1_A3_m
+.model bs1_A3_m d_srlatch(sr_delay=1e-8 enable_delay=1e-8 set_delay=1e-8 reset_delay=1e-8 rise_delay=1e-12 fall_delay=1e-12)
+absd_hi bsd_hi bs_dhi
+.model bs_dhi d_pullup
+.model bs_dac01 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-10 t_fall=1e-10)
+.ends
+.end
+*#### vendor-chip-regulators/hv-buck-tps54160-48v-5v-loop-measured.bsc
+* High-voltage peak-current-mode buck 48 V to 5 V with its measured loop (TPS54160)
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 4.8e1
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 4.7e-6
+RL1_DCR L1_dcr OUT 5e-2
+L1 PH L1_dcr 2.7e-5
+RCO1_ESR OUT CO1_esr 8e-3
+CO1 CO1_esr 0 4.7e-5
+RCO2_ESR OUT CO2_esr 8e-3
+CO2 CO2_esr 0 4.7e-5
+RL OUT 0 1e1
+RLS OUT N_36_19 1e1
+M2 N_36_19 GL 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 N_36_19 DBODY_M2
+CM2_GS GL 0 1.5e-9
+CM2_GD GL N_36_19 1.5e-10
+VL GL 0 DC 0 PULSE(0 1e1 1e-3 1e-7 1e-7 5e-4 1e0)
+VINJ OUT N DC 0
+RT N FB 5.23e4
+RB FB 0 1e4
+RZC COMP N_24_41 6.19e4
+RCZC_ESR N_24_41 CZC_esr 1e-2
+CZC CZC_esr 0 7.5e-10
+RCPC_ESR COMP CPC_esr 1e-2
+CPC CPC_esr 0 1.5e-11
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+* vendor-model instances
+XU1 COMP 0 PH VIN FB TPS54160_AVG
+* vendor model TPS54160_AVG from <models>/library/raw/ti-regulators/TPS54160/SLVMD08_TPS54160_AVG.LIB
+.subckt L1 d dc Fsv params: clampH=0.89
+Gd 0 dcx VALUE = {V(d)*100u}
+Rdc dcx 0 10k
+E_V1 clpn 0  value ={ 130e-9*V(Fsv) }
+V2 clpp 0 {clampH}
+D1 clpn dcx dclamp
+D2 dcx clpp dclamp
+Edc dc 0 value={V(dcx)}
+.model dclamp d n=0.01 Rs=100m
+.ends
+.subckt Ld2 d2nc d d2c
+Gd 0 d2cx d2nc 0 100u
+Rdc d2cx 0 10k
+V1 clpn 0 7m
+E2 clpp 0 Value = {1-V(d) }
+D1 clpn d2cx dclamp
+D2 d2cx clpp dclamp
+Edc d2c 0 value={V(d2cx)}
+.model dclamp d n=0.01 Rs=100m
+.ends
+.SUBCKT VDCAP 1 2 CTRL
+R1 1 3 1u
+VC 3 4
+EBC 4 2 Value = { (1/v(ctrl))*v(int) }
+GINT 0 INT Value = { I(VC) }
+CINT INT 0 1
+Rdum INT 0 10E10
+.ends
+.SUBCKT DCMCCMSWITCH a c p vc dc params: L=35u Fs=200k Ri=1 Se=100m
+Esa Sa 0 value={2.04*{Fs}*{Ri}}
+Edc dcx 0 value = { v(d2)*v(cx,p)/(v(a,p)-v(cx,p)+1u) }
+EFsv Fsv 0 value={Fs}
+Xdc dcx dc Fsv L1 params: clampH=0.98
+Ed2 d2X 0 value = { (2*{L}*{Fs}*I(VM)/(V(dc)*V(a,cx)+1u)) - V(dc) }
+Xd2 d2X dc d2 ld2
+GIap a p value = { (V(dc)/(V(dc)+V(d2)+1u))*I(VM) }
+GIpc p cx value = { V(vc)/{Ri} }
+GImju cx p value = {V(Sa)*V(dc)/({Ri}*{Fs}) + (v(cx,p)/{L})* V(d2)*{1/Fs}*(1-(V(dc)+V(d2))/2) }
+VM cx c
+XC1 cx p mode vdcap
+Emode mode 0 Value = { IF ((2*{L}*{Fs}*I(VM)/(V(dc)*V(a,cx)+1u)) < 1, 1p , {4/((L)*(6.28*Fs)^2)}) }
+.ends
+.SUBCKT TPS54160_AVG COMP GND PH VIN VSENSE  PARAMS: L=27u FS=415k
+G_G1         GND COMP N14514060 VSENSE 97u
+V_V2         N14514060 GND 0.8
+R_R5         GND COMP  103e6 TC=0,0
+C_C2         GND COMP  5.71p  TC=0,0
+X_U2         VIN PH GND COMP DC DCMCCMSWITCH PARAMS:  L={L} FS={FS} RI=0.194 SE=1e5
+.ends
+.end
+*#### vendor-chip-regulators/offline-flyback-uc3843-230vac-12v.bsc
+* Isolated offline flyback, 230 V AC to 12 V 2 A (UC3843, TL431, optocoupler)
+* exported by bs-engine for ngspice
+VAC N_2_18 N_2_22 DC 0 SIN(0 3.253e2 5e1 0 0 0)
+RIN N_2_18 N_12_18 4.7e0
+CX N_12_18 N_2_22 1e-7
+RN N_2_22 0 1e7
+D1 N_12_18 HV DM_D1
+D2 N_2_22 HV DM_D2
+D3 0 N_12_18 DM_D3
+D4 0 N_2_22 DM_D4
+RCB_ESR HV CB_esr 4e-1
+CB CB_esr 0 6.8e-5
+RST HV VCC 3.3e4
+RCV_ESR VCC CV_esr 3e-1
+CV CV_esr 0 1e-6
+VT1_S0 HV T1_s0a 0
+RT1_R0 T1_s0a T1_s0b 9e-1
+LT1_L0 T1_s0b T1_s0c 9e-6
+ET1_E0 T1_s0c DRAIN T1_m 0 1e0
+FT1_F0 0 T1_m VT1_S0 1e0
+VT1_S1 SGND T1_s1a 0
+RT1_R1 T1_s1a T1_s1b 1.2e-2
+LT1_L1 T1_s1b T1_s1c 1.4e-7
+ET1_E1 T1_s1c N_54_20 T1_m 0 1.25e-1
+FT1_F1 0 T1_m VT1_S1 1.25e-1
+VT1_S2 0 T1_s2a 0
+RT1_R2 T1_s2a T1_s2b 1.5e-1
+LT1_L2 T1_s2b T1_s2c 2.2e-7
+ET1_E2 T1_s2c N_54_24 T1_m 0 1.5625e-1
+FT1_F2 0 T1_m VT1_S2 1.5625e-1
+VT1_MS T1_m T1_mx 0
+HT1_M T1_mx 0 VT1_CS 1
+HT1_J T1_j 0 VT1_MS 1
+VT1_CS T1_j T1_jx 0
+CT1_M T1_jx 0 8.91e-4
+DB N_54_24 VCC DM_DB
+DCL DRAIN N_38_22 DM_DCL
+CCL N_38_22 HV 4.7e-9
+RCL N_38_22 HV 2.7e4
+M1 DRAIN N_38_32 N_40_40 N_40_40 MM_M1 L=1e-4 W=1e-4
+DM1_BODY N_40_40 DRAIN DBODY_M1
+CM1_GS N_38_32 N_40_40 1.2e-9
+CM1_GD N_38_32 DRAIN 8e-12
+COSS DRAIN N_40_40 6e-11
+RG GATE N_38_32 1e1
+RGS N_38_32 N_40_40 1e4
+RCS N_40_40 0 1e0
+RF N_40_40 CS 1e3
+RCF_ESR CS CF_esr 5e-2
+CF CF_esr 0 2.2e-10
+RT VREF RTCT 1e4
+RCT_ESR RTCT CT_esr 2e-2
+CT CT_esr 0 1.5e-9
+RCR_ESR VREF CR_esr 5e-2
+CR CR_esr 0 1e-7
+RFP FBP 0 1e3
+RCP COMP N_16_70 4.7e3
+RCCP_ESR N_16_70 CCP_esr 5e-2
+CCP CCP_esr FBP 2.2e-8
+RCHF_ESR COMP CHF_esr 5e-2
+CHF CHF_esr FBP 1e-9
+DO N_54_20 N_62_20 DM_DO
+RCO_ESR N_62_20 CO_esr 3e-2
+CO CO_esr SGND 1e-3
+RLF_DCR LF_dcr OUT 5e-3
+LF N_62_20 LF_dcr 2.2e-6
+RCF2_ESR OUT CF2_esr 5e-2
+CF2 CF2_esr SGND 2.2e-4
+RL OUT SGND 6e0
+RS1 OUT FB2 9.53e3
+RS2 FB2 SGND 2.49e3
+RZ FB2 N_116_40 4.7e3
+RCZ_ESR N_116_40 CZ_esr 5e-2
+CZ CZ_esr KN 4.7e-8
+RLED OUT OA 4.7e2
+RB OUT KN 1e3
+CY SGND 0 2.2e-9
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DB D(IS=3e-5 N=1.1e0 RS=2e-2 CJO=3e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_DCL D(IS=2e-9 N=1.3e0 RS=4e-1 CJO=1e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=5e-8 BV=8e2 IBV=1e-3)
+.model MM_M1 NMOS(LEVEL=1 VTO=3.5e0 KP=1.5e-1 LAMBDA=5e-3 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_DO D(IS=3e-5 N=1.1e0 RS=2e-2 CJO=3e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+* vendor-model instances
+XU1 COMP FBP CS RTCT 0 GATE VCC VREF uc3843
+XU2 KN SGND FB2 TL431_G
+XOPT OA KN VREF FBP SFH615A_4
+* vendor model uc3843 from <models>/library/raw/bordodynov/lib/lib/sub/UC3843.sub
+.subckt uc3843 Err Vfb Ifb Osc Com Out Vcc Ref
+BI1 Vcc COM I=pwl(min(max(V(Vcc,COM), 0), 1), 0, 0, 1, .2m)
+AD1 %gd(COM Vcc) m_34V
+VA1_lxhi A1_lxhi COM {2.5}
+VA1_lxlo A1_lxlo COM {0}
+RA1_lxpd A1_lxh A1_lxlo 1meg
+SA1_lx A1_lxh A1_lxhi Vcc COM A1_lxsw
+.model A1_lxsw SW(VT={8.2} VH={abs(0.3)} RON=1 ROFF=1e12)
+EA1_lxp A1_lxo_p COM A1_lxh COM 1
+RA1_lxrp A1_lxo_p N004 {1k}
+R1 Vcc N004 8e6
+C1 N004 COM 1p
+BS1 N003 Vcc I=0.1*tanh(V(N003,Vcc)*exp(-(27.6310211159+(-27.6310211159)*(min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*(3-2*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)))))/0.1)
+AD2 %gd(N003 Vcc) V65
+C2 2v5 COM 1p
+RC2_par 2v5 COM 240
+R2 2v5 N003 240
+R3 Ref N003 280m
+C3 COM Ref 10p
+C4 Osc COM 5p
+RC4_par Osc COM 10meg
+C5 Vfb COM 1p
+R4 N006 Vfb 165k
+C6 Err N006 1p
+RC6_par Err N006 10G
+BA4 COM Err I=(((-3.5e-3)*tanh(((5)*(-V(N006,2v5)))/(-3.5e-3))+(-2.5e-3))*((V(fault,Com)) > 0.5 ? 0 : 1))-(1/(1))*max(V(Err,COM)-(6),0)+(1/(1))*max((0.7)-V(Err,COM),0)
+RA4_out Err COM 25k
+CA4_out Err COM 5p
+C7 Ifb COM 5p
+R5 N009 Ifb 75k
+C8 N009 COM 1p
+AD3 %gd(Err N011) m_2R
+AD4 %gd(N011 COM) m_1R
+C9 N011 COM 0.1p
+RC9_par N011 COM 1e6
+VA6_lxhi A6_lxhi COM {1}
+VA6_lxlo A6_lxlo COM {0}
+RA6_lxpd A6_lxh A6_lxlo 1meg
+SA6_lx A6_lxh A6_lxhi Ref COM A6_lxsw
+.model A6_lxsw SW(VT={4.8} VH={abs(.1)} RON=1 ROFF=1e12)
+BA6_lxn A6_lxo_n COM V=(1)+(0)-V(A6_lxh,COM)
+RA6_lxrn A6_lxo_n fault {1}
+CA6_lxcn fault COM {(200n)/2.2/(1)}
+BS2 Out Vcc I=(-0.5*((V(Vcc,Out)-(1.2))+sqrt((V(Vcc,Out)-(1.2))*(V(Vcc,Out)-(1.2))+1e-6)))*exp(-(11.512925465+(-10.8197782844)*(min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*(3-2*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)))))
+BS3 Com Out I=V(Com,Out)*exp(-(12.6115377536+(-10.8197782844)*(min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*(3-2*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)))))
+C10 Vcc COM 20p
+C11 Out Com 20p
+VA2_lxhi A2_lxhi COM {1}
+VA2_lxlo A2_lxlo COM {0}
+RA2_lxpd A2_lxh A2_lxlo 1meg
+SA2_lx A2_lxh A2_lxhi N009 N011 A2_lxsw
+.model A2_lxsw SW(VT={1m} VH={abs(1m)} RON=1 ROFF=1e12)
+EA2_lxp A2_lxo_p COM A2_lxh COM 1
+RA2_lxrp A2_lxo_p N010 {1}
+CA2_lxcp N010 COM {(100n)/2.2/(1)}
+* A3 N005 -> XSPICE (crate::digital)
+VA7_lxhi A7_lxhi COM {1}
+VA7_lxlo A7_lxlo COM {0}
+RA7_lxpd A7_lxh A7_lxlo 1meg
+SA7_lx A7_lxh A7_lxhi Osc COM A7_lxsw
+.model A7_lxsw SW(VT={1.75} VH={abs(0.85)} RON=1 ROFF=1e12)
+EA7_lxp A7_lxo_p COM A7_lxh COM 1
+RA7_lxrp A7_lxo_p N005 {1}
+CA7_lxcp N005 COM {(100n)/2.2/(1)}
+G2 Osc COM N005 COM 8.3m
+BA5_lx A5_lxh 0 V=(0)+((1)-(0))*(1-(1-(0.5+0.5*tanh((V(N005,0)-(((1)+(0))/2))/1m)))*(1-(0.5+0.5*tanh((V(fault,0)-(((1)+(0))/2))/1m))))
+EA5_lxp A5_lxo_p 0 A5_lxh 0 1
+RA5_lxrp A5_lxo_p N007 {1}
+CA5_lxcp N007 0 {(100n)/2.2/(1)}
+.model m_1R sidiode(vfwd=1 ron=1 roff=1e12)
+.model m_2R sidiode(vfwd=1.3 ron=2e6 roff=1e12)
+.model m_34V sidiode(ron=.5 vfwd=.5 vrev=34 rrev=22 roff=1e12)
+.model ref SW(vh=-11m)
+.model Ho SW(vt=.48 vh=-.25 ron=2 roff=100k)
+.model Lo SW(vt=-.52 vh=-.25 ron=6 roff=300k)
+.model V65 sidiode(vfwd=0.65 roff=1e12)
+abso1 [bsd3_N008] [bsa1_d] bs1_dac1
+.model bs1_dac1 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=2e-7 t_fall=2e-7)
+bbso1 0 n008 I=(v(COM)+0+v(bsa1_d)*(1-0)-v(n008))/1
+bbsi2 bsa2_n 0 V=v(n005)-v(COM)
+absi2 [bsa2_n] [bsd_in2_n005] bs1_adc2
+.model bs1_adc2 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+bbsi3 bsa3_n 0 V=v(n010)-v(COM)
+absi3 [bsa3_n] [bsd_in3_n010] bs1_adc3
+.model bs1_adc3 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+aA3_sg [bsd_in2_n005 ~bsd_in3_n010] bsd1_A3_set bs1_A3_msg
+.model bs1_A3_msg d_and(rise_delay=1e-12 fall_delay=1e-12)
+aA3_rg bsd_in3_n010 bsd2_A3_rst bs1_A3_mrg
+.model bs1_A3_mrg d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+aA3 bsd1_A3_set bsd2_A3_rst bsd_hi NULL NULL bsd3_N008 NULL bs1_A3_m
+.model bs1_A3_m d_srlatch(sr_delay=1e-8 enable_delay=1e-8 set_delay=1e-8 reset_delay=1e-8 rise_delay=1e-12 fall_delay=1e-12)
+absd_hi bsd_hi bs_dhi
+.model bs_dhi d_pullup
+.model bs_dac01 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-10 t_fall=1e-10)
+.ends
+* vendor model TL431_G from <models>/library/raw/microcap-12/On_Semi.lib
+.SUBCKT TL431_G k a ref
+G1 a 2 5 ref -250u
+Q1 k 2 1 QN3904
+R1 1 7 240
+R2 7 a 6.6k
+Q2 k 7 a QN3904 50
+D1 ref k DN4148
+C2 7 a 1n
+D2 a k D2_mod
+C1 k 2 43p
+V1 5 a DC=2.49
+D3 a 2 D3_mod
+.MODEL QN3904 NPN AF=1.0 BF=300 BR=7.5 CJC=3.5PF CJE=4.5PF IKF=.025 IS=1.4E-14 ISE=3E-13 KF=9E-16 NE=1.5 RC=2.4 TF=4E-10 TR=21E-9 VAF=100 XTB=1.5
+.MODEL DN4148 D BV=100V CJO=4PF IS=7E-09 M=.45 N=2 RS=.8 TT=6E-09 VJ=.6V
+.MODEL D2_mod D BV=36 CJO=4PF IS=7E-09 M=.45 N=1.3 RS=.8 TT=6E-09 VJ=.6V
+.MODEL D3_mod D N=0.01
+.ends
+* vendor model SFH615A_4 from <models>/library/raw/microcap-12/On_Semi.lib
+.SUBCKT SFH615A_4 1 2 3 5
+R_B		4 0 	100Meg
+VM_1	1 6
+D_1 	6 2 	LED
+E_1 	7 0 	value = { I( VM_1 )*.0075*(1-.25*( temp - 27 )/50)}
+R_1 	7 8 	1K
+C_1 	8 0 	.25nF
+G_1 	3 4 8 0 1
+Q_1 	3 4 5 	MPSA06
+C_C 	2 5 	.4p
+.MODEL LED D ( IS=4.94e-021 RS=3.83m CJO=13.0p M=0.333 N=1.01 TT=1n )
+.MODEL MPSA06 NPN ( IS=20.3f NF=1.00 BF=343 VAF=25 IKF=39.6m ISE=1.19p NE=2.00 BR=10.00 NR=1.00 VAR=16.0 IKR=75.0m RE=23.1 RB=92.6 RC=9.26 XTB=1.5 CJE=20.7p VJE=1.10 MJE=0.500 CJC=10.0p VJC=0.300 MJC=0.500 TF=4.0n TR=500n EG=1.12 )
+.ends
+.end
+*#### vendor-chip-regulators/sepic-uc3843-12v-slope-compensation.bsc
+* SEPIC 11 to 16 V in, 12 V 1 A out, with slope compensation (UC3843)
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 1.2e1
+RCIN_ESR VIN CIN_esr 5e-2
+CIN CIN_esr 0 1e-4
+RL1_DCR L1_dcr SW 4e-2
+L1 VIN L1_dcr 1e-4
+M1 SW N_14_31 N_18_35 N_18_35 MM_M1 L=1e-4 W=1e-4
+DM1_BODY N_18_35 SW DBODY_M1
+CM1_GS N_14_31 N_18_35 1.5e-9
+CM1_GD N_14_31 SW 1.5e-10
+RG GATE N_14_31 1e1
+RGS N_14_31 N_18_35 1e4
+RCS N_18_35 0 2.2e-1
+RCS1_ESR SW CS1_esr 1e-2
+CS1 CS1_esr N_27_11 1e-5
+RL2_DCR L2_dcr 0 4e-2
+L2 N_27_11 L2_dcr 1e-4
+D1 N_27_11 OUT DM_D1
+RCO_ESR OUT CO_esr 5e-2
+CO CO_esr 0 2.2e-4
+RL OUT 0 1.2e1
+R1 OUT FB 3.83e4
+R2 FB 0 1e4
+RT VREF RTCT 1e4
+RCT_ESR RTCT CT_esr 2e-2
+CT CT_esr 0 1.5e-9
+RCR_ESR VREF CR_esr 5e-2
+CR CR_esr 0 1e-7
+RCP COMP N_27_46 4.7e4
+RCCP_ESR N_27_46 CCP_esr 5e-2
+CCP CCP_esr FB 2.2e-9
+RCHF_ESR COMP CHF_esr 5e-2
+CHF CHF_esr FB 1e-10
+RSL RTCT N_31_63 4.7e3
+RCSL_ESR N_31_63 CSL_esr 5e-2
+CSL CSL_esr CS 1e-9
+RF N_18_35 CS 1e3
+RCF_ESR CS CF_esr 5e-2
+CF CF_esr 0 2.2e-10
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=2e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+* vendor-model instances
+XU1 COMP FB CS RTCT 0 GATE VIN VREF uc3843
+* vendor model uc3843 from <models>/library/raw/bordodynov/lib/lib/sub/UC3843.sub
+.subckt uc3843 Err Vfb Ifb Osc Com Out Vcc Ref
+BI1 Vcc COM I=pwl(min(max(V(Vcc,COM), 0), 1), 0, 0, 1, .2m)
+AD1 %gd(COM Vcc) m_34V
+VA1_lxhi A1_lxhi COM {2.5}
+VA1_lxlo A1_lxlo COM {0}
+RA1_lxpd A1_lxh A1_lxlo 1meg
+SA1_lx A1_lxh A1_lxhi Vcc COM A1_lxsw
+.model A1_lxsw SW(VT={8.2} VH={abs(0.3)} RON=1 ROFF=1e12)
+EA1_lxp A1_lxo_p COM A1_lxh COM 1
+RA1_lxrp A1_lxo_p N004 {1k}
+R1 Vcc N004 8e6
+C1 N004 COM 1p
+BS1 N003 Vcc I=0.1*tanh(V(N003,Vcc)*exp(-(27.6310211159+(-27.6310211159)*(min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)*(3-2*min(max((V(N004,2v5)-(0)+0.011)/0.022,0),1)))))/0.1)
+AD2 %gd(N003 Vcc) V65
+C2 2v5 COM 1p
+RC2_par 2v5 COM 240
+R2 2v5 N003 240
+R3 Ref N003 280m
+C3 COM Ref 10p
+C4 Osc COM 5p
+RC4_par Osc COM 10meg
+C5 Vfb COM 1p
+R4 N006 Vfb 165k
+C6 Err N006 1p
+RC6_par Err N006 10G
+BA4 COM Err I=(((-3.5e-3)*tanh(((5)*(-V(N006,2v5)))/(-3.5e-3))+(-2.5e-3))*((V(fault,Com)) > 0.5 ? 0 : 1))-(1/(1))*max(V(Err,COM)-(6),0)+(1/(1))*max((0.7)-V(Err,COM),0)
+RA4_out Err COM 25k
+CA4_out Err COM 5p
+C7 Ifb COM 5p
+R5 N009 Ifb 75k
+C8 N009 COM 1p
+AD3 %gd(Err N011) m_2R
+AD4 %gd(N011 COM) m_1R
+C9 N011 COM 0.1p
+RC9_par N011 COM 1e6
+VA6_lxhi A6_lxhi COM {1}
+VA6_lxlo A6_lxlo COM {0}
+RA6_lxpd A6_lxh A6_lxlo 1meg
+SA6_lx A6_lxh A6_lxhi Ref COM A6_lxsw
+.model A6_lxsw SW(VT={4.8} VH={abs(.1)} RON=1 ROFF=1e12)
+BA6_lxn A6_lxo_n COM V=(1)+(0)-V(A6_lxh,COM)
+RA6_lxrn A6_lxo_n fault {1}
+CA6_lxcn fault COM {(200n)/2.2/(1)}
+BS2 Out Vcc I=(-0.5*((V(Vcc,Out)-(1.2))+sqrt((V(Vcc,Out)-(1.2))*(V(Vcc,Out)-(1.2))+1e-6)))*exp(-(11.512925465+(-10.8197782844)*(min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)*(3-2*min(max((V(N008,N007)-(0.48)+0.25)/0.5,0),1)))))
+BS3 Com Out I=V(Com,Out)*exp(-(12.6115377536+(-10.8197782844)*(min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)*(3-2*min(max((V(N007,N008)-(-0.52)+0.25)/0.5,0),1)))))
+C10 Vcc COM 20p
+C11 Out Com 20p
+VA2_lxhi A2_lxhi COM {1}
+VA2_lxlo A2_lxlo COM {0}
+RA2_lxpd A2_lxh A2_lxlo 1meg
+SA2_lx A2_lxh A2_lxhi N009 N011 A2_lxsw
+.model A2_lxsw SW(VT={1m} VH={abs(1m)} RON=1 ROFF=1e12)
+EA2_lxp A2_lxo_p COM A2_lxh COM 1
+RA2_lxrp A2_lxo_p N010 {1}
+CA2_lxcp N010 COM {(100n)/2.2/(1)}
+* A3 N005 -> XSPICE (crate::digital)
+VA7_lxhi A7_lxhi COM {1}
+VA7_lxlo A7_lxlo COM {0}
+RA7_lxpd A7_lxh A7_lxlo 1meg
+SA7_lx A7_lxh A7_lxhi Osc COM A7_lxsw
+.model A7_lxsw SW(VT={1.75} VH={abs(0.85)} RON=1 ROFF=1e12)
+EA7_lxp A7_lxo_p COM A7_lxh COM 1
+RA7_lxrp A7_lxo_p N005 {1}
+CA7_lxcp N005 COM {(100n)/2.2/(1)}
+G2 Osc COM N005 COM 8.3m
+BA5_lx A5_lxh 0 V=(0)+((1)-(0))*(1-(1-(0.5+0.5*tanh((V(N005,0)-(((1)+(0))/2))/1m)))*(1-(0.5+0.5*tanh((V(fault,0)-(((1)+(0))/2))/1m))))
+EA5_lxp A5_lxo_p 0 A5_lxh 0 1
+RA5_lxrp A5_lxo_p N007 {1}
+CA5_lxcp N007 0 {(100n)/2.2/(1)}
+.model m_1R sidiode(vfwd=1 ron=1 roff=1e12)
+.model m_2R sidiode(vfwd=1.3 ron=2e6 roff=1e12)
+.model m_34V sidiode(ron=.5 vfwd=.5 vrev=34 rrev=22 roff=1e12)
+.model ref SW(vh=-11m)
+.model Ho SW(vt=.48 vh=-.25 ron=2 roff=100k)
+.model Lo SW(vt=-.52 vh=-.25 ron=6 roff=300k)
+.model V65 sidiode(vfwd=0.65 roff=1e12)
+abso1 [bsd3_N008] [bsa1_d] bs1_dac1
+.model bs1_dac1 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=2e-7 t_fall=2e-7)
+bbso1 0 n008 I=(v(COM)+0+v(bsa1_d)*(1-0)-v(n008))/1
+bbsi2 bsa2_n 0 V=v(n005)-v(COM)
+absi2 [bsa2_n] [bsd_in2_n005] bs1_adc2
+.model bs1_adc2 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+bbsi3 bsa3_n 0 V=v(n010)-v(COM)
+absi3 [bsa3_n] [bsd_in3_n010] bs1_adc3
+.model bs1_adc3 adc_bridge(in_low=0.5 in_high=0.5 rise_delay=1e-12 fall_delay=1e-12)
+aA3_sg [bsd_in2_n005 ~bsd_in3_n010] bsd1_A3_set bs1_A3_msg
+.model bs1_A3_msg d_and(rise_delay=1e-12 fall_delay=1e-12)
+aA3_rg bsd_in3_n010 bsd2_A3_rst bs1_A3_mrg
+.model bs1_A3_mrg d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+aA3 bsd1_A3_set bsd2_A3_rst bsd_hi NULL NULL bsd3_N008 NULL bs1_A3_m
+.model bs1_A3_m d_srlatch(sr_delay=1e-8 enable_delay=1e-8 set_delay=1e-8 reset_delay=1e-8 rise_delay=1e-12 fall_delay=1e-12)
+absd_hi bsd_hi bs_dhi
+.model bs_dhi d_pullup
+.model bs_dac01 dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-10 t_fall=1e-10)
+.ends
+.end
+*#### vendor-chip-regulators/sync-buck-lm5116-48v-5v-loop-measured.bsc
+* Synchronous buck controller 48 V to 5 V 3 A with its measured loop (LM5116)
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 4.8e1
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 4.7e-6
+RRT N_8_27 0 2e4
+RL1_DCR L1_dcr OUT 1e-2
+L1 SW L1_dcr 1.5e-5
+RCO1_ESR OUT CO1_esr 5e-3
+CO1 CO1_esr 0 1e-4
+RCO2_ESR OUT CO2_esr 5e-3
+CO2 CO2_esr 0 1e-4
+RL OUT 0 3.33e0
+RLS OUT N_40_19 3.33e0
+M2 N_40_19 GL 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 N_40_19 DBODY_M2
+CM2_GS GL 0 1.5e-9
+CM2_GD GL N_40_19 1.5e-10
+VL GL 0 DC 0 PULSE(0 1e1 1e-3 2e-6 2e-6 5e-4 1e0)
+VINJ OUT N DC 0
+RT N FB 3.12e4
+RB FB 0 1e4
+RZC FB N_24_39 1.3e4
+RCZC_ESR N_24_39 CZC_esr 1e-2
+CZC CZC_esr COMP 5.1e-9
+RCPC_ESR FB CPC_esr 1e-2
+CPC CPC_esr COMP 5.1e-11
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+* vendor-model instances
+XU1 VIN N_8_27 0 FB COMP SW LM5116_AVG
+* vendor model LM5116_AVG from <models>/library/raw/ti-regulators/LM5116/SNVM959_LM5116_AVG.LIB
+.subckt OPAMPL_0 2 3 6 7 4
+RP 4 7 10K
+RXX 4 0 10MEG
+IBP 3 0 17.000N
+RIP 3 0 10MEG
+CIP 3 0 1.4PF
+IBN 2 0 17.000N
+RIN 2 0 10MEG
+CIN 2 0 1.4PF
+VOFST 2 10 0
+RID 10 3 200K
+EA 11 0 10 3 1
+R1 11 12 5K
+R2 12 13 50K
+C1 12 0 4.3333P
+GA 0 14 0 13 135.00
+C2 13 14 900.00F
+RO 14 0 75
+L 14 6 10.0000U
+RL 14 6 1000
+CL 6 0 3PF
+.model MUR110 D(bv=133.3 cjo=45P ibv=2U is=13.5N m=.302 n=1.59 rs=25.7M tt=50.4N vj=.75)
+.ends
+.subckt S_XFER 1 2 params: in_offset=0 gain=1 c0_num=1 c2_den=3.667536067078287E-12 c1_den=-2.2632294854346824E-6 c0_den=1 out_ic=0 denorm_freq=1
+.param es_xfer_lxan={((abs(c2_den)>0) ? (c2_den) : ((abs(c1_den)>0) ? (c1_den) : c0_den))}
+.param es_xfer_lxkd={((abs(c2_den)>0) ? 2 : ((abs(c1_den)>0) ? 1 : 0))}
+.param es_xfer_lxw0={((es_xfer_lxkd>0) ? ((abs(c0_den)>0) ? pow(abs((c0_den)/(es_xfer_lxan)),1/es_xfer_lxkd) : 1) : 1)}
+.param es_xfer_lxa0={(c0_den)*pow(es_xfer_lxw0,0-es_xfer_lxkd)/(es_xfer_lxan)}
+.param es_xfer_lxa1={(c1_den)*pow(es_xfer_lxw0,1-es_xfer_lxkd)/(es_xfer_lxan)}
+.param es_xfer_lxa2={(c2_den)*pow(es_xfer_lxw0,2-es_xfer_lxkd)/(es_xfer_lxan)}
+.param es_xfer_lxb0={(c0_num)*pow(es_xfer_lxw0,0-es_xfer_lxkd)/(es_xfer_lxan)}
+.param es_xfer_lxb1={0}
+.param es_xfer_lxb2={0}
+BES_XFER_lx1 0 ES_XFER_lx1 I=V(ES_XFER_lx2)
+CES_XFER_lx1 ES_XFER_lx1 0 {1/es_xfer_lxw0}
+RES_XFER_lx1 ES_XFER_lx1 0 1e15
+BES_XFER_lx2 0 ES_XFER_lx2 I=(IN_OFFSET+GAIN*V(1))-(es_xfer_lxa0*V(ES_XFER_lx1)+es_xfer_lxa1*V(ES_XFER_lx2))
+CES_XFER_lx2 ES_XFER_lx2 0 {es_xfer_lxa2/es_xfer_lxw0}
+RES_XFER_lx2 ES_XFER_lx2 0 1e15
+BES_XFER 2 0 V=(es_xfer_lxb0-es_xfer_lxb2*es_xfer_lxa0)*V(ES_XFER_lx1)+(es_xfer_lxb1-es_xfer_lxb2*es_xfer_lxa1)*V(ES_XFER_lx2)+es_xfer_lxb2*(IN_OFFSET+GAIN*V(1))
+.ends
+.subckt LM5116_AVG VIN RT GND FB COMP SW params: l=15u fsw=166.21k vout=5
+Rdummy1 RT 0 1G
+Rdummy2 RT 0 1G
+ROUT VSW SW 0.012489066371323625
+D1 VSWX 6 MUR110
+.model MUR110 D(bv=133.3 cjo=45P ibv=2U is=13.5N m=.302 n=1.59 rs=25.7M tt=50.4N vj=.75)
+RIN VIN 6 0.09
+BE_BAVERAGE IL GND V={L} * {FSW} *(V(IP)**2-V(IV)**2)/2*(1/V(VSW)+1/V(VON))
+BE_BRAMP COMP VR V=0.41986791489361697 *V(D)+ 0.06400425531914894 *V(D)* (V(VIN) - {VOUT} )
+X2 FB REF COMP VSUPPLY GND OPAMPL_0
+XAHS IL ILS S_XFER
+VREF REF GND DC=1.215
+BE_BPEAKX IPX GND V=(V(VR)/ 0.09 +V(VON)*V(D)/( {L} * {FSW} ))
+VLIM VSUPPLY GND DC=1.2
+BE_BVALLEY IV GND V=((V(IVX)>0) ? (V(IVX)) : (0))
+BE_BDUTY D GND V=((V(DX) < 0) ? (0) : (V(DX)))
+BE_BDUTYX DX GND V=((( {L} * {FSW} *(V(IP)-V(IV))/V(VON)) > 0.95) ? (0.95) : (( {L} * {FSW} *(V(IP)-V(IV))/V(VON))))
+BE_BPEAK IP GND V=((V(IPX) > 0) ? (V(IPX)) : (0))
+BE_BVALLEYX IVX GND V=(V(IP)-V(VSW)*(1-V(VSW)/V(VIN))/( {L} * {FSW} ))
+VGND GND GND1 DC=0
+REXT GND1 0 1m
+BG_BIN 6 GND I=V(VSW)*I(VIL1)/(V(VIN))
+VIL1 VSWX VSW DC=0
+BG_BOUT GND VSWX I=((V(IV)>0) ? (V(ILS)) : (V(IL)))
+BE_BON VON GND V=V(VIN,VSW)
+.ends
+.end

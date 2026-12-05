@@ -1,0 +1,721 @@
+*#### interface/analog-switch-4066-gate.bsc
+* 4066 analog switch gating a signal
+* exported by bs-engine for ngspice
+* U1 (amux) on IN OUT GATE Y1 Z1 0 Y2 Z2 0 Y3 Z3 0 V5 0: approximate-class model, not exported
+VIN IN 0 DC 2.5e0 SIN(2.5e0 2e0 1e3 0 0 0)
+RL OUT 0 1e4
+VCC V5 0 DC 5e0
+VG GATE 0 DC 0 PULSE(0 5e0 0 1e-7 1e-7 2.5e-3 5e-3)
+*#### interface/can-bus-link.bsc
+* CAN bus between two transceivers
+* exported by bs-engine for ngspice
+* U1 (can) on TXD 0 V5 RX1 VREF1 CANL CANH 0: approximate-class model, not exported
+* U2 (can) on V5 0 V5 RX2 VREF2 CANL CANH 0: approximate-class model, not exported
+RT1 CANL CANH 1.2e2
+RT2 CANL CANH 1.2e2
+VTX TXD 0 DC 5e0 PULSE(5e0 0 1e-6 1e-8 1e-8 2e-6 5e-6)
+VCC V5 0 DC 5e0
+*#### interface/can-bus-silent-mode-switch-listen-only-node.bsc
+* CAN node with a silent-mode switch: transmitter on or off at the S pin
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (can) on TX 0 VCC RX1 VREF1 CANL CANH SIL: approximate-class model, not exported
+* U2 (can) on VCC 0 VCC RX2 VREF2 CANL CANH 0: approximate-class model, not exported
+RT1 CANL CANH 1.2e2
+RT2 CANL CANH 1.2e2
+VTX TX 0 DC 5e0 PULSE(5e0 0 1e-6 1e-8 1e-8 2e-6 5e-6)
+RD1 RX1 N_17_12 3.3e2
+D1 N_17_12 0 DM_D1
+RD2 RX2 N_61_12 3.3e2
+D2 N_61_12 0 DM_D2
+RSW1 VCC SIL 1e9
+R1 SIL 0 1e4
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/digital-isolator-ground-shift.bsc
+* Digital isolator across a 50 V ground shift
+* exported by bs-engine for ngspice
+* U1 (isolator) on N_2_3 INA INB 0 GND2 OUTB OUTA N_17_1: approximate-class model, not exported
+V1 N_2_3 0 DC 3.3e0
+VA INA 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 5e-6 1e-5)
+VB INB 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 1e-5 2e-5)
+V2 N_17_1 GND2 DC 3.3e0
+RA OUTA GND2 1e4
+RB OUTB GND2 1e4
+VSHIFT GND2 0 DC 5e1
+*#### interface/i2c-bus-pull-ups-rise-time.bsc
+* I2C bus: open-drain lines, pull-ups and rise time
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VC N_17_16 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.999000000000001e-6 1e-5)
+VM N_17_26 0 DC 5e0 PWL(0 5e0 1.4999000000000002e-5 5e0 1.5000000000000002e-5 0 2.4999e-5 0 2.5e-5 5e0 3.4999e-5 5e0 3.5000000000000004e-5 0 5.4999e-5 0 5.5e-5 5e0 7.4999e-5 5e0 7.500000000000001e-5 0 8.4999e-5 0 8.5e-5 5e0 9.5001e-5 5e0)
+VSL ACK 0 DC 0 PWL(0 0 8.5e-5 0 8.501e-5 5e0 9.5e-5 5e0 9.501e-5 0 1e-4 0)
+* GC (gate) on N_17_16 SCL: approximate-class model, not exported
+* GM (gate) on N_17_26 SDA: approximate-class model, not exported
+* GS (gate) on ACK SDA: approximate-class model, not exported
+R1 VCC SCL 4.7e3
+R2 VCC SDA 4.7e3
+C1 SCL 0 1e-10
+C2 SDA 0 1e-10
+*#### interface/i2c-level-shifter-txs0102.bsc
+* I2C level shifter 3.3 V ↔ 5 V (TXS0102)
+* exported by bs-engine for ngspice
+* U1 (lvlshift) on V33 V5 V33 0 SDA33 SCL33 SDA5 SCL5: approximate-class model, not exported
+M1 SDA33 N_2_13 0 0 MM_M1 L=1e-4 W=1e-4
+CM1_GS N_2_13 0 2.1e-11
+CM1_GD N_2_13 SDA33 6e-12
+VSDA N_2_13 0 DC 0 PULSE(0 3.3e0 2e-6 1e-8 1e-8 1.5e-5 1e0)
+M2 SCL33 N_8_17 0 0 MM_M2 L=1e-4 W=1e-4
+CM2_GS N_8_17 0 2.1e-11
+CM2_GD N_8_17 SCL33 6e-12
+VSCL N_8_17 0 DC 0 PULSE(0 3.3e0 1e-6 1e-8 1e-8 5e-6 1e-5)
+M3 SDA5 ACK 0 0 MM_M3 L=1e-4 W=1e-4
+CM3_GS ACK 0 2.1e-11
+CM3_GD ACK SDA5 6e-12
+VACK ACK 0 DC 0 PULSE(0 5e0 2.5e-5 1e-8 1e-8 8e-6 1e0)
+V3 V33 0 DC 3.3e0
+V5S V5 0 DC 5e0
+.model MM_M1 NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M3 NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### interface/i2c-master-write-byte.bsc
+* I2C master writing a byte (bit-banged)
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* U1 (ctrl) on 0 N_21_18 N_21_20 ACKD 0: approximate-class model, not exported
+* GC (gate) on N_21_18 SCL: approximate-class model, not exported
+* GM (gate) on N_21_20 SDA: approximate-class model, not exported
+* GS (gate) on ACKD SDA: approximate-class model, not exported
+R1 VCC SCL 4.7e3
+R2 VCC SDA 4.7e3
+*#### interface/i2c-pull-up-resistor-window-rise-time-and-low-level.bsc
+* I2C pull-up resistors: rise time against bus capacitance and the low level
+* exported by bs-engine for ngspice
+V33 VCC 0 DC 3.3e0
+VP N_8_36 0 DC 0 PULSE(0 1e0 3e-6 1e-8 1e-8 1.2e-5 3e-5)
+RP1 VCC BUS_1K 1e3
+CB1 BUS_1K 0 2e-10
+BSD1 BUS_1K N_16_20 I=V(BUS_1K,N_16_20)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)))
+RD1 N_16_20 0 3e1
+RP2 VCC BUS_4K7 4.7e3
+CB2 BUS_4K7 0 2e-10
+BSD2 BUS_4K7 N_32_20 I=V(BUS_4K7,N_32_20)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)))
+RD2 N_32_20 0 3e1
+RP3 VCC BUS_33K 3.3e4
+CB3 BUS_33K 0 2e-10
+BSD3 BUS_33K N_48_20 I=V(BUS_33K,N_48_20)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_8_36,0)-(2e-1))/(3e-1),0),1)))
+RD3 N_48_20 0 3e1
+*#### interface/ir-burst-counter-nec-frame.bsc
+* Counting the bursts of an NEC remote frame with a 4-bit counter
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+* U1 (irrx) on OUT 0 VCC: approximate-class model, not exported
+C1 VCC 0 1e-7
+* U2 (not): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU2_ADC [OUT] [au2_i0] AU2_adc
+BU2_S0 au2_s0 0 V = tanh((V(OUT) - 2.5e0)/5e-2)
+CU2_S0 au2_s0 0 1e-12
+AU2_G au2_i0 au2_o0 AU2_g
+AU2_DAC [au2_o0] [au2_u0] AU2_dac
+BU2_O0 au2_v0 0 V = 5e0*(min(max(V(au2_u0), 0), 1))*(min(max(V(au2_u0), 0), 1))*(3 - 2*(min(max(V(au2_u0), 0), 1)))
+RU2_O0 au2_v0 BURST 5e1
+* U3 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU3_ADC [BURST] [au3_i0] AU3_adc
+BU3_S0 au3_s0 0 V = tanh((V(BURST) - 2.5e0)/5e-2)
+CU3_S0 au3_s0 0 1e-12
+AU3_LO au3_lo AU3_lo
+AU3_HI au3_hi AU3_hi
+AU3_FF0 au3_hi au3_i0 au3_lo au3_lo au3_o0 au3_n0 AU3_ff
+AU3_FF1 au3_o0 au3_i0 au3_lo au3_lo au3_o1 au3_n1 AU3_ff
+AU3_GT2 [au3_o0 au3_o1] au3_t2 AU3_and
+AU3_FF2 au3_t2 au3_i0 au3_lo au3_lo au3_o2 au3_n2 AU3_ff
+AU3_GT3 [au3_o0 au3_o1 au3_o2] au3_t3 AU3_and
+AU3_FF3 au3_t3 au3_i0 au3_lo au3_lo au3_o3 au3_n3 AU3_ff
+AU3_DAC [au3_o0 au3_o1 au3_o2 au3_o3] [au3_u0 au3_u1 au3_u2 au3_u3] AU3_dac
+BU3_O0 au3_v0 0 V = 5e0*(min(max(V(au3_u0), 0), 1))*(min(max(V(au3_u0), 0), 1))*(3 - 2*(min(max(V(au3_u0), 0), 1)))
+RU3_O0 au3_v0 Q0 5e1
+BU3_O1 au3_v1 0 V = 5e0*(min(max(V(au3_u1), 0), 1))*(min(max(V(au3_u1), 0), 1))*(3 - 2*(min(max(V(au3_u1), 0), 1)))
+RU3_O1 au3_v1 Q1 5e1
+BU3_O2 au3_v2 0 V = 5e0*(min(max(V(au3_u2), 0), 1))*(min(max(V(au3_u2), 0), 1))*(3 - 2*(min(max(V(au3_u2), 0), 1)))
+RU3_O2 au3_v2 Q2 5e1
+BU3_O3 au3_v3 0 V = 5e0*(min(max(V(au3_u3), 0), 1))*(min(max(V(au3_u3), 0), 1))*(3 - 2*(min(max(V(au3_u3), 0), 1)))
+RU3_O3 au3_v3 Q3 5e1
+RD0 Q0 N_59_12 3.3e2
+D0 N_59_12 0 DM_D0
+RD1 Q1 N_59_16 3.3e2
+D1 N_59_16 0 DM_D1
+RD2 Q2 N_59_20 3.3e2
+D2 N_59_20 0 DM_D2
+RD3 Q3 N_59_24 3.3e2
+D3 N_59_24 0 DM_D3
+.model AU2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_g d_inverter(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU3_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_lo d_pulldown
+.model AU3_hi d_pullup
+.model AU3_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D0 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/ir-link-555-38khz-transmitter-receiver.bsc
+* IR link: a 555 keys an IR LED at 38 kHz and the receiver module answers
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VD DATA 0 DC 0 PWL(0 0 4e-4 0 4.001e-4 5e0 1e-3 5e0 1.001e-3 0 1.6e-3 0 1.6001e-3 5e0 2.2e-3 5e0 2.2001e-3 0 3e-3 0)
+C1 0 N_18_18 1e-9
+R2 N_18_18 N_18_22 1.4e4
+R1 N_18_22 VCC 1e4
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_31_28 5e3
+RU1_R2 N_31_28 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(DATA) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_31_28) - 0) - (V(N_18_18) - 0)
+BU1_CH au1_ch 0 V = (V(N_18_18) - 0) - 1e0*(V(N_31_28) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi CLK 1e1
+BU1_D N_18_22 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(N_18_22) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(CLK))/1e1)) > 0 ? ((((V(au1_oi) - V(CLK))/1e1)) < 1e-6 ? (((V(au1_oi) - V(CLK))/1e1))*(((V(au1_oi) - V(CLK))/1e1))/(2*1e-6) : (((V(au1_oi) - V(CLK))/1e1)) - 0.5*1e-6) : 0)
+CC N_31_28 0 1e-8
+RB CLK N_40_22 1e3
+Q1 N_43_18 N_40_22 0 QM_Q1
+RL VCC N_43_14 1e2
+D1 N_43_14 N_43_18 DM_D1
+* U2 (irrx) on OUT 0 VCC: approximate-class model, not exported
+D2 N_76_22 OUT DM_D2
+R3 N_76_22 VCC 3.3e2
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_D1 D(IS=1e-16 N=1.6e0 RS=1e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/ir-receiver-3v3-level-shifter-5v-lamp.bsc
+* A 3.3 V IR receiver module feeding a 5 V indicator through a level shifter
+* exported by bs-engine for ngspice
+V3 V33 0 DC 3.3e0
+V5 V50 0 DC 5e0
+* U1 (irrx) on OUT 0 V33: approximate-class model, not exported
+* U2 (lvlshift) on V33 0 OUT OUT5 V33 V50: approximate-class model, not exported
+C1 V33 0 1e-7
+RL V50 N_50_8 3.3e2
+D1 N_50_8 OUT5 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/ir-remote-nec-receiver-indicator.bsc
+* IR receiver module turns the 38 kHz carrier of an NEC remote into pulses
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+* U1 (irrx) on OUT 0 VCC: approximate-class model, not exported
+C1 VCC 0 1e-7
+D1 N_44_14 OUT DM_D1
+R1 N_44_14 VCC 3.3e2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/ir-remote-toggle-lamp-tff.bsc
+* IR toggle switch: each remote burst flips a lamp through a T flip-flop
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VD DATA 0 DC 0 PWL(0 0 1e-3 0 1.001e-3 5e0 1.6e-3 5e0 1.601e-3 0 3.5e-3 0 3.501e-3 5e0 4.1e-3 5e0 4.101e-3 0 6e-3 0)
+C1 0 N_18_18 1e-9
+R2 N_18_18 N_18_22 1.4e4
+R1 N_18_22 VCC 1e4
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_31_28 5e3
+RU1_R2 N_31_28 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(DATA) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_31_28) - 0) - (V(N_18_18) - 0)
+BU1_CH au1_ch 0 V = (V(N_18_18) - 0) - 1e0*(V(N_31_28) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi N_34_22 1e1
+BU1_D N_18_22 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(N_18_22) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(N_34_22))/1e1)) > 0 ? ((((V(au1_oi) - V(N_34_22))/1e1)) < 1e-6 ? (((V(au1_oi) - V(N_34_22))/1e1))*(((V(au1_oi) - V(N_34_22))/1e1))/(2*1e-6) : (((V(au1_oi) - V(N_34_22))/1e1)) - 0.5*1e-6) : 0)
+CC N_31_28 0 1e-8
+RB N_34_22 N_40_22 1e3
+Q1 N_43_18 N_40_22 0 QM_Q1
+RL VCC N_43_14 1e2
+D1 N_43_14 N_43_18 DM_D1
+* U2 (irrx) on OUT 0 VCC: approximate-class model, not exported
+* U3 (tff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU3_ADC [VCC OUT 0 0] [au3_i0 au3_i1 au3_i2 au3_i3] AU3_adc
+BU3_S0 au3_s0 0 V = tanh((V(VCC) - 2.5e0)/5e-2)
+CU3_S0 au3_s0 0 1e-12
+BU3_S1 au3_s1 0 V = tanh((V(OUT) - 2.5e0)/5e-2)
+CU3_S1 au3_s1 0 1e-12
+AU3_GS [au3_i2 ~au3_i3] au3_s AU3_and
+AU3_GR [~au3_i2 au3_i3] au3_r AU3_and
+AU3_GC au3_i1 au3_c AU3_buf
+AU3_GJ [au3_i0 ~au3_i2] au3_j AU3_and
+AU3_FF au3_j au3_c au3_s au3_r au3_q au3_qn AU3_ff
+AU3_GB [au3_i2 au3_i3] au3_sr AU3_both
+AU3_OQ [au3_q au3_sr] au3_o0 AU3_or
+AU3_ON [au3_qn au3_sr] au3_o1 AU3_or
+AU3_DAC [au3_o0 au3_o1] [au3_u0 au3_u1] AU3_dac
+BU3_O0 au3_v0 0 V = 5e0*(min(max(V(au3_u0), 0), 1))*(min(max(V(au3_u0), 0), 1))*(3 - 2*(min(max(V(au3_u0), 0), 1)))
+RU3_O0 au3_v0 LAMP 5e1
+BU3_O1 au3_v1 0 V = 5e0*(min(max(V(au3_u1), 0), 1))*(min(max(V(au3_u1), 0), 1))*(3 - 2*(min(max(V(au3_u1), 0), 1)))
+RU3_O1 au3_v1 N_85_23 5e1
+RD2 LAMP N_90_18 3.3e2
+D2 N_90_18 0 DM_D2
+RD3 N_85_23 N_90_26 3.3e2
+D3 N_90_26 0 DM_D3
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_D1 D(IS=1e-16 N=1.6e0 RS=1e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model AU3_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_ff d_tff(clk_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_both d_and(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/isolated-grounds-transformer-opto.bsc
+* Isolated grounds: transformer and optocoupler
+* exported by bs-engine for ngspice
+V1 N_2_4 0 DC 0 SIN(0 1e1 1e3 0 0 0)
+RT1_RP N_2_4 XT1_p 1e-6
+RT1_RS N_10_4 XT1_s 1e-6
+LT1_P XT1_p 0 1e-2
+LT1_S XT1_s ISO1 2.5e-3
+KT1 LT1_P LT1_S 9.99e-1
+D1 N_10_4 VISO1 DM_D1
+C1 VISO1 ISO1 1e-5
+RL VISO1 ISO1 1e3
+RGNDI1_ISO ISO1 0 1e9
+CGNDI1_ISO ISO1 0 1e-11
+VP DRIVE 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.49999e-4 5e-4)
+R1 DRIVE N_10_16 3.8e2
+* U1 (opto) on N_10_16 0 OUT ISO2: approximate-class model, not exported
+V2 N_24_12 ISO2 DC 5e0
+RC N_24_12 OUT 4.7e3
+RGNDI2_ISO ISO2 0 1e9
+CGNDI2_ISO ISO2 0 1e-11
+.model DM_D1 D(IS=1e-9 N=1.8e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/isolated-i2c-temperature-sensor-ground-shift.bsc
+* Isolated I2C temperature sensor: the sensor side sits 50 V above the controller ground
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 SDA SCL HOT: approximate-class model, not exported
+* U2 (isolator) on VCC SDA SCL 0 GND2 N_47_17 SDA2 VCC2: approximate-class model, not exported
+R1 VCC SDA 4.7e3
+R2 SCL VCC 4.7e3
+RD1 HOT N_30_26 3.3e2
+D1 N_30_26 0 DM_D1
+* U3 (chip) on VCC2 GND2 N_47_17 SDA2 INT GND2: approximate-class model, not exported
+R3 VCC2 N_47_17 4.7e3
+R4 SDA2 VCC2 4.7e3
+V2 VCC2 GND2 DC 3.3e0
+VS GND2 0 DC 5e1
+D2 N_76_18 INT DM_D2
+R5 N_76_18 VCC2 3.3e2
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/isolated-rs485-transmitter-iso7721-ground-shift.bsc
+* Isolated RS-485 transmitter: an isolator carries data and driver enable across 40 V of ground shift
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 3.3e0
+VTX DI 0 DC 3.3e0 PWL(0 3.3e0 2e-6 3.3e0 2.005e-6 0 3.8e-6 0 3.805e-6 3.3e0 5.6e-6 3.3e0 5.605e-6 0 7.4e-6 0 7.405e-6 3.3e0 1.1e-5 3.3e0 1.1005e-5 0 1.46e-5 0 1.4605e-5 3.3e0 1.82e-5 3.3e0 1.8205000000000003e-5 0 2e-5 0 2.0005e-5 3.3e0 2.18e-5 3.3e0 2.1805e-5 0 2.4e-5 0)
+* U1 (isolator) on VCC DI VCC 0 GND2 DE N_31_21 VCC2: approximate-class model, not exported
+* U2 (rs485) on N_49_14 GND2 DE N_31_21 GND2 A B VCC2: approximate-class model, not exported
+RD1 N_49_14 N_46_14 3.3e2
+D1 N_46_14 0 DM_D1
+* U3 (rs485) on N_81_17 GND2 GND2 GND2 GND2 A B VCC2: approximate-class model, not exported
+RD2 N_81_17 N_86_14 3.3e2
+D2 N_86_14 0 DM_D2
+RT1 A B 1.2e2
+RT2 A B 1.2e2
+V2 VCC2 GND2 DC 5e0
+VS GND2 0 DC 4e1
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/level-shifter-74lvc1t45.bsc
+* Dual-supply level translator (74LVC1T45)
+* exported by bs-engine for ngspice
+VA VCCA 0 DC 3.3e0
+VB VCCB 0 DC 5e0
+VI A 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 4.999000000000001e-6 1e-5)
+* U1 (lvlshift) on VCCA 0 A B VCCA VCCB: approximate-class model, not exported
+RD1 B N_41_22 1e3
+D1 N_41_22 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/manchester-encoder-xor.bsc
+* Manchester encoder from a single XOR gate
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 5e-5 1e-4)
+VD DATA 0 DC 5e0 PWL(0 5e0 2.49999e-4 5e0 2.5e-4 0 3.4999900000000003e-4 0 3.5000000000000005e-4 5e0 4.49999e-4 5e0 4.5e-4 0 6.499990000000001e-4 0 6.500000000000001e-4 5e0 7.49999e-4 5e0 7.5e-4 0 8.49999e-4 0 8.500000000000001e-4 5e0 1.049999e-3 5e0 1.05e-3 0 1.149999e-3 0 1.15e-3 5e0 1.250001e-3 5e0)
+* X1 (gate) on CLK DATA MAN: approximate-class model, not exported
+RD1 MAN N_31_16 1e3
+D1 N_31_16 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/mosfet-level-shifter-missing-pull-up.bsc
+* BSS138 level shifter: a missing pull-up on the 3.3 V side leaves the high level at 2 V
+* exported by bs-engine for ngspice
+V33 V33 0 DC 3.3e0
+V5 V5 0 DC 5e0
+VH N_16_36 0 DC 0 PULSE(0 1e0 4e-5 1e-8 1e-8 4e-5 2.4e-4)
+VL N_11_31 0 DC 0 PULSE(0 1e0 1.4e-4 1e-8 1e-8 4e-5 2.4e-4)
+RL1 V33 LOW_SIDE_OK 1e4
+M1 HIGH_SIDE_OK V33 LOW_SIDE_OK LOW_SIDE_OK MM_M1 L=1e-4 W=1e-4
+DM1_BODY LOW_SIDE_OK HIGH_SIDE_OK DBODY_M1
+CM1_GS V33 LOW_SIDE_OK 2.1e-11
+CM1_GD V33 HIGH_SIDE_OK 6e-12
+RH1 V5 HIGH_SIDE_OK 1e4
+BSH1 HIGH_SIDE_OK N_29_20 I=V(HIGH_SIDE_OK,N_29_20)*2e-2*exp((-1.6811242831518264e1)+(1.6811242831518264e1)*min(max((V(N_16_36,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_16_36,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_16_36,0)-(2e-1))/(3e-1),0),1)))
+RHS1 N_29_20 0 1e0
+BSK1 LOW_SIDE_OK N_14_29 I=V(LOW_SIDE_OK,N_14_29)*2e-2*exp((-1.6811242831518264e1)+(1.6811242831518264e1)*min(max((V(N_11_31,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_11_31,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_11_31,0)-(2e-1))/(3e-1),0),1)))
+RLS1 N_14_29 0 1e0
+M2 HIGH_SIDE_2 V33 LOW_SIDE_NO_PULLUP LOW_SIDE_NO_PULLUP MM_M2 L=1e-4 W=1e-4
+DM2_BODY LOW_SIDE_NO_PULLUP HIGH_SIDE_2 DBODY_M2
+CM2_GS V33 LOW_SIDE_NO_PULLUP 2.1e-11
+CM2_GD V33 HIGH_SIDE_2 6e-12
+RH2 V5 HIGH_SIDE_2 1e4
+BSH2 HIGH_SIDE_2 N_48_20 I=V(HIGH_SIDE_2,N_48_20)*2e-2*exp((-1.6811242831518264e1)+(1.6811242831518264e1)*min(max((V(N_16_36,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_16_36,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_16_36,0)-(2e-1))/(3e-1),0),1)))
+RHS2 N_48_20 0 1e0
+BSK2 LOW_SIDE_NO_PULLUP N_35_29 I=V(LOW_SIDE_NO_PULLUP,N_35_29)*2e-2*exp((-1.6811242831518264e1)+(1.6811242831518264e1)*min(max((V(N_11_31,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_11_31,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_11_31,0)-(2e-1))/(3e-1),0),1)))
+RLS2 N_35_29 0 1e0
+.model MM_M1 NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### interface/one-wire-reset-presence-pulse.bsc
+* 1-Wire bus reset and presence pulse
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VM MR 0 DC 5e0 PWL(0 5e0 1e-4 5e0 1.0001e-4 0 5.8e-4 0 5.8001e-4 5e0 1e-3 5e0)
+VSL SP 0 DC 0 PWL(0 0 6.5e-4 0 6.5001e-4 5e0 8e-4 5e0 8.0001e-4 0 1e-3 0)
+* GM (gate) on MR BUS: approximate-class model, not exported
+* GS (gate) on SP BUS: approximate-class model, not exported
+RP VCC BUS 4.7e3
+CB BUS 0 2e-10
+*#### interface/optocoupler-24v-plc-input.bsc
+* Optocoupler 24 V digital input (PLC style)
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VF FIELD N_4_19 DC 0 PULSE(0 2.4e1 0 1e-9 1e-9 9.999999e-3 2e-2)
+RB N_4_19 0 1e6
+R1 FIELD N_22_14 4.7e3
+* U1 (opto) on N_22_14 N_4_19 LOGIC 0: approximate-class model, not exported
+R2 VCC LOGIC 1e4
+*#### interface/optocoupler-6n137-high-speed.bsc
+* High-speed logic optocoupler (6N137)
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VI IN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.499e-6 5e-6)
+R1 IN N_20_14 3.3e2
+* U1 (opto) on N_20_14 0 VCC OUT 0 VCC: approximate-class model, not exported
+R2 VCC OUT 1e3
+*#### interface/pwm-to-0-10v-converter.bsc
+* PWM to 0-10 V analog output converter
+* exported by bs-engine for ngspice
+VC CTRL 0 DC 0 PWL(0 0 1e-1 1e0)
+* U1 (pwmgen): sawtooth 0 to 1e0 at 1e4 Hz against the control input
+VU1_SAW xu1_saw 0 DC 0 PULSE(0 1e0 0 9.999999e-5 1.0000000000000001e-11 0 1e-4)
+BU1_LVL xu1_lvl 0 V = min(max(1e0*(V(CTRL) - V(xu1_saw))/1e-6, 0), 1)
+BU1_E 0 xu1_e I = 9.999999999999999e-5*min(max((V(xu1_lvl) - V(xu1_e))/1e-3, -1), 1)
+CU1_E xu1_e 0 1e-12
+BU1_PWM xu1_int 0 V = 5e0*min(max(V(xu1_e),0),1)*min(max(V(xu1_e),0),1)*(3-2*min(max(V(xu1_e),0),1))
+RU1_OUT PWM xu1_int 1e1
+R1 PWM N_34_16 1e4
+C1 N_34_16 0 1e-7
+R2 N_34_16 F2 1e4
+C2 F2 0 1e-7
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(F2) - V(N_52_18) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = 15 - 0
+BU2_LO xu2_lo 0 V = -15 + 0
+BU2_WND xu2_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(OUT) - V(xu2_vt))
+BU2_OUT OUT 0 I = V(xu2_io)
+RF N_52_18 OUT 1e4
+RG N_52_18 0 1e4
+*#### interface/rnet-bus8-pull-up-network-dip-switch-port.bsc
+* Pull-up network on an 8-bit DIP switch port: one bussed resistor package for eight lines
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* S1 (sw) on 0 L1 0 L2 0 L3 0 L4 0 L5 0 L6 0 L7 0 L8: approximate-class model, not exported
+* N1 (rnet) on VCC L1 L2 L3 L4 L5 L6 L7 L8: approximate-class model, not exported
+*#### interface/rs232-level-shifter-max3232.bsc
+* RS-232 level shifting with a MAX3232
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+VT TX 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 9.9999e-5 2e-4)
+* U1 (rs232) on N_15_7 VP N_22_8 N_30_8 N_32_16 VM N_36_27 N_36_27 RX2 0 TX RX LINE LINE 0 VCC: approximate-class model, not exported
+C1 N_15_7 N_22_8 1e-7
+C2 N_30_8 N_32_16 1e-7
+C3 VP 0 1e-7
+C4 VM 0 1e-7
+RR LINE 0 3e3
+RB0 N_15_7 0 1e8
+RB1 N_22_8 0 1e8
+RB2 N_30_8 0 1e8
+RB3 N_32_16 0 1e8
+*#### interface/rs232-max232-5v-uart-loopback-with-handshake-line.bsc
+* MAX232 on a 5 V board: UART and handshake line looped back through the RS-232 levels
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (mcu) on VCC 0 N_25_23 TX RX DTR OK: approximate-class model, not exported
+* U2 (rs232) on C1P VP C1N C2P C2N VM LINE2 LINE2 N_25_23 DTR TX RX LINE LINE 0 VCC: approximate-class model, not exported
+C3 VP 0 1e-6
+C4 VM 0 1e-6
+C1 C1P C1N 1e-6
+C2 C2P C2N 1e-6
+RB0 C1P 0 1e8
+RB1 C1N 0 1e8
+RB2 C2P 0 1e8
+RB3 C2N 0 1e8
+RD1 OK N_14_26 3.3e2
+D1 N_14_26 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/rs232-max3232-pc-link-with-rts-cts-flow-control.bsc
+* MAX3232 between a 3.3 V microcontroller and a PC: echo only while CTS allows it
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 MCTS TX MRX RTS: approximate-class model, not exported
+* U2 (rs232) on C1P N_56_19 C1N C2P C2N N_56_21 RTS232 CTS232 MCTS RTS TX MRX TXD232 RXD232 0 VCC: approximate-class model, not exported
+C3 N_56_19 0 1e-6
+C4 N_56_21 0 1e-6
+C1 C1P C1N 1e-6
+C2 C2P C2N 1e-6
+RB0 C1P 0 1e8
+RB1 C1N 0 1e8
+RB2 C2P 0 1e8
+RB3 C2N 0 1e8
+VT TXD232 0 DC -8e0 PWL(0 -8e0 1e-3 -8e0 1.002e-3 8e0 1.104167e-3 8e0 1.106167e-3 -8e0 1.208333e-3 -8e0 1.210333e-3 8e0 1.729167e-3 8e0 1.731167e-3 -8e0 1.833333e-3 -8e0 1.835333e-3 8e0 1.9375e-3 8e0 1.9395e-3 -8e0 5e-3 -8e0 5.002e-3 8e0 5.208333e-3 8e0 5.210333e-3 -8e0 5.3125e-3 -8e0 5.3145e-3 8e0 5.729167e-3 8e0 5.731167e-3 -8e0 5.833333e-3 -8e0 5.835333e-3 8e0 5.9375e-3 8e0 5.9395e-3 -8e0 8e-3 -8e0)
+VC CTS232 0 DC -8e0 PWL(0 -8e0 3e-3 -8e0 3.000002e-3 8e0 8e-3 8e0)
+RL1 RXD232 0 3e3
+RL2 RTS232 0 3e3
+*#### interface/rs485-idle-bus-failsafe-bias-resistors.bsc
+* RS-485 idle bus: without bias resistors the receiver output is undefined
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VTX N_9_18 N_12_49 DC 0 PWL(0 0 1e-4 0 1.001e-4 2e0 2e-4 2e0 2.001e-4 -2e0 3e-4 -2e0 3.001e-4 0 1e0 0)
+VCM N_12_49 0 DC 2.5e0
+VE N_10_24 0 DC 0 PWL(0 0 1e-4 0 1.0001e-4 1e0 3e-4 1e0 3.0001e-4 0 1e0 0)
+BSA1 N_9_18 N_18_11 I=V(N_9_18,N_18_11)*9.999999999999998e-2*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)))
+RN1 N_12_26 LA1 1e3
+VN1 N_12_26 LB1 DC 0 SIN(0 1.5e0 2e5 0 0 0)
+RT1 LA1 LB1 1.2e2
+RAA1 N_18_11 LA1 1e0
+BSB1 N_12_49 LB1 I=V(N_12_49,LB1)*9.999999999999998e-2*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)))
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 5e-2 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(LA1) - V(LB1) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 2.5e-2
+BU1_RST au1_rst 0 V = (-2.5e-2) - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd) - 2.5e-2)/1e-3) + tanh((V(au1_vd) + 2.5e-2)/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi RX1 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(RX1))/1e1)) > 0 ? ((((V(au1_oi) - V(RX1))/1e1)) < 1e-6 ? (((V(au1_oi) - V(RX1))/1e1))*(((V(au1_oi) - V(RX1))/1e1))/(2*1e-6) : (((V(au1_oi) - V(RX1))/1e1)) - 0.5*1e-6) : 0)
+BSA2 N_9_18 N_40_11 I=V(N_9_18,N_40_11)*9.999999999999998e-2*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)))
+RN2 N_42_26 LA2 1e3
+VN2 N_42_26 LB2 DC 0 SIN(0 1.5e0 2e5 0 0 0)
+RT2 LA2 LB2 1.2e2
+RAA2 N_40_11 LA2 1e0
+BSB2 N_12_49 LB2 I=V(N_12_49,LB2)*9.999999999999998e-2*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_10_24,0)-(2e-1))/(3e-1),0),1)))
+RBA VCC LA2 6.8e2
+RBB LB2 0 6.8e2
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 5e-2 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(LA2) - V(LB2) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 2.5e-2
+BU2_RST au2_rst 0 V = (-2.5e-2) - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd) - 2.5e-2)/1e-3) + tanh((V(au2_vd) + 2.5e-2)/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi RX2 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(RX2))/1e1)) > 0 ? ((((V(au2_oi) - V(RX2))/1e1)) < 1e-6 ? (((V(au2_oi) - V(RX2))/1e1))*(((V(au2_oi) - V(RX2))/1e1))/(2*1e-6) : (((V(au2_oi) - V(RX2))/1e1)) - 0.5*1e-6) : 0)
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### interface/rs485-link.bsc
+* RS-485 half-duplex link
+* exported by bs-engine for ngspice
+* U1 (rs485) on RO1 V5 V5 TX 0 A B V5: approximate-class model, not exported
+* U2 (rs485) on RX 0 0 0 0 A B V5: approximate-class model, not exported
+RT1 A B 1.2e2
+RT2 A B 1.2e2
+VTX TX 0 DC 0 PULSE(0 5e0 0 5e-9 5e-9 2e-6 6e-6)
+VCC V5 0 DC 5e0
+*#### interface/rs485-multidrop-three-nodes-termination-and-bias.bsc
+* RS-485 multidrop bus: one driver, two listening nodes, termination and bias
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (rs485) on RO1 0 VCC DI 0 A B VCC: approximate-class model, not exported
+RD1 RO1 N_16_19 3.3e2
+D1 N_16_19 0 DM_D1
+* U2 (rs485) on RO2 0 0 0 0 A B VCC: approximate-class model, not exported
+RD2 RO2 N_38_19 3.3e2
+D2 N_38_19 0 DM_D2
+* U3 (rs485) on RO3 0 0 0 0 A B VCC: approximate-class model, not exported
+RD3 RO3 N_60_19 3.3e2
+D3 N_60_19 0 DM_D3
+VTX DI 0 DC 5e0 PWL(0 5e0 2e-6 5e0 2.005e-6 0 3.8e-6 0 3.805e-6 5e0 5.6e-6 5e0 5.605e-6 0 7.4e-6 0 7.405e-6 5e0 1.1e-5 5e0 1.1005e-5 0 1.46e-5 0 1.4605e-5 5e0 1.82e-5 5e0 1.8205000000000003e-5 0 2e-5 0 2.0005e-5 5e0 2.18e-5 5e0 2.1805e-5 0 2.4e-5 0)
+RT1 A B 1.2e2
+RT2 A B 1.2e2
+RU VCC A 6.8e2
+RD B 0 6.8e2
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/spi-master-mode0-byte.bsc
+* SPI master sending a byte in mode 0
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* U1 (ctrl) on 0 CS SCK MOSI 0: approximate-class model, not exported
+* U2 (logic) on MOSI MOSI Q0 Q1 Q2 Q3 0 SCK VCC Q4 Q5 Q6 Q7 VCC: approximate-class model, not exported
+RD0 Q0 N_41_17 3.3e2
+D0 N_41_17 0 DM_D0
+RD1 Q1 N_41_21 3.3e2
+D1 N_41_21 0 DM_D1
+RD2 Q2 N_41_25 3.3e2
+D2 N_41_25 0 DM_D2
+RD3 Q3 N_41_29 3.3e2
+D3 N_41_29 0 DM_D3
+RD4 Q4 N_41_33 3.3e2
+D4 N_41_33 0 DM_D4
+RD5 Q5 N_41_37 3.3e2
+D5 N_41_37 0 DM_D5
+RD6 Q6 N_41_41 3.3e2
+D6 N_41_41 0 DM_D6
+RD7 Q7 N_41_45 3.3e2
+D7 N_41_45 0 DM_D7
+.model DM_D0 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D7 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/touch-high-side-pmos-active-low.bsc
+* Touch-controlled load switch: active-low TTP223 output turns on a PMOS
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+* U1 (touch) on Q 0 N_14_13 VCC VCC 0: approximate-class model, not exported
+CP N_14_13 0 5e-12
+RP N_14_13 0 1e7
+M1 LOAD Q VCC VCC MM_M1 L=1e-4 W=1e-4
+DM1_BODY LOAD VCC DBODY_M1
+RL LOAD 0 1e2
+.model MM_M1 PMOS(LEVEL=1 VTO=-2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+*#### interface/touch-lamp-ttp223-direct-mode.bsc
+* Touch switch with a TTP223: the output follows the finger
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+* U1 (touch) on Q 0 N_14_13 0 VCC 0: approximate-class model, not exported
+CP N_14_13 0 5e-12
+RP N_14_13 0 1e7
+C1 VCC 0 1e-7
+RD1 Q N_39_16 3.3e2
+D1 N_39_16 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### interface/touch-lamp-ttp223-npn-driver.bsc
+* Touch lamp: a TTP223 drives a 12 V lamp through an NPN transistor
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+V12 V12 0 DC 1.2e1
+* U1 (touch) on Q 0 N_14_13 0 VCC 0: approximate-class model, not exported
+CP N_14_13 0 5e-12
+RP N_14_13 0 1e7
+C1 VCC 0 1e-7
+RB Q N_40_16 2.2e2
+Q1 C N_40_16 0 QM_Q1
+* LA (lamp) on V12 C: approximate-class model, not exported
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+*#### interface/touch-toggle-lamp-ttp223-npn.bsc
+* Touch on, touch off: a TTP223 in toggle mode switches a 12 V lamp
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+V12 V12 0 DC 1.2e1
+* U1 (touch) on Q 0 N_14_13 0 VCC VCC: approximate-class model, not exported
+CP N_14_13 0 5e-12
+C1 VCC 0 1e-7
+RB Q N_38_16 1e3
+Q1 C N_38_16 0 QM_Q1
+* LA (lamp) on V12 C: approximate-class model, not exported
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+*#### interface/uart-transmit-8n1-ctrl.bsc
+* UART transmitter (9600 baud, 8N1, letter A)
+* exported by bs-engine for ngspice
+* U1 (ctrl) on 0 TX 0: approximate-class model, not exported
+RD1 TX N_35_14 1e3
+D1 N_35_14 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

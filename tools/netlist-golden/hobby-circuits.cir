@@ -1,0 +1,780 @@
+*#### hobby-circuits/battery-level-indicator-comparators.bsc
+* Battery level indicator with three comparators
+* exported by bs-engine for ngspice
+VB BAT 0 DC 1.26e1 PWL(0 1.26e1 2e-2 9e0)
+VR N_15_8 0 DC 2.5e0
+V5 VCC 0 DC 5e0
+RTG BAT N_22_14 3.4e4
+RBG N_22_14 0 1e4
+* CG (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BCG_VD acg_vd 0 V = V(N_22_14) - V(N_15_8) + 0
+BCG_SET acg_set 0 V = V(acg_vd) - 0
+BCG_RST acg_rst 0 V = 0 - V(acg_vd)
+ACG_ADS [acg_set] [acg_ds] ACG_ads
+ACG_ADR [acg_rst] [acg_dr] ACG_adr
+ACG_OR [acg_ds acg_dr] acg_en ACG_or
+ACG_BD acg_ds acg_dd ACG_buf
+ACG_LO acg_lo ACG_lo
+ACG_FF acg_dd acg_en acg_lo acg_lo acg_q acg_qb ACG_ff
+ACG_DAC [acg_q] [acg_u] ACG_dac
+BCG_SC xcg_sc 0 V = tanh((V(acg_vd))/1e-3)
+CG_SC xcg_sc 0 1e-12
+BCG_O acg_oi 0 V = (V(VCC) - 0)*(min(max(V(acg_u),0),1)*min(max(V(acg_u),0),1)*(3-2*min(max(V(acg_u),0),1)))
+RCG_O acg_oi OG 1e1
+BCG_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(acg_oi) - V(OG))/1e1)) > 0 ? ((((V(acg_oi) - V(OG))/1e1)) < 1e-6 ? (((V(acg_oi) - V(OG))/1e1))*(((V(acg_oi) - V(OG))/1e1))/(2*1e-6) : (((V(acg_oi) - V(OG))/1e1)) - 0.5*1e-6) : 0)
+RLG OG N_43_16 4.7e2
+DG N_43_16 0 DM_DG
+RTY BAT N_22_28 3e4
+RBY N_22_28 0 1e4
+* CY (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BCY_VD acy_vd 0 V = V(N_22_28) - V(N_15_8) + 0
+BCY_SET acy_set 0 V = V(acy_vd) - 0
+BCY_RST acy_rst 0 V = 0 - V(acy_vd)
+ACY_ADS [acy_set] [acy_ds] ACY_ads
+ACY_ADR [acy_rst] [acy_dr] ACY_adr
+ACY_OR [acy_ds acy_dr] acy_en ACY_or
+ACY_BD acy_ds acy_dd ACY_buf
+ACY_LO acy_lo ACY_lo
+ACY_FF acy_dd acy_en acy_lo acy_lo acy_q acy_qb ACY_ff
+ACY_DAC [acy_q] [acy_u] ACY_dac
+BCY_SC xcy_sc 0 V = tanh((V(acy_vd))/1e-3)
+CY_SC xcy_sc 0 1e-12
+BCY_O acy_oi 0 V = (V(VCC) - 0)*(min(max(V(acy_u),0),1)*min(max(V(acy_u),0),1)*(3-2*min(max(V(acy_u),0),1)))
+RCY_O acy_oi OY 1e1
+BCY_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(acy_oi) - V(OY))/1e1)) > 0 ? ((((V(acy_oi) - V(OY))/1e1)) < 1e-6 ? (((V(acy_oi) - V(OY))/1e1))*(((V(acy_oi) - V(OY))/1e1))/(2*1e-6) : (((V(acy_oi) - V(OY))/1e1)) - 0.5*1e-6) : 0)
+RLY OY N_43_30 4.7e2
+DY N_43_30 0 DM_DY
+RTR BAT N_22_42 3e4
+RBR N_22_42 0 1e4
+* CR (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BCR_VD acr_vd 0 V = V(N_15_8) - V(N_22_42) + 0
+BCR_SET acr_set 0 V = V(acr_vd) - 0
+BCR_RST acr_rst 0 V = 0 - V(acr_vd)
+ACR_ADS [acr_set] [acr_ds] ACR_ads
+ACR_ADR [acr_rst] [acr_dr] ACR_adr
+ACR_OR [acr_ds acr_dr] acr_en ACR_or
+ACR_BD acr_ds acr_dd ACR_buf
+ACR_LO acr_lo ACR_lo
+ACR_FF acr_dd acr_en acr_lo acr_lo acr_q acr_qb ACR_ff
+ACR_DAC [acr_q] [acr_u] ACR_dac
+BCR_SC xcr_sc 0 V = tanh((V(acr_vd))/1e-3)
+CR_SC xcr_sc 0 1e-12
+BCR_O acr_oi 0 V = (V(VCC) - 0)*(min(max(V(acr_u),0),1)*min(max(V(acr_u),0),1)*(3-2*min(max(V(acr_u),0),1)))
+RCR_O acr_oi OR 1e1
+BCR_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(acr_oi) - V(OR))/1e1)) > 0 ? ((((V(acr_oi) - V(OR))/1e1)) < 1e-6 ? (((V(acr_oi) - V(OR))/1e1))*(((V(acr_oi) - V(OR))/1e1))/(2*1e-6) : (((V(acr_oi) - V(OR))/1e1)) - 0.5*1e-6) : 0)
+RLR OR N_43_44 4.7e2
+DR N_43_44 0 DM_DR
+.model ACG_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model ACG_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACG_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model ACG_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model ACG_lo d_pulldown
+.model ACG_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACG_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_DG D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model ACY_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model ACY_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACY_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model ACY_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model ACY_lo d_pulldown
+.model ACY_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACY_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_DY D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model ACR_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model ACR_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACR_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model ACR_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model ACR_lo d_pulldown
+.model ACR_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACR_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_DR D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### hobby-circuits/beep-on-press-556-one-shot-gates-astable.bsc
+* Beep on press: one 556 half times the burst, the other makes the tone
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+VB TRIG 0 DC 9e0 PWL(0 9e0 5e-2 9e0 5.01e-2 0 6e-2 0 6.01e-2 9e0 3.5e-1 9e0)
+* U1_1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_1_R1 VCC CTRL1 5e3
+RU1_1_R2 CTRL1 au1_1_mid 5e3
+RU1_1_R3 au1_1_mid 0 5e3
+BU1_1_CR au1_1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_1_CT au1_1_ct 0 V = 5e-1*(V(CTRL1) - 0) - (V(TRIG) - 0)
+BU1_1_CH au1_1_ch 0 V = (V(N_30_22) - 0) - 1e0*(V(CTRL1) - 0)
+AU1_1_ADR [au1_1_cr] [au1_1_dr] AU1_1_adr
+AU1_1_ADT [au1_1_ct] [au1_1_dt] AU1_1_adt
+AU1_1_ADH [au1_1_ch] [au1_1_dh] AU1_1_adh
+AU1_1_OR [au1_1_dr au1_1_dt au1_1_dh] au1_1_en AU1_1_or
+AU1_1_AN [~au1_1_dr au1_1_dt] au1_1_da AU1_1_and
+AU1_1_BD au1_1_da au1_1_dd AU1_1_buf
+AU1_1_LO au1_1_lo AU1_1_lo
+AU1_1_FF au1_1_dd au1_1_en au1_1_lo au1_1_lo au1_1_q au1_1_qb AU1_1_ff
+AU1_1_DAC [au1_1_q] [au1_1_u] AU1_1_dac
+BU1_1_SR xu1_1_sr 0 V = tanh((V(au1_1_cr))/1e-3)
+CU1_1_SR xu1_1_sr 0 1e-12
+BU1_1_ST xu1_1_st 0 V = tanh((V(au1_1_ct))/1e-3)
+CU1_1_ST xu1_1_st 0 1e-12
+BU1_1_SH xu1_1_sh 0 V = tanh((V(au1_1_ch))/1e-3)
+CU1_1_SH xu1_1_sh 0 1e-12
+BU1_1_O au1_1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_1_u),0),1)*min(max(V(au1_1_u),0),1)*(3-2*min(max(V(au1_1_u),0),1)))
+RU1_1_O au1_1_oi GATE 1e1
+BU1_1_D N_30_22 0 I = ((1-(min(max(V(au1_1_u),0),1)*min(max(V(au1_1_u),0),1)*(3-2*min(max(V(au1_1_u),0),1))))/1e1 + 1e-9)*(V(N_30_22) - 0)
+BU1_1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_1_oi) - V(GATE))/1e1)) > 0 ? ((((V(au1_1_oi) - V(GATE))/1e1)) < 1e-6 ? (((V(au1_1_oi) - V(GATE))/1e1))*(((V(au1_1_oi) - V(GATE))/1e1))/(2*1e-6) : (((V(au1_1_oi) - V(GATE))/1e1)) - 0.5*1e-6) : 0)
+* U1_2 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_2_R1 VCC CTRL2 5e3
+RU1_2_R2 CTRL2 au1_2_mid 5e3
+RU1_2_R3 au1_2_mid 0 5e3
+BU1_2_CR au1_2_cr 0 V = 7e-1 - (V(GATE) - 0)
+BU1_2_CT au1_2_ct 0 V = 5e-1*(V(CTRL2) - 0) - (V(N_26_33) - 0)
+BU1_2_CH au1_2_ch 0 V = (V(N_26_33) - 0) - 1e0*(V(CTRL2) - 0)
+AU1_2_ADR [au1_2_cr] [au1_2_dr] AU1_2_adr
+AU1_2_ADT [au1_2_ct] [au1_2_dt] AU1_2_adt
+AU1_2_ADH [au1_2_ch] [au1_2_dh] AU1_2_adh
+AU1_2_OR [au1_2_dr au1_2_dt au1_2_dh] au1_2_en AU1_2_or
+AU1_2_AN [~au1_2_dr au1_2_dt] au1_2_da AU1_2_and
+AU1_2_BD au1_2_da au1_2_dd AU1_2_buf
+AU1_2_LO au1_2_lo AU1_2_lo
+AU1_2_FF au1_2_dd au1_2_en au1_2_lo au1_2_lo au1_2_q au1_2_qb AU1_2_ff
+AU1_2_DAC [au1_2_q] [au1_2_u] AU1_2_dac
+BU1_2_SR xu1_2_sr 0 V = tanh((V(au1_2_cr))/1e-3)
+CU1_2_SR xu1_2_sr 0 1e-12
+BU1_2_ST xu1_2_st 0 V = tanh((V(au1_2_ct))/1e-3)
+CU1_2_ST xu1_2_st 0 1e-12
+BU1_2_SH xu1_2_sh 0 V = tanh((V(au1_2_ch))/1e-3)
+CU1_2_SH xu1_2_sh 0 1e-12
+BU1_2_O au1_2_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_2_u),0),1)*min(max(V(au1_2_u),0),1)*(3-2*min(max(V(au1_2_u),0),1)))
+RU1_2_O au1_2_oi AUD 1e1
+BU1_2_D N_26_37 0 I = ((1-(min(max(V(au1_2_u),0),1)*min(max(V(au1_2_u),0),1)*(3-2*min(max(V(au1_2_u),0),1))))/1e1 + 1e-9)*(V(N_26_37) - 0)
+BU1_2_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_2_oi) - V(AUD))/1e1)) > 0 ? ((((V(au1_2_oi) - V(AUD))/1e1)) < 1e-6 ? (((V(au1_2_oi) - V(AUD))/1e1))*(((V(au1_2_oi) - V(AUD))/1e1))/(2*1e-6) : (((V(au1_2_oi) - V(AUD))/1e1)) - 0.5*1e-6) : 0)
+RT VCC N_30_22 1e4
+CT N_30_22 0 1e-5
+CB 0 N_26_33 1e-7
+R2B N_26_33 N_26_37 3.3e3
+R1B N_26_37 VCC 1e3
+RD1 GATE N_51_24 3.3e2
+D1 N_51_24 0 DM_D1
+CO AUD N_54_31 1e-5
+RS N_54_31 N_58_31 4.7e1
+* LS (speaker) on N_58_31 0: approximate-class model, not exported
+.model AU1_1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_1_lo d_pulldown
+.model AU1_1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU1_2_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_2_lo d_pulldown
+.model AU1_2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### hobby-circuits/burglar-alarm-scr-latch.bsc
+* Burglar alarm with an SCR latch
+* exported by bs-engine for ngspice
+V9 V9 0 DC 9e0
+VL LOOPV 0 DC 5e0 PWL(0 5e0 5e-3 5e0 5.001e-3 0 7e-3 0 7.001e-3 5e0 3e-2 5e0)
+BS1 GATE 0 I=V(GATE,0)*1e0*exp((-2.072326583694641e1)+(2.072326583694641e1)*min(max((V(LOOPV,0)-(2.5e0))/(1e-9),0),1)*min(max((V(LOOPV,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(LOOPV,0)-(2.5e0))/(1e-9),0),1)))
+RG V9 GATE 3.3e2
+* BZ1 (buzzer) on V9 AN: approximate-class model, not exported
+* Q1 (scr) on AN 0 GATE: approximate-class model, not exported
+*#### hobby-circuits/door-strike-555-one-shot-timer.bsc
+* Door strike released for 1.1 s by a 555 one-shot
+* exported by bs-engine for ngspice
+V12 VCC 0 DC 1.2e1
+VB TRIG 0 DC 1.2e1 PWL(0 1.2e1 2e-1 1.2e1 2.001e-1 0 2.1e-1 0 2.101e-1 1.2e1 2.5e0 1.2e1)
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_28_26 5e3
+RU1_R2 N_28_26 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_28_26) - 0) - (V(TRIG) - 0)
+BU1_CH au1_ch 0 V = (V(N_15_10) - 0) - 1e0*(V(N_28_26) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi OUT 1e1
+BU1_D N_15_10 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(N_15_10) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(OUT))/1e1))*(((V(au1_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+RT VCC N_15_10 1e5
+CT N_15_10 0 1e-5
+CC N_28_26 0 1e-8
+RG OUT N_41_22 1e3
+* L1 (solenoid) on VCC DRAIN: approximate-class model, not exported
+D1 DRAIN VCC DM_D1
+MQ1 DRAIN N_41_22 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 DRAIN DBODY_MQ1
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### hobby-circuits/intermittent-beeper-556-gated-tone.bsc
+* Beep-beep alarm: a slow 556 half gates the tone of the other half
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+* U1_1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_1_R1 VCC CTRL1 5e3
+RU1_1_R2 CTRL1 au1_1_mid 5e3
+RU1_1_R3 au1_1_mid 0 5e3
+BU1_1_CR au1_1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_1_CT au1_1_ct 0 V = 5e-1*(V(CTRL1) - 0) - (V(N_30_22) - 0)
+BU1_1_CH au1_1_ch 0 V = (V(N_30_22) - 0) - 1e0*(V(CTRL1) - 0)
+AU1_1_ADR [au1_1_cr] [au1_1_dr] AU1_1_adr
+AU1_1_ADT [au1_1_ct] [au1_1_dt] AU1_1_adt
+AU1_1_ADH [au1_1_ch] [au1_1_dh] AU1_1_adh
+AU1_1_OR [au1_1_dr au1_1_dt au1_1_dh] au1_1_en AU1_1_or
+AU1_1_AN [~au1_1_dr au1_1_dt] au1_1_da AU1_1_and
+AU1_1_BD au1_1_da au1_1_dd AU1_1_buf
+AU1_1_LO au1_1_lo AU1_1_lo
+AU1_1_FF au1_1_dd au1_1_en au1_1_lo au1_1_lo au1_1_q au1_1_qb AU1_1_ff
+AU1_1_DAC [au1_1_q] [au1_1_u] AU1_1_dac
+BU1_1_SR xu1_1_sr 0 V = tanh((V(au1_1_cr))/1e-3)
+CU1_1_SR xu1_1_sr 0 1e-12
+BU1_1_ST xu1_1_st 0 V = tanh((V(au1_1_ct))/1e-3)
+CU1_1_ST xu1_1_st 0 1e-12
+BU1_1_SH xu1_1_sh 0 V = tanh((V(au1_1_ch))/1e-3)
+CU1_1_SH xu1_1_sh 0 1e-12
+BU1_1_O au1_1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_1_u),0),1)*min(max(V(au1_1_u),0),1)*(3-2*min(max(V(au1_1_u),0),1)))
+RU1_1_O au1_1_oi GATE 1e1
+BU1_1_D N_30_18 0 I = ((1-(min(max(V(au1_1_u),0),1)*min(max(V(au1_1_u),0),1)*(3-2*min(max(V(au1_1_u),0),1))))/1e1 + 1e-9)*(V(N_30_18) - 0)
+BU1_1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_1_oi) - V(GATE))/1e1)) > 0 ? ((((V(au1_1_oi) - V(GATE))/1e1)) < 1e-6 ? (((V(au1_1_oi) - V(GATE))/1e1))*(((V(au1_1_oi) - V(GATE))/1e1))/(2*1e-6) : (((V(au1_1_oi) - V(GATE))/1e1)) - 0.5*1e-6) : 0)
+* U1_2 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_2_R1 VCC CTRL2 5e3
+RU1_2_R2 CTRL2 au1_2_mid 5e3
+RU1_2_R3 au1_2_mid 0 5e3
+BU1_2_CR au1_2_cr 0 V = 7e-1 - (V(GATE) - 0)
+BU1_2_CT au1_2_ct 0 V = 5e-1*(V(CTRL2) - 0) - (V(N_26_33) - 0)
+BU1_2_CH au1_2_ch 0 V = (V(N_26_33) - 0) - 1e0*(V(CTRL2) - 0)
+AU1_2_ADR [au1_2_cr] [au1_2_dr] AU1_2_adr
+AU1_2_ADT [au1_2_ct] [au1_2_dt] AU1_2_adt
+AU1_2_ADH [au1_2_ch] [au1_2_dh] AU1_2_adh
+AU1_2_OR [au1_2_dr au1_2_dt au1_2_dh] au1_2_en AU1_2_or
+AU1_2_AN [~au1_2_dr au1_2_dt] au1_2_da AU1_2_and
+AU1_2_BD au1_2_da au1_2_dd AU1_2_buf
+AU1_2_LO au1_2_lo AU1_2_lo
+AU1_2_FF au1_2_dd au1_2_en au1_2_lo au1_2_lo au1_2_q au1_2_qb AU1_2_ff
+AU1_2_DAC [au1_2_q] [au1_2_u] AU1_2_dac
+BU1_2_SR xu1_2_sr 0 V = tanh((V(au1_2_cr))/1e-3)
+CU1_2_SR xu1_2_sr 0 1e-12
+BU1_2_ST xu1_2_st 0 V = tanh((V(au1_2_ct))/1e-3)
+CU1_2_ST xu1_2_st 0 1e-12
+BU1_2_SH xu1_2_sh 0 V = tanh((V(au1_2_ch))/1e-3)
+CU1_2_SH xu1_2_sh 0 1e-12
+BU1_2_O au1_2_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_2_u),0),1)*min(max(V(au1_2_u),0),1)*(3-2*min(max(V(au1_2_u),0),1)))
+RU1_2_O au1_2_oi AUD 1e1
+BU1_2_D N_26_37 0 I = ((1-(min(max(V(au1_2_u),0),1)*min(max(V(au1_2_u),0),1)*(3-2*min(max(V(au1_2_u),0),1))))/1e1 + 1e-9)*(V(N_26_37) - 0)
+BU1_2_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_2_oi) - V(AUD))/1e1)) > 0 ? ((((V(au1_2_oi) - V(AUD))/1e1)) < 1e-6 ? (((V(au1_2_oi) - V(AUD))/1e1))*(((V(au1_2_oi) - V(AUD))/1e1))/(2*1e-6) : (((V(au1_2_oi) - V(AUD))/1e1)) - 0.5*1e-6) : 0)
+R1A VCC N_30_18 1e4
+R2A N_30_18 N_30_22 6.8e4
+CA N_30_22 0 1e-5
+CB 0 N_26_33 4.7e-8
+R2B N_26_33 N_26_37 1e4
+R1B N_26_37 VCC 2.2e3
+RD1 GATE N_51_24 3.3e2
+D1 N_51_24 0 DM_D1
+CO AUD N_54_31 1e-5
+RS N_54_31 N_58_31 4.7e1
+* LS (speaker) on N_58_31 0: approximate-class model, not exported
+.model AU1_1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_1_lo d_pulldown
+.model AU1_1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU1_2_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_2_lo d_pulldown
+.model AU1_2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### hobby-circuits/led-chaser-555-cd4017.bsc
+* LED chaser: 555 clock and CD4017 decade counter
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+* UA (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RUA_R1 VCC N_31_30 5e3
+RUA_R2 N_31_30 aua_mid 5e3
+RUA_R3 aua_mid 0 5e3
+BUA_CR aua_cr 0 V = 7e-1 - (V(VCC) - 0)
+BUA_CT aua_ct 0 V = 5e-1*(V(N_31_30) - 0) - (V(N_20_25) - 0)
+BUA_CH aua_ch 0 V = (V(N_20_25) - 0) - 1e0*(V(N_31_30) - 0)
+AUA_ADR [aua_cr] [aua_dr] AUA_adr
+AUA_ADT [aua_ct] [aua_dt] AUA_adt
+AUA_ADH [aua_ch] [aua_dh] AUA_adh
+AUA_OR [aua_dr aua_dt aua_dh] aua_en AUA_or
+AUA_AN [~aua_dr aua_dt] aua_da AUA_and
+AUA_BD aua_da aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SR xua_sr 0 V = tanh((V(aua_cr))/1e-3)
+CUA_SR xua_sr 0 1e-12
+BUA_ST xua_st 0 V = tanh((V(aua_ct))/1e-3)
+CUA_ST xua_st 0 1e-12
+BUA_SH xua_sh 0 V = tanh((V(aua_ch))/1e-3)
+CUA_SH xua_sh 0 1e-12
+BUA_O aua_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi CLK 1e1
+BUA_D N_16_17 0 I = ((1-(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1))))/1e1 + 1e-9)*(V(N_16_17) - 0)
+BUA_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(aua_oi) - V(CLK))/1e1)) > 0 ? ((((V(aua_oi) - V(CLK))/1e1)) < 1e-6 ? (((V(aua_oi) - V(CLK))/1e1))*(((V(aua_oi) - V(CLK))/1e1))/(2*1e-6) : (((V(aua_oi) - V(CLK))/1e1)) - 0.5*1e-6) : 0)
+R1A VCC N_16_17 1e3
+R2A N_16_17 N_20_25 1e5
+CA N_20_25 0 1e-6
+CCA N_31_30 0 1e-8
+* U2 (logic) on Q5 Q1 Q0 Q2 Q6 Q7 Q3 0 Q8 Q4 Q9 CO 0 CLK 0 VCC: approximate-class model, not exported
+RD0 Q0 N_73_14 6.8e2
+D0 N_73_14 0 DM_D0
+RD1 Q1 N_73_17 6.8e2
+D1 N_73_17 0 DM_D1
+RD2 Q2 N_73_20 6.8e2
+D2 N_73_20 0 DM_D2
+RD3 Q3 N_73_23 6.8e2
+D3 N_73_23 0 DM_D3
+RD4 Q4 N_73_26 6.8e2
+D4 N_73_26 0 DM_D4
+RD5 Q5 N_73_29 6.8e2
+D5 N_73_29 0 DM_D5
+RD6 Q6 N_73_32 6.8e2
+D6 N_73_32 0 DM_D6
+RD7 Q7 N_73_35 6.8e2
+D7 N_73_35 0 DM_D7
+RD8 Q8 N_73_38 6.8e2
+D8 N_73_38 0 DM_D8
+RD9 Q9 N_73_41 6.8e2
+D9 N_73_41 0 DM_D9
+.model AUA_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D0 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D7 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D8 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D9 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### hobby-circuits/led-flasher-555-alternating.bsc
+* 555 LED flasher with two alternating LEDs
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+* UA (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RUA_R1 VCC N_31_28 5e3
+RUA_R2 N_31_28 aua_mid 5e3
+RUA_R3 aua_mid 0 5e3
+BUA_CR aua_cr 0 V = 7e-1 - (V(VCC) - 0)
+BUA_CT aua_ct 0 V = 5e-1*(V(N_31_28) - 0) - (V(ATH) - 0)
+BUA_CH aua_ch 0 V = (V(ATH) - 0) - 1e0*(V(N_31_28) - 0)
+AUA_ADR [aua_cr] [aua_dr] AUA_adr
+AUA_ADT [aua_ct] [aua_dt] AUA_adt
+AUA_ADH [aua_ch] [aua_dh] AUA_adh
+AUA_OR [aua_dr aua_dt aua_dh] aua_en AUA_or
+AUA_AN [~aua_dr aua_dt] aua_da AUA_and
+AUA_BD aua_da aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SR xua_sr 0 V = tanh((V(aua_cr))/1e-3)
+CUA_SR xua_sr 0 1e-12
+BUA_ST xua_st 0 V = tanh((V(aua_ct))/1e-3)
+CUA_ST xua_st 0 1e-12
+BUA_SH xua_sh 0 V = tanh((V(aua_ch))/1e-3)
+CUA_SH xua_sh 0 1e-12
+BUA_O aua_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi OUT 1e1
+BUA_D N_16_15 0 I = ((1-(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1))))/1e1 + 1e-9)*(V(N_16_15) - 0)
+BUA_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(aua_oi) - V(OUT))/1e1)) > 0 ? ((((V(aua_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(aua_oi) - V(OUT))/1e1))*(((V(aua_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(aua_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+R1A VCC N_16_15 1e3
+R2A N_16_15 ATH 4.7e4
+CA ATH 0 1e-5
+CCA N_31_28 0 1e-8
+RH OUT N_44_14 4.7e2
+DH N_44_14 0 DM_DH
+RL VCC N_44_6 4.7e2
+DL N_44_6 OUT DM_DL
+.model AUA_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_DH D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DL D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### hobby-circuits/mcu-rgb-led-colour-wheel-common-anode-pwm.bsc
+* RGB LED colour wheel from three PWM pins, common-anode LED on 5 V
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+V5 V5 0 DC 5e0
+* U1 (mcu) on VCC 0 PR PG PB: approximate-class model, not exported
+* D1 (led_rgb) on N_28_10 N_28_12 N_28_14 V5: approximate-class model, not exported
+RR PR N_28_10 1.5e2
+RG PG N_28_12 1e2
+RB PB N_28_14 1e2
+*#### hobby-circuits/metronome-555-speaker.bsc
+* Electronic metronome with a 555 and a speaker
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+* UA (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RUA_R1 VCC N_31_28 5e3
+RUA_R2 N_31_28 aua_mid 5e3
+RUA_R3 aua_mid 0 5e3
+BUA_CR aua_cr 0 V = 7e-1 - (V(VCC) - 0)
+BUA_CT aua_ct 0 V = 5e-1*(V(N_31_28) - 0) - (V(N_20_23) - 0)
+BUA_CH aua_ch 0 V = (V(N_20_23) - 0) - 1e0*(V(N_31_28) - 0)
+AUA_ADR [aua_cr] [aua_dr] AUA_adr
+AUA_ADT [aua_ct] [aua_dt] AUA_adt
+AUA_ADH [aua_ch] [aua_dh] AUA_adh
+AUA_OR [aua_dr aua_dt aua_dh] aua_en AUA_or
+AUA_AN [~aua_dr aua_dt] aua_da AUA_and
+AUA_BD aua_da aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SR xua_sr 0 V = tanh((V(aua_cr))/1e-3)
+CUA_SR xua_sr 0 1e-12
+BUA_ST xua_st 0 V = tanh((V(aua_ct))/1e-3)
+CUA_ST xua_st 0 1e-12
+BUA_SH xua_sh 0 V = tanh((V(aua_ch))/1e-3)
+CUA_SH xua_sh 0 1e-12
+BUA_O aua_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi OUT 1e1
+BUA_D N_16_15 0 I = ((1-(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1))))/1e1 + 1e-9)*(V(N_16_15) - 0)
+BUA_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(aua_oi) - V(OUT))/1e1)) > 0 ? ((((V(aua_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(aua_oi) - V(OUT))/1e1))*(((V(aua_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(aua_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+R1A VCC N_16_15 1e4
+R2A N_16_15 N_20_23 3.3e4
+CA N_20_23 0 1e-5
+CCA N_31_28 0 1e-8
+CO OUT N_46_14 1e-5
+RS N_46_14 SP 4.7e1
+* LS (speaker) on SP 0: approximate-class model, not exported
+.model AUA_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### hobby-circuits/morse-code-practice-oscillator.bsc
+* Morse code practice oscillator
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+VK KEY 0 DC 0 PWL(0 0 2e-2 0 2.001e-2 9e0 5e-2 9e0 5.0010000000000006e-2 0 8e-2 0 8.001e-2 9e0 1.1e-1 9e0 1.1001e-1 0 1.4e-1 0 1.4001000000000002e-1 9e0 1.7e-1 9e0 1.7001000000000002e-1 0 2.3e-1 0 2.3001e-1 9e0 3.2e-1 9e0 3.2001e-1 0 3.5e-1 0 3.5001e-1 9e0 4.4e-1 9e0 4.4001e-1 0 4.7e-1 0 4.7001e-1 9e0 5.6e-1 9e0 5.6001e-1 0 6e-1 0)
+* UA (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RUA_R1 VCC N_35_28 5e3
+RUA_R2 N_35_28 aua_mid 5e3
+RUA_R3 aua_mid 0 5e3
+BUA_CR aua_cr 0 V = 7e-1 - (V(KEY) - 0)
+BUA_CT aua_ct 0 V = 5e-1*(V(N_35_28) - 0) - (V(N_24_23) - 0)
+BUA_CH aua_ch 0 V = (V(N_24_23) - 0) - 1e0*(V(N_35_28) - 0)
+AUA_ADR [aua_cr] [aua_dr] AUA_adr
+AUA_ADT [aua_ct] [aua_dt] AUA_adt
+AUA_ADH [aua_ch] [aua_dh] AUA_adh
+AUA_OR [aua_dr aua_dt aua_dh] aua_en AUA_or
+AUA_AN [~aua_dr aua_dt] aua_da AUA_and
+AUA_BD aua_da aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SR xua_sr 0 V = tanh((V(aua_cr))/1e-3)
+CUA_SR xua_sr 0 1e-12
+BUA_ST xua_st 0 V = tanh((V(aua_ct))/1e-3)
+CUA_ST xua_st 0 1e-12
+BUA_SH xua_sh 0 V = tanh((V(aua_ch))/1e-3)
+CUA_SH xua_sh 0 1e-12
+BUA_O aua_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi OUT 1e1
+BUA_D N_20_15 0 I = ((1-(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1))))/1e1 + 1e-9)*(V(N_20_15) - 0)
+BUA_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(aua_oi) - V(OUT))/1e1)) > 0 ? ((((V(aua_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(aua_oi) - V(OUT))/1e1))*(((V(aua_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(aua_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+R1A VCC N_20_15 4.7e3
+R2A N_20_15 N_24_23 2.2e4
+CA N_24_23 0 4.7e-8
+CCA N_35_28 0 1e-8
+CO OUT N_50_14 1e-5
+RS N_50_14 N_56_14 4.7e1
+* LS (speaker) on N_56_14 0: approximate-class model, not exported
+.model AUA_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### hobby-circuits/sequential-two-stage-timer-556.bsc
+* Sequential timer: the end of the first one-shot starts the second
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+VB TRIG 0 DC 9e0 PWL(0 9e0 1e-2 9e0 1.01e-2 0 1.2e-2 0 1.21e-2 9e0 1.5e-1 9e0)
+* U1_1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_1_R1 VCC CTRL1 5e3
+RU1_1_R2 CTRL1 au1_1_mid 5e3
+RU1_1_R3 au1_1_mid 0 5e3
+BU1_1_CR au1_1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_1_CT au1_1_ct 0 V = 5e-1*(V(CTRL1) - 0) - (V(TRIG) - 0)
+BU1_1_CH au1_1_ch 0 V = (V(N_26_22) - 0) - 1e0*(V(CTRL1) - 0)
+AU1_1_ADR [au1_1_cr] [au1_1_dr] AU1_1_adr
+AU1_1_ADT [au1_1_ct] [au1_1_dt] AU1_1_adt
+AU1_1_ADH [au1_1_ch] [au1_1_dh] AU1_1_adh
+AU1_1_OR [au1_1_dr au1_1_dt au1_1_dh] au1_1_en AU1_1_or
+AU1_1_AN [~au1_1_dr au1_1_dt] au1_1_da AU1_1_and
+AU1_1_BD au1_1_da au1_1_dd AU1_1_buf
+AU1_1_LO au1_1_lo AU1_1_lo
+AU1_1_FF au1_1_dd au1_1_en au1_1_lo au1_1_lo au1_1_q au1_1_qb AU1_1_ff
+AU1_1_DAC [au1_1_q] [au1_1_u] AU1_1_dac
+BU1_1_SR xu1_1_sr 0 V = tanh((V(au1_1_cr))/1e-3)
+CU1_1_SR xu1_1_sr 0 1e-12
+BU1_1_ST xu1_1_st 0 V = tanh((V(au1_1_ct))/1e-3)
+CU1_1_ST xu1_1_st 0 1e-12
+BU1_1_SH xu1_1_sh 0 V = tanh((V(au1_1_ch))/1e-3)
+CU1_1_SH xu1_1_sh 0 1e-12
+BU1_1_O au1_1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_1_u),0),1)*min(max(V(au1_1_u),0),1)*(3-2*min(max(V(au1_1_u),0),1)))
+RU1_1_O au1_1_oi OUT1 1e1
+BU1_1_D N_26_22 0 I = ((1-(min(max(V(au1_1_u),0),1)*min(max(V(au1_1_u),0),1)*(3-2*min(max(V(au1_1_u),0),1))))/1e1 + 1e-9)*(V(N_26_22) - 0)
+BU1_1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_1_oi) - V(OUT1))/1e1)) > 0 ? ((((V(au1_1_oi) - V(OUT1))/1e1)) < 1e-6 ? (((V(au1_1_oi) - V(OUT1))/1e1))*(((V(au1_1_oi) - V(OUT1))/1e1))/(2*1e-6) : (((V(au1_1_oi) - V(OUT1))/1e1)) - 0.5*1e-6) : 0)
+* U1_2 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_2_R1 VCC CTRL2 5e3
+RU1_2_R2 CTRL2 au1_2_mid 5e3
+RU1_2_R3 au1_2_mid 0 5e3
+BU1_2_CR au1_2_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_2_CT au1_2_ct 0 V = 5e-1*(V(CTRL2) - 0) - (V(TR2) - 0)
+BU1_2_CH au1_2_ch 0 V = (V(N_26_38) - 0) - 1e0*(V(CTRL2) - 0)
+AU1_2_ADR [au1_2_cr] [au1_2_dr] AU1_2_adr
+AU1_2_ADT [au1_2_ct] [au1_2_dt] AU1_2_adt
+AU1_2_ADH [au1_2_ch] [au1_2_dh] AU1_2_adh
+AU1_2_OR [au1_2_dr au1_2_dt au1_2_dh] au1_2_en AU1_2_or
+AU1_2_AN [~au1_2_dr au1_2_dt] au1_2_da AU1_2_and
+AU1_2_BD au1_2_da au1_2_dd AU1_2_buf
+AU1_2_LO au1_2_lo AU1_2_lo
+AU1_2_FF au1_2_dd au1_2_en au1_2_lo au1_2_lo au1_2_q au1_2_qb AU1_2_ff
+AU1_2_DAC [au1_2_q] [au1_2_u] AU1_2_dac
+BU1_2_SR xu1_2_sr 0 V = tanh((V(au1_2_cr))/1e-3)
+CU1_2_SR xu1_2_sr 0 1e-12
+BU1_2_ST xu1_2_st 0 V = tanh((V(au1_2_ct))/1e-3)
+CU1_2_ST xu1_2_st 0 1e-12
+BU1_2_SH xu1_2_sh 0 V = tanh((V(au1_2_ch))/1e-3)
+CU1_2_SH xu1_2_sh 0 1e-12
+BU1_2_O au1_2_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_2_u),0),1)*min(max(V(au1_2_u),0),1)*(3-2*min(max(V(au1_2_u),0),1)))
+RU1_2_O au1_2_oi OUT2 1e1
+BU1_2_D N_26_38 0 I = ((1-(min(max(V(au1_2_u),0),1)*min(max(V(au1_2_u),0),1)*(3-2*min(max(V(au1_2_u),0),1))))/1e1 + 1e-9)*(V(N_26_38) - 0)
+BU1_2_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_2_oi) - V(OUT2))/1e1)) > 0 ? ((((V(au1_2_oi) - V(OUT2))/1e1)) < 1e-6 ? (((V(au1_2_oi) - V(OUT2))/1e1))*(((V(au1_2_oi) - V(OUT2))/1e1))/(2*1e-6) : (((V(au1_2_oi) - V(OUT2))/1e1)) - 0.5*1e-6) : 0)
+R1 VCC N_26_22 4.7e4
+C1 N_26_22 0 1e-6
+CD OUT1 TR2 1e-8
+RD TR2 VCC 1e4
+R2 VCC N_26_38 2.7e4
+C2 N_26_38 0 1e-6
+RD1 OUT1 N_51_24 3.3e2
+D1 N_51_24 0 DM_D1
+RD2 OUT2 N_49_31 3.3e2
+D2 N_49_31 0 DM_D2
+.model AU1_1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_1_lo d_pulldown
+.model AU1_1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU1_2_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_2_lo d_pulldown
+.model AU1_2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### hobby-circuits/siren-two-555-modulated.bsc
+* Police siren from two 555 timers
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+* UA (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RUA_R1 VCC N_27_26 5e3
+RUA_R2 N_27_26 aua_mid 5e3
+RUA_R3 aua_mid 0 5e3
+BUA_CR aua_cr 0 V = 7e-1 - (V(VCC) - 0)
+BUA_CT aua_ct 0 V = 5e-1*(V(N_27_26) - 0) - (V(N_16_21) - 0)
+BUA_CH aua_ch 0 V = (V(N_16_21) - 0) - 1e0*(V(N_27_26) - 0)
+AUA_ADR [aua_cr] [aua_dr] AUA_adr
+AUA_ADT [aua_ct] [aua_dt] AUA_adt
+AUA_ADH [aua_ch] [aua_dh] AUA_adh
+AUA_OR [aua_dr aua_dt aua_dh] aua_en AUA_or
+AUA_AN [~aua_dr aua_dt] aua_da AUA_and
+AUA_BD aua_da aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SR xua_sr 0 V = tanh((V(aua_cr))/1e-3)
+CUA_SR xua_sr 0 1e-12
+BUA_ST xua_st 0 V = tanh((V(aua_ct))/1e-3)
+CUA_ST xua_st 0 1e-12
+BUA_SH xua_sh 0 V = tanh((V(aua_ch))/1e-3)
+CUA_SH xua_sh 0 1e-12
+BUA_O aua_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi MOD 1e1
+BUA_D N_12_13 0 I = ((1-(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1))))/1e1 + 1e-9)*(V(N_12_13) - 0)
+BUA_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(aua_oi) - V(MOD))/1e1)) > 0 ? ((((V(aua_oi) - V(MOD))/1e1)) < 1e-6 ? (((V(aua_oi) - V(MOD))/1e1))*(((V(aua_oi) - V(MOD))/1e1))/(2*1e-6) : (((V(aua_oi) - V(MOD))/1e1)) - 0.5*1e-6) : 0)
+R1A VCC N_12_13 4.7e3
+R2A N_12_13 N_16_21 3.3e4
+CA N_16_21 0 4.7e-6
+CCA N_27_26 0 1e-8
+* UB (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RUB_R1 VCC N_44_30 5e3
+RUB_R2 N_44_30 aub_mid 5e3
+RUB_R3 aub_mid 0 5e3
+BUB_CR aub_cr 0 V = 7e-1 - (V(VCC) - 0)
+BUB_CT aub_ct 0 V = 5e-1*(V(N_44_30) - 0) - (V(N_40_21) - 0)
+BUB_CH aub_ch 0 V = (V(N_40_21) - 0) - 1e0*(V(N_44_30) - 0)
+AUB_ADR [aub_cr] [aub_dr] AUB_adr
+AUB_ADT [aub_ct] [aub_dt] AUB_adt
+AUB_ADH [aub_ch] [aub_dh] AUB_adh
+AUB_OR [aub_dr aub_dt aub_dh] aub_en AUB_or
+AUB_AN [~aub_dr aub_dt] aub_da AUB_and
+AUB_BD aub_da aub_dd AUB_buf
+AUB_LO aub_lo AUB_lo
+AUB_FF aub_dd aub_en aub_lo aub_lo aub_q aub_qb AUB_ff
+AUB_DAC [aub_q] [aub_u] AUB_dac
+BUB_SR xub_sr 0 V = tanh((V(aub_cr))/1e-3)
+CUB_SR xub_sr 0 1e-12
+BUB_ST xub_st 0 V = tanh((V(aub_ct))/1e-3)
+CUB_ST xub_st 0 1e-12
+BUB_SH xub_sh 0 V = tanh((V(aub_ch))/1e-3)
+CUB_SH xub_sh 0 1e-12
+BUB_O aub_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(aub_u),0),1)*min(max(V(aub_u),0),1)*(3-2*min(max(V(aub_u),0),1)))
+RUB_O aub_oi AUD 1e1
+BUB_D N_36_13 0 I = ((1-(min(max(V(aub_u),0),1)*min(max(V(aub_u),0),1)*(3-2*min(max(V(aub_u),0),1))))/1e1 + 1e-9)*(V(N_36_13) - 0)
+BUB_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(aub_oi) - V(AUD))/1e1)) > 0 ? ((((V(aub_oi) - V(AUD))/1e1)) < 1e-6 ? (((V(aub_oi) - V(AUD))/1e1))*(((V(aub_oi) - V(AUD))/1e1))/(2*1e-6) : (((V(aub_oi) - V(AUD))/1e1)) - 0.5*1e-6) : 0)
+R1B VCC N_36_13 2.2e3
+R2B N_36_13 N_40_21 1e4
+CB N_40_21 0 4.7e-8
+RM MOD N_44_30 2.2e4
+CO AUD N_66_12 1e-5
+RS N_66_12 N_72_12 4.7e1
+* LS (speaker) on N_72_12 0: approximate-class model, not exported
+.model AUA_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AUB_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUB_lo d_pulldown
+.model AUB_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### hobby-circuits/ultrasonic-tone-generator-555.bsc
+* Ultrasonic tone generator (mosquito and pest repeller style)
+* exported by bs-engine for ngspice
+V9 VCC 0 DC 9e0
+* UA (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RUA_R1 VCC N_31_28 5e3
+RUA_R2 N_31_28 aua_mid 5e3
+RUA_R3 aua_mid 0 5e3
+BUA_CR aua_cr 0 V = 7e-1 - (V(VCC) - 0)
+BUA_CT aua_ct 0 V = 5e-1*(V(N_31_28) - 0) - (V(N_20_23) - 0)
+BUA_CH aua_ch 0 V = (V(N_20_23) - 0) - 1e0*(V(N_31_28) - 0)
+AUA_ADR [aua_cr] [aua_dr] AUA_adr
+AUA_ADT [aua_ct] [aua_dt] AUA_adt
+AUA_ADH [aua_ch] [aua_dh] AUA_adh
+AUA_OR [aua_dr aua_dt aua_dh] aua_en AUA_or
+AUA_AN [~aua_dr aua_dt] aua_da AUA_and
+AUA_BD aua_da aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SR xua_sr 0 V = tanh((V(aua_cr))/1e-3)
+CUA_SR xua_sr 0 1e-12
+BUA_ST xua_st 0 V = tanh((V(aua_ct))/1e-3)
+CUA_ST xua_st 0 1e-12
+BUA_SH xua_sh 0 V = tanh((V(aua_ch))/1e-3)
+CUA_SH xua_sh 0 1e-12
+BUA_O aua_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi OUT 1e1
+BUA_D N_16_15 0 I = ((1-(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1))))/1e1 + 1e-9)*(V(N_16_15) - 0)
+BUA_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(aua_oi) - V(OUT))/1e1)) > 0 ? ((((V(aua_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(aua_oi) - V(OUT))/1e1))*(((V(aua_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(aua_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+R1A VCC N_16_15 1e3
+R2A N_16_15 N_20_23 3.3e3
+CA N_20_23 0 1e-8
+CCA N_31_28 0 1e-8
+CO OUT N_46_14 1e-7
+RS N_46_14 SP 4.7e1
+* LS (speaker) on SP 0: approximate-class model, not exported
+.model AUA_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### hobby-circuits/water-level-alarm-darlington.bsc
+* Water level alarm with a Darlington transistor
+* exported by bs-engine for ngspice
+V5 V5 0 DC 5e0
+VW WET 0 DC 0 PWL(0 0 5e-3 0 5.001e-3 5e0 2e-2 5e0 2.0001e-2 0 3e-2 0)
+BS1 V5 N_22_14 I=V(V5,N_22_14)*5.000000000000004e-5*exp((-1.312236337740433e1)+(1.312236337740433e1)*min(max((V(WET,0)-(2.5e0))/(1e-9),0),1)*min(max((V(WET,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(WET,0)-(2.5e0))/(1e-9),0),1)))
+RB N_22_14 N_34_14 1e3
+Q1A BZN N_34_14 N_41_20 QM_Q1A
+Q1B BZN N_41_20 0 QM_Q1B
+* BZ1 (buzzer) on V5 BZN: approximate-class model, not exported
+D1 BZN V5 DM_D1
+.model QM_Q1A NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model QM_Q1B NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

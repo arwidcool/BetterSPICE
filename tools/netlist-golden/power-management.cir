@@ -1,0 +1,654 @@
+*#### power-management/ams1117-from-usb.bsc
+* AMS1117-3.3 from a USB-C port
+* exported by bs-engine for ngspice
+* J1 (conn) on VBUS 0 N_9_7 N_9_9 DP DM SBU1 SBU2 0: approximate-class model, not exported
+RCC1 N_9_7 0 5.1e3
+RCC2 N_9_9 0 5.1e3
+VUSB VBUS 0 DC 5e0
+CIN VBUS 0 1e-5
+* U1 (ldo, ams1117): behavioural LDO, set 3.3e0 V, dropout 1.1e0 V, limit 1e0 A, output resistance 2e-2 ohm
+BU1_VI xu1_vi 0 V = 1e0*(V(VBUS) - 0)
+BU1_VO xu1_vo 0 V = 1e0*(V(V3V3) - 0)
+BU1_TG xu1_tg 0 V = 3.3e0
+BU1_IL xu1_il 0 V = 1e0
+BU1_IREG xu1_ireg 0 V = (V(xu1_tg) - V(xu1_vo))/2e-2
+BU1_IP xu1_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.1e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.1e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu1_vo) - V(xu1_tg) - 0.05) > 0 ? ((V(xu1_vo) - V(xu1_tg) - 0.05) < 1e-2 ? (V(xu1_vo) - V(xu1_tg) - 0.05)*(V(xu1_vo) - V(xu1_tg) - 0.05)/(2*1e-2) : (V(xu1_vo) - V(xu1_tg) - 0.05) - 0.5*1e-2) : 0))
+BU1_IN VBUS 0 I = 1e0*((V(xu1_ip)*(0.5*(1 + tanh(0.5*(V(xu1_ip)/1e-5))))) + 5e-3*(((V(xu1_vi)) > 0 ? ((V(xu1_vi)) < 2e-1 ? (V(xu1_vi))*(V(xu1_vi))/(2*2e-1) : (V(xu1_vi)) - 0.5*2e-1) : 0) - ((V(xu1_vi) - 1) > 0 ? ((V(xu1_vi) - 1) < 2e-1 ? (V(xu1_vi) - 1)*(V(xu1_vi) - 1)/(2*2e-1) : (V(xu1_vi) - 1) - 0.5*2e-1) : 0)))
+BU1_OUT V3V3 0 I = 1e0*(-V(xu1_ip) + 1e-6*V(xu1_vo))
+RCOUT_ESR V3V3 COUT_esr 5e-2
+COUT COUT_esr 0 2.2e-5
+RL1 V3V3 0 3.3e1
+BS1 V3V3 N_42_9 I=V(V3V3,N_42_9)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_39_6,0)-(0))/(1e0),0),1)*min(max((V(N_39_6,0)-(0))/(1e0),0),1)*(3-2*min(max((V(N_39_6,0)-(0))/(1e0),0),1)))
+RL2 N_42_9 0 1.5e1
+VS1 N_39_6 0 DC 0 PWL(0 0 5e-3 0 5.01e-3 5e0 1e-2 5e0)
+*#### power-management/b0505s-isolated-rs485-supply-ferrite.bsc
+* Isolated 5 V supply for an RS-485 port with a B0505S module and a ferrite filter
+* exported by bs-engine for ngspice
+V5 N_2_7 0 DC 5e0
+* FB1 (ferrite bead): exported at zero DC bias; the engine derates L and Rp with the DC current
+RFB1_DCR N_2_7 xfb1_bead 1.5e-1
+LFB1_L xfb1_bead VF 9.54929658551372e-7
+RFB1_RP xfb1_bead VF 9e2
+CFB1_CP xfb1_bead VF 2.6525823848649225e-14
+* C3 (feed-through capacitor): the through path split in halves with the capacitor at the middle
+RC3_R1 VF xc3_a 5e-3
+LC3_L1 xc3_a xc3_mid 1e-9
+RC3_R2 xc3_mid xc3_b 5e-3
+LC3_L2 xc3_b VM 1e-9
+C3_C xc3_mid 0 1e-7
+* U1 (psu_module) on VM 0 VO ISO1: approximate-class model, not exported
+RCO_ESR VO CO_esr 5e-2
+CO CO_esr ISO1 4.7e-6
+RL VO ISO1 2e2
+RGI_ISO ISO1 0 1e9
+CGI_ISO ISO1 0 1e-11
+*#### power-management/battery-fan-uvlo-cutoff-soft-start-ramp.bsc
+* Battery-powered fan with a soft start and an under-voltage cut-off
+* exported by bs-engine for ngspice
+V1 VBAT 0 DC 1.26e1 PWL(0 1.26e1 1e0 1.24e1 1.6e0 9e0 2e0 9e0)
+* U1 (uvlo) on VBAT EN 0: approximate-class model, not exported
+* U2 (softstart) on EN RAMP 0: approximate-class model, not exported
+MQ1 MOTOR RAMP 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 MOTOR DBODY_MQ1
+* M1 (dcmotor) on VBAT MOTOR: approximate-class model, not exported
+D1 MOTOR VBAT DM_D1
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/battery-undervoltage-lockout-supervisor-switch.bsc
+* Battery undervoltage lockout with a supervisor and a low-side switch
+* exported by bs-engine for ngspice
+VB VBAT 0 DC 4.2e0 PWL(0 4.2e0 1e-1 2.6e0 1.2e-1 2.6e0 2e-1 4.2e0 2.2e-1 4.2e0)
+* U1 (supervisor) on VBAT 0 EN: approximate-class model, not exported
+RL VBAT LOADN 1e1
+MQ1 LOADN EN 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 LOADN DBODY_MQ1
+.model MM_MQ1 NMOS(LEVEL=1 VTO=1e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### power-management/bridge-rectifier-smoothing-capacitor.bsc
+* Bridge rectifier with a smoothing capacitor from a 12 V transformer
+* exported by bs-engine for ngspice
+VT AC1 N_10_14 DC 0 SIN(0 1.7e1 5e1 0 0 0)
+* B1 (bridge) on AC1 N_10_14 VP 0: approximate-class model, not exported
+RC1_ESR VP C1_esr 5e-2
+C1 C1_esr 0 2.2e-3
+RL VP 0 1e2
+*#### power-management/buck-ic-12v-to-3v3-load-step.bsc
+* Buck converter IC 12 V to 3.3 V with a load step
+* exported by bs-engine for ngspice
+VIN N_2_2 0 DC 1.2e1
+RCIN_ESR N_2_2 CIN_esr 1e-2
+CIN CIN_esr 0 2.2e-5
+* U1 (buckic) on N_2_2 SW 0 FB N_2_2 N_14_3: approximate-class model, not exported
+CBST N_14_3 SW 1e-7
+D1 0 SW DM_D1
+RL1_DCR L1_dcr VOUT 2e-2
+L1 SW L1_dcr 1e-5
+RCOUT_ESR VOUT COUT_esr 5e-3
+COUT COUT_esr 0 4.7e-5
+R1 VOUT FB 3.16e4
+R2 FB 0 1e4
+RL1 VOUT 0 6.6e0
+BS1 VOUT N_38_15 I=V(VOUT,N_38_15)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_35_12,0)-(0))/(1e0),0),1)*min(max((V(N_35_12,0)-(0))/(1e0),0),1)*(3-2*min(max((V(N_35_12,0)-(0))/(1e0),0),1)))
+RL2 N_38_15 0 1.1e1
+VS1 N_35_12 0 DC 0 PWL(0 0 4e-3 0 4.001e-3 5e0 8e-3 5e0)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### power-management/capacitance-multiplier-ripple-filter-bjt-emitter-follower.bsc
+* Capacitance multiplier: a transistor and a 470 µF capacitor that make a ripple filter
+* exported by bs-engine for ngspice
+VD N_4_10 0 DC 1.2e1
+VR VIN N_4_10 DC 0 SIN(0 1e0 1e2 0 0 0)
+Q1 VIN BASE VOUT QM_Q1
+RB VIN BASE 1e3
+CB BASE 0 4.7e-4 IC=1.1e1
+RL VOUT 0 1e2
+.model QM_Q1 NPN(IS=1e-13 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=2e-11 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=1e-11 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1e2)
+*#### power-management/cccs-smart-high-side-switch-current-sense-output.bsc
+* Smart high-side switch with a current-sense output that mirrors the load current at 1 to 2000
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VX1_SENSE V12 N_8_15 0
+FX1 0 IS VX1_SENSE 5e-4
+IL N_8_15 0 DC 0 PULSE(0 8e0 0 5e-2 5e-2 0 1e-1)
+RIS IS 0 1e3
+CIS IS 0 1e-7
+*#### power-management/csa-bidirectional-battery-current-monitor.bsc
+* Bidirectional battery current monitor: a current-sense amplifier around a 1.65 V reference
+* exported by bs-engine for ngspice
+V12 BAT 0 DC 1.2e1
+RS BAT N_19_8 5e-3
+IL N_19_8 0 DC -6e0 PULSE(-6e0 6e0 0 5e-2 5e-2 0 1e-1)
+* U1 (csa) on BAT N_19_8 OUT VS 0 N_23_19: approximate-class model, not exported
+V33 VS 0 DC 3.3e0
+VR N_23_19 0 DC 1.65e0
+* TP1 (tp) on OUT: approximate-class model, not exported
+*#### power-management/csa-low-side-shunt-monitor-gain-50.bsc
+* Current-sense amplifier on a 10 mΩ shunt, gain 50
+* exported by bs-engine for ngspice
+V12 VBAT 0 DC 1.2e1
+V5 N_8_16 0 DC 5e0
+RS VBAT LOAD 1e-2
+RL LOAD 0 6e0
+* U1 (csa) on VBAT LOAD OUT N_8_16 0: approximate-class model, not exported
+CO OUT 0 1e-8
+*#### power-management/decoupling-parallel-capacitors-anti-resonance.bsc
+* Decoupling capacitors in parallel: different values create an impedance peak
+* exported by bs-engine for ngspice
+V1 N_6_9 0 DC 0 SIN(0 1e0 1e6 0 0 0)
+RSRC1 N_6_9 SINGLE 1e0
+L10 SINGLE N_10_19 1e-9
+RC10_ESR N_10_19 C10_esr 2e-2
+C10 C10_esr 0 1e-7
+RSRC2 N_6_9 WITH_10N 1e0
+L20 WITH_10N N_18_19 1e-9
+RC20_ESR N_18_19 C20_esr 2e-2
+C20 C20_esr 0 1e-7
+L21 WITH_10N N_18_35 1e-9
+RC21_ESR N_18_35 C21_esr 5e-2
+C21 C21_esr 0 1e-8
+RSRC3 N_6_9 TWO_100N 1e0
+L30 TWO_100N N_26_19 1e-9
+RC30_ESR N_26_19 C30_esr 2e-2
+C30 C30_esr 0 1e-7
+L31 TWO_100N N_26_35 1e-9
+RC31_ESR N_26_35 C31_esr 2e-2
+C31 C31_esr 0 1e-7
+*#### power-management/hlk-pm01-mains-supply-fuse-mov.bsc
+* Mains to 5 V with an HLK-PM01 module, a fuse and a varistor
+* exported by bs-engine for ngspice
+VM N_8_12 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+VSG N_8_7 N_8_12 DC 0 PWL(0 0 6e-2 0 6.00001e-2 1.5e3 6.005e-2 1.5e3 6.00501e-2 0 1e-1 0)
+RLN N_8_7 LINE 2e1
+* F1 (fuse): exported at its cold resistance; ngspice does not blow it
+RF1 LINE LF 1e-1
+* Z1 (varistor): bulk resistance, power-law branch, capacitance (the energy account is the engine's)
+RZ1_RB LF xz1_core 1e0
+BZ1_I xz1_core 0 I = ((V(xz1_core) - 0) > 0 ? 1 : -1)*1e-3*(exp(min(3e1*ln(max(abs((V(xz1_core) - 0)), 1e-30)/4.3e2), 8e1)/8)**8) + 1e-12*(V(xz1_core) - 0)
+CZ1_C LF 0 1e-10
+* U1 (psu_module) on LF 0 VO 0: approximate-class model, not exported
+RCO_ESR VO CO_esr 5e-2
+CO CO_esr 0 1e-4
+RL VO 0 1e1
+*#### power-management/ic-supply-bounce-trace-inductance-local-decoupling.bsc
+* Decoupling placement: the same 100 nF capacitor works at the pin and fails at the end of a trace
+* exported by bs-engine for ngspice
+V5 N_8_7 0 DC 5e0
+LT1 N_8_7 N_12_9 1e-8
+LP1 N_12_9 IC_NO_CAP 1e-9
+I1 IC_NO_CAP 0 DC 0 PULSE(0 1e-1 2e-8 2e-9 2e-9 3.9999999999999994e-9 2e-8)
+LT2 N_8_7 N_26_14 1e-8
+LC2 N_26_14 N_26_18 1e-9
+RCD2_ESR N_26_18 CD2_esr 2e-2
+CD2 CD2_esr 0 1e-7
+LP2 N_26_14 IC_CAP_AT_PIN 1e-9
+I2 IC_CAP_AT_PIN 0 DC 0 PULSE(0 1e-1 2e-8 2e-9 2e-9 3.9999999999999994e-9 2e-8)
+LT3 N_8_7 N_42_14 1e-8
+LC3 N_42_14 N_42_18 1e-9
+RCD3_ESR N_42_18 CD3_esr 2e-2
+CD3 CD3_esr 0 1e-7
+LP3 N_42_14 IC_CAP_FAR 1.5e-8
+I3 IC_CAP_FAR 0 DC 0 PULSE(0 1e-1 2e-8 2e-9 2e-9 3.9999999999999994e-9 2e-8)
+*#### power-management/ideal-diode-oring.bsc
+* Ideal-diode OR-ing: adapter and battery
+* exported by bs-engine for ngspice
+VAD VADAPT 0 DC 1.2e1 PWL(0 1.2e1 1e-2 1.2e1 1.01e-2 0 2e-2 0 2.01e-2 1.2e1 3e-2 1.2e1)
+* U1 (loadsw) on VADAPT VOUT VADAPT 0: approximate-class model, not exported
+VB1 VB1_int 0 DC 1.11e1
+RB1_R VBAT VB1_int 5e-2
+* U2 (loadsw) on VBAT VOUT VBAT 0: approximate-class model, not exported
+COUT VOUT 0 4.7e-5
+RL VOUT 0 1.2e1
+*#### power-management/igbt-capacitor-discharge-pulse-switch.bsc
+* IGBT that discharges a 470 µF capacitor into a coil with a 200 µs pulse
+* exported by bs-engine for ngspice
+RC1_ESR BUS C1_esr 1e-2
+C1 C1_esr 0 4.7e-4 IC=1e2
+L1 BUS N_16_15 2e-5
+R1 N_16_15 COLL 2e0
+D1 COLL BUS DM_D1
+DQ1_C COLL Q1_ci DC_MQ1
+MQ1 Q1_ci N_12_22 0 0 MM_MQ1 L=1e-4 W=1e-4
+RG GATE N_12_22 1e1
+VG GATE 0 DC 0 PULSE(0 1.5e1 1e-4 1e-7 1e-7 2e-4 1e0)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DC_MQ1 D(IS=1e-12 N=2.0988588605516876e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=5e0 KP=2e0 LAMBDA=1e-3 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### power-management/igbt-low-side-solenoid-driver.bsc
+* IGBT low-side switch for a 24 V solenoid
+* exported by bs-engine for ngspice
+V24 V24 0 DC 2.4e1
+VG GATE 0 DC 0 PULSE(0 1.5e1 0 1e-9 1e-9 4.999999e-3 1e-2)
+RG GATE N_17_16 1e2
+RSO_DCR LSO_dcr C 4.8e1
+LSO V24 LSO_dcr 2e-2
+D1 C V24 DM_D1
+DQ1_C C Q1_ci DC_MQ1
+MQ1 Q1_ci N_17_16 0 0 MM_MQ1 L=1e-4 W=1e-4
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DC_MQ1 D(IS=1e-12 N=1.2593153163310125e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=5e0 KP=1e0 LAMBDA=1e-3 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### power-management/ldo-3v3-dropout-li-ion-discharge-sweep.bsc
+* 3.3 V LDO running from a discharging Li-ion cell: the dropout region
+* exported by bs-engine for ngspice
+V1 VBAT 0 DC 4.2e0 PWL(0 4.2e0 1e0 3e0)
+CI VBAT 0 1e-6
+* U1 (ldo, fixed3): behavioural LDO, set 3.3e0 V, dropout 3e-1 V, limit 6e-1 A, output resistance 2e-2 ohm
+BU1_VI xu1_vi 0 V = 1e0*(V(VBAT) - 0)
+BU1_VO xu1_vo 0 V = 1e0*(V(VOUT) - 0)
+BU1_TG xu1_tg 0 V = 3.3e0
+BU1_IL xu1_il 0 V = 6e-1
+BU1_IREG xu1_ireg 0 V = (V(xu1_tg) - V(xu1_vo))/2e-2
+BU1_IP xu1_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu1_vo) - V(xu1_tg) - 0.05) > 0 ? ((V(xu1_vo) - V(xu1_tg) - 0.05) < 1e-2 ? (V(xu1_vo) - V(xu1_tg) - 0.05)*(V(xu1_vo) - V(xu1_tg) - 0.05)/(2*1e-2) : (V(xu1_vo) - V(xu1_tg) - 0.05) - 0.5*1e-2) : 0))
+BU1_IN VBAT 0 I = 1e0*((V(xu1_ip)*(0.5*(1 + tanh(0.5*(V(xu1_ip)/1e-5))))) + 5e-5*(((V(xu1_vi)) > 0 ? ((V(xu1_vi)) < 2e-1 ? (V(xu1_vi))*(V(xu1_vi))/(2*2e-1) : (V(xu1_vi)) - 0.5*2e-1) : 0) - ((V(xu1_vi) - 1) > 0 ? ((V(xu1_vi) - 1) < 2e-1 ? (V(xu1_vi) - 1)*(V(xu1_vi) - 1)/(2*2e-1) : (V(xu1_vi) - 1) - 0.5*2e-1) : 0)))
+BU1_OUT VOUT 0 I = 1e0*(-V(xu1_ip) + 1e-6*V(xu1_vo))
+CO VOUT 0 1e-6
+RL VOUT 0 1.1e1
+*#### power-management/ldo-enable-pin-undervoltage-lockout-divider-li-ion.bsc
+* Li-ion undervoltage lockout with a voltage divider on the LDO enable pin
+* exported by bs-engine for ngspice
+V1 VBAT 0 DC 4.2e0 PWL(0 4.2e0 1e-1 2.6e0 2e-1 4.2e0)
+R1 VBAT EN 1e5
+R2 EN 0 5.1e4
+* U1 (ldo, en5): behavioural LDO, set 3e0 V, dropout 2e-1 V, limit 6e-1 A, output resistance 2e-2 ohm
+BU1_VI xu1_vi 0 V = 1e0*(V(VBAT) - 0)
+BU1_VO xu1_vo 0 V = 1e0*(V(VOUT) - 0)
+BU1_TG xu1_tg 0 V = 3e0
+BU1_IL xu1_il 0 V = 6e-1
+BU1_IREG xu1_ireg 0 V = (V(xu1_tg) - V(xu1_vo))/2e-2
+BU1_IP xu1_ip 0 V = (0.5*(1 + tanh(0.5*((V(EN) - 0 - 1e0)/1e-3))))*((0.5*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3.3333333333333337e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu1_vo) - V(xu1_tg) - 0.05) > 0 ? ((V(xu1_vo) - V(xu1_tg) - 0.05) < 1e-2 ? (V(xu1_vo) - V(xu1_tg) - 0.05)*(V(xu1_vo) - V(xu1_tg) - 0.05)/(2*1e-2) : (V(xu1_vo) - V(xu1_tg) - 0.05) - 0.5*1e-2) : 0))
+BU1_IN VBAT 0 I = 1e0*((V(xu1_ip)*(0.5*(1 + tanh(0.5*(V(xu1_ip)/1e-5))))) + 5e-5*(((V(xu1_vi)) > 0 ? ((V(xu1_vi)) < 2e-1 ? (V(xu1_vi))*(V(xu1_vi))/(2*2e-1) : (V(xu1_vi)) - 0.5*2e-1) : 0) - ((V(xu1_vi) - 1) > 0 ? ((V(xu1_vi) - 1) < 2e-1 ? (V(xu1_vi) - 1)*(V(xu1_vi) - 1)/(2*2e-1) : (V(xu1_vi) - 1) - 0.5*2e-1) : 0)))
+BU1_OUT VOUT 0 I = 1e0*(-V(xu1_ip) + 1e-6*V(xu1_vo))
+RU1_EN EN 0 1e6
+RU1_NC 0 0 1e9
+CO VOUT 0 1e-6
+RL VOUT 0 1e2
+*#### power-management/ldo-power-good-sequencing.bsc
+* LDO power-good sequencing (3.3 V then 1.8 V)
+* exported by bs-engine for ngspice
+V5 N_2_5 0 DC 5e0
+* U1 (ldo, en_pg): behavioural LDO, set 3.3e0 V, dropout 2e-1 V, limit 5e-1 A, output resistance 2e-2 ohm
+BU1_VI xu1_vi 0 V = 1e0*(V(N_2_5) - 0)
+BU1_VO xu1_vo 0 V = 1e0*(V(V3V3) - 0)
+BU1_TG xu1_tg 0 V = 3.3e0
+BU1_IL xu1_il 0 V = 5e-1
+BU1_IREG xu1_ireg 0 V = (V(xu1_tg) - V(xu1_vo))/2e-2
+BU1_IP xu1_ip 0 V = (0.5*(1 + tanh(0.5*((V(EN1) - 0 - 1e0)/1e-3))))*((0.5*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/4e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/4e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu1_vo) - V(xu1_tg) - 0.05) > 0 ? ((V(xu1_vo) - V(xu1_tg) - 0.05) < 1e-2 ? (V(xu1_vo) - V(xu1_tg) - 0.05)*(V(xu1_vo) - V(xu1_tg) - 0.05)/(2*1e-2) : (V(xu1_vo) - V(xu1_tg) - 0.05) - 0.5*1e-2) : 0))
+BU1_IN N_2_5 0 I = 1e0*((V(xu1_ip)*(0.5*(1 + tanh(0.5*(V(xu1_ip)/1e-5))))) + 5e-5*(((V(xu1_vi)) > 0 ? ((V(xu1_vi)) < 2e-1 ? (V(xu1_vi))*(V(xu1_vi))/(2*2e-1) : (V(xu1_vi)) - 0.5*2e-1) : 0) - ((V(xu1_vi) - 1) > 0 ? ((V(xu1_vi) - 1) < 2e-1 ? (V(xu1_vi) - 1)*(V(xu1_vi) - 1)/(2*2e-1) : (V(xu1_vi) - 1) - 0.5*2e-1) : 0)))
+BU1_OUT V3V3 0 I = 1e0*(-V(xu1_ip) + 1e-6*V(xu1_vo))
+BU1_PG PG1 0 I = ((1 - (0.5*(1 + tanh(0.5*((V(xu1_vo) - 0.92*(3.3e0))/0.01)))))/50 + 1e-9)*(V(PG1) - 0)
+RU1_EN EN1 0 1e6
+RPG1 V3V3 PG1 1e4
+RL1 V3V3 0 3.3e1
+C1 V3V3 0 4.7e-4
+* U2 (ldo, en_pg): behavioural LDO, set 1.8e0 V, dropout 2e-1 V, limit 5e-1 A, output resistance 2e-2 ohm
+BU2_VI xu2_vi 0 V = 1e0*(V(N_2_5) - 0)
+BU2_VO xu2_vo 0 V = 1e0*(V(V1V8) - 0)
+BU2_TG xu2_tg 0 V = 1.8e0
+BU2_IL xu2_il 0 V = 5e-1
+BU2_IREG xu2_ireg 0 V = (V(xu2_tg) - V(xu2_vo))/2e-2
+BU2_IP xu2_ip 0 V = (0.5*(1 + tanh(0.5*((V(PG1) - 0 - 1e0)/1e-3))))*((0.5*(((0.5*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + (V(xu2_il)) - sqrt((((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il)))*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + (V(xu2_il)) - sqrt((((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il)))*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + (V(xu2_il)) - sqrt((((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il)))*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/4e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/4e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu2_vo) - V(xu2_tg) - 0.05) > 0 ? ((V(xu2_vo) - V(xu2_tg) - 0.05) < 1e-2 ? (V(xu2_vo) - V(xu2_tg) - 0.05)*(V(xu2_vo) - V(xu2_tg) - 0.05)/(2*1e-2) : (V(xu2_vo) - V(xu2_tg) - 0.05) - 0.5*1e-2) : 0))
+BU2_IN N_2_5 0 I = 1e0*((V(xu2_ip)*(0.5*(1 + tanh(0.5*(V(xu2_ip)/1e-5))))) + 5e-5*(((V(xu2_vi)) > 0 ? ((V(xu2_vi)) < 2e-1 ? (V(xu2_vi))*(V(xu2_vi))/(2*2e-1) : (V(xu2_vi)) - 0.5*2e-1) : 0) - ((V(xu2_vi) - 1) > 0 ? ((V(xu2_vi) - 1) < 2e-1 ? (V(xu2_vi) - 1)*(V(xu2_vi) - 1)/(2*2e-1) : (V(xu2_vi) - 1) - 0.5*2e-1) : 0)))
+BU2_OUT V1V8 0 I = 1e0*(-V(xu2_ip) + 1e-6*V(xu2_vo))
+BU2_PG PG2 0 I = ((1 - (0.5*(1 + tanh(0.5*((V(xu2_vo) - 0.92*(1.8e0))/0.01)))))/50 + 1e-9)*(V(PG2) - 0)
+RU2_EN PG1 0 1e6
+RPG2 V1V8 PG2 1e4
+RL2 V1V8 0 1.8e1
+C2 V1V8 0 4.7e-4
+VEN EN1 0 DC 0 PULSE(0 3.3e0 1e-3 1e-6 1e-6 1e0 2e0)
+*#### power-management/llc-half-bridge-resonance.bsc
+* LLC half bridge at resonance
+* exported by bs-engine for ngspice
+VB BUS 0 DC 1e2
+VCC1 VCC 0 DC 1.2e1
+* U1 (pwmctl) on VCC 0 0 COMP 0 GATE SS VCC RT SW BOOT HO LO: approximate-class model, not exported
+CC COMP 0 1e-8
+RG GATE 0 1e5
+VBT BOOT SW DC 1.2e1
+BS1 BUS SW I=V(BUS,SW)*1.9999999999999996e1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(HO,SW)-(5e0))/(1e0),0),1)*min(max((V(HO,SW)-(5e0))/(1e0),0),1)*(3-2*min(max((V(HO,SW)-(5e0))/(1e0),0),1)))
+BS2 SW 0 I=V(SW,0)*1.9999999999999996e1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(LO,0)-(5e0))/(1e0),0),1)*min(max((V(LO,0)-(5e0))/(1e0),0),1)*(3-2*min(max((V(LO,0)-(5e0))/(1e0),0),1)))
+D1 SW BUS DM_D1
+D2 0 SW DM_D2
+LR SW N_47_8 5e-5
+CR N_47_8 VO 5e-8
+LM VO 0 2.5e-4
+RL VO 0 1e2
+.model DM_D1 D(IS=1e-9 N=1.5e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-9 N=1.5e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/lm317-adjustable-regulator-protection-diodes-load-step.bsc
+* LM317 adjustable regulator with protection diodes and a load step
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 1.5e1
+CI VIN 0 1e-7
+* U1 (ldo, adj3): the adjustable variants are not exported
+R1 ADJ VOUT 2.4e2
+R2 ADJ 0 1.2e3
+D2 ADJ VOUT DM_D2
+D1 VOUT VIN DM_D1
+CO VOUT 0 1e-5
+RL VOUT 0 6e1
+BS1 VOUT N_38_14 I=V(VOUT,N_38_14)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_40_11,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_40_11,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_40_11,0)-(2.5e0))/(1e-9),0),1)))
+RX N_38_14 0 3e1
+VC N_40_11 0 DC 0 PWL(0 0 2e-2 0 2.01e-2 5e0 4e-2 5e0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/load-switch-soft-start.bsc
+* Load switch with controlled turn-on
+* exported by bs-engine for ngspice
+VIN N_2_2 0 DC 5e0
+* U1 (loadsw) on N_2_2 VOUT ON 0: approximate-class model, not exported
+VON ON 0 DC 0 PULSE(0 3.3e0 2e-3 1e-6 1e-6 4e-3 1e0)
+COUT VOUT 0 1e-4
+RL VOUT 0 1e1
+*#### power-management/mcu-reset-supervisor-brown-out-pushbutton.bsc
+* Microcontroller reset supervisor with a brown-out dip and a pushbutton
+* exported by bs-engine for ngspice
+VS VCC 0 DC 0 PWL(0 0 2e-2 3.3e0 2.5e-1 3.3e0 2.502e-1 2.2e0 2.6e-1 2.2e0 2.602e-1 3.3e0 6e-1 3.3e0)
+C1 VCC 0 1e-7
+* U1 (supervisor) on VCC 0 RST: approximate-class model, not exported
+RP VCC RST 1e4
+BSB RST 0 I=V(RST,0)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_39_18,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_39_18,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_39_18,0)-(2.5e0))/(1e-9),0),1)))
+VB N_39_18 0 DC 0 PWL(0 0 4.5e-1 0 4.502e-1 5e0 5e-1 5e0 5.002e-1 0 6e-1 0)
+RD1 VCC N_18_20 1e3
+D1 N_18_20 RST DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/offline-buck-constant-current-over-line-voltage-sweep.bsc
+* Off-line switcher IC current source: the output current does not change with the bus voltage
+* exported by bs-engine for ngspice
+VB BUS 0 DC 0 PWL(0 0 5e-3 1e2 5.5e-2 3.75e2)
+* U1 (offline) on BUS SW N_24_17 N_27_19: approximate-class model, not exported
+RFB N_24_17 SW 1e3
+CB N_27_19 SW 1e-7
+D2 0 SW DM_D2
+RL1_DCR L1_dcr OUT 2e0
+L1 SW L1_dcr 2e-3
+RL OUT 0 1.6e2
+RCO_ESR OUT CO_esr 2e-1
+CO CO_esr 0 1e-5
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/offline-buck-mains-led-lamp-driver-constant-current.bsc
+* Off-line switcher IC as a mains LED lamp driver that holds 125 mA in current-limit mode
+* exported by bs-engine for ngspice
+VM N_4_8 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+D1 N_4_8 N_12_8 DM_D1
+RF N_12_8 BUS 1e1
+RC1_ESR BUS C1_esr 5e-1
+C1 C1_esr 0 4.7e-5
+* U1 (offline) on BUS SW N_24_17 N_27_19: approximate-class model, not exported
+RFB N_24_17 SW 1e3
+CB N_27_19 SW 1e-7
+D2 0 SW DM_D2
+RL1_DCR L1_dcr OUT 2e0
+L1 SW L1_dcr 2e-3
+DLD1 OUT N_41_28 DM_DLD1
+DLD2 N_41_28 N_41_31 DM_DLD2
+DLD3 N_41_31 N_41_34 DM_DLD3
+DLD4 N_41_34 0 DM_DLD4
+RCO_ESR OUT CO_esr 2e-1
+CO CO_esr 0 1e-5
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD1 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD2 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD3 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD4 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/pfc-transition-mode-boost.bsc
+* Transition-mode PFC: line current follows the sine
+* exported by bs-engine for ngspice
+V1 AC AC2 DC 0 SIN(0 1.7e2 5e1 0 0 0)
+RF AC2 0 1e6
+* B1 (bridge) on AC AC2 RECT RET: approximate-class model, not exported
+RSH RET 0 1e-1
+E1 ZCD 0 0 RET 1e1
+VCC1 VCC 0 DC 1.5e1
+VC COMP 0 DC 1.5e0
+* U1 (pwmctl) on VCC 0 0 COMP 0 GATE SS VCC ZCD: approximate-class model, not exported
+L1 RECT N_49_4 5e-4
+M1 N_49_4 GATE 0 0 MM_M1 L=1e-4 W=1e-4
+D1 N_49_4 BUS DM_D1
+VO BUS 0 DC 4e2
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_D1 D(IS=1e-9 N=1.5e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/power-or-ing-schottky-ideal-diode-direct-connection.bsc
+* Two supplies into one load: direct connection, Schottky OR and an ideal diode when one supply dies
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 0 PWL(0 0 1e-3 1.2e1 5e-3 1.2e1 5.01e-3 0 1e0 0)
+V2 N_8_25 0 DC 1.15e1
+RA N_8_9 N_12_11 1e-1
+RB N_8_25 N_12_25 1e-1
+RLD1 O1 0 1.2e1
+RJ1 N_12_11 O1 1e-3
+RJ2 N_12_25 O1 1e-3
+RC1 N_8_9 N_28_11 1e-1
+RC2 N_8_25 N_28_32 1e-1
+DA N_28_11 O2 DM_DA
+DB N_28_32 O2 DM_DB
+RLD2 O2 0 1.2e1
+RE1 N_8_9 N_44_8 1e-1
+RE2 N_8_25 N_44_29 1e-1
+MA N_44_8 N_47_11 O3 O3 MM_MA L=1e-4 W=1e-4
+DMA_BODY N_44_8 O3 DBODY_MA
+CMA_GS N_47_11 O3 1e-9
+CMA_GD N_47_11 N_44_8 1e-10
+* UA (comparator): XSPICE hysteresis latch, hysteresis 2e-2 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BUA_VD aua_vd 0 V = V(O3) - V(N_44_8) + 0
+BUA_SET aua_set 0 V = V(aua_vd) - 1e-2
+BUA_RST aua_rst 0 V = (-1e-2) - V(aua_vd)
+AUA_ADS [aua_set] [aua_ds] AUA_ads
+AUA_ADR [aua_rst] [aua_dr] AUA_adr
+AUA_OR [aua_ds aua_dr] aua_en AUA_or
+AUA_BD aua_ds aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SC xua_sc 0 V = tanh((V(aua_vd) - 1e-2)/1e-3) + tanh((V(aua_vd) + 1e-2)/1e-3)
+CUA_SC xua_sc 0 1e-12
+BUA_O aua_oi 0 V = (V(O3) - 0)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi N_47_11 1e1
+BUA_Q O3 0 I = 1e-4*(min(max(((V(O3) - 0) - 0.5)/1,0),1)*min(max(((V(O3) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(O3) - 0) - 0.5)/1,0),1))) + ((((V(aua_oi) - V(N_47_11))/1e1)) > 0 ? ((((V(aua_oi) - V(N_47_11))/1e1)) < 1e-6 ? (((V(aua_oi) - V(N_47_11))/1e1))*(((V(aua_oi) - V(N_47_11))/1e1))/(2*1e-6) : (((V(aua_oi) - V(N_47_11))/1e1)) - 0.5*1e-6) : 0)
+MB N_44_29 N_47_32 O3 O3 MM_MB L=1e-4 W=1e-4
+DMB_BODY N_44_29 O3 DBODY_MB
+CMB_GS N_47_32 O3 1e-9
+CMB_GD N_47_32 N_44_29 1e-10
+* UB (comparator): XSPICE hysteresis latch, hysteresis 2e-2 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BUB_VD aub_vd 0 V = V(O3) - V(N_44_29) + 0
+BUB_SET aub_set 0 V = V(aub_vd) - 1e-2
+BUB_RST aub_rst 0 V = (-1e-2) - V(aub_vd)
+AUB_ADS [aub_set] [aub_ds] AUB_ads
+AUB_ADR [aub_rst] [aub_dr] AUB_adr
+AUB_OR [aub_ds aub_dr] aub_en AUB_or
+AUB_BD aub_ds aub_dd AUB_buf
+AUB_LO aub_lo AUB_lo
+AUB_FF aub_dd aub_en aub_lo aub_lo aub_q aub_qb AUB_ff
+AUB_DAC [aub_q] [aub_u] AUB_dac
+BUB_SC xub_sc 0 V = tanh((V(aub_vd) - 1e-2)/1e-3) + tanh((V(aub_vd) + 1e-2)/1e-3)
+CUB_SC xub_sc 0 1e-12
+BUB_O aub_oi 0 V = (V(O3) - 0)*(min(max(V(aub_u),0),1)*min(max(V(aub_u),0),1)*(3-2*min(max(V(aub_u),0),1)))
+RUB_O aub_oi N_47_32 1e1
+BUB_Q O3 0 I = 1e-4*(min(max(((V(O3) - 0) - 0.5)/1,0),1)*min(max(((V(O3) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(O3) - 0) - 0.5)/1,0),1))) + ((((V(aub_oi) - V(N_47_32))/1e1)) > 0 ? ((((V(aub_oi) - V(N_47_32))/1e1)) < 1e-6 ? (((V(aub_oi) - V(N_47_32))/1e1))*(((V(aub_oi) - V(N_47_32))/1e1))/(2*1e-6) : (((V(aub_oi) - V(N_47_32))/1e1)) - 0.5*1e-6) : 0)
+RLD3 O3 0 1.2e1
+.model DM_DA D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model DM_DB D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model MM_MA PMOS(LEVEL=1 VTO=-2e0 KP=2e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MA D(IS=1e-12 N=1)
+.model AUA_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+.model MM_MB PMOS(LEVEL=1 VTO=-2e0 KP=2e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MB D(IS=1e-12 N=1)
+.model AUB_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUB_lo d_pulldown
+.model AUB_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+*#### power-management/rtc-battery-backup-schottky-or-coin-cell-power-failure.bsc
+* Real-time clock backup: two Schottky diodes OR the main supply and a coin cell
+* exported by bs-engine for ngspice
+V1 VMAIN 0 DC 3.3e0 PWL(0 3.3e0 5e-2 3.3e0 5.1e-2 0 1e-1 0 1.01e-1 3.3e0 1.5e-1 3.3e0)
+D1 VMAIN VRTC DM_D1
+VB1 VB1_int 0 DC 3e0
+RB1_P N_4_16 VB1_pol 2e-2
+CB1_P N_4_16 VB1_pol 2e3
+RB1_R VB1_pol VB1_int 1.5e1
+D2 N_4_16 VRTC DM_D2
+C1 VRTC 0 1e-5
+RL VRTC 0 3.3e3
+.model DM_D1 D(IS=1e-8 N=1e0 RS=5e-1 CJO=7e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-8 N=1e0 RS=5e-1 CJO=7e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/series-pass-transistor-zener-regulator-12v-load-step.bsc
+* Series-pass transistor and zener regulator that holds 11.3 V through a load step
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 1.5e1
+Q1 VIN VZ VOUT QM_Q1
+RZ VIN VZ 5.6e2
+DZ 0 VZ DM_DZ
+RL VOUT 0 1e2
+BS1 VOUT N_28_18 I=V(VOUT,N_28_18)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_30_15,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_30_15,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_30_15,0)-(2.5e0))/(1e-9),0),1)))
+RX N_28_18 0 6e1
+VC N_30_15 0 DC 0 PWL(0 0 2e-2 0 2.01e-2 5e0 4e-2 5e0)
+.model QM_Q1 NPN(IS=1e-13 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=2e-11 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=1e-11 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1e2)
+.model DM_DZ D(IS=1e-14 N=1e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1.2e1 IBV=5e-3)
+*#### power-management/softstart-led-strip-fade-in-pwm.bsc
+* LED strip that fades in smoothly: a soft-start ramp compared with a triangle wave
+* exported by bs-engine for ngspice
+VE EN 0 DC 0 PWL(0 0 5e-2 0 5.01e-2 5e0 6e-1 5e0)
+* U1 (softstart) on EN RAMP 0: approximate-class model, not exported
+VT TRI 0 DC 0 PULSE(0 5e0 0 9.9e-4 9.9e-4 2e-5 2e-3)
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(RAMP) - V(TRI) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi GATE 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(GATE))/1e1)) > 0 ? ((((V(au2_oi) - V(GATE))/1e1)) < 1e-6 ? (((V(au2_oi) - V(GATE))/1e1))*(((V(au2_oi) - V(GATE))/1e1))/(2*1e-6) : (((V(au2_oi) - V(GATE))/1e1)) - 0.5*1e-6) : 0)
+V1 VCC 0 DC 5e0
+V2 V12 0 DC 1.2e1
+MQ1 N_39_18 GATE 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_39_18 DBODY_MQ1
+R1 V12 N_39_6 1.2e2
+D1 N_39_6 N_39_10 DM_D1
+D2 N_39_10 N_39_14 DM_D2
+D3 N_39_14 N_39_18 DM_D3
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### power-management/supercapacitor-energy-harvester-uvlo-burst-load.bsc
+* Energy harvester that charges a capacitor and runs a load in bursts with an UVLO
+* exported by bs-engine for ngspice
+V1 N_4_6 0 DC 5e0
+R1 N_4_6 CAP 1e2
+RC1_ESR CAP C1_esr 5e-2
+C1 C1_esr 0 4.7e-3
+* U1 (uvlo) on CAP ON 0: approximate-class model, not exported
+MQ1 N_35_10 ON 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_35_10 DBODY_MQ1
+RL CAP N_35_10 1e1
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### power-management/tl494-buck-12v-to-5v.bsc
+* TL494 voltage-mode buck 12 V to 5 V
+* exported by bs-engine for ngspice
+VIN VCC 0 DC 1.2e1
+* U1 (pwmctl) on VCC 0 FB COMP 0 GATE SS VCC RT: approximate-class model, not exported
+BS1 VCC SW I=V(VCC,SW)*1.9999999999999996e1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(GATE,0)-(5e0))/(1e0),0),1)*min(max((V(GATE,0)-(5e0))/(1e0),0),1)*(3-2*min(max((V(GATE,0)-(5e0))/(1e0),0),1)))
+D1 0 SW DM_D1
+RL1_DCR L1_dcr VOUT 2e-2
+L1 SW L1_dcr 4.7e-5
+RC1_ESR VOUT C1_esr 2e-2
+C1 C1_esr 0 1e-4
+RL VOUT 0 5e0
+R1 VOUT FB 5.25e4
+R2 FB 0 1e4
+CC COMP 0 6.8e-7
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### power-management/tps40200-buck-bootstrap-driver.bsc
+* Buck controller with a bootstrapped high-side NMOS
+* exported by bs-engine for ngspice
+VIN VCC 0 DC 1.2e1
+* U1 (pwmctl) on VCC 0 FB COMP 0 GATE SS VCC RT: approximate-class model, not exported
+* U2 (gatedrv) on GATE VCC 0 HO SW VB: approximate-class model, not exported
+CB VB SW 1e-7
+M1 VCC HO SW SW MM_M1 L=1e-4 W=1e-4
+D1 0 SW DM_D1
+RL1_DCR L1_dcr VOUT 2e-2
+L1 SW L1_dcr 2.2e-5
+RC1_ESR VOUT C1_esr 2e-2
+C1 C1_esr 0 1e-4
+RL VOUT 0 3.3e0
+R1 VOUT FB 3.74e4
+R2 FB 0 1e4
+CC COMP 0 1e-6
+.model MM_M1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### power-management/triac-diac-lamp-dimmer.bsc
+* Triac and diac lamp dimmer with an RC phase network
+* exported by bs-engine for ngspice
+VM LIVE 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+* LP (lamp) on LIVE LA: approximate-class model, not exported
+R1 LA PH 1e5
+C1 PH 0 1e-7
+* D1 (diac) on PH GATE: approximate-class model, not exported
+* Q1 (triac) on 0 LA GATE: approximate-class model, not exported
+*#### power-management/uc3843-boost-12v-to-24v.bsc
+* UC3843 current-mode boost 12 V to 24 V
+* exported by bs-engine for ngspice
+VIN VCC 0 DC 1.2e1
+* U1 (pwmctl) on VCC 0 FB COMP CS GATE SS VCC RT: approximate-class model, not exported
+RL1_DCR L1_dcr N_25_4 2e-2
+L1 VCC L1_dcr 2.2e-5
+M1 N_25_4 GATE CS CS MM_M1 L=1e-4 W=1e-4
+RS CS 0 1e-1
+D1 N_25_4 VOUT DM_D1
+RC1_ESR VOUT C1_esr 2e-2
+C1 C1_esr 0 1e-4
+RL VOUT 0 4.8e1
+R1 VOUT FB 8.64e4
+R2 FB 0 1e4
+RC COMP N_4_25 2e4
+CC N_4_25 0 1e-8
+CP COMP 0 2.2e-10
+.model MM_M1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### power-management/window-supervisor-5v-rail-load-switch.bsc
+* Window supervisor that connects a load only while the 5 V rail is inside 4.5 to 5.5 V
+* exported by bs-engine for ngspice
+VS VIN 0 DC 0 PWL(0 0 1e-2 5e0 4e-2 5e0 4.02e-2 6.2e0 6e-2 6.2e0 6.02e-2 5e0 9e-2 5e0 9.02e-2 4e0 1.1e-1 4e0 1.102e-1 5e0 1.6e-1 5e0)
+* U1 (supervisor) on VIN 0 FLT: approximate-class model, not exported
+MQ1 LOAD FLT VIN VIN MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY LOAD VIN DBODY_MQ1
+RL LOAD 0 5e1
+RCL_ESR LOAD CL_esr 5e-2
+CL CL_esr 0 1e-5
+.model MM_MQ1 PMOS(LEVEL=1 VTO=-2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### power-management/zener-shunt-regulator-line-regulation-ramp-5v1.bsc
+* Zener shunt regulator for 5.1 V with a ramping input voltage
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 8e0 PWL(0 8e0 4e-2 1.6e1)
+RS VIN VOUT 2.2e2
+DZ 0 VOUT DM_DZ
+RL VOUT 0 1e3
+.model DM_DZ D(IS=1e-14 N=1e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)

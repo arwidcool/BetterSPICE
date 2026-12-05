@@ -1,0 +1,419 @@
+*#### digital-control/adc-led-dimmer.bsc
+* ADC-feedback LED current dimmer
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+D1 N_2_2 N_14_5 DM_D1
+D2 N_14_5 N_14_8 DM_D2
+D3 N_14_8 N_14_11 DM_D3
+M1 N_14_11 GATE_2 ISENSE ISENSE MM_M1 L=1e-4 W=1e-4
+DM1_BODY ISENSE N_14_11 DBODY_M1
+CM1_GS GATE_2 ISENSE 1.5e-9
+CM1_GD GATE_2 N_14_11 1.5e-10
+RS ISENSE 0 1e1
+RG GATE GATE_2 1e2
+* U1 (ctrl) on ISENSE GATE 0: approximate-class model, not exported
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+*#### digital-control/analog-pwm-loop.bsc
+* Analog voltage-mode buck: op-amp error amp + PWM modulator
+* exported by bs-engine for ngspice
+V1 N_2_4 0 DC 1.2e1
+M1 N_2_4 N_14_1 N_14__3 N_14__3 MM_M1 L=1e-4 W=1e-4
+DM1_BODY N_14__3 N_2_4 DBODY_M1
+CM1_GS N_14_1 N_14__3 1.5e-9
+CM1_GD N_14_1 N_2_4 1.5e-10
+E1 N_14_1 N_14__3 PWM 0 3e0
+D1 0 N_14__3 DM_D1
+RL1_DCR L1_dcr VOUT 3e-2
+L1 N_14__3 L1_dcr 4.7e-5
+RC1_ESR VOUT C1_esr 1e-1
+C1 C1_esr 0 1e-4
+RA VOUT FB 3e4
+RB FB 0 1e4
+RL VOUT 0 5e0
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 5e5 rail 1e-1
+BU1_DRV 0 xu1_pole I = ((max(7.957747154594767e3, 1.05*max(abs(V(V5)), abs(0))))*tanh(1e5*(V(N_6_24) - V(N_7_22) + 0)/(max(7.957747154594767e3, 1.05*max(abs(V(V5)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(V5) - 1e-1
+BU1_LO xu1_lo 0 V = 0 + 1e-1
+BU1_WND xu1_pole 0 I = (max(7.957747154594767e3, 1.05*max(abs(V(V5)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1e-1, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VCTRL) - V(xu1_vt))
+BU1_OUT VCTRL 0 I = V(xu1_io)
+BU1_VP V5 0 I = 1e-3*((max(min(V(V5) - 0 - 0.5, 1), 0))*(max(min(V(V5) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V5) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+RI FB N_7_22 7.5e3
+CF N_7_22 VCTRL 1e-7
+VR_REF xvr_int 0 DC 1.25e0
+RVR_OUT N_6_24 xvr_int 1e-1
+V5 V5 0 DC 5e0
+* U2 (pwmgen): sawtooth 0 to 3e0 at 1e5 Hz against the control input
+VU2_SAW xu2_saw 0 DC 0 PULSE(0 3e0 0 9.99999e-6 1.0000000000000001e-11 0 1e-5)
+BU2_LVL xu2_lvl 0 V = min(max(1e0*(V(VCTRL) - V(xu2_saw))/3e-6, 0), 1)
+BU2_E 0 xu2_e I = 9.999999999999999e-5*min(max((V(xu2_lvl) - V(xu2_e))/1e-3, -1), 1)
+CU2_E xu2_e 0 1e-12
+BU2_PWM xu2_int 0 V = 3.3e0*min(max(V(xu2_e),0),1)*min(max(V(xu2_e),0),1)*(3-2*min(max(V(xu2_e),0),1))
+RU2_OUT PWM xu2_int 1e1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### digital-control/digipot-spi-write-wiper-half-scale.bsc
+* SPI digital potentiometer: a 16-bit write moves the wiper to half scale
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VC CSN 0 DC 5e0 PWL(0 5e0 1.8e-5 5e0 1.8001e-5 0 8.499999999999999e-5 0 8.5001e-5 5e0 2e-4 5e0)
+VK SCK 0 DC 0 PWL(0 0 2.12e-5 0 2.1201e-5 5e0 2.28e-5 5e0 2.2801e-5 0 2.52e-5 0 2.5201e-5 5e0 2.68e-5 5e0 2.6801e-5 0 2.92e-5 0 2.9201e-5 5e0 3.08e-5 5e0 3.0801000000000005e-5 0 3.320000000000001e-5 0 3.320100000000001e-5 5e0 3.4800000000000006e-5 5e0 3.480100000000001e-5 0 3.72e-5 0 3.7201000000000005e-5 5e0 3.88e-5 5e0 3.8801e-5 0 4.12e-5 0 4.1201e-5 5e0 4.28e-5 5e0 4.2801e-5 0 4.52e-5 0 4.5201e-5 5e0 4.68e-5 5e0 4.6801e-5 0 4.92e-5 0 4.9201000000000005e-5 5e0 5.08e-5 5e0 5.0801e-5 0 5.3200000000000006e-5 0 5.320100000000001e-5 5e0 5.48e-5 5e0 5.4801000000000006e-5 0 5.720000000000001e-5 0 5.720100000000001e-5 5e0 5.8800000000000006e-5 5e0 5.880100000000001e-5 0 6.12e-5 0 6.1201e-5 5e0 6.28e-5 5e0 6.2801e-5 0 6.52e-5 0 6.5201e-5 5e0 6.68e-5 5e0 6.6801e-5 0 6.92e-5 0 6.9201e-5 5e0 7.08e-5 5e0 7.0801e-5 0 7.32e-5 0 7.3201e-5 5e0 7.48e-5 5e0 7.4801e-5 0 7.72e-5 0 7.720100000000001e-5 5e0 7.88e-5 5e0 7.8801e-5 0 8.12e-5 0 8.1201e-5 5e0 8.28e-5 5e0 8.2801e-5 0 2e-4 0)
+VD SDI 0 DC 0 PWL(0 0 2e-5 0 2.0001e-5 0 2.4e-5 0 2.4001e-5 0 2.8000000000000003e-5 0 2.8001e-5 0 3.2000000000000005e-5 0 3.200100000000001e-5 0 3.6e-5 0 3.6001e-5 0 4e-5 0 4.0001e-5 0 4.4e-5 0 4.4001e-5 0 4.8e-5 0 4.8001e-5 0 5.2e-5 0 5.2001000000000006e-5 0 5.6000000000000006e-5 0 5.600100000000001e-5 5e0 5.9999999999999995e-5 5e0 6.0001e-5 0 6.4e-5 0 6.4001e-5 0 6.8e-5 0 6.8001e-5 0 7.2e-5 0 7.2001e-5 0 7.6e-5 0 7.6001e-5 0 7.999999999999999e-5 0 8.0001e-5 0 2e-4 0)
+* U1 (digipot) on CSN SCK SDI 0 VCC WIPER 0 VCC: approximate-class model, not exported
+RL WIPER 0 1e5
+C1 VCC 0 1e-7
+*#### digital-control/digipot-trimmed-adjustable-regulator.bsc
+* Adjustable regulator whose output is set by a digital potentiometer
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+V5 VCC 0 DC 5e0
+VI INC 0 DC 5e0 PWL(0 5e0 5e-3 5e0 5.001e-3 0 6e-3 0 6.001e-3 5e0 7e-3 5e0 7.001e-3 0 8e-3 0 8.001e-3 5e0 9.000000000000001e-3 5e0 9.001e-3 0 1.0000000000000002e-2 0 1.0001e-2 5e0 1.1e-2 5e0 1.1001e-2 0 1.2e-2 0 1.2001e-2 5e0 1.3e-2 5e0 1.3001e-2 0 1.4000000000000002e-2 0 1.4001e-2 5e0 1.5e-2 5e0 1.5001e-2 0 1.6e-2 0 1.6001e-2 5e0 1.7e-2 5e0 1.7001000000000002e-2 0 1.8000000000000002e-2 0 1.8001000000000003e-2 5e0 1.9e-2 5e0 1.9001e-2 0 2e-2 0 2.0001e-2 5e0 3e-2 5e0)
+* U1 (ldo, adj3): the adjustable variants are not exported
+R1 VOUT ADJ 2e3
+* U2 (digipot) on INC VCC ADJ 0 ADJ 0 0 VCC: approximate-class model, not exported
+RL VOUT 0 4.7e2
+C1 VOUT 0 1e-5
+*#### digital-control/digipot-up-down-bias-trim-pulses.bsc
+* Digital potentiometer stepped up by pulses: ten clicks raise the wiper ten steps
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VI INC 0 DC 5e0 PWL(0 5e0 2e-3 5e0 2.001e-3 0 2.5e-3 0 2.501e-3 5e0 3.5e-3 5e0 3.501e-3 0 4e-3 0 4.001e-3 5e0 5e-3 5e0 5.001e-3 0 5.5e-3 0 5.501e-3 5e0 6.500000000000001e-3 5e0 6.501000000000001e-3 0 7.000000000000001e-3 0 7.001000000000001e-3 5e0 8e-3 5e0 8.001e-3 0 8.5e-3 0 8.501e-3 5e0 9.5e-3 5e0 9.501e-3 0 1e-2 0 1.0001e-2 5e0 1.1e-2 5e0 1.1001e-2 0 1.1500000000000002e-2 0 1.1501e-2 5e0 1.25e-2 5e0 1.2501e-2 0 1.3e-2 0 1.3001e-2 5e0 1.4e-2 5e0 1.4001e-2 0 1.45e-2 0 1.4501e-2 5e0 1.55e-2 5e0 1.5501e-2 0 1.6e-2 0 1.6001e-2 5e0 2e-2 5e0)
+* U1 (digipot) on INC VCC VCC 0 WIPER 0 0 VCC: approximate-class model, not exported
+RL WIPER 0 1e5
+C1 VCC 0 1e-7
+*#### digital-control/digital-pi-buck.bsc
+* Digital PI voltage loop for a buck converter
+* exported by bs-engine for ngspice
+V1 N_2_4 0 DC 1.2e1
+M1 N_2_4 N_14_1 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW N_2_4 DBODY_M1
+CM1_GS N_14_1 SW 1.5e-9
+CM1_GD N_14_1 N_2_4 1.5e-10
+E1 N_14_1 SW PWM 0 3e0
+D1 0 SW DM_D1
+RL1_DCR L1_dcr VOUT 3e-2
+L1 SW L1_dcr 4.7e-5
+RC1_ESR VOUT C1_esr 1e-1
+C1 C1_esr 0 1e-4
+RA VOUT FB 3e4
+RB FB 0 1e4
+RL VOUT 0 5e0
+* U1 (mcu) on VCC 0 FB PWM: approximate-class model, not exported
+V3 VCC 0 DC 3.3e0
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### digital-control/mcu-blink.bsc
+* MCU blink (MCU language)
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 LED: approximate-class model, not exported
+R1 LED A 3.3e2
+D1 A 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-button-led.bsc
+* MCU button to LED with the internal pull-up
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 BTN LED: approximate-class model, not exported
+* SW1 (sw) on BTN 0: approximate-class model, not exported
+R1 LED A 3.3e2
+D1 A 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-button-short-long.bsc
+* MCU debounces a button: short press and long press
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+V2 N_8_17 0 DC 0 PWL(0 0 2e-1 0 2.0001e-1 1e0 2.002e-1 1e0 2.0021000000000003e-1 0 2.004e-1 0 2.0041000000000003e-1 1e0 2.0060000000000003e-1 1e0 2.0061000000000004e-1 0 2.008e-1 0 2.0081e-1 1e0 2.01e-1 1e0 2.0101e-1 0 2.012e-1 0 2.0121000000000003e-1 1e0 3.5e-1 1e0 3.5001e-1 0 3.5019999999999996e-1 0 3.5020999999999997e-1 1e0 3.504e-1 1e0 3.5041e-1 0 3.5059999999999997e-1 0 3.5061e-1 1e0 3.508e-1 1e0 3.5081e-1 0 3.51e-1 0 3.5101e-1 1e0 3.5119999999999996e-1 1e0 3.5120999999999997e-1 0 1e0 0 1.00001e0 1e0 1.0002e0 1e0 1.00021e0 0 1.0004e0 0 1.00041e0 1e0 1.0006e0 1e0 1.00061e0 0 1.0008e0 0 1.00081e0 1e0 1.001e0 1e0 1.00101e0 0 1.0012e0 0 1.0012100000000002e0 1e0 2.2e0 1e0 2.20001e0 0 2.2002e0 0 2.20021e0 1e0 2.2004e0 1e0 2.20041e0 0 2.2006e0 0 2.20061e0 1e0 2.2008e0 1e0 2.20081e0 0 2.201e0 0 2.20101e0 1e0 2.2012e0 1e0 2.20121e0 0 3e0 0) r=0
+BS1 BTN 0 I=V(BTN,0)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_8_17,0)-(0))/(1e0),0),1)*min(max((V(N_8_17,0)-(0))/(1e0),0),1)*(3-2*min(max((V(N_8_17,0)-(0))/(1e0),0),1)))
+* U1 (mcu) on 3V3 0 BTN LED1 LED2: approximate-class model, not exported
+R1 LED1 N_36_10 3.3e2
+D1 N_36_10 0 DM_D1
+R2 LED2 N_42_10 3.3e2
+D2 N_42_10 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-can-two-nodes.bsc
+* Two MCUs on a CAN bus
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 TXA RXA BTN: approximate-class model, not exported
+* SW1 (sw) on BTN 0: approximate-class model, not exported
+* X1 (can) on TXA 0 3V3 RXA N_34_28 CANL CANH 0: approximate-class model, not exported
+* X2 (can) on TXB 0 3V3 RXB N_56_28 CANL CANH 0: approximate-class model, not exported
+RT1 CANH CANL 1.2e2
+RT2 CANH CANL 1.2e2
+* U2 (mcu) on 3V3 0 TXB RXB LED: approximate-class model, not exported
+R1 LED A 3.3e2
+D1 A 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-dac-sine.bsc
+* MCU makes a 500 Hz sine with its DAC
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 DAC: approximate-class model, not exported
+R1 DAC OUT 3.3e3
+C1 OUT 0 2.2e-8
+*#### digital-control/mcu-encoder-knob-positions-servo-with-end-stop-lamp.bsc
+* Rotary encoder knob that positions a hobby servo, with an end-stop lamp
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+V5 V5 0 DC 5e0
+* E1 (encoder) on A 0 B N_2_13 0: approximate-class model, not exported
+RB VCC B 1e4
+RA A VCC 1e4
+* U1 (mcu) on VCC 0 B A N_2_13 SERVO LIM: approximate-class model, not exported
+* M1 (servo) on SERVO V5 0: approximate-class model, not exported
+CS V5 0 4.7e-4
+RD1 LIM N_42_21 3.3e2
+D1 N_42_21 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-i2c-eeprom-24c02-write-and-verify.bsc
+* Microcontroller writes a 24C02 EEPROM and reads the bytes back
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 SDA SCL OK: approximate-class model, not exported
+* U2 (chip) on 0 0 0 0 SDA SCL 0 VCC: approximate-class model, not exported
+R1 VCC SDA 4.7e3
+R2 SCL VCC 4.7e3
+RD1 OK N_32_16 3.3e2
+D1 N_32_16 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-i2c-oled.bsc
+* MCU writes text to an I2C OLED
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 SDA SCL: approximate-class model, not exported
+R1 3V3 SDA 4.7e3
+R2 3V3 SCL 4.7e3
+* U2 (display) on 0 3V3 SCL SDA: approximate-class model, not exported
+*#### digital-control/mcu-i2c-rtc-clock.bsc
+* MCU reads an I2C real-time clock
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 SDA SCL: approximate-class model, not exported
+R1 3V3 SDA 4.7e3
+R2 3V3 SCL 4.7e3
+* U2 (chip) on N_51_11 3V3 N_51_13 N_45_10 0 3V3 SDA SCL: approximate-class model, not exported
+*#### digital-control/mcu-ntc-thermostat.bsc
+* MCU thermostat: NTC sensor, relay and fan with hysteresis
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+V2 V12 0 DC 1.2e1
+R1 3V3 TEMP 1e4
+* TH1 (ntc) on TEMP 0: approximate-class model, not exported
+* U1 (mcu) on 3V3 0 TEMP RLY: approximate-class model, not exported
+* K1 (relay) on V12 N_38_15 V12 N_46_9: approximate-class model, not exported
+D1 N_38_15 V12 DM_D1
+M1 N_38_15 RLY 0 0 MM_M1 L=1e-4 W=1e-4
+R2 RLY 0 1e5
+* M2 (dcmotor) on N_46_9 0: approximate-class model, not exported
+D2 0 N_46_9 DM_D2
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.2e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-pot-pwm-fan.bsc
+* MCU pot to PWM fan speed
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+V2 V12 0 DC 1.2e1
+RV1A 0 POT 5.05e3
+RV1B POT 3V3 5.05e3
+* U1 (mcu) on 3V3 0 POT PWM: approximate-class model, not exported
+RG PWM N_30_22 1e2
+M1 DRAIN N_30_22 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN DBODY_M1
+CM1_GS N_30_22 0 1.5e-9
+CM1_GD N_30_22 DRAIN 1.5e-10
+* M2 (dcmotor) on V12 DRAIN: approximate-class model, not exported
+D1 DRAIN V12 DM_D1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### digital-control/mcu-rotary-encoder-tachometer-with-meter-output.bsc
+* Microcontroller tachometer: speed and direction from a quadrature encoder
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+* E1 (encoder) on A 0 B: approximate-class model, not exported
+RB VCC B 1e4
+RA A VCC 1e4
+* U1 (mcu) on VCC 0 B A LEDF N_38_14 LEDR: approximate-class model, not exported
+RM N_38_14 METER 1e4
+CM METER 0 1e-6
+RD1 LEDF N_43_8 3.3e2
+D1 N_43_8 0 DM_D1
+RD2 LEDR N_43_20 3.3e2
+D2 N_43_20 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-servo-pot.bsc
+* MCU drives a hobby servo from a pot
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+V2 V5 0 DC 5e0
+RV1A 0 POT 7.55e3
+RV1B POT 3V3 2.55e3
+* U1 (mcu) on 3V3 0 POT SERVO: approximate-class model, not exported
+* M1 (servo) on SERVO N_34_10 0: approximate-class model, not exported
+R1 V5 N_34_10 1e-1
+*#### digital-control/mcu-spi-595-seven-segment.bsc
+* MCU counts on a 7-segment display through a 74HC595
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 SCK MOSI QH7 LATCH: approximate-class model, not exported
+* U2 (logic) on QB QC QD QE QF QG QH 0 QH7 3V3 SCK LATCH 0 MOSI QA 3V3: approximate-class model, not exported
+R9 3V3 LATCH 1e4
+* U3 (seg7) on N_55_6 N_55_8 N_55_10 N_55_12 N_55_14 N_55_16 N_55_18 N_55_20 0: approximate-class model, not exported
+R1 QA N_55_6 3.3e2
+R2 QB N_55_8 3.3e2
+R3 QC N_55_10 3.3e2
+R4 QD N_55_12 3.3e2
+R5 QE N_55_14 3.3e2
+R6 QF N_55_16 3.3e2
+R7 QG N_55_18 3.3e2
+R8 QH N_55_20 3.3e2
+*#### digital-control/mcu-spi-flash-w25q-id-and-page-program.bsc
+* Microcontroller reads the ID of an SPI flash and programs one page
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 SCK MOSI MISO CS OK: approximate-class model, not exported
+* U2 (chip) on CS MISO VCC 0 MOSI SCK VCC VCC: approximate-class model, not exported
+R1 VCC CS 1e4
+RD1 OK N_33_17 3.3e2
+D1 N_33_17 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-stepper-a4988-acceleration-ramp-and-sleep.bsc
+* Stepper move with an acceleration ramp on an A4988 driver that goes to sleep afterwards
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+V3 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 EN STEP DIR SLP: approximate-class model, not exported
+* U2 (stepdrv) on EN 0 VCC 0 VCC SLP STEP DIR V12 0 N_48_18 N_48_20 N_48_22 N_48_24 VCC N_48_26: approximate-class model, not exported
+RCV_ESR V12 CV_esr 1e-1
+CV CV_esr 0 1e-4
+* M1 (stepper) on N_48_18 N_48_20 N_48_22 N_48_24: approximate-class model, not exported
+R2 N_48_26 0 3.3e3
+R1 N_48_26 VCC 1e4
+*#### digital-control/mcu-stepper-driver.bsc
+* MCU steps a stepper motor through a dual H-bridge
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+V2 V12 0 DC 1.2e1
+* U1 (mcu) on 3V3 0 AIN1 AIN2 BIN1 BIN2: approximate-class model, not exported
+* U2 (hbridge2) on AIN1 AIN2 BIN1 BIN2 N_40_13 N_40_15 N_40_17 N_40_19 V12 0 3V3: approximate-class model, not exported
+* M1 (stepper) on N_45_13 N_40_15 N_45_17 N_40_19: approximate-class model, not exported
+RA N_40_13 N_45_13 5e-1
+RB N_40_17 N_45_17 5e-1
+*#### digital-control/mcu-stepper-drv8825-eighth-step-forward-and-back.bsc
+* Microcontroller moves a stepper through a DRV8825 in eighth steps, forward and back
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+V3 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 EN STEP DIR: approximate-class model, not exported
+* U2 (stepdrv) on EN VCC VCC 0 VCC VCC STEP DIR V12 0 N_48_18 N_48_20 N_48_22 N_48_24 VCC N_48_26: approximate-class model, not exported
+RCV_ESR V12 CV_esr 1e-1
+CV CV_esr 0 1e-4
+* M1 (stepper) on N_48_18 N_48_20 N_48_22 N_48_24: approximate-class model, not exported
+R2 N_48_26 0 1.8e3
+R1 N_48_26 VCC 1e4
+*#### digital-control/mcu-touch-rc-timing.bsc
+* MCU touch sensor by RC timing
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 PAD CHG LED: approximate-class model, not exported
+R1 CHG PAD 1e6
+C1 PAD 0 1e-11
+BS1 PAD N_13_15 I=V(PAD,N_13_15)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_15_12,0)-(0))/(1e0),0),1)*min(max((V(N_15_12,0)-(0))/(1e0),0),1)*(3-2*min(max((V(N_15_12,0)-(0))/(1e0),0),1)))
+C2 N_13_15 0 2e-11
+V2 N_15_12 0 DC 0 PULSE(0 1e0 2.5e-3 1e-6 1e-6 5e-3 1e-2)
+R2 LED N_42_10 3.3e2
+D1 N_42_10 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-uart-command-pwm.bsc
+* MCU UART command parser sets a PWM
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+* U1 (mcu) on 3V3 0 U1TX U2TX: approximate-class model, not exported
+* U2 (mcu) on 3V3 0 U2TX U1TX LED: approximate-class model, not exported
+R1 LED N_50_12 3.3e2
+D1 N_50_12 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mcu-uart-two-mcus.bsc
+* Two MCUs over UART
+* exported by bs-engine for ngspice
+V1 3V3 0 DC 3.3e0
+RV1A 0 POT 5.05e3
+RV1B POT 3V3 5.05e3
+* U1 (mcu) on 3V3 0 U1TX U2TX POT: approximate-class model, not exported
+* U2 (mcu) on 3V3 0 U2TX U1TX LED: approximate-class model, not exported
+R1 LED A 3.3e2
+D1 A 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### digital-control/mppt-boost.bsc
+* Perturb-and-observe MPPT boost into a 24 V battery
+* exported by bs-engine for ngspice
+VPV N_2_2 PVN DC 2e1
+RPV N_2_2 PV 1e1
+CIN PV 0 1e-4
+RL1_DCR L1_dcr N_17_2 3e-2
+L1 PV L1_dcr 4.7e-5
+M1 N_17_2 PWM 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 N_17_2 DBODY_M1
+CM1_GS PWM 0 1.5e-9
+CM1_GD PWM N_17_2 1.5e-10
+D1 N_17_2 N_23_2 DM_D1
+COUT N_23_2 0 4.7e-5
+VB N_30_6 0 DC 2.4e1
+RBAT N_23_2 N_30_6 1e-1
+RS PVN 0 5e-2
+RA PV VSENSE 9e4
+RB VSENSE 0 1e4
+E1 ISENSE 0 0 PVN 2e1
+* U1 (mcu) on VCC 0 VSENSE ISENSE PWM: approximate-class model, not exported
+V5 VCC 0 DC 5e0
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### digital-control/pwm-motor-speed-loop.bsc
+* PWM motor speed loop (PI)
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+RA N_2_2 N_16_5 1e0
+LA N_16_5 N_16_8 1e-3
+E1 N_16_8 N_10_13 SPEED 0 1e0
+RSN N_10_13 N_10_17 1e1
+CSN N_10_17 0 1e-7
+DF N_10_13 N_2_2 DM_DF
+M1 N_10_13 PWM IM IM MM_M1 L=1e-4 W=1e-4
+DM1_BODY IM N_10_13 DBODY_M1
+CM1_GS PWM IM 1.5e-9
+CM1_GD PWM N_10_13 1.5e-10
+RS IM 0 1e-1
+E2 N_30_4 0 IM 0 5e2
+RM N_30_4 SPEED 1e4
+CM SPEED 0 1e-5
+RT SPEED TACH 3e5
+RB TACH 0 1e5
+* U1 (mcu) on VCC 0 TACH PWM: approximate-class model, not exported
+V5 VCC 0 DC 5e0
+.model DM_DF D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+*#### digital-control/sigma-delta-modulator.bsc
+* First-order sigma-delta modulator
+* exported by bs-engine for ngspice
+V1 AIN 0 DC 1.65e0 SIN(1.65e0 1.2e0 2e2 0 0 0)
+* U1 (ctrl) on AIN BITS 0: approximate-class model, not exported
+R1 BITS N_29_4 1e3
+C1 N_29_4 0 4.7e-7
+R2 N_29_4 AOUT 1e3
+C2 AOUT 0 4.7e-7

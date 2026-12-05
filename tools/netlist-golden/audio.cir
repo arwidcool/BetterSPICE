@@ -1,0 +1,447 @@
+*#### audio/active-buzzer-driver.bsc
+* Active buzzer switched by a transistor
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+* BZ1 (buzzer) on N_2_2 BZNEG: approximate-class model, not exported
+D1 BZNEG N_2_2 DM_D1
+Q1 BZNEG N_11_12 0 QM_Q1
+RB BEEP N_11_12 2.2e3
+VBEEP BEEP 0 DC 0 PULSE(0 5e0 5e-2 1e-5 1e-5 1e-1 2e-1)
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### audio/all-pass-phase-shifter-op-amp-90-degrees.bsc
+* All-pass phase shifter with one op-amp that delays a tone by 90 degrees at 1.59 kHz
+* exported by bs-engine for ngspice
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_16_16) - V(N_16_6) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+V1 VIN 0 DC 0 SIN(0 1e0 1.59e3 0 0 0)
+R1 VIN N_16_6 1e4
+R2 N_16_6 VOUT 1e4
+R3 VIN N_16_16 1e4
+C1 N_16_16 0 1e-8
+*#### audio/audio-envelope-follower.bsc
+* Audio envelope follower
+* exported by bs-engine for ngspice
+VP N_31_16 0 DC 1.5e1
+VN N_31_25 0 DC -1.5e1
+VA N_31_34 0 DC 0 SIN(0 2e0 2e3 0 0 0)
+VD MODV N_31_48 DC 6e0
+VL N_31_48 0 DC 0 SIN(0 4e0 1e1 0 0 0)
+* U1 (mult) on N_31_34 0 MODV 0 0 AM N_31_16 N_31_25: approximate-class model, not exported
+D1 AM ENV DM_D1
+C1 ENV 0 1e-6
+R1 ENV 0 1e4
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### audio/audio-mixer-three-inputs.bsc
+* Three-input audio mixer (inverting summing amplifier)
+* exported by bs-engine for ngspice
+V1 IN1 0 DC 0 SIN(0 5e-1 3e2 0 0 0)
+V2 IN2 0 DC 0 SIN(0 3e-1 1e3 0 0 0)
+V3 IN3 0 DC 0 SIN(0 2e-1 2.3e3 0 0 0)
+R1 IN1 N_28_12 1e4
+R2 IN2 N_28_12 1e4
+R3 IN3 N_28_12 1e4
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(0 - V(N_28_12) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+RF N_28_12 OUT 1e4
+*#### audio/balanced-line-receiver-difference-amplifier-hum-rejection.bsc
+* Balanced line receiver: a difference amplifier that cancels the hum picked up by the cable
+* exported by bs-engine for ngspice
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_16_6) - V(N_20_14) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+VA HOT CM DC 0 SIN(0 5e-1 1e3 0 0 0)
+VB COLD CM DC 6.123233995736766e-17 SIN(0 5e-1 1e3 0 0 1.8e2)
+VCM CM 0 DC 0 SIN(0 1e0 5e1 0 0 0)
+R1 HOT N_16_6 1e4
+R2 N_16_6 0 1e4
+R3 COLD N_20_14 1e4
+R4 N_20_14 VOUT 1e4
+*#### audio/baxandall-bass-treble-tone-control-op-amp.bsc
+* Baxandall bass and treble tone control around one op-amp
+* exported by bs-engine for ngspice
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(0 - V(N_14_13) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+V1 VIN 0 DC 0 SIN(0 1e-1 1e3 0 0 0)
+R1 VIN N_14_8 1e4
+RP1A N_14_8 N_14_13 5.05e4
+RP1B N_14_13 N_20_8 5.05e4
+C1 N_14_8 N_14_13 2.2e-8
+C2 N_20_8 N_14_13 2.2e-8
+R2 N_20_8 VOUT 1e4
+C3 VIN N_12_20 4.7e-9
+R3 N_12_20 N_16_20 1.5e3
+RP2A N_16_20 N_14_13 5.05e4
+RP2B N_14_13 N_26_20 5.05e4
+R4 N_26_20 N_30_20 1.5e3
+C4 N_30_20 VOUT 4.7e-9
+*#### audio/class-ab-complementary-emitter-follower-diode-bias.bsc
+* Class AB complementary emitter-follower output stage with diode bias
+* exported by bs-engine for ngspice
+VP VP 0 DC 1.2e1
+VN 0 VN DC 1.2e1
+R1 VP N_20_10 1e3
+D1 N_20_10 IN DM_D1
+D2 IN N_20_22 DM_D2
+R2 N_20_22 VN 1e3
+Q1 VP N_20_10 N_25_12 QM_Q1
+Q2 VN N_20_22 N_25_20 QM_Q2
+RE1 N_25_12 OUT 4.7e-1
+RE2 OUT N_25_20 4.7e-1
+RL OUT 0 8e0
+VS VIN 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+C1 VIN IN 1e-4
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=2e-11 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=1e-11 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1e2)
+.model QM_Q2 PNP(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=2e-11 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=1e-11 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1e2)
+*#### audio/class-d-amplifier-half-bridge.bsc
+* Class-D audio amplifier (comparator + half-bridge + LC)
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VA AUDIO 0 DC 2.5e0 SIN(2.5e0 1.5e0 1e3 0 0 0)
+VT TRI 0 DC 0 PULSE(0 5e0 0 5e-6 5e-6 0 1e-5)
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(AUDIO) - V(TRI) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(V12) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi PWM 1e1
+BU1_Q V12 0 I = 1e-4*(min(max(((V(V12) - 0) - 0.5)/1,0),1)*min(max(((V(V12) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(V12) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(PWM))/1e1)) > 0 ? ((((V(au1_oi) - V(PWM))/1e1)) < 1e-6 ? (((V(au1_oi) - V(PWM))/1e1))*(((V(au1_oi) - V(PWM))/1e1))/(2*1e-6) : (((V(au1_oi) - V(PWM))/1e1)) - 0.5*1e-6) : 0)
+MP1 N_42_16 PWM V12 V12 MM_MP1 L=1e-4 W=1e-4
+DP1_BODY N_42_16 V12 DBODY_MP1
+MN1 N_42_16 PWM 0 0 MM_MN1 L=1e-4 W=1e-4
+DN1_BODY 0 N_42_16 DBODY_MN1
+L1 N_42_16 LC 1e-4
+C1 LC 0 1e-6
+CO LC OUT 1e-4
+RL OUT 0 8e0
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model MM_MP1 PMOS(LEVEL=1 VTO=-2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MP1 D(IS=1e-12 N=1)
+.model MM_MN1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MN1 D(IS=1e-12 N=1)
+*#### audio/class-d-btl-speaker-amplifier-li-ion-powered.bsc
+* A class D bridge-tied amplifier driving an 8 Ω speaker from a Li-ion cell
+* exported by bs-engine for ngspice
+VS VBAT 0 DC 3.7e0
+RCD_ESR VBAT CD_esr 5e-2
+CD CD_esr 0 1e-5
+VIN N_4_12 0 DC 0 SIN(0 1e-1 1e3 0 0 0)
+CI1 N_4_12 IN 1e-6
+CI2 0 N_25_14 1e-6
+* U1 (audioamp) on IN N_25_14 OUTP OUTN VBAT 0 VBAT: approximate-class model, not exported
+* SP (speaker) on OUTP OUTN: approximate-class model, not exported
+*#### audio/diode-soft-limiter.bsc
+* Diode limiter protecting an audio input
+* exported by bs-engine for ngspice
+VI IN 0 DC 0 SIN(0 2e0 1e3 0 0 0)
+R1 IN OUT 1e3
+D1 OUT 0 DM_D1
+D2 0 OUT DM_D2
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### audio/guitar-pickup-volume-tone-controls-resonance-sweep.bsc
+* Electric guitar pickup with volume and tone controls: the resonance peak and the tone roll-off
+* exported by bs-engine for ngspice
+V1 EMF 0 DC 0 SIN(0 1e-1 1e3 0 0 0)
+RP EMF N_8_8 6e3
+LP N_8_8 PU 2.5e0
+CC PU 0 5e-10
+RTA PU N_18_12 2.5125e5
+RTB N_18_12 N_18_12 1.25e3
+CT N_18_12 0 2.2e-8
+RVRA PU OUT 5.25e4
+RVRB OUT 0 4.525e5
+RIN OUT 0 1e6
+*#### audio/headphone-amplifier-buffer.bsc
+* Headphone amplifier: op-amp buffer with an output resistor
+* exported by bs-engine for ngspice
+VI IN 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(IN) - V(OUT) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+RO OUT PHONE 4.7e1
+RH PHONE 0 3.2e1
+*#### audio/headphone-amplifier-single-ended-output-coupling-capacitor.bsc
+* A single-ended headphone amplifier with an output coupling capacitor and its bass corner
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VIN N_4_15 0 DC 0 SIN(0 2e-1 1e3 0 0 0)
+CIN N_4_15 IN 1e-6
+* U1 (audioamp) on IN OUT VCC 0 VCC: approximate-class model, not exported
+CO OUT HEAD 2.2e-4
+RHP HEAD 0 3.2e1
+*#### audio/jfet-guitar-input-buffer.bsc
+* JFET source-follower input buffer for a guitar
+* exported by bs-engine for ngspice
+VS V9 0 DC 9e0
+VI IN 0 DC 0 SIN(0 5e-1 4.4e2 0 0 0)
+CI IN N_22_14 2.2e-8
+RG N_22_14 0 1e6
+JQ1 V9 N_22_14 S JM_JQ1
+RS S 0 4.7e3
+CO S OUT 1e-5
+RL OUT 0 1e5
+.model JM_JQ1 NJF(VTO=-2e0 BETA=1e-3 LAMBDA=0 RD=0 RS=0 CGS=0 CGD=0 PB=1e0 IS=1e-14 N=1e0 FC=5e-1 B=1e0 TCV=0 BEX=0 EG=1.11e0)
+*#### audio/linkwitz-riley-4th-order-active-low-pass-subwoofer-80hz.bsc
+* Linkwitz-Riley fourth-order active low-pass filter for a subwoofer at 80 Hz
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 0 SIN(0 1e0 4e1 0 0 0)
+* S1U (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BS1U_DRV 0 xs1u_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_20_11) - V(VMID) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RS1U_POLE xs1u_pole 0 1
+CS1U_POLE xs1u_pole 0 1.5915494309189534e-2
+BS1U_HI xs1u_hi 0 V = 15 - 0
+BS1U_LO xs1u_lo 0 V = -15 + 0
+BS1U_WND xs1u_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xs1u_pole) - (V(xs1u_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xs1u_pole) - (V(xs1u_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xs1u_lo) - 0.2) - V(xs1u_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xs1u_lo) - 0.2) - V(xs1u_pole))/1e-2)))))
+BS1U_W xs1u_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xs1u_hi) - V(xs1u_lo)), 0.1))
+BS1U_VT xs1u_vt 0 V = (V(xs1u_hi) - V(xs1u_lo)) > 0 ? (0.5*((0.5*(V(xs1u_pole) + V(xs1u_lo) + sqrt((V(xs1u_pole) - V(xs1u_lo))*(V(xs1u_pole) - V(xs1u_lo)) + min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))*min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))))) + V(xs1u_hi) - sqrt(((0.5*(V(xs1u_pole) + V(xs1u_lo) + sqrt((V(xs1u_pole) - V(xs1u_lo))*(V(xs1u_pole) - V(xs1u_lo)) + min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))*min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))))) - V(xs1u_hi))*((0.5*(V(xs1u_pole) + V(xs1u_lo) + sqrt((V(xs1u_pole) - V(xs1u_lo))*(V(xs1u_pole) - V(xs1u_lo)) + min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))*min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))))) - V(xs1u_hi)) + min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))*min(V(xs1u_w), 0.25*(V(xs1u_hi) - V(xs1u_lo)))))) : 0.5*(V(xs1u_lo) + V(xs1u_hi))
+BS1U_IO xs1u_io 0 V = 2e-2*(V(VMID) - V(xs1u_vt))
+BS1U_OUT VMID 0 I = V(xs1u_io)
+RS1RA VIN N_14_8 1.4e4
+RS1RB N_14_8 N_20_11 1.4e4
+CS1C2 N_20_11 0 1e-7
+CS1C1 N_14_8 VMID 2e-7
+* S2U (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BS2U_DRV 0 xs2u_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_44_11) - V(VOUT) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RS2U_POLE xs2u_pole 0 1
+CS2U_POLE xs2u_pole 0 1.5915494309189534e-2
+BS2U_HI xs2u_hi 0 V = 15 - 0
+BS2U_LO xs2u_lo 0 V = -15 + 0
+BS2U_WND xs2u_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xs2u_pole) - (V(xs2u_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xs2u_pole) - (V(xs2u_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xs2u_lo) - 0.2) - V(xs2u_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xs2u_lo) - 0.2) - V(xs2u_pole))/1e-2)))))
+BS2U_W xs2u_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xs2u_hi) - V(xs2u_lo)), 0.1))
+BS2U_VT xs2u_vt 0 V = (V(xs2u_hi) - V(xs2u_lo)) > 0 ? (0.5*((0.5*(V(xs2u_pole) + V(xs2u_lo) + sqrt((V(xs2u_pole) - V(xs2u_lo))*(V(xs2u_pole) - V(xs2u_lo)) + min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))*min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))))) + V(xs2u_hi) - sqrt(((0.5*(V(xs2u_pole) + V(xs2u_lo) + sqrt((V(xs2u_pole) - V(xs2u_lo))*(V(xs2u_pole) - V(xs2u_lo)) + min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))*min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))))) - V(xs2u_hi))*((0.5*(V(xs2u_pole) + V(xs2u_lo) + sqrt((V(xs2u_pole) - V(xs2u_lo))*(V(xs2u_pole) - V(xs2u_lo)) + min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))*min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))))) - V(xs2u_hi)) + min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))*min(V(xs2u_w), 0.25*(V(xs2u_hi) - V(xs2u_lo)))))) : 0.5*(V(xs2u_lo) + V(xs2u_hi))
+BS2U_IO xs2u_io 0 V = 2e-2*(V(VOUT) - V(xs2u_vt))
+BS2U_OUT VOUT 0 I = V(xs2u_io)
+RS2RA VMID N_38_8 1.4e4
+RS2RB N_38_8 N_44_11 1.4e4
+CS2C2 N_44_11 0 1e-7
+CS2C1 N_38_8 VOUT 2e-7
+*#### audio/lm386-audio-amp.bsc
+* LM386 audio amplifier into an 8 Ω speaker
+* exported by bs-engine for ngspice
+VIN IN 0 DC 0 SIN(0 1.5e-2 1e3 0 0 0)
+C1 IN N_8_11 1e-6
+RIN N_8_11 0 1e4
+* U1 (audioamp) on N_12_3 0 N_8_11 0 AMPOUT V9 N_15_15 N_16_3: approximate-class model, not exported
+CG N_12_3 N_16_3 1e-5
+CBYP N_15_15 0 1e-5
+COUT AMPOUT SPK 2.2e-4
+RZ AMPOUT N_18_16 1e1
+CZ N_18_16 0 4.7e-8
+* LS1 (speaker) on SPK 0: approximate-class model, not exported
+VCC V9 0 DC 9e0
+*#### audio/ota-tremolo-amplitude-modulation.bsc
+* Tremolo effect: a 1 kHz tone whose level is varied at 4 Hz by the OTA bias current
+* exported by bs-engine for ngspice
+VP VP 0 DC 1.5e1
+VN 0 VN DC 1.5e1
+VI N_10_10 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+R1 N_10_10 N_20_10 1e5
+R2 N_20_10 0 1e3
+* U1 (ota) on N_20_10 0 N_27_17 OUT VP VN: approximate-class model, not exported
+R5 N_27_17 CTRL 5.6e4
+RL OUT 0 1e4
+VC CTRL 0 DC 0 SIN(0 8e0 4e0 0 0 0)
+*#### audio/ota-voltage-controlled-amplifier.bsc
+* Voltage-controlled amplifier with an LM13700-style OTA
+* exported by bs-engine for ngspice
+VP VP 0 DC 1.5e1
+VN VN 0 DC -1.5e1
+VC CTL 0 DC 5e0
+VI SIG 0 DC 0 SIN(0 5e-3 1e3 0 0 0)
+RC CTL IABC 1e4
+* U1 (ota) on SIG 0 IABC OUT VP VN: approximate-class model, not exported
+RL OUT 0 1e4
+*#### audio/ota-voltage-controlled-low-pass-filter.bsc
+* Voltage-controlled low-pass filter with an OTA, a capacitor and a buffer
+* exported by bs-engine for ngspice
+VP VP 0 DC 1.5e1
+VN 0 VN DC 1.5e1
+VI N_10_10 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+R1 N_10_10 N_20_10 1e5
+R2 N_20_10 0 1e3
+* U1 (ota) on N_20_10 N_20_16 N_27_17 OTO VP VN: approximate-class model, not exported
+R5 N_27_17 VP 5.6e4
+R3 VOUT N_20_16 1e5
+R4 N_20_16 0 1e3
+C1 OTO 0 1e-9
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(OTO) - V(VOUT) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = 15 - 0
+BU2_LO xu2_lo 0 V = -15 + 0
+BU2_WND xu2_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(VOUT) - V(xu2_vt))
+BU2_OUT VOUT 0 I = V(xu2_io)
+*#### audio/overdrive-diode-clipping-stage.bsc
+* Overdrive: op-amp gain stage with diode clipping
+* exported by bs-engine for ngspice
+VI IN 0 DC 0 SIN(0 3e-1 1e3 0 0 0)
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(IN) - V(N_12_18) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+RF N_12_18 OUT 1e5
+D1 N_12_18 OUT DM_D1
+D2 OUT N_12_18 DM_D2
+RG N_12_18 0 4.7e3
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### audio/p-channel-jfet-voltage-controlled-attenuator-volume.bsc
+* A P-channel JFET as a voltage-controlled resistor: an electronic volume control
+* exported by bs-engine for ngspice
+VIN N_4_12 0 DC 0 SIN(0 1e-1 1e3 0 0 0)
+R1 N_4_12 X 1e4
+J1 X VC 0 JM_J1
+VC VC 0 DC 0 PWL(0 0 1e-1 3e0)
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(X) - V(OUT) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+RO OUT 0 1e4
+.model JM_J1 PJF(VTO=-2e0 BETA=1e-3 LAMBDA=0 RD=0 RS=0 CGS=0 CGD=0 PB=1e0 IS=1e-14 N=1e0 FC=5e-1 B=1e0 TCV=0 BEX=0 EG=1.11e0)
+*#### audio/pot-dual-log-stereo-volume-control.bsc
+* Stereo volume control with a dual-gang logarithmic potentiometer
+* exported by bs-engine for ngspice
+VL LIN 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+VR RIN 0 DC 0 SIN(0 5e-1 1.5e3 0 0 0)
+* P1 (pot_dual) on 0 LIN LOUT 0 RIN ROUT: approximate-class model, not exported
+RL1 LOUT 0 1e4
+RL2 ROUT 0 1e4
+*#### audio/pot-dual-pan-control-mono-to-stereo.bsc
+* Pan control that places a mono signal between the left and right channels
+* exported by bs-engine for ngspice
+VM MONO 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+* P1 (pot_dual) on MONO 0 LEFT 0 MONO RIGHT: approximate-class model, not exported
+RL1 LEFT 0 1e4
+RL2 RIGHT 0 1e4
+*#### audio/speaker-crossover-lc-2way.bsc
+* Two-way loudspeaker crossover (3 kHz, 12 dB/octave)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 2e0 3e3 0 0 0)
+L1 IN WOOF 6e-4
+C1 WOOF 0 4.7e-6
+R1 WOOF 0 8e0
+C2 IN TWEET 4.7e-6
+L2 TWEET 0 6e-4
+R2 TWEET 0 8e0
+*#### audio/tremolo-lfo-multiplier.bsc
+* Tremolo: audio multiplied by a low-frequency oscillator
+* exported by bs-engine for ngspice
+VP N_31_16 0 DC 1.5e1
+VN N_31_25 0 DC -1.5e1
+VA AUDIO 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+VD LFO N_31_48 DC 5e0
+VL N_31_48 0 DC 0 SIN(0 4e0 8e0 0 0 0)
+* U1 (mult) on AUDIO 0 LFO 0 0 OUT N_31_16 N_31_25: approximate-class model, not exported
+*#### audio/twin-t-notch-filter-50-hz-hum-remover.bsc
+* Twin-T notch filter that removes 50 Hz hum from an audio signal
+* exported by bs-engine for ngspice
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_16_16) - V(VOUT) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+V2 VIN N_4_14 DC 0 SIN(0 5e-1 1e3 0 0 0)
+V1 N_4_14 0 DC 0 SIN(0 5e-1 5e1 0 0 0)
+R1 VIN N_14_6 3.16e4
+R2 N_14_6 N_16_16 3.16e4
+C3 N_14_6 0 2e-7
+C1 VIN N_12_16 1e-7
+C2 N_12_16 N_16_16 1e-7
+R3 N_12_16 0 1.58e4
+*#### audio/zobel-network-flattens-loudspeaker-impedance.bsc
+* Zobel network that flattens the impedance a loudspeaker voice coil presents to the amplifier
+* exported by bs-engine for ngspice
+V1 AMP 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+RS AMP SP 4e0
+RE SP N_14_8 6.5e0
+LE N_14_8 N_18_8 5e-4
+RM N_18_8 0 4e1
+LM N_18_8 0 4e-2
+CM N_18_8 0 2.53e-4
+RZ SP N_10_12 6.8e0
+CZ N_10_12 0 1e-5

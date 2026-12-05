@@ -1,0 +1,265 @@
+*#### control-systems/bang-bang-thermostat-hysteresis.bsc
+* Bang-bang thermostat with hysteresis
+* exported by bs-engine for ngspice
+VSP SP 0 DC 1.5e0
+VS VCC 0 DC 5e0
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 2e-1 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SP) - V(T) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 1e-1
+BU1_RST au1_rst 0 V = (-1e-1) - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd) - 1e-1)/1e-3) + tanh((V(au1_vd) + 1e-1)/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi HEAT 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(HEAT))/1e1)) > 0 ? ((((V(au1_oi) - V(HEAT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(HEAT))/1e1))*(((V(au1_oi) - V(HEAT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(HEAT))/1e1)) - 0.5*1e-6) : 0)
+RUP HEAT T 1e3
+CP T 0 1e-5
+RLP T 0 1e3
+RD1 HEAT N_32_8 1e3
+D1 N_32_8 0 DM_D1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### control-systems/biquad-notch-50hz.bsc
+* Digital notch filter against 50 Hz hum
+* exported by bs-engine for ngspice
+V1 N_8_13 N_8_18 DC 2.5e0 SIN(2.5e0 1e0 1e1 0 0 0)
+V2 N_8_18 0 DC 0 SIN(0 1e0 5e1 0 0 0)
+RB N_8_13 IN 1e0
+* U1 (filter) on IN OUT 0: approximate-class model, not exported
+*#### control-systems/cruise-control-pid-disturbance.bsc
+* Cruise control with a hill disturbance
+* exported by bs-engine for ngspice
+VS SP 0 DC 1.2e0
+VH HILL 0 DC 0 PWL(0 0 1e-1 0 1.00001e-1 -1e0 2.2e-1 -1e0)
+* U1 (pid) on V SP U 0: approximate-class model, not exported
+RUP U V 1e3
+CP V 0 1e-5
+RLP V 0 2e3
+RH HILL V 1e3
+*#### control-systems/fan-speed-temperature-control.bsc
+* Temperature-controlled fan with PWM
+* exported by bs-engine for ngspice
+VT TEMP 0 DC 2.5e-1 PWL(0 2.5e-1 1e-1 6e-1)
+V12 V12 0 DC 1.2e1
+* U1 (ctrl) on TEMP PWM 0: approximate-class model, not exported
+MQ1 N_35_25 PWM 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_35_25 DBODY_MQ1
+* M1 (dcmotor) on V12 N_35_25: approximate-class model, not exported
+D1 N_35_25 V12 DM_D1
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=5e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### control-systems/fir-moving-average-filter.bsc
+* FIR moving-average filter block
+* exported by bs-engine for ngspice
+V1 N_8_13 N_8_18 DC 1e0 PULSE(1e0 3e0 0 1e-9 1e-9 2.4999999000000002e-2 5e-2)
+V2 N_8_18 0 DC 0 SIN(0 5e-1 3e2 0 0 0)
+RB N_8_13 IN 1e0
+* U1 (filter) on IN OUT 0: approximate-class model, not exported
+*#### control-systems/iir-low-pass-filter-block.bsc
+* IIR low-pass filter block (digital first-order)
+* exported by bs-engine for ngspice
+V1 N_8_13 N_8_18 DC 1e0 PULSE(1e0 4e0 0 1e-9 1e-9 4.9999999e-2 1e-1)
+V2 N_8_18 0 DC 0 SIN(0 5e-1 2e2 0 0 0)
+RB N_8_13 IN 1e0
+* U1 (filter) on IN OUT 0: approximate-class model, not exported
+*#### control-systems/lead-compensator-network.bsc
+* Passive lead compensator
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e0 3e3 0 0 0)
+R1 IN OUT 1e3
+C1 IN OUT 1.59e-7
+R2 OUT 0 1.11e2
+*#### control-systems/p-vs-pi-control-steady-state-error.bsc
+* Proportional vs PI control: steady-state error
+* exported by bs-engine for ngspice
+VS SP 0 DC 1.5e0
+* U1 (pid) on TP SP N_25_16 0: approximate-class model, not exported
+RUA N_25_16 TP 1e3
+CA TP 0 1e-5
+RLA TP 0 1e3
+* U2 (pid) on TI SP N_25_31 0: approximate-class model, not exported
+RUB N_25_31 TI 1e3
+CB TI 0 1e-5
+RLB TI 0 1e3
+*#### control-systems/pid-temperature-controller.bsc
+* PID temperature controller with a thermal model
+* exported by bs-engine for ngspice
+VS SP 0 DC 1e0 PWL(0 1e0 4e-2 1e0 4.0001e-2 2e0 1e-1 2e0)
+* U1 (pid) on T SP U 0: approximate-class model, not exported
+RUP U T 1e3
+CP T 0 1e-5
+RLP T 0 1e3
+RD1 U N_54_12 1e3
+D1 N_54_12 0 DM_D1
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### control-systems/pid-vs-pi-third-order-plant-setpoint-step-tuning.bsc
+* PID against PI on the same sluggish plant: derivative action trades a little overshoot for speed
+* exported by bs-engine for ngspice
+VSP SP 0 DC 0 PWL(0 0 5e-2 0 5.01e-2 1.5e0 1e0 1.5e0)
+* UA (pid) on OUT_A SP CMD_A 0: approximate-class model, not exported
+R1A CMD_A N_24_14 1e4
+R2A N_24_14 N_28_14 1e4
+R3A N_28_14 OUT_A 1e4
+C1A N_24_14 0 4.7e-6
+C2A N_28_14 0 4.7e-6
+C3A OUT_A 0 4.7e-6
+* UB (pid) on OUT_B SP CMD_B 0: approximate-class model, not exported
+R1B CMD_B N_24_36 1e4
+R2B N_24_36 N_28_36 1e4
+R3B N_28_36 OUT_B 1e4
+C1B N_24_36 0 4.7e-6
+C2B N_28_36 0 4.7e-6
+C3B OUT_B 0 4.7e-6
+*#### control-systems/servo-position-loop.bsc
+* Position servo loop (integrator plant)
+* exported by bs-engine for ngspice
+VS SP 0 DC 1e0 PWL(0 1e0 5e-2 1e0 5.0001e-2 3e0 1.5e-1 3e0)
+* U1 (pid) on POS SP U 0: approximate-class model, not exported
+RS U SPD 1e3
+CS SPD 0 5e-6
+G1 0 POS SPD 0 1e-4
+CP POS 0 1e-6 IC=1e0
+*#### control-systems/step-response-ziegler-nichols.bsc
+* Plant step response for Ziegler-Nichols tuning
+* exported by bs-engine for ngspice
+VS STEP 0 DC 0 PWL(0 0 5e-3 0 5.001e-3 2e0 8e-2 2e0)
+RA STEP S1 5e3
+CA S1 0 1e-6
+EA N_32_14 0 S1 0 1e0
+RB N_32_14 S2 5e3
+CB S2 0 1e-6
+EB N_52_14 0 S2 0 1e0
+RC N_52_14 S3 5e3
+CC S3 0 1e-6
+*#### control-systems/tank-level-on-off-control.bsc
+* Tank level control with a hysteresis pump controller
+* exported by bs-engine for ngspice
+VSP SP 0 DC 2e0
+VS VCC 0 DC 5e0
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 5e-1 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SP) - V(LEVEL) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 2.5e-1
+BU1_RST au1_rst 0 V = (-2.5e-1) - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd) - 2.5e-1)/1e-3) + tanh((V(au1_vd) + 2.5e-1)/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi PUMP 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(PUMP))/1e1)) > 0 ? ((((V(au1_oi) - V(PUMP))/1e1)) < 1e-6 ? (((V(au1_oi) - V(PUMP))/1e1))*(((V(au1_oi) - V(PUMP))/1e1))/(2*1e-6) : (((V(au1_oi) - V(PUMP))/1e1)) - 0.5*1e-6) : 0)
+RP PUMP LEVEL 1e4
+C1 LEVEL 0 1e-5
+RD LEVEL 0 2e4
+RD1 PUMP N_32_8 1e3
+D1 N_32_8 0 DM_D1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+.model DM_D1 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### control-systems/triac-burst-fire-heater-power-control-comparator-ramp.bsc
+* A triac burst-fire power controller for a 1 kW heater: a comparator against a 0.2 s ramp
+* exported by bs-engine for ngspice
+VAC LINE 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+RH LINE LOAD 5.29e1
+* T1 (triac) on 0 LOAD N_25_14: approximate-class model, not exported
+RG N_25_14 CTRL 1e3
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SET) - V(RAMP) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(V12) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi CTRL 1e1
+BU1_Q V12 0 I = 1e-4*(min(max(((V(V12) - 0) - 0.5)/1,0),1)*min(max(((V(V12) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(V12) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(CTRL))/1e1)) > 0 ? ((((V(au1_oi) - V(CTRL))/1e1)) < 1e-6 ? (((V(au1_oi) - V(CTRL))/1e1))*(((V(au1_oi) - V(CTRL))/1e1))/(2*1e-6) : (((V(au1_oi) - V(CTRL))/1e1)) - 0.5*1e-6) : 0)
+VCC V12 0 DC 1.2e1
+VR RAMP 0 DC 0 PWL(0 0 2e-1 1e0) r=0
+VSP SET 0 DC 3e-1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### control-systems/type-ii-compensator-error-amplifier-zero-and-pole.bsc
+* Type II compensator: an integrator with one zero and one pole, the error amplifier of a current-mode converter
+* exported by bs-engine for ngspice
+V1 IN 0 DC 2.5e0 SIN(2.5e0 5e-2 5e3 0 0 0)
+RI IN N_12_12 1e4
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e7 slew 1e7 rail 5e-1
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189533e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_14_14) - V(N_12_12) + 0)/(max(1.5915494309189533e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189533e-3
+BU1_HI xu1_hi 0 V = 15 - 5e-1
+BU1_LO xu1_lo 0 V = -15 + 5e-1
+BU1_WND xu1_pole 0 I = (max(1.5915494309189533e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*5e-1, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+VR N_14_14 0 DC 2.5e0
+RF N_12_12 N_20_8 4.7e4
+CZ N_20_8 OUT 3.3e-9
+CP N_12_12 OUT 2.2e-10
+*#### control-systems/type-iii-compensator-voltage-mode-buck-loop-gain-phase-margin.bsc
+* Type III compensator for a voltage-mode buck: two zeros cancel the LC resonance and give 62 degrees of phase margin
+* exported by bs-engine for ngspice
+E1 N_8_10 0 VC 0 6e0
+RL1_DCR L1_dcr OUT 1e-2
+L1 N_8_10 L1_dcr 2.2e-5
+RCO_ESR OUT CO_esr 2e-2
+CO CO_esr 0 1e-4
+RL OUT 0 3.3e0
+RX OUT N_25_14 3.3e0
+BS1 N_25_14 0 I=V(N_25_14,0)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_27_15,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_27_15,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_27_15,0)-(2.5e0))/(1e-9),0),1)))
+VS1V N_27_15 0 DC 0 PWL(0 0 1e-3 0 1.0001e-3 5e0 2e-3 5e0)
+R1 OUT FB 1e4
+R3 OUT N_33_8 4.42e2
+C3 N_33_8 FB 4.7e-9
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e7 slew 1e7 rail 5e-1
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189533e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_37_14) - V(FB) + 0)/(max(1.5915494309189533e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189533e-3
+BU1_HI xu1_hi 0 V = 15 - 5e-1
+BU1_LO xu1_lo 0 V = -15 + 5e-1
+BU1_WND xu1_pole 0 I = (max(1.5915494309189533e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*5e-1, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VC) - V(xu1_vt))
+BU1_OUT VC 0 I = V(xu1_io)
+RB FB 0 4.32e3
+VR N_37_14 0 DC 1e0
+R2 FB N_43_4 1e4
+C1 N_43_4 VC 4.7e-9
+C2 FB VC 1.5e-10

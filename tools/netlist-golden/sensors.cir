@@ -1,0 +1,2054 @@
+*#### sensors/acs712-motor-stall-detector-delayed-alarm.bsc
+* Motor stall detector with an ACS712 Hall current sensor and a delayed alarm
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+V2 N_8_13 0 DC 0 PWL(0 0 1e-2 0 1.1e-2 1.2e1 8e-1 1.2e1)
+* U1 (isense_hall) on N_8_13 N_12_15 VCC 0 SENSE N_21_15: approximate-class model, not exported
+* M1 (dcmotor) on N_12_15 0: approximate-class model, not exported
+C2 N_21_15 0 1e-9
+R1 SENSE FILT 1e5
+C1 FILT 0 2.2e-6
+R2 VCC REF 2e4
+R3 REF 0 2.49e4
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(FILT) - V(REF) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi ALARM 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(ALARM))/1e1)) > 0 ? ((((V(au2_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(au2_oi) - V(ALARM))/1e1))*(((V(au2_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(au2_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+R4 ALARM N_44_18 4.7e2
+D4 N_44_18 0 DM_D4
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D4 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/acs712-overcurrent-comparator.bsc
+* Hall current sensor with an overcurrent comparator
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VT N_11_14 0 DC 3.2e0
+I1 N_12_39 N_12_34 DC 3e0
+* U1 (isense_hall) on N_12_34 N_12_39 VCC 0 OUT N_30_23: approximate-class model, not exported
+CF N_30_23 0 1e-9
+RN N_12_39 0 1e-2
+* C1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC1_VD ac1_vd 0 V = V(OUT) - V(N_11_14) + 0
+BC1_SET ac1_set 0 V = V(ac1_vd) - 0
+BC1_RST ac1_rst 0 V = 0 - V(ac1_vd)
+AC1_ADS [ac1_set] [ac1_ds] AC1_ads
+AC1_ADR [ac1_rst] [ac1_dr] AC1_adr
+AC1_OR [ac1_ds ac1_dr] ac1_en AC1_or
+AC1_BD ac1_ds ac1_dd AC1_buf
+AC1_LO ac1_lo AC1_lo
+AC1_FF ac1_dd ac1_en ac1_lo ac1_lo ac1_q ac1_qb AC1_ff
+AC1_DAC [ac1_q] [ac1_u] AC1_dac
+BC1_SC xc1_sc 0 V = tanh((V(ac1_vd))/1e-3)
+C1_SC xc1_sc 0 1e-12
+BC1_O ac1_oi 0 V = (V(VCC) - 0)*(min(max(V(ac1_u),0),1)*min(max(V(ac1_u),0),1)*(3-2*min(max(V(ac1_u),0),1)))
+RC1_O ac1_oi ALARM 1e1
+BC1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac1_oi) - V(ALARM))/1e1)) > 0 ? ((((V(ac1_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(ac1_oi) - V(ALARM))/1e1))*(((V(ac1_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(ac1_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+RD1 ALARM N_55_22 4.7e2
+D1 N_55_22 0 DM_D1
+.model AC1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC1_lo d_pulldown
+.model AC1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/bss138-level-shifter.bsc
+* BSS138 bidirectional 3.3 V ↔ 5 V level shifter
+* exported by bs-engine for ngspice
+V33 V3V3 0 DC 3.3e0
+V5 N_22_2 0 DC 5e0
+R1 V3V3 LV 1e4
+M1 HV V3V3 LV LV MM_M1 L=1e-4 W=1e-4
+CM1_GS V3V3 LV 2.1e-11
+CM1_GD V3V3 HV 6e-12
+R2 N_22_2 HV 1e4
+CL HV 0 2e-11
+M2 LV DRIVE 0 0 MM_M2 L=1e-4 W=1e-4
+CM2_GS DRIVE 0 2.1e-11
+CM2_GD DRIVE LV 6e-12
+VIN DRIVE 0 DC 0 PULSE(0 3.3e0 0 1e-8 1e-8 2.5e-5 5e-5)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### sensors/capacitive-humidity-sensor-555-frequency-output.bsc
+* Capacitive humidity sensor that sets the frequency of a 555 oscillator
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_21_20 5e3
+RU1_R2 N_21_20 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_21_20) - 0) - (V(TIMING) - 0)
+BU1_CH au1_ch 0 V = (V(TIMING) - 0) - 1e0*(V(N_21_20) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi OUT 1e1
+BU1_D N_8_8 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(N_8_8) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(OUT))/1e1))*(((V(au1_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+R1 VCC N_8_8 1e4
+R2 N_8_8 TIMING 3.3e5
+C1 TIMING 0 1.8e-10
+CC N_21_20 0 1e-8
+* TP1 (tp) on OUT: approximate-class model, not exported
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### sensors/capacitive-proximity-touch-plate-555-frequency-shift.bsc
+* Capacitive proximity and touch sensor: a plate that shifts the frequency of a 555
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_21_20 5e3
+RU1_R2 N_21_20 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_21_20) - 0) - (V(TIMING) - 0)
+BU1_CH au1_ch 0 V = (V(TIMING) - 0) - 1e0*(V(N_21_20) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi OUT 1e1
+BU1_D N_8_8 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(N_8_8) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(OUT))/1e1))*(((V(au1_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+R1 VCC N_8_8 1e4
+R2 N_8_8 TIMING 1e6
+C1 TIMING 0 1e-11
+CC N_21_20 0 1e-8
+* TP1 (tp) on OUT: approximate-class model, not exported
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### sensors/cccs-current-transformer-burden-rectifier.bsc
+* Current transformer on a mains lead: a 1000 to 1 current source, burden and rectifier
+* exported by bs-engine for ngspice
+IP 0 N_6_11 DC 0 SIN(0 1.414e1 5e1 0 0 0)
+VX1_SENSE N_6_11 0 0
+FX1 N_16_12 N_16_16 VX1_SENSE 1e-3
+RB N_16_12 N_16_16 3.3e2
+* B1 (bridge) on N_16_12 N_16_16 DC 0: approximate-class model, not exported
+C1 DC 0 1e-5
+RL DC 0 1e4
+*#### sensors/current-loop-4-20ma-transmitter.bsc
+* 4-20 mA current-loop transmitter and receiver
+* exported by bs-engine for ngspice
+VI VIN 0 DC 0 PWL(0 0 1e-2 1e0)
+VO N_14_16 0 DC 2e-1
+VL N_13_6 0 DC 2.4e1
+E1 TGT N_14_16 VIN 0 8e-1
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(TGT) - V(SENSE) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(N_35_18) - V(xu1_vt))
+BU1_OUT N_35_18 0 I = V(xu1_io)
+RB N_35_18 N_42_18 1e3
+Q1 COL N_42_18 SENSE QM_Q1
+RS SENSE 0 5e1
+RX N_13_6 COL 2.5e2
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+*#### sensors/current-transformer-burden-resistor-open-secondary.bsc
+* Current transformer: the burden resistor makes the signal, an open secondary makes a dangerous voltage
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 0 SIN(0 3.4e1 5e1 0 0 0)
+RLINE N_8_9 N_8_21 3.4e0
+RT1_RP N_8_21 XT1_p 1e-6
+RT1_RS CT1 XT1_s 1e-6
+LT1_P XT1_p N_8_27 1e-3
+LT1_S XT1_s 0 1e1
+KT1 LT1_P LT1_S 9.999e-1
+RT2_RP N_8_27 XT2_p 1e-6
+RT2_RS CT2 XT2_s 1e-6
+LT2_P XT2_p 0 1e-3
+LT2_S XT2_s 0 1e1
+KT2 LT2_P LT2_S 9.999e-1
+RB CT1 0 1e1
+ROP CT2 0 1e7
+*#### sensors/difference-amplifier-current-sense-resistor-matching.bsc
+* High-side current sense with a difference amplifier: 1 percent resistors turn bus voltage into current error
+* exported by bs-engine for ngspice
+V30 V30 0 DC 3e1
+VB N_2_6 0 DC 1.2e1 PWL(0 1.2e1 2e-2 1.2e1 2.01e-2 2.4e1 6e-2 2.4e1 6.01e-2 2.4e1 1e0 2.4e1)
+RSH N_2_6 N_6_22 1e-1
+BSL N_6_22 N_20_6 I=V(N_6_22,N_20_6)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_17_8,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_17_8,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_17_8,0)-(2e-1))/(3e-1),0),1)))
+RLD N_20_6 0 2.39e1
+VO N_17_8 0 DC 0 PWL(0 0 7e-2 0 7.01e-2 1e0 1e0 1e0)
+R11 N_2_6 N_12_41 1e5
+R31 N_6_22 N_12_31 1e5
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))*tanh(1e5*(V(N_12_41) - V(N_12_31) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(V30) - 0
+BU1_LO xu1_lo 0 V = 0 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(IDEAL) - V(xu1_vt))
+BU1_OUT IDEAL 0 I = V(xu1_io)
+BU1_VP V30 0 I = 1e-3*((max(min(V(V30) - 0 - 0.5, 1), 0))*(max(min(V(V30) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V30) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+R21 N_12_31 IDEAL 1e6
+R41 N_12_41 0 1e6
+R12 N_2_6 N_36_41 1e5
+R32 N_6_22 N_36_31 1e5
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))*tanh(1e5*(V(N_36_41) - V(N_36_31) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = V(V30) - 0
+BU2_LO xu2_lo 0 V = 0 + 0
+BU2_WND xu2_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(ONE_PERCENT) - V(xu2_vt))
+BU2_OUT ONE_PERCENT 0 I = V(xu2_io)
+BU2_VP V30 0 I = 1e-3*((max(min(V(V30) - 0 - 0.5, 1), 0))*(max(min(V(V30) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V30) - 0 - 0.5, 1), 0)))) + ((-V(xu2_io)) > 0 ? ((-V(xu2_io)) < 1e-6 ? (-V(xu2_io))*(-V(xu2_io))/(2*1e-6) : (-V(xu2_io)) - 0.5*1e-6) : 0)
+R22 N_36_31 ONE_PERCENT 1e6
+R42 N_36_41 0 1.01e6
+R13 N_2_6 N_60_41 1e5
+R33 N_6_22 N_60_31 1e5
+* U3 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU3_DRV 0 xu3_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))*tanh(1e5*(V(N_60_41) - V(N_60_31) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))))
+RU3_POLE xu3_pole 0 1
+CU3_POLE xu3_pole 0 1.5915494309189534e-2
+BU3_HI xu3_hi 0 V = V(V30) - 0
+BU3_LO xu3_lo 0 V = 0 + 0
+BU3_WND xu3_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(V(V30)), abs(0))))/1e-2*(1e-2*(max((V(xu3_pole) - (V(xu3_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu3_pole) - (V(xu3_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu3_lo) - 0.2) - V(xu3_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu3_lo) - 0.2) - V(xu3_pole))/1e-2)))))
+BU3_W xu3_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu3_hi) - V(xu3_lo)), 0.1))
+BU3_VT xu3_vt 0 V = (V(xu3_hi) - V(xu3_lo)) > 0 ? (0.5*((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) + V(xu3_hi) - sqrt(((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) - V(xu3_hi))*((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) - V(xu3_hi)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) : 0.5*(V(xu3_lo) + V(xu3_hi))
+BU3_IO xu3_io 0 V = 2e-2*(V(TENTH_PERCENT) - V(xu3_vt))
+BU3_OUT TENTH_PERCENT 0 I = V(xu3_io)
+BU3_VP V30 0 I = 1e-3*((max(min(V(V30) - 0 - 0.5, 1), 0))*(max(min(V(V30) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V30) - 0 - 0.5, 1), 0)))) + ((-V(xu3_io)) > 0 ? ((-V(xu3_io)) < 1e-6 ? (-V(xu3_io))*(-V(xu3_io))/(2*1e-6) : (-V(xu3_io)) - 0.5*1e-6) : 0)
+R23 N_60_31 TENTH_PERCENT 1e6
+R43 N_60_41 0 1.001e6
+*#### sensors/electret-microphone-1khz-tone-detector-band-pass.bsc
+* Electret microphone tone detector with a 1 kHz band-pass filter
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (mic) on MIC 0: approximate-class model, not exported
+RB VCC MIC 2.2e3
+C1 MIC N_23_14 1e-6
+R1 N_23_14 N_29_7 1e3
+R2 N_29_7 VMID 1.47e3
+CA N_29_7 N_35_14 1e-8
+CB N_29_7 BPF 1e-8
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 5e-2
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))*tanh(1e5*(V(VMID) - V(N_35_14) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = V(VCC) - 5e-2
+BU2_LO xu2_lo 0 V = 0 + 5e-2
+BU2_WND xu2_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(BPF) - V(xu2_vt))
+BU2_OUT BPF 0 I = V(xu2_io)
+BU2_VP VCC 0 I = 1e-3*((max(min(V(VCC) - 0 - 0.5, 1), 0))*(max(min(V(VCC) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VCC) - 0 - 0.5, 1), 0)))) + ((-V(xu2_io)) > 0 ? ((-V(xu2_io)) < 1e-6 ? (-V(xu2_io))*(-V(xu2_io))/(2*1e-6) : (-V(xu2_io)) - 0.5*1e-6) : 0)
+R3 N_35_14 BPF 2.55e5
+R5 VCC VMID 1e4
+R6 VMID 0 1e4
+C3 VMID 0 1e-5
+D1 BPF PEAK DM_D1
+CP PEAK 0 1e-7
+RD PEAK 0 1e6
+R9 VCC REF 4.75e4
+R10 REF 0 5.36e4
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(PEAK) - V(REF) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi ALARM 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(ALARM))/1e1)) > 0 ? ((((V(au3_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(au3_oi) - V(ALARM))/1e1))*(((V(au3_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(au3_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+R7 ALARM N_72_20 4.7e2
+D7 N_72_20 0 DM_D7
+.model DM_D1 D(IS=1e-7 N=1.05e0 RS=1e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D7 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ground-loop-single-ended-versus-differential-measurement.bsc
+* Ground loop: a single-ended read picks up the cable ground drop, a differential read does not
+* exported by bs-engine for ngspice
+VG SG 0 DC 3e-1 SIN(3e-1 3e-1 5e1 0 0 0)
+VS SIG SG DC 1e0
+RS SIG AIN 1e0
+R1 SIG N_14_25 1e4
+R2 SG N_12_36 1e4
+R4 N_14_25 0 1e4
+R3 N_12_36 O 1e4
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_14_25) - V(N_12_36) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(O) - V(xu1_vt))
+BU1_OUT O 0 I = V(xu1_io)
+*#### sensors/hall-current-sensor-acs712.bsc
+* Hall-effect current sensor (ACS712 style)
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+I1 N_12_30 IPP DC 0 SIN(0 5e0 5e1 0 0 0)
+* U1 (isense_hall) on IPP N_12_30 VCC 0 OUT N_30_23: approximate-class model, not exported
+RN N_12_30 0 1e-2
+RD1 OUT N_38_21 4.7e3
+D1 N_38_21 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/hall-switch-and-linear.bsc
+* Hall switch and linear Hall sensor
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+* U1 (hall) on V5 0 OUT: approximate-class model, not exported
+RPU V5 OUT 1e4
+RL V5 N_21_7 1e3
+D1 N_21_7 OUT DM_D1
+* U2 (hall) on V5 0 VLIN: approximate-class model, not exported
+RLD VLIN 0 1e5
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/hall-switch-door-sensor-led.bsc
+* Hall switch as a door sensor with an indicator LED
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+RP VCC OUT 1e4
+* H1 (hall) on VCC 0 OUT: approximate-class model, not exported
+RD1 VCC N_32_8 1e3
+D1 N_32_8 OUT DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/instrumentation-amplifier-rfi-filter-capacitor-matching.bsc
+* Instrumentation amplifier input filter: mismatched capacitors turn RF common mode into a signal
+* exported by bs-engine for ngspice
+VCM N_8_23 0 DC 0 SIN(0 1e0 1e6 0 0 0)
+VDF N_6_9 N_8_23 DC 0 SIN(0 1e-2 1e3 0 0 0)
+RP1 N_6_9 N_14_14 1e3
+RN1 N_8_23 N_14_32 1e3
+CP1 N_14_14 0 1e-9
+CN1 N_14_32 0 1e-9
+EX1 MATCHED 0 N_14_14 N_14_32 1e1
+RO1 MATCHED 0 1e4
+RP2 N_6_9 N_27_9 1e3
+RN2 N_8_23 N_27_25 1e3
+CP2 N_27_9 0 1e-9
+CN2 N_27_25 0 1.05e-9
+EX2 MISMATCHED 0 N_27_9 N_27_25 1e1
+RO2 MISMATCHED 0 1e4
+RP3 N_6_9 N_42_9 1e3
+RN3 N_8_23 N_42_25 1e3
+CP3 N_42_9 0 1e-9
+CN3 N_42_25 0 1.05e-9
+CD3 N_42_9 N_42_25 1e-8
+EX3 WITH_CDIFF 0 N_42_9 N_42_25 1e1
+RO3 WITH_CDIFF 0 1e4
+*#### sensors/kty81-silicon-temperature-sensor-overtemperature-alarm.bsc
+* KTY81 silicon temperature sensor with an overtemperature alarm
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+R1 VCC SENSE 2.7e3
+* K1 (ptc) on SENSE 0: approximate-class model, not exported
+R2 SENSE N_20_10 1e4
+R3 VCC REF 1e4
+R4 REF 0 5.49e3
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(N_20_10) - V(REF) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi ALARM 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(ALARM))/1e1)) > 0 ? ((((V(au2_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(au2_oi) - V(ALARM))/1e1))*(((V(au2_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(au2_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+RH N_20_10 ALARM 1e6
+R5 ALARM N_36_19 4.7e2
+D5 N_36_19 0 DM_D5
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ldr-night-light.bsc
+* LDR night light
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+* LDR1 (ldr) on V5 LIGHT: approximate-class model, not exported
+R1 LIGHT 0 1e4
+R2 V5 VREF 1.5e4
+R3 VREF 0 1e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 5e-2 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(VREF) - V(LIGHT) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 2.5e-2
+BU1_RST au1_rst 0 V = (-2.5e-2) - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd) - 2.5e-2)/1e-3) + tanh((V(au1_vd) + 2.5e-2)/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(V5) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi COMPARATOR_OUT 1e1
+BU1_Q V5 0 I = 1e-4*(min(max(((V(V5) - 0) - 0.5)/1,0),1)*min(max(((V(V5) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(V5) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(COMPARATOR_OUT))/1e1))*(((V(au1_oi) - V(COMPARATOR_OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) - 0.5*1e-6) : 0)
+R4 COMPARATOR_OUT N_23_12 3.3e2
+D1 N_23_12 0 DM_D1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ldr-sun-tracker-direction-indicator.bsc
+* Two photoresistors as a sun tracker that tells which way to turn
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* LA (ldr) on VCC POS: approximate-class model, not exported
+* LB (ldr) on POS 0: approximate-class model, not exported
+R1 VCC HI 2.15e4
+R2 HI 0 2.87e4
+R3 VCC LO 2.87e4
+R4 LO 0 2.15e4
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(POS) - V(HI) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi LEFT 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(LEFT))/1e1)) > 0 ? ((((V(au2_oi) - V(LEFT))/1e1)) < 1e-6 ? (((V(au2_oi) - V(LEFT))/1e1))*(((V(au2_oi) - V(LEFT))/1e1))/(2*1e-6) : (((V(au2_oi) - V(LEFT))/1e1)) - 0.5*1e-6) : 0)
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(LO) - V(POS) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi RIGHT 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(RIGHT))/1e1)) > 0 ? ((((V(au3_oi) - V(RIGHT))/1e1)) < 1e-6 ? (((V(au3_oi) - V(RIGHT))/1e1))*(((V(au3_oi) - V(RIGHT))/1e1))/(2*1e-6) : (((V(au3_oi) - V(RIGHT))/1e1)) - 0.5*1e-6) : 0)
+R5 LEFT N_44_12 4.7e2
+D5 N_44_12 0 DM_D5
+R6 RIGHT N_44_24 4.7e2
+D6 N_44_24 0 DM_D6
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/linear-hall-magnet-polarity-and-strength-indicator.bsc
+* Linear Hall sensor as a magnet polarity and strength indicator
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (hall) on VCC 0 HALL: approximate-class model, not exported
+R1 VCC HI 2.21e4
+R2 HI 0 2.74e4
+R3 VCC LO 2.74e4
+R4 LO 0 2.21e4
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(HALL) - V(HI) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi NORTH 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(NORTH))/1e1)) > 0 ? ((((V(au2_oi) - V(NORTH))/1e1)) < 1e-6 ? (((V(au2_oi) - V(NORTH))/1e1))*(((V(au2_oi) - V(NORTH))/1e1))/(2*1e-6) : (((V(au2_oi) - V(NORTH))/1e1)) - 0.5*1e-6) : 0)
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(LO) - V(HALL) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi SOUTH 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(SOUTH))/1e1)) > 0 ? ((((V(au3_oi) - V(SOUTH))/1e1)) < 1e-6 ? (((V(au3_oi) - V(SOUTH))/1e1))*(((V(au3_oi) - V(SOUTH))/1e1))/(2*1e-6) : (((V(au3_oi) - V(SOUTH))/1e1)) - 0.5*1e-6) : 0)
+R5 NORTH N_44_14 4.7e2
+D5 N_44_14 0 DM_D5
+R6 SOUTH N_44_26 4.7e2
+D6 N_44_26 0 DM_D6
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/lm35-temperature-gain-stage.bsc
+* Linear temperature sensor with a gain stage
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* S1 (asensor) on VCC 0 TS: approximate-class model, not exported
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(TS) - V(N_26_17) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+RF N_26_17 OUT 4e4
+RG N_26_17 0 1e4
+RD1 OUT N_47_18 4.7e3
+D1 N_47_18 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/load-cell-instrumentation-amplifier.bsc
+* Load cell with an instrumentation amplifier
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* B1 (bridge_sensor) on VCC 0 SP SN: approximate-class model, not exported
+* U1 (inamp) on SP SN N_28_23 N_33_25 0 OUT VCC 0: approximate-class model, not exported
+RG N_28_23 N_33_25 1e2
+RD1 OUT N_48_22 4.7e3
+D1 N_48_22 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/load-cell-scale-instrumentation-amp-overload-alarm.bsc
+* Load cell scale: instrumentation amplifier and an overload alarm
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (bridge_sensor) on VCC 0 N_13_13 N_13_15: approximate-class model, not exported
+* U2 (inamp) on N_13_13 N_13_15 N_23_15 N_23_19 0 WEIGHT VCC 0: approximate-class model, not exported
+RG N_23_15 N_23_19 1.24e2
+R5 VCC LIMIT 1e4
+R6 LIMIT 0 2.55e4
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(WEIGHT) - V(LIMIT) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi ALARM 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(ALARM))/1e1)) > 0 ? ((((V(au3_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(au3_oi) - V(ALARM))/1e1))*(((V(au3_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(au3_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+R7 ALARM N_52_17 4.7e2
+D7 N_52_17 0 DM_D7
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D7 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/log-amplifier-photodiode-decades.bsc
+* Logarithmic amplifier for wide-range light measurement
+* exported by bs-engine for ngspice
+VP VPH 0 DC 1e-3 PWL(0 1e-3 5e-4 1.259e-3 1e-3 1.585e-3 1.5e-3 1.995e-3 2e-3 2.512e-3 2.5e-3 3.162e-3 3e-3 3.981e-3 3.5e-3 5.012e-3 4e-3 6.31e-3 4.5e-3 7.943e-3 5e-3 1e-2 5.5e-3 1.2589e-2 6e-3 1.5849e-2 6.5e-3 1.9953e-2 7e-3 2.5119e-2 7.5e-3 3.1623e-2 8e-3 3.9811e-2 8.5e-3 5.0119e-2 9e-3 6.3096e-2 9.5e-3 7.9433e-2 1e-2 1e-1 1.05e-2 1.25893e-1 1.1e-2 1.58489e-1 1.15e-2 1.99526e-1 1.2e-2 2.51189e-1 1.25e-2 3.16228e-1 1.3e-2 3.98107e-1 1.35e-2 5.01187e-1 1.4e-2 6.30957e-1 1.45e-2 7.94328e-1 1.5e-2 1e0 1.55e-2 1.258925e0 1.6e-2 1.584893e0 1.65e-2 1.995262e0 1.7e-2 2.511886e0 1.75e-2 3.162278e0 1.8e-2 3.981072e0 1.85e-2 5.011872e0 1.9e-2 6.309573e0 1.95e-2 7.943282e0 2e-2 1e1)
+RP VPH N_17_4 1e7
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(0 - V(N_17_4) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+D1 N_17_4 OUT DM_D1
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/low-side-current-sense.bsc
+* Low-side current sense amplifier
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+RL1 N_2_2 ISENSE 2.4e1
+RL2 N_2_2 N_12_6 1.2e1
+BS1 N_12_6 ISENSE I=V(N_12_6,ISENSE)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(LOADON,0)-(2.4e0))/(1.0000000000000009e-1),0),1)*min(max((V(LOADON,0)-(2.4e0))/(1.0000000000000009e-1),0),1)*(3-2*min(max((V(LOADON,0)-(2.4e0))/(1.0000000000000009e-1),0),1)))
+VS LOADON 0 DC 0 PULSE(0 5e0 5e-3 1e-6 1e-6 5e-3 1e-2)
+RS ISENSE 0 1e-1
+* U1 (opamp): behavioural op-amp, gain 2e5 gbw 3e6 slew 1.3e7 rail 1.5e0
+BU1_DRV 0 xu1_pole I = ((max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))*tanh(2e5*(V(ISENSE) - V(N_18_14) + 0)/(max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.0610329539459689e-2
+BU1_HI xu1_hi 0 V = 15 - 1.5e0
+BU1_LO xu1_lo 0 V = -15 + 1.5e0
+BU1_WND xu1_pole 0 I = (max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1.5e0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+RF N_18_14 VOUT 2e4
+RG N_18_14 0 1e3
+*#### sensors/mains-zero-crossing-detector-bridge-optocoupler.bsc
+* Mains zero-crossing detector: a diode bridge, one resistor and an optocoupler
+* exported by bs-engine for ngspice
+V1 N_4_10 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+R1 N_4_10 N_14_10 6.8e4
+D1 N_14_10 N_16_6 DM_D1
+D3 N_16_14 N_14_10 DM_D3
+D2 0 N_16_6 DM_D2
+D4 N_16_14 0 DM_D4
+* OP (opto) on N_16_6 N_16_14 OUT 0: approximate-class model, not exported
+RP VCC OUT 1e4
+V5 VCC 0 DC 5e0
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/mems-microphone-sound-level-alarm-peak-detector.bsc
+* MEMS microphone sound level alarm with an amplifier and a peak detector
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 3.3e0
+* U1 (mic) on VCC 0 MIC: approximate-class model, not exported
+C1 MIC N_23_15 1e-6
+RI N_23_15 N_29_15 2.2e3
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 5e-2
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))*tanh(1e5*(V(VMID) - V(N_29_15) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = V(VCC) - 5e-2
+BU2_LO xu2_lo 0 V = 0 + 5e-2
+BU2_WND xu2_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(OUT) - V(xu2_vt))
+BU2_OUT OUT 0 I = V(xu2_io)
+BU2_VP VCC 0 I = 1e-3*((max(min(V(VCC) - 0 - 0.5, 1), 0))*(max(min(V(VCC) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VCC) - 0 - 0.5, 1), 0)))) + ((-V(xu2_io)) > 0 ? ((-V(xu2_io)) < 1e-6 ? (-V(xu2_io))*(-V(xu2_io))/(2*1e-6) : (-V(xu2_io)) - 0.5*1e-6) : 0)
+RF N_29_15 OUT 4.7e4
+R3 VCC VMID 1e5
+R4 VMID 0 1e5
+C3 VMID 0 1e-5
+D1 OUT PEAK DM_D1
+CP PEAK 0 1e-7
+RD PEAK 0 1e6
+R5 VCC REF 3.32e4
+R6 REF 0 5.11e4
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(PEAK) - V(REF) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi ALARM 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(ALARM))/1e1)) > 0 ? ((((V(au3_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(au3_oi) - V(ALARM))/1e1))*(((V(au3_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(au3_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+R7 ALARM N_66_21 4.7e2
+D7 N_66_21 0 DM_D7
+.model DM_D1 D(IS=1e-7 N=1.05e0 RS=1e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D7 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/microphone-preamp-envelope-detector.bsc
+* Electret microphone preamp with envelope detector
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VM N_10_14 0 DC 2.5e0
+RB VCC MIC 2.2e3
+* M1 (mic) on MIC 0: approximate-class model, not exported
+CC MIC N_28_14 1e-6
+RI N_28_14 N_36_14 1e3
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_10_14) - V(N_36_14) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(AMP) - V(xu1_vt))
+BU1_OUT AMP 0 I = V(xu1_io)
+RF N_36_14 AMP 4.7e5
+D1 AMP ENV DM_D1
+CE ENV 0 1e-6
+RE ENV 0 1e5
+VT THR 0 DC 3.2e0
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(ENV) - V(THR) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi SOUND 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(SOUND))/1e1)) > 0 ? ((((V(au2_oi) - V(SOUND))/1e1)) < 1e-6 ? (((V(au2_oi) - V(SOUND))/1e1))*(((V(au2_oi) - V(SOUND))/1e1))/(2*1e-6) : (((V(au2_oi) - V(SOUND))/1e1)) - 0.5*1e-6) : 0)
+RD2 SOUND N_88_20 1e3
+D2 N_88_20 0 DM_D2
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/mq135-air-quality-ventilation-fan.bsc
+* MQ-135 air quality sensor that switches a ventilation fan with hysteresis
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VR REF 0 DC 7e-1
+V12 V12 0 DC 1.2e1
+* S1 (gas) on VCC 0 VCC SIG: approximate-class model, not exported
+RL SIG 0 1e4
+R1 SIG N_26_13 1e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(N_26_13) - V(REF) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi N_37_8 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(N_37_8))/1e1)) > 0 ? ((((V(au1_oi) - V(N_37_8))/1e1)) < 1e-6 ? (((V(au1_oi) - V(N_37_8))/1e1))*(((V(au1_oi) - V(N_37_8))/1e1))/(2*1e-6) : (((V(au1_oi) - V(N_37_8))/1e1)) - 0.5*1e-6) : 0)
+RH N_26_13 N_37_8 1e6
+RB N_37_8 N_46_13 1e3
+Q1 FAN N_46_13 0 QM_Q1
+* M1 (dcmotor) on V12 FAN: approximate-class model, not exported
+D1 FAN V12 DM_D1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/mq2-smoke-gas-alarm.bsc
+* MQ-2 smoke and gas alarm with a comparator
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VT N_11_27 0 DC 2e0
+* S1 (gas) on VCC 0 VCC SIG: approximate-class model, not exported
+RL SIG 0 1e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SIG) - V(N_11_27) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi ALARM 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(ALARM))/1e1)) > 0 ? ((((V(au1_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(au1_oi) - V(ALARM))/1e1))*(((V(au1_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(au1_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+RD1 ALARM N_48_22 4.7e2
+D1 N_48_22 0 DM_D1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/mq7-co-alarm-heater-cycle-sample-window.bsc
+* MQ-7 carbon monoxide alarm that reads the sensor at the end of the low-heat phase
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VH VHT 0 DC 1.4e0 PULSE(1.4e0 5e0 9e-2 1e-4 1e-4 6e-2 1.5e-1)
+VR REF 0 DC 8e-1
+VW WIN 0 DC 0 PULSE(0 5e0 7.5e-2 1e-4 1e-4 1.2e-2 1.5e-1)
+* S1 (gas) on VHT 0 VCC SIG: approximate-class model, not exported
+RL SIG 0 1e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SIG) - V(REF) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi CMP 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(CMP))/1e1)) > 0 ? ((((V(au1_oi) - V(CMP))/1e1)) < 1e-6 ? (((V(au1_oi) - V(CMP))/1e1))*(((V(au1_oi) - V(CMP))/1e1))/(2*1e-6) : (((V(au1_oi) - V(CMP))/1e1)) - 0.5*1e-6) : 0)
+* G1 (gate) on CMP WIN ALARM: approximate-class model, not exported
+RD ALARM N_50_14 4.7e2
+D1 N_50_14 0 DM_D1
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ni1000-room-thermostat-bridge-comparator-relay.bsc
+* Room thermostat with a Ni1000 sensor, a bridge, a comparator and a relay
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+R2 VCC SET 1e4
+RS SET 0 1.12e3
+R1 VCC TEMP 1e4
+* RT (rtd) on TEMP 0: approximate-class model, not exported
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SET) - V(TEMP) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi OUT 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(OUT))/1e1))*(((V(au1_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+RH SET OUT 2e6
+MQ1 N_45_11 OUT 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_45_11 DBODY_MQ1
+* K1 (relay) on VCC N_45_11 N_54_11 HEAT: approximate-class model, not exported
+D1 N_45_11 VCC DM_D1
+V2 N_54_11 0 DC 1.2e1
+* LP (lamp) on HEAT 0: approximate-class model, not exported
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ntc-bridge-amplifier.bsc
+* NTC thermistor bridge with a differential amplifier
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+R1 VCC A 1e4
+R2 A 0 1e4
+R3 VCC B 1e4
+* RT (ntc) on B 0: approximate-class model, not exported
+* U1 (inamp) on A B 0 OUT VCC 0: approximate-class model, not exported
+RD1 OUT N_42_22 4.7e3
+D1 N_42_22 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ntc-temperature-to-frequency-converter-555.bsc
+* NTC thermistor temperature to frequency converter with a 555 timer
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_21_20 5e3
+RU1_R2 N_21_20 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_21_20) - 0) - (V(TIMING) - 0)
+BU1_CH au1_ch 0 V = (V(TIMING) - 0) - 1e0*(V(N_21_20) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi OUT 1e1
+BU1_D N_8_8 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(N_8_8) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(OUT))/1e1))*(((V(au1_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+R1 VCC N_8_8 1e3
+* R2 (ntc) on N_8_8 TIMING: approximate-class model, not exported
+C1 TIMING 0 1e-8
+CC N_21_20 0 1e-8
+* TP1 (tp) on OUT: approximate-class model, not exported
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### sensors/ntc-thermostat.bsc
+* NTC thermistor thermostat with hysteresis
+* exported by bs-engine for ngspice
+VT N_2_6 0 DC 3.5e0 PWL(0 3.5e0 5e0 6.5e0 1e1 3.5e0)
+RNTC N_2_6 SENSE 1e4
+R1 SENSE 0 1e4
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 2e-1 V, offset 0 V, output edges over 1e-6 s (rising) and 1e-6 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SENSE) - V(N_12_12) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 1e-1
+BU1_RST au1_rst 0 V = (-1e-1) - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd) - 1e-1)/1e-3) + tanh((V(au1_vd) + 1e-1)/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(V5) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi COMPARATOR_OUT 1e1
+BU1_Q V5 0 I = 1e-4*(min(max(((V(V5) - 0) - 0.5)/1,0),1)*min(max(((V(V5) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(V5) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(COMPARATOR_OUT))/1e1))*(((V(au1_oi) - V(COMPARATOR_OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(COMPARATOR_OUT))/1e1)) - 0.5*1e-6) : 0)
+VREF_REF xvref_int 0 DC 2.5e0
+RVREF_OUT N_12_12 xvref_int 1e-1
+R2 COMPARATOR_OUT N_27_11 3.3e2
+D1 N_27_11 0 DM_D1
+V5 V5 0 DC 5e0
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-6 t_fall=1e-6)
+.model DM_D1 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/peltier-constant-current-driver-op-amp-mosfet.bsc
+* Peltier module driven by a constant-current regulator with an op-amp and a MOSFET
+* exported by bs-engine for ngspice
+V1 V12 0 DC 1.2e1
+VS SET 0 DC 2.5e-1
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 5e-2
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(V12)), abs(0))))*tanh(1e5*(V(SET) - V(SENSE) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(V12)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(V12) - 5e-2
+BU1_LO xu1_lo 0 V = 0 + 5e-2
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(V12)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(N_27_15) - V(xu1_vt))
+BU1_OUT N_27_15 0 I = V(xu1_io)
+BU1_VP V12 0 I = 1e-3*((max(min(V(V12) - 0 - 0.5, 1), 0))*(max(min(V(V12) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V12) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+MQ1 N_35_12 GATE SENSE SENSE MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY SENSE N_35_12 DBODY_MQ1
+RT N_27_15 GATE 1e2
+* P1 (peltier) on V12 N_35_12: approximate-class model, not exported
+RS SENSE 0 1e-1
+CF N_27_15 SENSE 1e-8
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### sensors/peltier-h-bridge-reversible-heat-and-cool.bsc
+* Peltier module in an H-bridge that heats, coasts and cools by reversing the current
+* exported by bs-engine for ngspice
+V1 V12 0 DC 1.2e1
+* U1 (hbridge) on V12 0 N_6_10 N_6_20 OUT1 OUT2: approximate-class model, not exported
+V2 N_6_10 0 DC 0 PWL(0 0 5e-2 0 5.01e-2 5e0 5e-1 5e0 5.001e-1 0 1.5e0 0)
+V3 N_6_20 0 DC 0 PWL(0 0 7e-1 0 7.001e-1 5e0 1.2e0 5e0 1.2001e0 0 1.5e0 0)
+* P1 (peltier) on OUT1 OUT2: approximate-class model, not exported
+*#### sensors/peltier-tec-pwm-drive.bsc
+* Peltier cooler driven by a buck stage from 12 V
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VG GATE 0 DC 0 PULSE(0 1.2e1 0 1e-9 1e-9 2.4999000000000002e-5 5e-5)
+MP1 SW GATE V12 V12 MM_MP1 L=1e-4 W=1e-4
+DP1_BODY SW V12 DBODY_MP1
+D1 0 SW DM_D1
+L1 SW OUT 1e-4
+C1 OUT 0 4.7e-5
+* TE (peltier) on OUT 0: approximate-class model, not exported
+.model MM_MP1 PMOS(LEVEL=1 VTO=-2e0 KP=1e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MP1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/photodiode-light-beam-intruder-alarm-schmitt-trigger.bsc
+* Light beam intruder alarm with a photodiode, a transimpedance amplifier and a Schmitt trigger
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* D2 (photodiode) on 0 N_14_18: approximate-class model, not exported
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 5e-2
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))*tanh(1e5*(0 - V(N_14_18) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(VCC) - 5e-2
+BU1_LO xu1_lo 0 V = 0 + 5e-2
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(TIA) - V(xu1_vt))
+BU1_OUT TIA 0 I = V(xu1_io)
+BU1_VP VCC 0 I = 1e-3*((max(min(V(VCC) - 0 - 0.5, 1), 0))*(max(min(V(VCC) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VCC) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+RF N_14_18 TIA 2.2e4
+CF N_14_18 TIA 1e-11
+R1 TIA N_38_19 1e4
+R5 VCC REF 8.2e4
+R6 REF 0 1e4
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(REF) - V(N_38_19) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi ALARM 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(ALARM))/1e1)) > 0 ? ((((V(au2_oi) - V(ALARM))/1e1)) < 1e-6 ? (((V(au2_oi) - V(ALARM))/1e1))*(((V(au2_oi) - V(ALARM))/1e1))/(2*1e-6) : (((V(au2_oi) - V(ALARM))/1e1)) - 0.5*1e-6) : 0)
+RH REF ALARM 2.2e5
+R7 ALARM N_52_23 4.7e2
+D7 N_52_23 0 DM_D7
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D7 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/photodiode-logarithmic-light-meter-diode-feedback.bsc
+* Photodiode light meter with a logarithmic response over four decades
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* D1 (photodiode) on 0 N_14_14: approximate-class model, not exported
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 5e-2
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))*tanh(1e5*(0 - V(N_14_14) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(VCC) - 5e-2
+BU1_LO xu1_lo 0 V = 0 + 5e-2
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(LOG) - V(xu1_vt))
+BU1_OUT LOG 0 I = V(xu1_io)
+BU1_VP VCC 0 I = 1e-3*((max(min(V(VCC) - 0 - 0.5, 1), 0))*(max(min(V(VCC) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VCC) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+DF LOG N_14_14 DM_DF
+CF N_14_14 LOG 1e-9
+RO LOG ADC 1e3
+CO ADC 0 1e-7
+.model DM_DF D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/photodiode-lux-meter-tia.bsc
+* Photodiode light meter with a transimpedance amplifier
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* D1 (photodiode) on 0 INM: approximate-class model, not exported
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))*tanh(1e5*(0 - V(INM) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(VCC) - 0
+BU1_LO xu1_lo 0 V = 0 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VCC)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(OUT) - V(xu1_vt))
+BU1_OUT OUT 0 I = V(xu1_io)
+BU1_VP VCC 0 I = 1e-3*((max(min(V(VCC) - 0 - 0.5, 1), 0))*(max(min(V(VCC) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VCC) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+RF INM OUT 1e5
+CF INM OUT 1e-11
+RD2 OUT N_49_18 4.7e3
+D2 N_49_18 0 DM_D2
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/photodiode-tia-feedback-capacitor-peaking.bsc
+* Photodiode amplifier: the feedback capacitor decides between ringing and speed
+* exported by bs-engine for ngspice
+I1 N_8_20 0 DC 0 PULSE(0 1e-5 5e-6 1e-9 1e-9 9.9999e-5 2e-4)
+CD1 N_8_20 0 1e-10
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(0 - V(N_8_20) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(NO_CF) - V(xu1_vt))
+BU1_OUT NO_CF 0 I = V(xu1_io)
+RF1 N_8_20 NO_CF 1e5
+I2 N_8_29 0 DC 0 PULSE(0 1e-5 5e-6 1e-9 1e-9 9.9999e-5 2e-4)
+CD2 N_8_29 0 1e-10
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(0 - V(N_8_29) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = 15 - 0
+BU2_LO xu2_lo 0 V = -15 + 0
+BU2_WND xu2_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(CF_12P) - V(xu2_vt))
+BU2_OUT CF_12P 0 I = V(xu2_io)
+RF2 N_8_29 CF_12P 1e5
+CF2 N_8_29 CF_12P 1.2e-11
+I3 N_8_38 0 DC 0 PULSE(0 1e-5 5e-6 1e-9 1e-9 9.9999e-5 2e-4)
+CD3 N_8_38 0 1e-10
+* U3 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU3_DRV 0 xu3_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(0 - V(N_8_38) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))))
+RU3_POLE xu3_pole 0 1
+CU3_POLE xu3_pole 0 1.5915494309189534e-2
+BU3_HI xu3_hi 0 V = 15 - 0
+BU3_LO xu3_lo 0 V = -15 + 0
+BU3_WND xu3_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu3_pole) - (V(xu3_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu3_pole) - (V(xu3_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu3_lo) - 0.2) - V(xu3_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu3_lo) - 0.2) - V(xu3_pole))/1e-2)))))
+BU3_W xu3_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu3_hi) - V(xu3_lo)), 0.1))
+BU3_VT xu3_vt 0 V = (V(xu3_hi) - V(xu3_lo)) > 0 ? (0.5*((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) + V(xu3_hi) - sqrt(((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) - V(xu3_hi))*((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) - V(xu3_hi)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) : 0.5*(V(xu3_lo) + V(xu3_hi))
+BU3_IO xu3_io 0 V = 2e-2*(V(CF_100P) - V(xu3_vt))
+BU3_OUT CF_100P 0 I = V(xu3_io)
+RF3 N_8_38 CF_100P 1e5
+CF3 N_8_38 CF_100P 1e-10
+*#### sensors/photodiode-tia.bsc
+* Photodiode transimpedance amplifier
+* exported by bs-engine for ngspice
+I1 N_6_6 0 DC 5e-6 SIN(5e-6 4e-6 1e3 0 0 0)
+CD N_6_6 0 2e-11
+* U1 (opamp): behavioural op-amp, gain 2e5 gbw 3e6 slew 1.3e7 rail 1.5e0
+BU1_DRV 0 xu1_pole I = ((max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))*tanh(2e5*(0 - V(N_6_6) + 0)/(max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.0610329539459689e-2
+BU1_HI xu1_hi 0 V = 15 - 1.5e0
+BU1_LO xu1_lo 0 V = -15 + 1.5e0
+BU1_WND xu1_pole 0 I = (max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1.5e0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+RF N_6_6 VOUT 1e5
+CF N_6_6 VOUT 1e-11
+*#### sensors/phototransistor-dusk-switch-relay-lamp.bsc
+* Phototransistor dusk switch that closes a relay for a 12 V lamp
+* exported by bs-engine for ngspice
+V1 V12 0 DC 1.2e1
+R1 V12 DARK 4.7e5
+* U1 (phototr) on DARK 0 N_11_14: approximate-class model, not exported
+RE N_11_14 0 1e7
+MQ1 N_24_9 DARK 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 N_24_9 DBODY_MQ1
+* K1 (relay) on V12 N_24_9 V12 LAMP: approximate-class model, not exported
+D1 N_24_9 V12 DM_D1
+* LP (lamp) on LAMP 0: approximate-class model, not exported
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/phototransistor-light-switch.bsc
+* Phototransistor dark switch for a lamp
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* Q1 (phototr) on VCC SENS: approximate-class model, not exported
+RL SENS 0 2.2e4
+* U1 (gate) on SENS DARK: approximate-class model, not exported
+RB DARK N_38_12 1e3
+Q2 LC N_38_12 0 QM_Q2
+* LP (lamp) on VCC LC: approximate-class model, not exported
+.model QM_Q2 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+*#### sensors/phototransistor-light-to-frequency-converter.bsc
+* Phototransistor light-to-frequency converter with a Schmitt trigger
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (phototr) on VCC CAP: approximate-class model, not exported
+MQ1 CAP OUT 0 0 MM_MQ1 L=1e-4 W=1e-4
+C1 CAP 0 1e-8
+* U2 (gate) on CAP OUT: approximate-class model, not exported
+R5 OUT N_31_19 4.7e2
+D5 N_31_19 0 DM_D5
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/pir-intruder-alarm-arming-switch-latched-buzzer.bsc
+* PIR intruder alarm with an arming input, a latch and a buzzer
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (pir) on VCC PIR 0: approximate-class model, not exported
+VA ARM 0 DC 0 PWL(0 0 1e-3 3.3e0 3e-1 3.3e0 3.01e-1 0 6e-1 0)
+* U2 (gate) on PIR ARM SET: approximate-class model, not exported
+* U3 (srlatch): XSPICE digital, threshold 1.65e0 V, outputs 0 / 3.3e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU3_ADC [SET RESET] [au3_i0 au3_i1] AU3_adc
+BU3_S0 au3_s0 0 V = tanh((V(SET) - 1.65e0)/3.3e-2)
+CU3_S0 au3_s0 0 1e-12
+BU3_S1 au3_s1 0 V = tanh((V(RESET) - 1.65e0)/3.3e-2)
+CU3_S1 au3_s1 0 1e-12
+AU3_LO au3_lo AU3_lo
+AU3_GD [au3_i0 ~au3_i1] au3_d AU3_and
+AU3_GE [au3_i0 au3_i1] au3_en AU3_or
+AU3_FF au3_d au3_en au3_lo au3_lo au3_q au3_qn AU3_ff
+AU3_OQ au3_q au3_o0 AU3_buf
+AU3_GB [au3_i0 au3_i1] au3_nsr AU3_both
+AU3_ON [au3_qn au3_nsr] au3_o1 AU3_and
+AU3_DAC [au3_o0 au3_o1] [au3_u0 au3_u1] AU3_dac
+BU3_O0 au3_v0 0 V = 3.3e0*(min(max(V(au3_u0), 0), 1))*(min(max(V(au3_u0), 0), 1))*(3 - 2*(min(max(V(au3_u0), 0), 1)))
+RU3_O0 au3_v0 ALARM 5e1
+BU3_O1 au3_v1 0 V = 3.3e0*(min(max(V(au3_u1), 0), 1))*(min(max(V(au3_u1), 0), 1))*(3 - 2*(min(max(V(au3_u1), 0), 1)))
+RU3_O1 au3_v1 N_39_14 5e1
+VR RESET 0 DC 0 PWL(0 0 3.5e-1 0 3.51e-1 3.3e0 4e-1 3.3e0 4.01e-1 0 6e-1 0)
+RB ALARM N_45_13 1e3
+Q1 BUZZ N_45_13 0 QM_Q1
+* BZ (buzzer) on VCC BUZZ: approximate-class model, not exported
+R5 N_39_14 N_39_22 4.7e2
+D5 N_39_22 0 DM_D5
+.model AU3_adc adc_bridge(in_low=1.65e0 in_high=1.65000000000165e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_lo d_pulldown
+.model AU3_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_ff d_dlatch(data_delay=4.996e-9 enable_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_both d_nand(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/pir-motion-toggle-light-flip-flop-mosfet.bsc
+* PIR motion toggle light: each new detection switches the lamp on or off
+* exported by bs-engine for ngspice
+V1 N_6_8 0 DC 5e0
+V2 N_24_5 0 DC 3.3e0
+V3 N_45_6 0 DC 1.2e1
+VE EN 0 DC 0 PWL(0 0 1e-2 0 1.01e-2 3.3e0 4e-2 3.3e0)
+* U1 (pir) on N_6_8 PIR 0: approximate-class model, not exported
+* U4 (gate) on PIR EN CLK: approximate-class model, not exported
+* U2 (tff): XSPICE digital, threshold 1.65e0 V, outputs 0 / 3.3e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU2_ADC [N_24_5 CLK 0 0] [au2_i0 au2_i1 au2_i2 au2_i3] AU2_adc
+BU2_S0 au2_s0 0 V = tanh((V(N_24_5) - 1.65e0)/3.3e-2)
+CU2_S0 au2_s0 0 1e-12
+BU2_S1 au2_s1 0 V = tanh((V(CLK) - 1.65e0)/3.3e-2)
+CU2_S1 au2_s1 0 1e-12
+AU2_GS [au2_i2 ~au2_i3] au2_s AU2_and
+AU2_GR [~au2_i2 au2_i3] au2_r AU2_and
+AU2_GC au2_i1 au2_c AU2_buf
+AU2_GJ [au2_i0 ~au2_i2] au2_j AU2_and
+AU2_FF au2_j au2_c au2_s au2_r au2_q au2_qn AU2_ff
+AU2_GB [au2_i2 au2_i3] au2_sr AU2_both
+AU2_OQ [au2_q au2_sr] au2_o0 AU2_or
+AU2_ON [au2_qn au2_sr] au2_o1 AU2_or
+AU2_DAC [au2_o0 au2_o1] [au2_u0 au2_u1] AU2_dac
+BU2_O0 au2_v0 0 V = 3.3e0*(min(max(V(au2_u0), 0), 1))*(min(max(V(au2_u0), 0), 1))*(3 - 2*(min(max(V(au2_u0), 0), 1)))
+RU2_O0 au2_v0 N_37_12 5e1
+BU2_O1 au2_v1 0 V = 3.3e0*(min(max(V(au2_u1), 0), 1))*(min(max(V(au2_u1), 0), 1))*(3 - 2*(min(max(V(au2_u1), 0), 1)))
+RU2_O1 au2_v1 N_37_14 5e1
+RB N_37_12 N_41_12 1e2
+MQ1 LAMP N_41_12 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 LAMP DBODY_MQ1
+* LP (lamp) on N_45_6 LAMP: approximate-class model, not exported
+R5 N_37_14 N_37_22 4.7e2
+D5 N_37_22 0 DM_D5
+.model AU2_adc adc_bridge(in_low=1.65e0 in_high=1.65000000000165e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_ff d_tff(clk_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_both d_and(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=1.5e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/pir-night-light-ldr.bsc
+* Motion-activated night light with a PIR module and a photoresistor
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+V12 V12 0 DC 1.2e1
+* S1 (pir) on VCC MOT 0: approximate-class model, not exported
+RA VCC DK 1e4
+* R1 (ldr) on DK 0: approximate-class model, not exported
+VR N_24_23 0 DC 2.5e0
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(DK) - V(N_24_23) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi DARK 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(DARK))/1e1)) > 0 ? ((((V(au1_oi) - V(DARK))/1e1)) < 1e-6 ? (((V(au1_oi) - V(DARK))/1e1))*(((V(au1_oi) - V(DARK))/1e1))/(2*1e-6) : (((V(au1_oi) - V(DARK))/1e1)) - 0.5*1e-6) : 0)
+* U2 (gate) on MOT DARK EN: approximate-class model, not exported
+MQ1 LO EN 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 LO DBODY_MQ1
+* LP (lamp) on V12 LO: approximate-class model, not exported
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=1e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### sensors/pressure-bridge-sensor-offset-trim-0-5-to-4-5-v.bsc
+* Pressure bridge sensor with an offset trim that gives a 0.5 to 4.5 V output
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (bridge_sensor) on VCC 0 N_13_13 N_13_15: approximate-class model, not exported
+* U2 (inamp) on N_13_13 N_13_15 N_23_15 N_23_19 REF N_33_14 VCC 0: approximate-class model, not exported
+RG N_23_15 N_23_19 2.49e2
+* U4 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU4_DRV 0 xu4_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_38_28) - V(REF) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU4_POLE xu4_pole 0 1
+CU4_POLE xu4_pole 0 1.5915494309189534e-2
+BU4_HI xu4_hi 0 V = 15 - 0
+BU4_LO xu4_lo 0 V = -15 + 0
+BU4_WND xu4_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu4_pole) - (V(xu4_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu4_pole) - (V(xu4_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu4_lo) - 0.2) - V(xu4_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu4_lo) - 0.2) - V(xu4_pole))/1e-2)))))
+BU4_W xu4_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu4_hi) - V(xu4_lo)), 0.1))
+BU4_VT xu4_vt 0 V = (V(xu4_hi) - V(xu4_lo)) > 0 ? (0.5*((0.5*(V(xu4_pole) + V(xu4_lo) + sqrt((V(xu4_pole) - V(xu4_lo))*(V(xu4_pole) - V(xu4_lo)) + min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))*min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))))) + V(xu4_hi) - sqrt(((0.5*(V(xu4_pole) + V(xu4_lo) + sqrt((V(xu4_pole) - V(xu4_lo))*(V(xu4_pole) - V(xu4_lo)) + min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))*min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))))) - V(xu4_hi))*((0.5*(V(xu4_pole) + V(xu4_lo) + sqrt((V(xu4_pole) - V(xu4_lo))*(V(xu4_pole) - V(xu4_lo)) + min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))*min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))))) - V(xu4_hi)) + min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))*min(V(xu4_w), 0.25*(V(xu4_hi) - V(xu4_lo)))))) : 0.5*(V(xu4_lo) + V(xu4_hi))
+BU4_IO xu4_io 0 V = 2e-2*(V(REF) - V(xu4_vt))
+BU4_OUT REF 0 I = V(xu4_io)
+R7 VCC N_38_28 4.99e4
+R8 N_38_28 0 1e3
+R9 N_33_14 VOUT 1e3
+C1 VOUT 0 1e-7
+*#### sensors/pressure-sensor-window-detector-two-alarms.bsc
+* Pressure sensor with a window detector: low-pressure and high-pressure alarm lamps
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (asensor) on VCC 0 PRESS: approximate-class model, not exported
+R1 VCC HI 1.21e4
+R2 HI 0 3.83e4
+R3 VCC LO 3.48e4
+R4 LO 0 1.54e4
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(PRESS) - V(HI) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi HIGH 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(HIGH))/1e1)) > 0 ? ((((V(au2_oi) - V(HIGH))/1e1)) < 1e-6 ? (((V(au2_oi) - V(HIGH))/1e1))*(((V(au2_oi) - V(HIGH))/1e1))/(2*1e-6) : (((V(au2_oi) - V(HIGH))/1e1)) - 0.5*1e-6) : 0)
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(LO) - V(PRESS) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi LOW 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(LOW))/1e1)) > 0 ? ((((V(au3_oi) - V(LOW))/1e1)) < 1e-6 ? (((V(au3_oi) - V(LOW))/1e1))*(((V(au3_oi) - V(LOW))/1e1))/(2*1e-6) : (((V(au3_oi) - V(LOW))/1e1)) - 0.5*1e-6) : 0)
+R5 HIGH N_44_14 4.7e2
+D5 N_44_14 0 DM_D5
+R6 LOW N_44_26 4.7e2
+D6 N_44_26 0 DM_D6
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/pt100-four-wire-measurement-lead-resistance.bsc
+* Four-wire Pt100 measurement that ignores the resistance of the leads
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+I1 0 N_8_10 DC 1e-3
+RL1 N_8_10 N_16_10 5e0
+* RT (rtd) on N_16_10 N_20_16: approximate-class model, not exported
+RL4 N_20_16 0 5e0
+RL2 N_16_10 N_26_12 5e0
+RL3 N_20_16 N_26_16 5e0
+* U1 (inamp) on N_26_12 N_26_16 N_29_15 N_29_19 0 N_39_14 VCC 0: approximate-class model, not exported
+RG N_29_15 N_29_19 2.61e3
+R9 N_39_14 VOUT 1e3
+C9 VOUT 0 1e-7
+*#### sensors/ptc-self-regulating-heater-switch-fuse.bsc
+* Self-regulating PTC heater on 12 V with a switch and a fuse
+* exported by bs-engine for ngspice
+V1 V12 0 DC 1.2e1
+* F1 (fuse): exported at its cold resistance; ngspice does not blow it
+RF1 V12 N_16_4 4.061261981781178e-2
+* H1 (ptc) on N_16_4 HEAT: approximate-class model, not exported
+MQ1 HEAT N_12_12 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 HEAT DBODY_MQ1
+VG N_12_12 0 DC 0 PWL(0 0 5e-1 0 5.01e-1 5e0 1.2e1 5e0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### sensors/quarter-bridge-nonlinearity-half-bridge.bsc
+* Resistive bridge: a quarter bridge is nonlinear, a half bridge is not
+* exported by bs-engine for ngspice
+VX VEX 0 DC 5e0
+RA1 VEX N_8_11 3.5e2
+RA2 N_8_11 0 3.5e2
+RA3 VEX N_14_15 3.5e2
+RA4 N_14_15 0 3.85e2
+EX1 O1 0 N_14_15 N_8_11 1e1
+RB1 VEX N_10_40 3.5e2
+RB2 N_10_40 0 3.5e2
+RB3 VEX N_14_38 3.15e2
+RB4 N_14_38 0 3.85e2
+EX2 O2 0 N_14_38 N_10_40 1e1
+*#### sensors/ratiometric-pot-reading-supply-sag.bsc
+* Potentiometer position: a ratiometric reading ignores the supply, a fixed reference does not
+* exported by bs-engine for ngspice
+VB VS 0 DC 5e0 PWL(0 5e0 5e-3 5e0 1.5e-2 4e0 1e0 4e0)
+VR REF 0 DC 3.3e0
+RP1A VS POT 5.05e3
+RP1B POT 0 5.05e3
+RADC POT N_22_16 1e2
+CADC N_22_16 0 1e-8
+*#### sensors/rtd-pt100-bridge-inamp.bsc
+* Pt100 temperature sensor in a bridge with an instrumentation amplifier
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+R1 VCC A 1e3
+R2 A 0 1e2
+R3 VCC B 1e3
+* RT (rtd) on B 0: approximate-class model, not exported
+* U1 (inamp) on B A N_27_23 N_32_30 0 OUT VCC 0: approximate-class model, not exported
+RG N_27_23 N_32_30 5.49e3
+RD1 OUT N_49_22 4.7e3
+D1 N_49_22 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/rtd-pt100.bsc
+* PT100 RTD with current excitation
+* exported by bs-engine for ngspice
+I1 0 VRTD DC 1e-3
+RTD VRTD 0 1.385e2
+* U1 (opamp): behavioural op-amp, gain 2e5 gbw 3e6 slew 1.3e7 rail 1.5e0
+BU1_DRV 0 xu1_pole I = ((max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))*tanh(2e5*(V(VRTD) - V(N_17_10) + 0)/(max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.0610329539459689e-2
+BU1_HI xu1_hi 0 V = 15 - 1.5e0
+BU1_LO xu1_lo 0 V = -15 + 1.5e0
+BU1_WND xu1_pole 0 I = (max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1.5e0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+VOFS N_12_10 0 DC 1.04e-1
+RG N_12_10 N_17_10 1e3
+RF N_17_10 VOUT 2.5e4
+*#### sensors/slot-interrupter-schmitt.bsc
+* Slotted photo-interrupter with Schmitt trigger
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+RF V5 N_7_7 2.2e2
+* U1 (opto) on N_7_7 0 COLL 0: approximate-class model, not exported
+RC V5 COLL 1e4
+* U2 (gate) on COLL OUT: approximate-class model, not exported
+RL OUT 0 1e5
+*#### sensors/solar-cell-iv-curve.bsc
+* Solar cell I-V curve
+* exported by bs-engine for ngspice
+VT VT 0 DC 0 PWL(0 0 1e-2 6.5e-1)
+* SC (solar) on VT 0: approximate-class model, not exported
+*#### sensors/strain-gauge-cantilever-full-bridge.bsc
+* Cantilever load sensor: four strain gauges in a full bridge
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* G1 (strain) on VCC SP: approximate-class model, not exported
+* G2 (strain) on SP 0: approximate-class model, not exported
+* G3 (strain) on VCC SN: approximate-class model, not exported
+* G4 (strain) on SN 0: approximate-class model, not exported
+* U1 (inamp) on SP SN N_27_23 N_32_30 0 OUT VCC 0: approximate-class model, not exported
+RG N_27_23 N_32_30 1e2
+RD1 OUT N_49_22 4.7e3
+D1 N_49_22 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/strain-gauge-dummy-gauge-temperature-compensation-inamp.bsc
+* Strain gauge with a dummy gauge for temperature compensation and an instrumentation amplifier
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+R1 VCC N_14_10 3.5e2
+R2 N_14_10 0 3.5e2
+* GD (strain) on VCC N_22_10: approximate-class model, not exported
+* GA (strain) on N_22_10 0: approximate-class model, not exported
+* U1 (inamp) on N_22_10 N_14_10 N_33_15 N_33_19 0 N_43_14 VCC 0: approximate-class model, not exported
+RG N_33_15 N_33_19 1.24e2
+R9 N_43_14 VOUT 1e3
+C9 VOUT 0 1e-7
+*#### sensors/strain-gauge-half-bridge-difference-amplifier.bsc
+* Half-bridge strain gauge on a bending beam with a discrete difference amplifier
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+R1 VCC REF 3.5e2
+R2 REF 0 3.5e2
+* GT (strain) on VCC BEAM: approximate-class model, not exported
+* GC (strain) on BEAM 0: approximate-class model, not exported
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_35_17) - V(N_35_15) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(N_40_10) - V(xu1_vt))
+BU1_OUT N_40_10 0 I = V(xu1_io)
+RI1 REF N_35_15 1e4
+RI2 BEAM N_35_17 1e4
+RF N_35_15 N_40_10 2e6
+RG N_35_17 0 2e6
+R9 N_40_10 VOUT 1e3
+C9 VOUT 0 1e-6
+*#### sensors/thermistor-divider-linearising-parallel-resistor.bsc
+* NTC thermistor divider: a parallel resistor straightens the response
+* exported by bs-engine for ngspice
+V33 V33 0 DC 3.3e0
+RP0 V33 PLAIN_0C 1e4
+* NP0 (ntc) on PLAIN_0C 0: approximate-class model, not exported
+RS0 V33 LINEAR_0C 9.76e3
+* NL0 (ntc) on LINEAR_0C 0: approximate-class model, not exported
+RQ0 LINEAR_0C 0 3.32e4
+RP1 V33 PLAIN_25C 1e4
+* NP1 (ntc) on PLAIN_25C 0: approximate-class model, not exported
+RS1 V33 LINEAR_25C 9.76e3
+* NL1 (ntc) on LINEAR_25C 0: approximate-class model, not exported
+RQ1 LINEAR_25C 0 3.32e4
+RP2 V33 PLAIN_50C 1e4
+* NP2 (ntc) on PLAIN_50C 0: approximate-class model, not exported
+RS2 V33 LINEAR_50C 9.76e3
+* NL2 (ntc) on LINEAR_50C 0: approximate-class model, not exported
+RQ2 LINEAR_50C 0 3.32e4
+*#### sensors/thermistor-linearisation-lut.bsc
+* Thermistor divider linearised with a look-up table
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+R1 VCC DIV 1e4
+* RT (ntc) on DIV 0: approximate-class model, not exported
+* U1 (lut) on DIV TEMPV 0: approximate-class model, not exported
+*#### sensors/thermocouple-amplifier-open-circuit-burnout-detection.bsc
+* Type K thermocouple amplifier that flags a broken sensor lead
+* exported by bs-engine for ngspice
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VP5)), abs(0))))*tanh(1e5*(V(TCIN) - V(N_19_6) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VP5)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(VP5) - 0
+BU1_LO xu1_lo 0 V = 0 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VP5)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+BU1_VP VP5 0 I = 1e-3*((max(min(V(VP5) - 0 - 0.5, 1), 0))*(max(min(V(VP5) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VP5) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+V5 VP5 0 DC 5e0
+* TC (tcouple) on N_4_15 0: approximate-class model, not exported
+BS1 N_4_15 TCIN I=V(N_4_15,TCIN)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_9_17,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_9_17,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_9_17,0)-(2.5e0))/(1e-9),0),1)))
+VF N_9_17 0 DC 5e0 PWL(0 5e0 3e-2 5e0 3.05e-2 0 6e-2 0)
+RU VP5 TCIN 1e7
+RG N_19_6 0 1e3
+RF N_19_6 VOUT 9.9e4
+*#### sensors/thermocouple-amplifier.bsc
+* Thermocouple amplifier (type K, ×101)
+* exported by bs-engine for ngspice
+VTC THERMOCOUPLE N_4_10 DC 4.1e-3
+VN N_4_10 0 DC 0 SIN(0 2e-4 5e1 0 0 0)
+* U1 (opamp): behavioural op-amp, gain 2e5 gbw 3e6 slew 1.3e7 rail 1.5e0
+BU1_DRV 0 xu1_pole I = ((max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))*tanh(2e5*(V(THERMOCOUPLE) - V(N_10_11) + 0)/(max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.0610329539459689e-2
+BU1_HI xu1_hi 0 V = 15 - 1.5e0
+BU1_LO xu1_lo 0 V = -15 + 1.5e0
+BU1_WND xu1_pole 0 I = (max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1.5e0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+RF N_10_11 VOUT 1e5
+CF N_10_11 VOUT 1e-7
+RG N_10_11 0 1e3
+*#### sensors/thermocouple-k-amplifier.bsc
+* Type K thermocouple with ×101 amplifier
+* exported by bs-engine for ngspice
+VCC V5 0 DC 5e0
+* TC1 (tcouple) on VTC 0: approximate-class model, not exported
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 5e5 rail 5e-2
+BU1_DRV 0 xu1_pole I = ((max(7.957747154594767e3, 1.05*max(abs(V(V5)), abs(0))))*tanh(1e5*(V(VTC) - V(N_11_10) + 0)/(max(7.957747154594767e3, 1.05*max(abs(V(V5)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(V5) - 5e-2
+BU1_LO xu1_lo 0 V = 0 + 5e-2
+BU1_WND xu1_pole 0 I = (max(7.957747154594767e3, 1.05*max(abs(V(V5)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+BU1_VP V5 0 I = 1e-3*((max(min(V(V5) - 0 - 0.5, 1), 0))*(max(min(V(V5) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V5) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+RG N_11_10 0 1e3
+RF N_11_10 VOUT 1e5
+RL VOUT 0 1e4
+*#### sensors/thermocouple-type-j-inamp-single-supply.bsc
+* Type J thermocouple read by an instrumentation amplifier from 5 V
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* T1 (tcouple) on TP 0: approximate-class model, not exported
+* U1 (inamp) on TP 0 0 OUT VCC 0: approximate-class model, not exported
+RD1 OUT N_34_14 4.7e3
+D1 N_34_14 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/tmp36-thermostat-fan-hysteresis.bsc
+* TMP36 temperature sensor thermostat that switches a 12 V fan with hysteresis
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+V2 V12 0 DC 1.2e1
+* U1 (asensor) on VCC 0 TEMP: approximate-class model, not exported
+R1 TEMP N_24_12 1e4
+R2 VCC REF 4.22e4
+R3 REF 0 8.06e3
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(N_24_12) - V(REF) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi GATE 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(GATE))/1e1)) > 0 ? ((((V(au2_oi) - V(GATE))/1e1)) < 1e-6 ? (((V(au2_oi) - V(GATE))/1e1))*(((V(au2_oi) - V(GATE))/1e1))/(2*1e-6) : (((V(au2_oi) - V(GATE))/1e1)) - 0.5*1e-6) : 0)
+RH N_24_12 GATE 1e6
+MQ1 FAN GATE 0 0 MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY 0 FAN DBODY_MQ1
+* M1 (dcmotor) on V12 FAN: approximate-class model, not exported
+D1 FAN V12 DM_D1
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=2e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/type-k-thermocouple-cold-junction-compensation-lm35.bsc
+* Type K thermocouple amplifier with cold-junction compensation from a temperature sensor
+* exported by bs-engine for ngspice
+V1 V12 0 DC 1.2e1
+* U1 (asensor) on V12 0 BOARD: approximate-class model, not exported
+R1 BOARD COMP 1e5
+R2 COMP 0 4.1e2
+* T1 (tcouple) on VIN COMP: approximate-class model, not exported
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 5e-2
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(V12)), abs(0))))*tanh(1e5*(V(VIN) - V(N_33_5) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(V12)), abs(0))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = V(V12) - 5e-2
+BU2_LO xu2_lo 0 V = 0 + 5e-2
+BU2_WND xu2_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(V12)), abs(0))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(VOUT) - V(xu2_vt))
+BU2_OUT VOUT 0 I = V(xu2_io)
+BU2_VP V12 0 I = 1e-3*((max(min(V(V12) - 0 - 0.5, 1), 0))*(max(min(V(V12) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V12) - 0 - 0.5, 1), 0)))) + ((-V(xu2_io)) > 0 ? ((-V(xu2_io)) < 1e-6 ? (-V(xu2_io))*(-V(xu2_io))/(2*1e-6) : (-V(xu2_io)) - 0.5*1e-6) : 0)
+RG 0 N_33_5 1e2
+RF N_33_5 VOUT 2.43e4
+*#### sensors/ultrasonic-distance-echo-timer.bsc
+* Ultrasonic distance sensor with an echo timer
+* exported by bs-engine for ngspice
+VT TRIG 0 DC 0 PULSE(0 5e0 1e-3 1e-8 1e-8 1e-5 2e-2)
+VC N_12_19 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.999000000000001e-6 1e-5)
+VS VCC 0 DC 5e0
+VR N_13_37 0 DC 0 PULSE(0 5e0 2e-4 1e-8 1e-8 1e-4 2e-2)
+* S1 (ultrasonic) on VCC TRIG ECHO 0: approximate-class model, not exported
+* G1 (gate) on ECHO N_12_19 GCLK: approximate-class model, not exported
+* U1 (logic) on Q12 Q6 Q5 Q7 Q4 Q3 Q2 0 Q1 GCLK N_13_37 Q9 Q8 Q10 Q11 VCC: approximate-class model, not exported
+RD1 Q1 N_65_31 3.3e2
+D1 N_65_31 0 DM_D1
+RD2 Q2 N_65_28 3.3e2
+D2 N_65_28 0 DM_D2
+RD3 Q3 N_65_25 3.3e2
+D3 N_65_25 0 DM_D3
+RD4 Q4 N_65_22 3.3e2
+D4 N_65_22 0 DM_D4
+RD5 Q5 N_65_16 3.3e2
+D5 N_65_16 0 DM_D5
+RD6 Q6 N_65_13 3.3e2
+D6 N_65_13 0 DM_D6
+RD7 Q7 N_65_19 3.3e2
+D7 N_65_19 0 DM_D7
+RD8 Q8 N_65_37 3.3e2
+D8 N_65_37 0 DM_D8
+RD9 Q9 N_65_34 3.3e2
+D9 N_65_34 0 DM_D9
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D7 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D8 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D9 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ultrasonic-parking-assistant-echo-averaging-window.bsc
+* Ultrasonic parking assistant: averaged echo width and a window detector
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+V2 N_4_14 0 DC 0 PULSE(0 5e0 5e-3 1e-7 1e-7 2e-5 3e-2)
+* U1 (ultrasonic) on VCC N_4_14 ECHO 0: approximate-class model, not exported
+RA ECHO AVG 3.3e5
+CA AVG 0 1e-6
+R1 VCC HI 1e5
+R2 HI 0 2.4e4
+R3 VCC LO 1e5
+R4 LO 0 6.2e3
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(AVG) - V(HI) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi CLEAR 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(CLEAR))/1e1)) > 0 ? ((((V(au2_oi) - V(CLEAR))/1e1)) < 1e-6 ? (((V(au2_oi) - V(CLEAR))/1e1))*(((V(au2_oi) - V(CLEAR))/1e1))/(2*1e-6) : (((V(au2_oi) - V(CLEAR))/1e1)) - 0.5*1e-6) : 0)
+* U3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU3_VD au3_vd 0 V = V(LO) - V(AVG) + 0
+BU3_SET au3_set 0 V = V(au3_vd) - 0
+BU3_RST au3_rst 0 V = 0 - V(au3_vd)
+AU3_ADS [au3_set] [au3_ds] AU3_ads
+AU3_ADR [au3_rst] [au3_dr] AU3_adr
+AU3_OR [au3_ds au3_dr] au3_en AU3_or
+AU3_BD au3_ds au3_dd AU3_buf
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_dd au3_en au3_lo au3_lo au3_q au3_qb AU3_ff
+AU3_DAC [au3_q] [au3_u] AU3_dac
+BU3_SC xu3_sc 0 V = tanh((V(au3_vd))/1e-3)
+CU3_SC xu3_sc 0 1e-12
+BU3_O au3_oi 0 V = (V(VCC) - 0)*(min(max(V(au3_u),0),1)*min(max(V(au3_u),0),1)*(3-2*min(max(V(au3_u),0),1)))
+RU3_O au3_oi CLOSE 1e1
+BU3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au3_oi) - V(CLOSE))/1e1)) > 0 ? ((((V(au3_oi) - V(CLOSE))/1e1)) < 1e-6 ? (((V(au3_oi) - V(CLOSE))/1e1))*(((V(au3_oi) - V(CLOSE))/1e1))/(2*1e-6) : (((V(au3_oi) - V(CLOSE))/1e1)) - 0.5*1e-6) : 0)
+R5 CLEAR N_56_14 4.7e2
+D5 N_56_14 0 DM_D5
+R6 CLOSE N_56_26 4.7e2
+D6 N_56_26 0 DM_D6
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model DM_D5 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/ultrasonic-proximity-switch-pulse-width-comparison.bsc
+* Ultrasonic proximity switch that compares the echo pulse width with an RC delay
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+V2 TRIG 0 DC 0 PULSE(0 5e0 1e-2 1e-7 1e-7 2e-5 3e-2)
+* U1 (ultrasonic) on VCC TRIG ECHO 0: approximate-class model, not exported
+RD ECHO RC 2.49e4
+CD RC 0 1e-7
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(RC) - V(N_35_4) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 0
+BU2_RST au2_rst 0 V = 0 - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd))/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi DONE 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(DONE))/1e1)) > 0 ? ((((V(au2_oi) - V(DONE))/1e1)) < 1e-6 ? (((V(au2_oi) - V(DONE))/1e1))*(((V(au2_oi) - V(DONE))/1e1))/(2*1e-6) : (((V(au2_oi) - V(DONE))/1e1)) - 0.5*1e-6) : 0)
+R3 VCC N_35_4 1e4
+R4 N_35_4 0 1e4
+* U4 (gate) on ECHO N_34_23: approximate-class model, not exported
+* U3 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU3_ADC [DONE N_34_23] [au3_i0 au3_i1] AU3_adc
+BU3_S0 au3_s0 0 V = tanh((V(DONE) - 2.5e0)/5e-2)
+CU3_S0 au3_s0 0 1e-12
+BU3_S1 au3_s1 0 V = tanh((V(N_34_23) - 2.5e0)/5e-2)
+CU3_S1 au3_s1 0 1e-12
+AU3_LO au3_lo AU3_lo
+AU3_FF au3_i0 au3_i1 au3_lo au3_lo au3_o0 au3_o1 AU3_ff
+AU3_DAC [au3_o0 au3_o1] [au3_u0 au3_u1] AU3_dac
+BU3_O0 au3_v0 0 V = 5e0*(min(max(V(au3_u0), 0), 1))*(min(max(V(au3_u0), 0), 1))*(3 - 2*(min(max(V(au3_u0), 0), 1)))
+RU3_O0 au3_v0 FAR 5e1
+BU3_O1 au3_v1 0 V = 5e0*(min(max(V(au3_u1), 0), 1))*(min(max(V(au3_u1), 0), 1))*(3 - 2*(min(max(V(au3_u1), 0), 1)))
+RU3_O1 au3_v1 NEAR 5e1
+R6 FAR N_62_25 4.7e2
+D6 N_62_25 0 DM_D6
+R5 NEAR N_58_27 4.7e2
+D5 N_58_27 0 DM_D5
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AU3_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_lo d_pulldown
+.model AU3_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D6 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/voltage-to-current-converter-0-10v-to-4-20ma-loop.bsc
+* 0 to 10 V to 4 to 20 mA converter with an op-amp and a MOSFET
+* exported by bs-engine for ngspice
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_16_13) - V(VS) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(N_27_14) - V(xu1_vt))
+BU1_OUT N_27_14 0 I = V(xu1_io)
+V1 VIN 0 DC 0 PWL(0 0 5e-3 0 5e-2 1e1 6e-2 1e1)
+RA VIN N_16_13 1e4
+RB VREF N_16_13 2e4
+RC N_16_13 0 1e4
+VR VREF 0 DC 5e0
+MQ1 N_33_10 N_27_14 VS VS MM_MQ1 L=1e-4 W=1e-4
+RS VS 0 2.5e2
+RL V24 N_33_10 5e2
+VL V24 0 DC 2.4e1
+.model MM_MQ1 NMOS(LEVEL=1 VTO=2e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### sensors/water-level-detector-darlington-probes-led.bsc
+* Water level detector: two probes, a Darlington pair and an LED
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+BS1 VCC N_12_6 I=V(VCC,N_12_6)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_9_8,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_9_8,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_9_8,0)-(2.5e0))/(1e-9),0),1)))
+VW N_9_8 0 DC 0 PWL(0 0 1e-2 0 1.05e-2 5e0 4e-2 5e0)
+RW N_12_6 PROBE 1e5
+R1 PROBE BASE 1e3
+RB BASE 0 1e5
+Q1 VCC BASE N_27_14 QM_Q1
+Q2 N_31_14 N_27_14 0 QM_Q2
+RL VCC N_31_10 3.3e2
+D1 N_31_10 N_31_14 DM_D1
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### sensors/wheatstone-strain-gauge.bsc
+* Wheatstone bridge strain gauge with amplifier
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 5e0
+R1 N_2_2 BA 1e3
+R2 BA 0 1e3
+R3 N_2_2 BB 1e3
+RG BB 0 1.002e3
+* U1 (opamp): behavioural op-amp, gain 2e5 gbw 3e6 slew 1.3e7 rail 1.5e0
+BU1_DRV 0 xu1_pole I = ((max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))*tanh(2e5*(V(N_21_10) - V(N_21_8) + 0)/(max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.0610329539459689e-2
+BU1_HI xu1_hi 0 V = 15 - 1.5e0
+BU1_LO xu1_lo 0 V = -15 + 1.5e0
+BU1_WND xu1_pole 0 I = (max(1.3793428401297596e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1.5e0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(VOUT) - V(xu1_vt))
+BU1_OUT VOUT 0 I = V(xu1_io)
+RA BA N_21_8 1e4
+RB BB N_21_10 1e4
+RF N_21_8 VOUT 1e6
+RH N_21_10 0 1e6

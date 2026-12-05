@@ -1,0 +1,397 @@
+*#### rf/am-envelope-detector-diode-rc-455khz.bsc
+* AM envelope detector with a diode and an RC filter, 455 kHz carrier
+* exported by bs-engine for ngspice
+V1 N_4_12 0 DC 0 SIN(0 1e0 4.55e5 0 0 0)
+V2 N_4_8 N_4_12 DC 0 SIN(0 2e-1 4.56e5 0 0 0)
+V3 RF N_4_8 DC 0 SIN(0 2e-1 4.54e5 0 0 0)
+D1 RF DET DM_D1
+R1 DET 0 1e4
+C1 DET 0 2.2e-9
+CC DET AUDIO 1e-6
+RL AUDIO 0 1e5
+.model DM_D1 D(IS=1e-8 N=1e0 RS=5e-1 CJO=1e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### rf/am-modulator-multiplier-with-detector.bsc
+* AM generation with an analog multiplier and diode detection
+* exported by bs-engine for ngspice
+VP VCC 0 DC 1.5e1
+VN 0 VEE DC 1.5e1
+VM MESSAGE 0 DC 0 SIN(0 5e0 2e3 0 0 0)
+VC N_11_17 0 DC 0 SIN(0 2e0 1e5 0 0 0)
+* U1 (mult) on MESSAGE 0 N_11_17 0 N_11_17 AM_WAVE VCC VEE: approximate-class model, not exported
+D1 AM_WAVE DETECTED DM_D1
+C1 DETECTED 0 1e-9
+R1 DETECTED 0 2e4
+.model DM_D1 D(IS=2e-7 N=1.05e0 RS=5e0 CJO=1e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=3e1 IBV=1e-3)
+*#### rf/balun-1-1-half-wave-dipole-868-mhz-saw-pad-return-loss.bsc
+* An 868 MHz half-wave dipole fed through a 1:1 balun, a SAW filter and a 3 dB pad
+* exported by bs-engine for ngspice
+V1 SRC 0 DC 0 SIN(0 1e0 8.68e8 0 0 0)
+RS SRC IN 5e1
+* AT (attenuator) on IN SAWIN 0: approximate-class model, not exported
+* F1 (saw) on SAWIN SAWOUT 0: approximate-class model, not exported
+* BL (balun) on SAWOUT 0 FEEDP N_48_13: approximate-class model, not exported
+* ANT (antenna) on FEEDP N_48_13: approximate-class model, not exported
+RB N_48_13 0 1e6
+*#### rf/balun-1-2-twisted-pair-100-ohm-balanced-antenna-feed.bsc
+* A 1:2 balun feeds a balanced 100 Ω antenna through 5 m of twisted pair
+* exported by bs-engine for ngspice
+V1 SRC 0 DC 0 SIN(0 1e0 1e8 0 0 0)
+RS SRC IN 5e1
+* BL (balun) on IN 0 N_26_11 N_26_13: approximate-class model, not exported
+RB N_26_13 0 1e6
+RT1_A1 N_26_11 T1_A1 2.104416452769921e-1
+RT1_A2 N_26_13 T1_A2 2.104416452769921e-1
+RT1_B1 N_39_11 T1_B1 2.104416452769921e-1
+RT1_B2 N_39_13 T1_B2 2.104416452769921e-1
+BT1_EA T1_EAs 0 V=0.5*(V(T1_A1)+V(T1_A2))-V(0)
+VT1_EA T1_EAs T1_EA 0
+FT1_EA1 T1_A1 0 VT1_EA 1
+FT1_EA2 T1_A2 0 VT1_EA 1
+BT1_EB T1_EBs 0 V=0.5*(V(T1_B1)+V(T1_B2))-V(0)
+VT1_EB T1_EBs T1_EB 0
+FT1_EB1 T1_B1 0 VT1_EB 1
+FT1_EB2 T1_B2 0 VT1_EB 1
+TT1_E T1_EA 0 T1_EB 0 Z0=3.158615814148697e2 TD=2.3673322463744424e-8
+BT1_OA T1_OAs 0 V=0.5*(V(T1_A1)-V(T1_A2))
+VT1_OA T1_OAs T1_OA 0
+FT1_OA1 T1_A1 0 VT1_OA 1
+FT1_OA2 T1_A2 0 VT1_OA -1
+BT1_OB T1_OBs 0 V=0.5*(V(T1_B1)-V(T1_B2))
+VT1_OB T1_OBs T1_OB 0
+FT1_OB1 T1_B1 0 VT1_OB 1
+FT1_OB2 T1_B2 0 VT1_OB -1
+TT1_O T1_OA 0 T1_OB 0 Z0=5.004071846684776e1 TD=2.3673322463744424e-8
+* ANT (antenna) on N_39_11 N_39_13: approximate-class model, not exported
+*#### rf/balun-1-4-folded-dipole-match.bsc
+* A 1:4 balun matching 50 Ω coax to a 200 Ω folded dipole
+* exported by bs-engine for ngspice
+V1 N_6_9 0 DC 0 SIN(0 1e0 4.3392e8 0 0 0)
+RS N_6_9 A 5e1
+* T1 (balun) on A 0 BP N_31_15: approximate-class model, not exported
+* ANT (antenna) on BP N_31_15: approximate-class model, not exported
+RB N_31_15 0 1e6
+*#### rf/bias-tee.bsc
+* Bias tee: combining DC and RF
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 0 SIN(0 1e0 1e7 0 0 0)
+RS SOURCE N_12_19 5e1
+C1 N_12_19 LINE 1e-9
+VDC N_18_9 0 DC 5e0
+L1 N_18_9 LINE 1e-4
+RL LINE 0 5e1
+*#### rf/butterworth-lc-low-pass-7th-order-100mhz-50-ohm.bsc
+* Seventh-order Butterworth LC low-pass filter for 100 MHz in a 50 Ω system
+* exported by bs-engine for ngspice
+V1 SRC 0 DC 0 SIN(0 1e0 5e7 0 0 0)
+RS SRC N_8_8 5e1
+C1 N_8_8 0 1.5e-11
+L2 N_8_8 N_14_8 1e-7
+C3 N_14_8 0 5.6e-11
+L4 N_14_8 N_20_8 1.6e-7
+C5 N_20_8 0 5.6e-11
+L6 N_20_8 LOAD 1e-7
+C7 LOAD 0 1.5e-11
+RL LOAD 0 5e1
+*#### rf/ceramic-resonator-3-pin-8mhz-band-pass-sweep.bsc
+* Three-pin ceramic resonator as a narrow band-pass filter at 8 MHz
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e0 8e6 0 0 0)
+R1 IN N_16_10 1e3
+* X1 (resonator): BVD model, series resonance 7.719298245614035e6 Hz; the engine's start-up kick is not exported
+RX1_ESR N_16_10 x1_rm 1e1
+LX1_LM x1_rm x1_lm 2.1254682699764686e-4
+CX1_CM x1_lm OUT 2e-12
+CX1_C0 N_16_10 OUT 2e-11
+CX1_X0 N_16_10 0 1.5e-11
+RX1_G0 N_16_10 0 1e9
+CX1_X1 OUT 0 1.5e-11
+RX1_G1 OUT 0 1e9
+R2 OUT 0 1e3
+*#### rf/ceramic-resonator-8mhz-impedance-sweep-series-parallel.bsc
+* Impedance of an 8 MHz ceramic resonator: a series resonance and a parallel resonance
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e0 8e6 0 0 0)
+R1 IN A 1e2
+* X1 (resonator): BVD model, series resonance 7.719298245614035e6 Hz; the engine's start-up kick is not exported
+RX1_ESR A x1_rm 1e1
+LX1_LM x1_rm x1_lm 2.1254682699764686e-4
+CX1_CM x1_lm 0 2e-12
+CX1_C0 A 0 2e-11
+*#### rf/colpitts-lc-oscillator-10mhz-bjt.bsc
+* Colpitts LC oscillator at 10 MHz with a bipolar transistor
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 0 PWL(0 0 1e-6 9e0 1e-5 9e0)
+Q1 VCC BASE VE QM_Q1
+RB VCC BASE 1.5e4
+R2 BASE 0 1e4
+CC N_8_14 BASE 1e-9
+L1 N_8_14 0 2.2e-6
+C2 VE 0 2.2e-10
+RE VE 0 2.2e3
+C1 VE BASE 2.2e-10
+CO VE OUT 1e-10
+RL OUT 0 1e3
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### rf/crystal-radio-am-receiver.bsc
+* Crystal-radio style AM receiver (tuned LC, diode detector)
+* exported by bs-engine for ngspice
+V1 N_8_23 0 DC 0 SIN(0 1e0 2e5 0 0 0)
+V2 N_8_13 N_8_23 DC 0 SIN(0 2.5e-1 1.95e5 0 0 0)
+V3 ANTENNA N_8_13 DC 0 SIN(0 2.5e-1 2.05e5 0 0 0)
+CA ANTENNA TUNED 4.7e-11
+L1 TUNED 0 1e-3
+C1 TUNED 0 5.86e-10
+RQ TUNED 0 2e5
+D1 TUNED DETECTED DM_D1
+C2 DETECTED 0 1e-9
+R2 DETECTED 0 1e5
+C3 DETECTED AUDIO 1e-7
+R3 AUDIO 0 8e3
+.model DM_D1 D(IS=2e-7 N=1.05e0 RS=5e0 CJO=1e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=3e1 IBV=1e-3)
+*#### rf/crystal-resonance-sweep.bsc
+* Quartz crystal: series and parallel resonance
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 0 SIN(0 1e0 1e7 0 0 0)
+RS SOURCE IN 5e1
+* X1 (xtal): BVD model, series resonance 9.99847849240333e6 Hz; the engine's start-up kick is not exported
+RX1_ESR IN x1_rm 4e1
+LX1_LM x1_rm x1_lm 3.619715102521442e-2
+CX1_CM x1_lm OUT 7e-15
+CX1_C0 IN OUT 3e-12
+RL OUT 0 5e1
+*#### rf/differential-microstrip-pair-100-ohm-termination-reflections.bsc
+* A 100 Ω differential microstrip pair on FR-4: matched, then with the termination removed
+* exported by bs-engine for ngspice
+VP N_4_6 0 DC 0 PULSE(0 5e-1 2e-9 2e-10 2e-10 1e-8 2e-8)
+VN N_4_16 0 DC 5e-1 PULSE(5e-1 0 2e-9 2e-10 2e-10 1e-8 2e-8)
+RP N_4_6 A1 1e1
+RN N_4_16 N_13_16 1e1
+RT1_A1 A1 T1_A1 3.276190476190477e-1
+RT1_A2 N_13_16 T1_A2 3.276190476190477e-1
+RT1_B1 B1 T1_B1 3.276190476190477e-1
+RT1_B2 B2 T1_B2 3.276190476190477e-1
+BT1_EA T1_EAs 0 V=0.5*(V(T1_A1)+V(T1_A2))-V(0)
+VT1_EA T1_EAs T1_EA 0
+FT1_EA1 T1_A1 0 VT1_EA 1
+FT1_EA2 T1_A2 0 VT1_EA 1
+BT1_EB T1_EBs 0 V=0.5*(V(T1_B1)+V(T1_B2))-V(0)
+VT1_EB T1_EBs T1_EB 0
+FT1_EB1 T1_B1 0 VT1_EB 1
+FT1_EB2 T1_B2 0 VT1_EB 1
+TT1_E T1_EA 0 T1_EB 0 Z0=5.7476542135505866e1 TD=1.2232491010622716e-9
+BT1_OA T1_OAs 0 V=0.5*(V(T1_A1)-V(T1_A2))
+VT1_OA T1_OAs T1_OA 0
+FT1_OA1 T1_A1 0 VT1_OA 1
+FT1_OA2 T1_A2 0 VT1_OA -1
+BT1_OB T1_OBs 0 V=0.5*(V(T1_B1)-V(T1_B2))
+VT1_OB T1_OBs T1_OB 0
+FT1_OB1 T1_B1 0 VT1_OB 1
+FT1_OB2 T1_B2 0 VT1_OB -1
+TT1_O T1_OA 0 T1_OB 0 Z0=4.981830993763493e1 TD=1.1471982654804734e-9
+RT B1 B2 1e2
+*#### rf/ferrite-feedthrough-clean-supply-for-433-mhz-receiver-lna.bsc
+* A ferrite bead and a feed-through capacitor keep switching noise off the supply of a 433 MHz LNA
+* exported by bs-engine for ngspice
+VN RAW 0 DC 3.2e0 PULSE(3.2e0 3.4e0 0 2e-8 2e-8 2.3e-7 5e-7)
+* FB1 (ferrite bead): exported at zero DC bias; the engine derates L and Rp with the DC current
+RFB1_DCR RAW xfb1_bead 1.5e-1
+LFB1_L xfb1_bead NOISE 9.54929658551372e-7
+RFB1_RP xfb1_bead NOISE 9e2
+CFB1_CP xfb1_bead NOISE 2.6525823848649225e-14
+* C3 (feed-through capacitor): the through path split in halves with the capacitor at the middle
+RC3_R1 NOISE xc3_a 5e-3
+LC3_L1 xc3_a xc3_mid 1e-9
+RC3_R2 xc3_mid xc3_b 5e-3
+LC3_L2 xc3_b VCC 1e-9
+C3_C xc3_mid 0 1e-7
+RCB_ESR VCC CB_esr 3e0
+CB CB_esr 0 1e-5
+* PA (rfamp) on N_26_14 N_38_14 VCC 0: approximate-class model, not exported
+* ANT (antenna) on N_26_14: approximate-class model, not exported
+RL N_38_14 0 5e1
+*#### rf/fm-vco-and-frequency-to-voltage.bsc
+* FM generation with a VCO and diode-pump frequency demodulation
+* exported by bs-engine for ngspice
+V1 MESSAGE 0 DC 2.5e0 SIN(2.5e0 1e0 1e3 0 0 0)
+* X1 (vco) on MESSAGE FM 0: approximate-class model, not exported
+C1 FM N_18_9 1e-10
+D1 0 N_18_9 DM_D1
+D2 N_18_9 DEMOD DM_D2
+C2 DEMOD 0 1e-8
+R2 DEMOD 0 2.2e4
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### rf/l-match-50-to-200-ohm.bsc
+* L-network impedance match, 50 Ω to 200 Ω at 10 MHz
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 0 SIN(0 2e0 1e7 0 0 0)
+RS SOURCE LOAD_DIRECT 5e1
+RLD LOAD_DIRECT 0 2e2
+RS2 SOURCE N_12_25 5e1
+L1 N_12_25 LOAD_MATCHED 1.378e-6
+C1 LOAD_MATCHED 0 1.378e-10
+RLM LOAD_MATCHED 0 2e2
+*#### rf/lumped-quarter-wave-transformer.bsc
+* Lumped quarter-wave impedance transformer, 50 Ω to 100 Ω
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 0 SIN(0 2e0 1e7 0 0 0)
+RS SOURCE IN 5e1
+CA IN 0 2.25e-10
+L1 IN LOAD 1.125e-6
+CB LOAD 0 2.25e-10
+RL LOAD 0 1e2
+*#### rf/lumped-wilkinson-power-divider.bsc
+* Lumped-element Wilkinson power divider, 10 MHz
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 0 SIN(0 2e0 1e7 0 0 0)
+RS SOURCE IN 5e1
+CI1 IN 0 4.5e-10
+LA IN PORT_1 1.125e-6
+LB IN PORT_2 1.125e-6
+CA PORT_1 0 2.25e-10
+CB PORT_2 0 2.25e-10
+RI PORT_1 PORT_2 1e2
+R1 PORT_1 0 5e1
+R2 PORT_2 0 5e1
+*#### rf/multiplier-mixer-downconversion.bsc
+* Mixer: multiplier down-conversion (110 kHz RF with 100 kHz LO)
+* exported by bs-engine for ngspice
+VP VCC 0 DC 1.5e1
+VN 0 VEE DC 1.5e1
+VR RF 0 DC 0 SIN(0 1e0 1.1e5 0 0 0)
+VL N_11_17 0 DC 0 SIN(0 1e1 1e5 0 0 0)
+* U1 (mult) on RF 0 N_11_17 0 0 MIXER_OUT VCC VEE: approximate-class model, not exported
+R1 MIXER_OUT IF 1e3
+C1 IF 0 1e-8
+*#### rf/pi-and-t-attenuator-10db.bsc
+* Pi and T resistive attenuators, 10 dB in 50 Ω
+* exported by bs-engine for ngspice
+V1 SOURCE 0 DC 0 SIN(0 2e0 1e6 0 0 0)
+RS1 SOURCE IN_PI 5e1
+R1 IN_PI 0 9.62e1
+R2 IN_PI OUT_PI 7.11e1
+R3 OUT_PI 0 9.62e1
+RL1 OUT_PI 0 5e1
+RS2 SOURCE IN_T 5e1
+R4 IN_T N_18_41 2.6e1
+R5 N_18_41 OUT_T 2.6e1
+R6 N_18_41 0 3.51e1
+RL2 OUT_T 0 5e1
+*#### rf/pi-matching-network-10-to-50-ohm-13-56-mhz.bsc
+* Pi matching network that matches a 10 Ω amplifier output to a 50 Ω load at 13.56 MHz
+* exported by bs-engine for ngspice
+V1 SRC 0 DC 0 SIN(0 1e0 1.356e7 0 0 0)
+RS SRC PA 1e1
+C1 PA 0 2.4e-9
+L1 PA LOAD 1.59e-7
+C2 LOAD 0 1.17e-9
+RL LOAD 0 5e1
+*#### rf/rf-transmitter-pa-pad-dipole.bsc
+* RF transmit chain: power gain block, pad, balun and dipole
+* exported by bs-engine for ngspice
+V1 N_6_9 0 DC 0 SIN(0 1e-2 4.3392e8 0 0 0)
+V5 VCC 0 DC 3.3e0
+RS N_6_9 A 5e1
+* U1 (rfamp) on A B VCC 0: approximate-class model, not exported
+* AT (attenuator) on B C 0: approximate-class model, not exported
+* T1 (balun) on C 0 BP N_56_15: approximate-class model, not exported
+* ANT (antenna) on BP N_56_15: approximate-class model, not exported
+RB N_56_15 0 1e6
+*#### rf/saw-433-mhz-transmitter-harmonic-filter-chip-antenna.bsc
+* A 433.92 MHz transmitter: gain block, 3 dB pad, SAW filter and a chip antenna
+* exported by bs-engine for ngspice
+V1 SRC 0 DC 0 SIN(0 1e0 4.3392e8 0 0 0)
+RS SRC PAIN 5e1
+* PA (rfamp) on PAIN PAOUT VCC 0: approximate-class model, not exported
+VB VCC 0 DC 3.3e0
+* AT (attenuator) on PAOUT SAWIN 0: approximate-class model, not exported
+* F1 (saw) on SAWIN FEED 0: approximate-class model, not exported
+* ANT (antenna) on FEED 0: approximate-class model, not exported
+*#### rf/saw-filter-lna-receiver-chain.bsc
+* 433 MHz receiver front end: SAW filter, low-noise amplifier and attenuator
+* exported by bs-engine for ngspice
+V1 N_6_9 0 DC 0 SIN(0 1e-1 4.3392e8 0 0 0)
+V5 VCC 0 DC 3.3e0
+RS N_6_9 A 5e1
+* F1 (saw) on A B 0: approximate-class model, not exported
+* U1 (rfamp) on B C VCC 0: approximate-class model, not exported
+* AT (attenuator) on C OUT 0: approximate-class model, not exported
+RL OUT 0 5e1
+*#### rf/schottky-diode-rf-limiter-protects-receiver-input.bsc
+* Schottky diode RF limiter that protects a receiver input from a strong signal
+* exported by bs-engine for ngspice
+V1 SRC 0 DC 0 SIN(0 5e0 1e7 0 0 0)
+RS SRC LNA 5e1
+D1 LNA 0 DM_D1
+D2 0 LNA DM_D2
+RL LNA 0 5e1
+.model DM_D1 D(IS=1e-8 N=1e0 RS=5e-1 CJO=1e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-8 N=1e0 RS=5e-1 CJO=1e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### rf/single-diode-mixer.bsc
+* Single-diode mixer
+* exported by bs-engine for ngspice
+VL N_8_13 0 DC 0 SIN(0 2e0 1e6 0 0 0)
+VR N_8_9 N_8_13 DC 0 SIN(0 5e-1 1.1e6 0 0 0)
+RS N_8_9 SUM 5e1
+D1 SUM MIXER DM_D1
+RM MIXER 0 1e3
+RF MIXER IF 1.5e3
+CF IF 0 1e-9
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### rf/transmission-line-open-stub-notch-filter-900mhz.bsc
+* Open transmission-line stub as a notch filter at 900 MHz
+* exported by bs-engine for ngspice
+V1 SRC 0 DC 0 SIN(0 1e0 9e8 0 0 0)
+RS SRC LOAD 5e1
+RL LOAD 0 5e1
+TT1 LOAD 0 N_8_18 0 Z0=5e1 TD=2.779700793317934e-10
+* TP1 (tp) on N_8_18: approximate-class model, not exported
+*#### rf/tuned-if-amplifier-10p7mhz.bsc
+* Tuned IF amplifier at 10.7 MHz
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 9e0
+V1 IN 0 DC 0 SIN(0 5e-3 1.07e7 0 0 0)
+CIN IN N_12_21 1e-9
+R1 VCC N_12_21 3.3e4
+R2 N_12_21 0 1e4
+Q1 COLLECTOR N_12_21 N_17_23 QM_Q1
+RE N_17_23 0 4.7e2
+CE N_17_23 0 1e-8
+L1 VCC COLLECTOR 2.2e-6
+C1 VCC COLLECTOR 1.006e-10
+CO COLLECTOR OUT 1e-9
+RL OUT 0 1e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### rf/varactor-tuned-lc-tank-voltage-controlled-resonance.bsc
+* Varactor-tuned LC tank: a DC voltage moves the resonance from 26 to 46 MHz
+* exported by bs-engine for ngspice
+V1 N_4_8 0 DC 0 SIN(0 1e0 4e7 0 0 0)
+RS N_4_8 TANK 1e4
+L1 TANK 0 1e-6
+CB TANK N_18_12 1e-9
+DV 0 N_18_12 DM_DV
+RT N_18_12 VTUNE 1e5
+VT VTUNE 0 DC 2e0
+.model DM_DV D(IS=1e-14 N=1e0 RS=0 CJO=4e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=3e1 IBV=1e-3)
+*#### rf/vcxo-pull-against-reference-xor-phase-detector.bsc
+* A voltage-controlled crystal oscillator pulled against a reference and an XOR phase detector
+* exported by bs-engine for ngspice
+VS V5 0 DC 5e0
+* XR (xo) on V5 0 REF V5: approximate-class model, not exported
+* XV (xo) on VC 0 VCO V5: approximate-class model, not exported
+VC VC 0 DC 2.5e0 PWL(0 2.5e0 1e-3 2.5e0 1.001e-3 5e0 3.5e-3 5e0)
+* G1 (xor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AG1_ADC [REF VCO] [ag1_i0 ag1_i1] AG1_adc
+BG1_S0 ag1_s0 0 V = tanh((V(REF) - 2.5e0)/5e-2)
+CG1_S0 ag1_s0 0 1e-12
+BG1_S1 ag1_s1 0 V = tanh((V(VCO) - 2.5e0)/5e-2)
+CG1_S1 ag1_s1 0 1e-12
+AG1_G [ag1_i0 ag1_i1] ag1_o0 AG1_g
+AG1_DAC [ag1_o0] [ag1_u0] AG1_dac
+BG1_O0 ag1_v0 0 V = 5e0*(min(max(V(ag1_u0), 0), 1))*(min(max(V(ag1_u0), 0), 1))*(3 - 2*(min(max(V(ag1_u0), 0), 1)))
+RG1_O0 ag1_v0 XOR 5e1
+RF XOR PD 1e4
+CF PD 0 1e-9
+.model AG1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AG1_g d_xor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AG1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)

@@ -1,0 +1,525 @@
+*#### diode-circuits/bat54c-schottky-or-ing-two-supplies.bsc
+* Two supplies OR-ed with a BAT54C common-cathode Schottky pair
+* exported by bs-engine for ngspice
+VU USB 0 DC 5e0 PWL(0 5e0 1e-2 5e0 1.01e-2 0 2e-2 0)
+VB BATT 0 DC 4.2e0
+* D1 (diode2) on USB BATT LOAD: approximate-class model, not exported
+C1 LOAD 0 1e-5
+RL LOAD 0 1e2
+*#### diode-circuits/bav99-series-diode-pair-input-clamp.bsc
+* BAV99 diode pair clamping a sensor input to the supply rails
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+VI SRC 0 DC 0 SIN(0 1.2e1 1e3 0 0 0)
+R1 SRC ADC 1e3
+* D1 (diode2) on 0 ADC VCC: approximate-class model, not exported
+C1 ADC 0 1e-9
+*#### diode-circuits/bridge-lc-choke-input-filter.bsc
+* Full-wave rectifier with LC (choke-input) filter
+* exported by bs-engine for ngspice
+V1 N_8_9 N_10_19 DC 0 SIN(0 2e1 5e1 0 0 0)
+D1 N_8_9 RECT DM_D1
+D2 N_10_19 RECT DM_D2
+D3 0 N_8_9 DM_D3
+D4 0 N_10_19 DM_D4
+RL1_DCR L1_dcr OUT 1e0
+L1 RECT L1_dcr 1e-1
+C1 OUT 0 4.7e-4
+RL OUT 0 3e1
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/bridge-rectifier-filtered.bsc
+* Bridge rectifier with reservoir capacitor
+* exported by bs-engine for ngspice
+V1 AC1 AC2 DC 0 SIN(0 1.7e1 5e1 0 0 0)
+D1 AC1 OUT DM_D1
+D2 AC2 OUT DM_D2
+D3 0 AC1 DM_D3
+D4 0 AC2 DM_D4
+C1 OUT 0 1e-3
+RL OUT 0 3.3e2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/bridge-rectifier-transformer.bsc
+* Mains transformer, bridge and reservoir cap
+* exported by bs-engine for ngspice
+V1 N_2_4 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+RT1_RP N_2_4 XT1_p 1e-6
+RT1_RS A XT1_s 1e-6
+LT1_P XT1_p 0 1e1
+LT1_S XT1_s N_10_8 2.7039999999999998e-2
+KT1 LT1_P LT1_S 9.99e-1
+D1 A VOUT DM_D1
+D3 0 A DM_D3
+D2 N_10_8 VOUT DM_D2
+D4 0 N_10_8 DM_D4
+C1 VOUT 0 1e-3
+RL VOUT 0 1e2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/bulk-capacitor-ripple-current-esr-heating.bsc
+* Bulk capacitor ripple current: the ESR turns it into heat
+* exported by bs-engine for ngspice
+V1 N_6_9 N_8_23 DC 0 SIN(0 1.8e1 5e1 0 0 0)
+RW N_8_23 0 1e-3
+DA1 N_6_9 CAP1 DM_DA1
+DB1 N_8_23 CAP1 DM_DB1
+DC1 N_16_9 N_6_9 DM_DC1
+DD1 N_16_9 N_8_23 DM_DD1
+RCB1_ESR CAP1 CB1_esr 1e-1
+CB1 CB1_esr N_16_9 2.2e-3
+RL1 CAP1 N_16_9 1.5e1
+RG1 N_16_9 0 1e-3
+DA2 N_6_9 CAP2 DM_DA2
+DB2 N_8_23 CAP2 DM_DB2
+DC2 N_32_9 N_6_9 DM_DC2
+DD2 N_32_9 N_8_23 DM_DD2
+RCB2_ESR CAP2 CB2_esr 3e-2
+CB2 CB2_esr N_32_9 2.2e-3
+RL2 CAP2 N_32_9 1.5e1
+RG2 N_32_9 0 1e-3
+.model DM_DA1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DB1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DC1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DD1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DA2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DB2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DC2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DD2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/center-tap-dual-rail-supply.bsc
+* Center-tap transformer, dual-rail supply
+* exported by bs-engine for ngspice
+V1 N_6_17 0 DC 0 SIN(0 3.4e1 5e1 0 0 0)
+* T1 (xfmr_multi) on N_6_17 0 N_16_11 0 N_16_21: approximate-class model, not exported
+D1 N_16_11 N DM_D1
+D2 N_16_21 N DM_D2
+D3 N_2 N_16_11 DM_D3
+D4 N_2 N_16_21 DM_D4
+C1 N 0 1e-3
+R1 N 0 4.7e2
+C2 0 N_2 1e-3
+R2 0 N_2 4.7e2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/center-tapped-full-wave-rectifier-dual-schottky-bat54c.bsc
+* Full-wave rectifier for a 6-0-6 V transformer with one dual Schottky diode (BAT54C class)
+* exported by bs-engine for ngspice
+VA A 0 DC 0 SIN(0 8.485e0 5e1 0 0 0)
+VB B 0 DC 1.0391128090765292e-15 SIN(0 8.485e0 5e1 0 0 1.8e2)
+* D1 (diode2) on AK BK OUT: approximate-class model, not exported
+RWA A AK 5e0
+RWB B BK 5e0
+RC1_ESR OUT C1_esr 1e-1
+C1 C1_esr 0 1e-3
+RL OUT 0 1e2
+*#### diode-circuits/cockcroft-walton-x4.bsc
+* Cockcroft-Walton multiplier, ×4
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e1 1e4 0 0 0)
+C1 IN N_6_2 1e-6
+C3 N_6_2 N_14_2 1e-6
+C2 0 STAGE_2 1e-6
+C4 STAGE_2 VOUT 1e-6
+D1 0 N_6_2 DM_D1
+D2 N_6_2 STAGE_2 DM_D2
+D3 STAGE_2 N_14_2 DM_D3
+D4 N_14_2 VOUT DM_D4
+RL VOUT 0 1e6
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D3 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D4 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/cockcroft-walton-x6.bsc
+* Cockcroft-Walton multiplier, six stages
+* exported by bs-engine for ngspice
+V1 DRIVE 0 DC 0 SIN(0 5e0 5e3 0 0 0)
+D1 0 N_14_9 DM_D1
+C1 N_14_9 DRIVE 2.2e-5
+D2 N_14_9 N2 DM_D2
+C2 N2 0 2.2e-5
+D3 N2 N_30_9 DM_D3
+C3 N_30_9 DRIVE 2.2e-5
+D4 N_30_9 N4 DM_D4
+C4 N4 0 2.2e-5
+D5 N4 N_46_9 DM_D5
+C5 N_46_9 DRIVE 2.2e-5
+D6 N_46_9 OUT DM_D6
+C6 OUT 0 2.2e-5
+RL OUT 0 1e6
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D3 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D4 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D5 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D6 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/crd-555-linear-sawtooth-generator.bsc
+* Linear sawtooth from a 555 timer charged by a current-regulating diode
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 1.5e1
+* X1 (crd) on VCC SAW: approximate-class model, not exported
+* U1 (555): divider 3 x 5e3 ohm, XSPICE set / reset latch (reset below 7e-1 V, trigger below 5e-1 x control, threshold above 1e0 x control), output edge over 1e-7 s
+RU1_R1 VCC N_25_24 5e3
+RU1_R2 N_25_24 au1_mid 5e3
+RU1_R3 au1_mid 0 5e3
+BU1_CR au1_cr 0 V = 7e-1 - (V(VCC) - 0)
+BU1_CT au1_ct 0 V = 5e-1*(V(N_25_24) - 0) - (V(SAW) - 0)
+BU1_CH au1_ch 0 V = (V(SAW) - 0) - 1e0*(V(N_25_24) - 0)
+AU1_ADR [au1_cr] [au1_dr] AU1_adr
+AU1_ADT [au1_ct] [au1_dt] AU1_adt
+AU1_ADH [au1_ch] [au1_dh] AU1_adh
+AU1_OR [au1_dr au1_dt au1_dh] au1_en AU1_or
+AU1_AN [~au1_dr au1_dt] au1_da AU1_and
+AU1_BD au1_da au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SR xu1_sr 0 V = tanh((V(au1_cr))/1e-3)
+CU1_SR xu1_sr 0 1e-12
+BU1_ST xu1_st 0 V = tanh((V(au1_ct))/1e-3)
+CU1_ST xu1_st 0 1e-12
+BU1_SH xu1_sh 0 V = tanh((V(au1_ch))/1e-3)
+CU1_SH xu1_sh 0 1e-12
+BU1_O au1_oi 0 V = 1e-1 + ((0.5*((V(VCC) - 0 - 1.7e0) + (0) + sqrt(((V(VCC) - 0 - 1.7e0) - (0))*((V(VCC) - 0 - 1.7e0) - (0)) + 5e-2*5e-2))) - 1e-1)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi OUT 1e1
+BU1_D SAW 0 I = ((1-(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1))))/1e1 + 1e-9)*(V(SAW) - 0)
+BU1_Q VCC 0 I = 3e-3*(min(max((V(VCC) - 0 - 1.2)/1,0),1)*min(max((V(VCC) - 0 - 1.2)/1,0),1)*(3-2*min(max((V(VCC) - 0 - 1.2)/1,0),1))) + ((((V(au1_oi) - V(OUT))/1e1)) > 0 ? ((((V(au1_oi) - V(OUT))/1e1)) < 1e-6 ? (((V(au1_oi) - V(OUT))/1e1))*(((V(au1_oi) - V(OUT))/1e1))/(2*1e-6) : (((V(au1_oi) - V(OUT))/1e1)) - 0.5*1e-6) : 0)
+C1 SAW 0 1e-7
+C2 N_25_24 0 1e-8
+* TP1 (tp) on OUT: approximate-class model, not exported
+.model AU1_adr adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adt adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adh adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### diode-circuits/crd-led-constant-current-supply-sweep.bsc
+* LED string with a current-regulating diode over a wide supply range
+* exported by bs-engine for ngspice
+VS VIN 0 DC 8e0 PWL(0 8e0 2e-2 2.8e1)
+* X1 (crd) on VIN A: approximate-class model, not exported
+D1 A N_16_16 DM_D1
+D2 N_16_16 N_16_21 DM_D2
+D3 N_16_21 0 DM_D3
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### diode-circuits/crd-zener-reference-wide-input-range.bsc
+* Zener reference fed by a current-regulating diode over a 8 to 30 V input
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 8e0 PWL(0 8e0 2e-2 3e1)
+* X1 (crd) on VIN REF: approximate-class model, not exported
+DZ 0 REF DM_DZ
+RL REF 0 2e3
+.model DM_DZ D(IS=1e-14 N=1.5e0 RS=8e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+*#### diode-circuits/dc-restorer-biased.bsc
+* Clamper (DC restorer) with positive bias
+* exported by bs-engine for ngspice
+V1 IN 0 DC -3e0 PULSE(-3e0 3e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+C1 IN OUT 1e-6
+D1 N_14_19 OUT DM_D1
+VB1 N_14_19 0 DC 2e0
+RL OUT 0 1e5
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-and-gate.bsc
+* Diode AND gate
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.49999e-4 5e-4)
+VCC VCC 0 DC 5e0
+R1 VCC Y 4.7e3
+D1 Y A DM_D1
+D2 Y B DM_D2
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-biased-clipper.bsc
+* Biased diode clipper (+3 V / -2 V)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e1 1e3 0 0 0)
+R1 IN OUT 1e3
+D1 OUT N_16_8 DM_D1
+VB1 N_16_8 0 DC 3e0
+D2 N_16_29 OUT DM_D2
+VB2 0 N_16_29 DC 2e0
+RL OUT 0 1e5
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-clamper.bsc
+* Positive clamper (DC restorer)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 5e0 1e3 0 0 0)
+C1 IN OUT 1e-5
+D1 0 OUT DM_D1
+RL OUT 0 1e5
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-clipper.bsc
+* Diode clipper (limiter)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 5e0 1e3 0 0 0)
+R1 IN OUT 1e3
+D1 OUT 0 DM_D1
+D2 0 OUT DM_D2
+RL OUT 0 1e5
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-iv-curve.bsc
+* Diode I-V curve (triangle sweep)
+* exported by bs-engine for ngspice
+V1 IN 0 DC -1e0 PULSE(-1e0 1e0 0 5e-3 5e-3 0 1e-2)
+R1 IN DIODE 1e1
+D1 DIODE 0 DM_D1
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-limiter-opamp-input.bsc
+* Back-to-back diode input limiter
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e1 1e3 0 0 0)
+R1 IN LIMITED 1e3
+D1 LIMITED 0 DM_D1
+D2 0 LIMITED DM_D2
+* U1 (opamp): behavioural op-amp, gain 1e6 gbw 1e7 slew 1e7 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))*tanh(1e6*(V(LIMITED) - V(N_28_7) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 1e-1*(V(N_28_7) - V(xu1_vt))
+BU1_OUT N_28_7 0 I = V(xu1_io)
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-or-gate.bsc
+* Diode OR gate
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.49999e-4 5e-4)
+D1 A Y DM_D1
+D2 B Y DM_D2
+RL Y 0 1e4
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/diode-reverse-recovery.bsc
+* Diode reverse recovery
+* exported by bs-engine for ngspice
+V1 IN 0 DC -5e0 PULSE(-5e0 5e0 0 1e-9 1e-9 1e-6 2e-6)
+R1 IN RECTIFIER 5e2
+D1 RECTIFIER 0 DM_D1
+R2 IN SCHOTTKY 5e2
+D2 SCHOTTKY 0 DM_D2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=2e-7 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=2e-7 N=1.05e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### diode-circuits/full-wave-center-tap.bsc
+* Full-wave rectifier, centre-tapped winding
+* exported by bs-engine for ngspice
+V1 TOP 0 DC 0 SIN(0 1.7e1 5e1 0 0 0)
+V2 0 N_4_10 DC 0 SIN(0 1.7e1 5e1 0 0 0)
+D1 TOP VOUT DM_D1
+D2 N_4_10 VOUT DM_D2
+C1 VOUT 0 4.7e-4
+RL VOUT 0 2.2e2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/half-wave-rectifier-filtered.bsc
+* Half-wave rectifier with reservoir capacitor
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1.2e1 5e1 0 0 0)
+D1 IN OUT DM_D1
+C1 OUT 0 4.7e-4
+RL OUT 0 2.2e2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/half-wave-rectifier.bsc
+* Half-wave rectifier with reservoir cap
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1.5e1 5e1 0 0 0)
+D1 IN VOUT DM_D1
+C1 VOUT 0 1e-4
+RL VOUT 0 1e3
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/led-colors-forward-voltage.bsc
+* LED colours: forward voltage and current
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+RR VCC RED 2.2e2
+DLEDR RED 0 DM_DLEDR
+RG VCC GREEN 2.2e2
+DLEDG GREEN 0 DM_DLEDG
+RB VCC BLUE 2.2e2
+DLEDB BLUE 0 DM_DLEDB
+.model DM_DLEDR D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLEDG D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLEDB D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### diode-circuits/ntc-inrush-current-limiter-bridge-rectifier-bulk-capacitor.bsc
+* NTC inrush limiter in front of a bridge rectifier and a 2200 µF bulk capacitor, against a plain jumper
+* exported by bs-engine for ngspice
+VA N_4_10 N_4_14 DC 2.4e1 SIN(0 2.4e1 5e1 0 0 9e1)
+RSA N_4_10 N_12_10 2e-1
+* NT (ntc) on N_12_10 N_18_10: approximate-class model, not exported
+* BRA (bridge) on N_18_10 N_4_14 DC_A 0: approximate-class model, not exported
+RCBA_ESR DC_A CBA_esr 5e-2
+CBA CBA_esr 0 2.2e-3 IC=0
+RLA DC_A 0 1e2
+VB N_4_28 N_4_32 DC 2.4e1 SIN(0 2.4e1 5e1 0 0 9e1)
+RSB N_4_28 N_12_28 2e-1
+* JP (jumper) on N_12_28 N_18_28: approximate-class model, not exported
+* BRB (bridge) on N_18_28 N_4_32 DC_B 0: approximate-class model, not exported
+RCBB_ESR DC_B CBB_esr 5e-2
+CBB CBB_esr 0 2.2e-3 IC=0
+RLB DC_B 0 1e2
+*#### diode-circuits/peak-detector-diode.bsc
+* Diode peak detector
+* exported by bs-engine for ngspice
+V1 N_8_13 0 DC 0 SIN(0 2e0 5e2 0 0 0)
+V2 IN N_8_13 DC 0 SIN(0 2e0 1e4 0 0 0)
+D1 IN PEAK DM_D1
+C1 PEAK 0 1e-7
+R1 PEAK 0 1e5
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/polarity-guard-bridge.bsc
+* Polarity-guard diode bridge
+* exported by bs-engine for ngspice
+V1 IN N_6_7 DC -9e0 PULSE(-9e0 9e0 0 1e-9 1e-9 9.999999e-3 2e-2)
+D1 IN LOAD DM_D1
+D2 N_6_7 LOAD DM_D2
+D3 0 IN DM_D3
+D4 0 N_6_7 DM_D4
+RL LOAD 0 4.7e2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/rectifier-ripple-vs-capacitance.bsc
+* Ripple versus reservoir capacitance
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 0 SIN(0 1.2e1 5e1 0 0 0)
+DA N_8_9 N100_F DM_DA
+CA N100_F 0 1e-4
+RA N100_F 0 2.2e2
+DB N_8_9 N470_F DM_DB
+CB N470_F 0 4.7e-4
+RB N470_F 0 2.2e2
+DC N_8_9 N2_2MF DM_DC
+CC N2_2MF 0 2.2e-3
+RC N2_2MF 0 2.2e2
+.model DM_DA D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DB D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DC D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/relay-coil-flyback-diode-vs-resistor-vs-zener-release-time.bsc
+* Relay coil flyback protection: a diode alone, with a resistor and with a zener, compared on release time and spike
+* exported by bs-engine for ngspice
+V12 N_4_2 0 DC 1.2e1
+VG N_2_16 0 DC 0 PWL(0 0 1e-4 5e0 6e-3 5e0 6.01e-3 0 1.4e-2 0)
+RLA_DCR LA_dcr SW_A 1e2
+LA N_4_2 LA_dcr 1e-1
+MQA SW_A N_2_16 0 0 MM_MQA L=1e-4 W=1e-4
+DQA_BODY 0 SW_A DBODY_MQA
+CQA_GS N_2_16 0 1.5e-9
+CQA_GD N_2_16 SW_A 1.5e-10
+DA SW_A N_4_2 DM_DA
+RLB_DCR LB_dcr SW_B 1e2
+LB N_4_2 LB_dcr 1e-1
+MQB SW_B N_2_16 0 0 MM_MQB L=1e-4 W=1e-4
+DQB_BODY 0 SW_B DBODY_MQB
+CQB_GS N_2_16 0 1.5e-9
+CQB_GD N_2_16 SW_B 1.5e-10
+RB SW_B N_26_6 2.2e2
+DB N_26_6 N_4_2 DM_DB
+RLC_DCR LC_dcr SW_C 1e2
+LC N_4_2 LC_dcr 1e-1
+MQC SW_C N_2_16 0 0 MM_MQC L=1e-4 W=1e-4
+DQC_BODY 0 SW_C DBODY_MQC
+CQC_GS N_2_16 0 1.5e-9
+CQC_GD N_2_16 SW_C 1.5e-10
+DZC N_38_6 SW_C DM_DZC
+DC N_38_6 N_4_2 DM_DC
+.model MM_MQA NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQA D(IS=1e-12 N=1)
+.model DM_DA D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model MM_MQB NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQB D(IS=1e-12 N=1)
+.model DM_DB D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model MM_MQC NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQC D(IS=1e-12 N=1)
+.model DM_DZC D(IS=1e-14 N=1.5e0 RS=5e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=2.7e1 IBV=5e-3)
+.model DM_DC D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### diode-circuits/schottky-vs-silicon-drop.bsc
+* Schottky versus silicon forward drop
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+RA VCC RECTIFIER 4.7e2
+DA RECTIFIER 0 DM_DA
+RB VCC SIGNAL 4.7e2
+DB SIGNAL 0 DM_DB
+RC VCC SCHOTTKY 4.7e2
+DC SCHOTTKY 0 DM_DC
+.model DM_DA D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_DB D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_DC D(IS=2e-7 N=1.05e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### diode-circuits/tvs-diode-load-dump-surge-clamp-12v-electronics.bsc
+* TVS diode against a 60 V load-dump surge on a 12 V vehicle rail, with the unprotected load for comparison
+* exported by bs-engine for ngspice
+VA N_4_6 0 DC 1.38e1 PWL(0 1.38e1 5e-3 1.38e1 5.01e-3 6e1 1.5e-2 6e1 1.501e-2 1.38e1 2e-2 1.38e1)
+RSA N_4_6 LOAD_A 2e0
+RLA LOAD_A 0 1e2
+DTV 0 LOAD_A DM_DTV
+VB N_4_24 0 DC 1.38e1 PWL(0 1.38e1 5e-3 1.38e1 5.01e-3 6e1 1.5e-2 6e1 1.501e-2 1.38e1 2e-2 1.38e1)
+RSB N_4_24 LOAD_B 2e0
+RLB LOAD_B 0 1e2
+.model DM_DTV D(IS=1e-14 N=1.5e0 RS=8e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=2.67e1 IBV=5e-3)
+*#### diode-circuits/voltage-doubler.bsc
+* Half-wave voltage doubler
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e1 1e3 0 0 0)
+C1 IN CLAMP 1e-5
+D1 0 CLAMP DM_D1
+D2 CLAMP VOUT DM_D2
+C2 VOUT 0 1e-5
+RL VOUT 0 1e4
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### diode-circuits/zener-double-clipper.bsc
+* Zener clipper, 5.1 V both ways
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1.2e1 1e3 0 0 0)
+R1 IN OUT 1e3
+DZ1 N_20_9 OUT DM_DZ1
+DZ2 N_20_9 0 DM_DZ2
+RL OUT 0 1e4
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=8e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+.model DM_DZ2 D(IS=1e-14 N=1.5e0 RS=8e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+*#### diode-circuits/zener-iv-curve.bsc
+* Zener I-V curve (triangle sweep)
+* exported by bs-engine for ngspice
+V1 IN 0 DC -1e1 PULSE(-1e1 1e1 0 5e-3 5e-3 0 1e-2)
+R1 IN ZENER 1e2
+DZ1 ZENER 0 DM_DZ1
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=8e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+*#### diode-circuits/zener-regulator-load-step.bsc
+* Zener regulator with load step
+* exported by bs-engine for ngspice
+V1 N_8_11 0 DC 1.2e1
+RS N_8_11 OUT 3.3e2
+DZ1 0 OUT DM_DZ1
+RL1 OUT 0 2e3
+BSW OUT N_24_11 I=V(OUT,N_24_11)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(LOAD_CTL,0)-(1.5e0))/(1e0),0),1)*min(max((V(LOAD_CTL,0)-(1.5e0))/(1e0),0),1)*(3-2*min(max((V(LOAD_CTL,0)-(1.5e0))/(1e0),0),1)))
+RL2 N_24_11 0 6.67e2
+VP LOAD_CTL 0 DC 0 PULSE(0 5e0 0 1e-6 1e-6 5e-3 1e-2)
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=6e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+*#### diode-circuits/zener-shunt-regulator.bsc
+* Zener shunt regulator
+* exported by bs-engine for ngspice
+V1 IN 0 DC 1.2e1 SIN(1.2e1 1e0 1e2 0 0 0)
+R1 IN VOUT 2.2e2
+D1 0 VOUT DM_D1
+RL VOUT 0 4.7e2
+.model DM_D1 D(IS=1e-14 N=1.5e0 RS=5e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)

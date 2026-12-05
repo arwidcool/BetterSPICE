@@ -1,0 +1,178 @@
+*#### mixed-signal/deadtime-half-bridge.bsc
+* Dead-time generator driving a half-bridge
+* exported by bs-engine for ngspice
+VPWM N_2_22 0 DC 0 PULSE(0 5e0 0 1e-8 1e-8 5e-6 1e-5)
+* U1 (deadtime): Schmitt input, outA/outB complementary with 2e-7 dead time
+RU1_IN N_2_22 0 1e9
+VU1_VS xu1_vs 0 DC 1
+SU1_SW xu1_vs xu1_s N_2_22 0 SW_SU1
+RU1_PD xu1_s 0 1e3
+TU1_DLY xu1_s 0 xu1_sd 0 Z0=1e3 TD=2e-7
+RU1_LD xu1_sd 0 1e3
+BU1_TA xu1_ta 0 V = min(V(xu1_s), V(xu1_sd))
+BU1_EA 0 xu1_ea I = 9.999999999999999e-5*min(max((V(xu1_ta) - V(xu1_ea))/1e-3, -1), 1)
+CU1_EA xu1_ea 0 1e-12
+BU1_OA xu1_oa 0 V = 5e0*min(max(V(xu1_ea),0),1)*min(max(V(xu1_ea),0),1)*(3-2*min(max(V(xu1_ea),0),1))
+RU1_RA HIN xu1_oa 5e1
+BU1_TB xu1_tb 0 V = min(1 - V(xu1_s), 1 - V(xu1_sd))
+BU1_EB 0 xu1_eb I = 9.999999999999999e-5*min(max((V(xu1_tb) - V(xu1_eb))/1e-3, -1), 1)
+CU1_EB xu1_eb 0 1e-12
+BU1_OB xu1_ob 0 V = 5e0*min(max(V(xu1_eb),0),1)*min(max(V(xu1_eb),0),1)*(3-2*min(max(V(xu1_eb),0),1))
+RU1_RB LIN xu1_ob 5e1
+M1 N_20_2 N_17_7 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW N_20_2 DBODY_M1
+CM1_GS N_17_7 SW 1.5e-9
+CM1_GD N_17_7 N_20_2 1.5e-10
+M2 SW N_17_15 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 SW DBODY_M2
+CM2_GS N_17_15 0 1.5e-9
+CM2_GD N_17_15 SW 1.5e-10
+E1 N_15_7 SW HIN 0 2.4e0
+RG1 N_15_7 N_17_7 4.7e0
+E2 N_15_15 0 LIN 0 2.4e0
+RG2 N_15_15 N_17_15 4.7e0
+RL1_DCR L1_dcr VOUT 2e-2
+L1 SW L1_dcr 4.7e-5
+RC1_ESR VOUT C1_esr 1e-2
+C1 C1_esr 0 4.7e-5
+RL VOUT 0 6e0
+VIN N_20_2 0 DC 2.4e1
+.model SW_SU1 SW(VT=2.5e0 VH=5e-2 RON=1e-3 ROFF=1e12)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### mixed-signal/digital-pid-motor-speed.bsc
+* Digital PID block holding a motor’s speed
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+RA N_2_2 N_16_5 1e0
+LA N_16_5 N_16_8 1e-3
+E1 N_16_8 N_10_13 SPEED 0 1e0
+RSN N_10_13 N_10_17 1e1
+CSN N_10_17 0 1e-7
+DF N_10_13 N_2_2 DM_DF
+M1 N_10_13 PWM IM IM MM_M1 L=1e-4 W=1e-4
+DM1_BODY IM N_10_13 DBODY_M1
+CM1_GS PWM IM 1.5e-9
+CM1_GD PWM N_10_13 1.5e-10
+RS IM 0 1e-1
+E2 N_30_4 0 IM 0 5e2
+RM N_30_4 SPEED 1e4
+CM SPEED 0 1e-5 IC=0
+RT SPEED TACH 3e5
+RB TACH 0 1e5
+* U1 (pid) on TACH SETPOINT DUTY 0: approximate-class model, not exported
+VSP SETPOINT 0 DC 1e0 PWL(0 1e0 5e-1 1e0 5.01e-1 2e0 1e0 2e0 1.001e0 1e0 1.5e0 1e0)
+* U2 (pwmgen): sawtooth 0 to 5e0 at 2e3 Hz against the control input
+VU2_SAW xu2_saw 0 DC 0 PULSE(0 5e0 0 4.99999e-4 1e-9 0 5e-4)
+BU2_LVL xu2_lvl 0 V = min(max(1e0*(V(DUTY) - V(xu2_saw))/4.9999999999999996e-6, 0), 1)
+BU2_E 0 xu2_e I = 1e-6*min(max((V(xu2_lvl) - V(xu2_e))/1e-3, -1), 1)
+CU2_E xu2_e 0 1e-12
+BU2_PWM xu2_int 0 V = 5e0*min(max(V(xu2_e),0),1)*min(max(V(xu2_e),0),1)*(3-2*min(max(V(xu2_e),0),1))
+RU2_OUT PWM xu2_int 1e1
+.model DM_DF D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+*#### mixed-signal/fsm-traffic-light.bsc
+* State machine traffic light with pedestrian button
+* exported by bs-engine for ngspice
+VBTN BTN 0 DC 0 PWL(0 0 1e-1 0 1.001e-1 5e0 1.05e-1 5e0 1.051e-1 0 3e-1 0)
+* U1 (fsm) on BTN RED YELLOW GREEN 0: approximate-class model, not exported
+R1 RED N_28_13 3.3e2
+D1 N_28_13 0 DM_D1
+R2 YELLOW N_24_15 3.3e2
+D2 N_24_15 0 DM_D2
+R3 GREEN N_20_17 3.3e2
+D3 N_20_17 0 DM_D3
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### mixed-signal/pll-lock.bsc
+* PLL locking a VCO to 10× the reference
+* exported by bs-engine for ngspice
+VREF REF 0 DC 0 PULSE(0 5e0 0 1e-8 1e-8 5e-5 1e-4)
+* U1 (pfd) on REF FB UP DN 0: approximate-class model, not exported
+* U2 (opamp): behavioural op-amp, gain 2e5 gbw 1e6 slew 1e6 rail 0
+BU2_DRV 0 xu2_pole I = ((max(3.183098861837907e4, 1.05*max(abs(V(V5)), abs(0))))*tanh(2e5*(V(N_20_13) - V(N_20_7) + 0)/(max(3.183098861837907e4, 1.05*max(abs(V(V5)), abs(0))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 3.183098861837907e-2
+BU2_HI xu2_hi 0 V = V(V5) - 0
+BU2_LO xu2_lo 0 V = 0 + 0
+BU2_WND xu2_pole 0 I = (max(3.183098861837907e4, 1.05*max(abs(V(V5)), abs(0))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(VCTRL) - V(xu2_vt))
+BU2_OUT VCTRL 0 I = V(xu2_io)
+BU2_VP V5 0 I = 1e-3*((max(min(V(V5) - 0 - 0.5, 1), 0))*(max(min(V(V5) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V5) - 0 - 0.5, 1), 0)))) + ((-V(xu2_io)) > 0 ? ((-V(xu2_io)) < 1e-6 ? (-V(xu2_io))*(-V(xu2_io))/(2*1e-6) : (-V(xu2_io)) - 0.5*1e-6) : 0)
+R1B DN N_20_7 1e4
+R2B N_20_7 N_24_7 4.7e3
+CB N_24_7 VCTRL 1e-7
+R1A UP N_20_13 1e4
+R2A N_20_13 N_20_18 4.7e3
+CA N_20_18 0 1e-7
+* U3 (vco) on VCTRL FOUT 0: approximate-class model, not exported
+* U4 (divider) on FOUT FB 0: approximate-class model, not exported
+VCC V5 0 DC 5e0
+*#### mixed-signal/sar-adc-dac-round-trip.bsc
+* SAR ADC to DAC round trip (8 bit)
+* exported by bs-engine for ngspice
+VIN VIN 0 DC 2.5e0 SIN(2.5e0 2e0 5e1 0 0 0)
+VCLK CLOCK 0 DC 0 PULSE(0 5e0 0 1e-8 1e-8 2.5e-4 5e-4)
+* U1 (adc) on VIN CLOCK D0_LSB N_17_7 N_17_9 N_17_11 N_17_13 N_17_15 N_17_17 D7_MSB 0: approximate-class model, not exported
+* U2 (dac) on D0_LSB N_17_7 N_17_9 N_17_11 N_17_13 N_17_15 N_17_17 D7_MSB VDAC 0: approximate-class model, not exported
+RF VDAC VREC 1e4
+CF VREC 0 1e-7
+*#### mixed-signal/softstart-uvlo-sequencing.bsc
+* UVLO and soft-start power sequencing
+* exported by bs-engine for ngspice
+VIN VIN 0 DC 0 PWL(0 0 1e-2 1.2e1 3e-2 1.2e1 4e-2 0 4.5e-2 0)
+* U1 (uvlo) on VIN EN1 0: approximate-class model, not exported
+* U2 (softstart) on EN1 N_23_6 0: approximate-class model, not exported
+* U3 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 1e-1
+BU3_DRV 0 xu3_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VIN)), abs(0))))*tanh(1e5*(V(N_23_6) - V(RAIL1) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VIN)), abs(0))))))
+RU3_POLE xu3_pole 0 1
+CU3_POLE xu3_pole 0 1.5915494309189534e-2
+BU3_HI xu3_hi 0 V = V(VIN) - 1e-1
+BU3_LO xu3_lo 0 V = 0 + 1e-1
+BU3_WND xu3_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VIN)), abs(0))))/1e-2*(1e-2*(max((V(xu3_pole) - (V(xu3_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu3_pole) - (V(xu3_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu3_lo) - 0.2) - V(xu3_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu3_lo) - 0.2) - V(xu3_pole))/1e-2)))))
+BU3_W xu3_w 0 V = min(max(0.5*1e-1, 1e-3), 0.02*max(abs(V(xu3_hi) - V(xu3_lo)), 0.1))
+BU3_VT xu3_vt 0 V = (V(xu3_hi) - V(xu3_lo)) > 0 ? (0.5*((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) + V(xu3_hi) - sqrt(((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) - V(xu3_hi))*((0.5*(V(xu3_pole) + V(xu3_lo) + sqrt((V(xu3_pole) - V(xu3_lo))*(V(xu3_pole) - V(xu3_lo)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) - V(xu3_hi)) + min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))*min(V(xu3_w), 0.25*(V(xu3_hi) - V(xu3_lo)))))) : 0.5*(V(xu3_lo) + V(xu3_hi))
+BU3_IO xu3_io 0 V = 2e-2*(V(N_30_7) - V(xu3_vt))
+BU3_OUT N_30_7 0 I = V(xu3_io)
+BU3_VP VIN 0 I = 1e-3*((max(min(V(VIN) - 0 - 0.5, 1), 0))*(max(min(V(VIN) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VIN) - 0 - 0.5, 1), 0)))) + ((-V(xu3_io)) > 0 ? ((-V(xu3_io)) < 1e-6 ? (-V(xu3_io))*(-V(xu3_io))/(2*1e-6) : (-V(xu3_io)) - 0.5*1e-6) : 0)
+Q1 VIN N_30_7 RAIL1 QM_Q1
+R1L RAIL1 0 1e2
+* U4 (uvlo) on RAIL1 EN2 0: approximate-class model, not exported
+* U5 (softstart) on EN2 N_23_14 0: approximate-class model, not exported
+* U6 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e6 rail 1e-1
+BU6_DRV 0 xu6_pole I = ((max(1.5915494309189535e4, 1.05*max(abs(V(VIN)), abs(0))))*tanh(1e5*(V(N_23_14) - V(RAIL2) + 0)/(max(1.5915494309189535e4, 1.05*max(abs(V(VIN)), abs(0))))))
+RU6_POLE xu6_pole 0 1
+CU6_POLE xu6_pole 0 1.5915494309189534e-2
+BU6_HI xu6_hi 0 V = V(VIN) - 1e-1
+BU6_LO xu6_lo 0 V = 0 + 1e-1
+BU6_WND xu6_pole 0 I = (max(1.5915494309189535e4, 1.05*max(abs(V(VIN)), abs(0))))/1e-2*(1e-2*(max((V(xu6_pole) - (V(xu6_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu6_pole) - (V(xu6_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu6_lo) - 0.2) - V(xu6_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu6_lo) - 0.2) - V(xu6_pole))/1e-2)))))
+BU6_W xu6_w 0 V = min(max(0.5*1e-1, 1e-3), 0.02*max(abs(V(xu6_hi) - V(xu6_lo)), 0.1))
+BU6_VT xu6_vt 0 V = (V(xu6_hi) - V(xu6_lo)) > 0 ? (0.5*((0.5*(V(xu6_pole) + V(xu6_lo) + sqrt((V(xu6_pole) - V(xu6_lo))*(V(xu6_pole) - V(xu6_lo)) + min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))*min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))))) + V(xu6_hi) - sqrt(((0.5*(V(xu6_pole) + V(xu6_lo) + sqrt((V(xu6_pole) - V(xu6_lo))*(V(xu6_pole) - V(xu6_lo)) + min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))*min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))))) - V(xu6_hi))*((0.5*(V(xu6_pole) + V(xu6_lo) + sqrt((V(xu6_pole) - V(xu6_lo))*(V(xu6_pole) - V(xu6_lo)) + min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))*min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))))) - V(xu6_hi)) + min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))*min(V(xu6_w), 0.25*(V(xu6_hi) - V(xu6_lo)))))) : 0.5*(V(xu6_lo) + V(xu6_hi))
+BU6_IO xu6_io 0 V = 2e-2*(V(N_30_15) - V(xu6_vt))
+BU6_OUT N_30_15 0 I = V(xu6_io)
+BU6_VP VIN 0 I = 1e-3*((max(min(V(VIN) - 0 - 0.5, 1), 0))*(max(min(V(VIN) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VIN) - 0 - 0.5, 1), 0)))) + ((-V(xu6_io)) > 0 ? ((-V(xu6_io)) < 1e-6 ? (-V(xu6_io))*(-V(xu6_io))/(2*1e-6) : (-V(xu6_io)) - 0.5*1e-6) : 0)
+Q2 VIN N_30_15 RAIL2 QM_Q2
+R2L RAIL2 0 6.6e1
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model QM_Q2 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+*#### mixed-signal/star-ground-return-net-tie.bsc
+* Star ground: analog and digital returns meet at one 3-pin net tie
+* exported by bs-engine for ngspice
+V9 V9 0 DC 9e0
+RA V9 GA 9e3
+RB V9 GB 4.5e1
+RWA_DCR LWA_dcr STAR 1.2314285714285712e-1
+LWA GA LWA_dcr 1.6812647661306396e-6
+RWB_DCR LWB_dcr STAR 1.2314285714285712e-1
+LWB GB LWB_dcr 1.6812647661306396e-6
+* NT1 (net_tie) on STAR STAR STAR: approximate-class model, not exported
+RWS_DCR LWS_dcr 0 1.1493333333333334e-3
+LWS STAR LWS_dcr 9.83589951083731e-8
+* TP1 (tp) on GA: approximate-class model, not exported
+* TP2 (tp) on GB: approximate-class model, not exported

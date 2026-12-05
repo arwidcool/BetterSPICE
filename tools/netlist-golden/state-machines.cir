@@ -1,0 +1,211 @@
+*#### state-machines/combination-lock-fsm.bsc
+* Combination lock (2-1-3)
+* exported by bs-engine for ngspice
+V1 K1 0 DC 0 PWL(0 0 1.8e-2 0 1.8001999999999997e-2 5e0 1.805e-2 5e0 1.8052e-2 0 4e-2 0)
+V2 K2 0 DC 0 PWL(0 0 3e-3 0 3.002e-3 5e0 3.05e-3 5e0 3.052e-3 0 1.4e-2 0 1.4002e-2 5e0 1.405e-2 5e0 1.4052e-2 0 4e-2 0)
+V3 K3 0 DC 0 PWL(0 0 8e-3 0 8.002e-3 5e0 8.05e-3 5e0 8.052e-3 0 2.2e-2 0 2.2001999999999997e-2 5e0 2.205e-2 5e0 2.2052e-2 0 4e-2 0)
+* U1 (fsm) on K1 K2 K3 PROGRESS UNLOCK 0: approximate-class model, not exported
+RD1 PROGRESS N_40_16 3.3e2
+D1 N_40_16 0 DM_D1
+RD2 UNLOCK N_40_20 3.3e2
+D2 N_40_20 0 DM_D2
+.model DM_D1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/elevator-door-controller.bsc
+* Elevator door controller
+* exported by bs-engine for ngspice
+VB OPEN 0 DC 0 PWL(0 0 2e-3 0 2.002e-3 5e0 2.5e-3 5e0 2.502e-3 0 4e-2 0)
+VS SENSOR 0 DC 0 PWL(0 0 1.15e-2 0 1.1502e-2 5e0 1.25e-2 5e0 1.2502e-2 0 4e-2 0)
+* U1 (fsm) on OPEN SENSOR MOTOR_OPEN MOTOR_CLOSE 0: approximate-class model, not exported
+RD1 MOTOR_OPEN N_34_14 3.3e2
+D1 N_34_14 0 DM_D1
+RD2 MOTOR_CLOSE N_34_18 3.3e2
+D2 N_34_18 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/knight-rider-scanner.bsc
+* Knight Rider scanner
+* exported by bs-engine for ngspice
+* U1 (fsm) on 0 L0 L1 L2 L3 L4 L5 0: approximate-class model, not exported
+RD1 L0 N_34_10 3.3e2
+D1 N_34_10 0 DM_D1
+RD2 L1 N_34_14 3.3e2
+D2 N_34_14 0 DM_D2
+RD3 L2 N_34_18 3.3e2
+D3 N_34_18 0 DM_D3
+RD4 L3 N_34_22 3.3e2
+D4 N_34_22 0 DM_D4
+RD5 L4 N_34_26 3.3e2
+D5 N_34_26 0 DM_D5
+RD6 L5 N_34_30 3.3e2
+D6 N_34_30 0 DM_D6
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/led-dice-fsm.bsc
+* Electronic dice
+* exported by bs-engine for ngspice
+VR ROLL 0 DC 0 PWL(0 0 2e-3 0 2.002e-3 5e0 6.37e-3 5e0 6.372e-3 0 1.4e-2 0 1.4002e-2 5e0 2.213e-2 5e0 2.2132e-2 0 3e-2 0)
+* U1 (fsm) on ROLL TL TR ML C MR BL BR 0: approximate-class model, not exported
+RD1 TL N_34_10 3.3e2
+D1 N_34_10 0 DM_D1
+RD2 TR N_34_14 3.3e2
+D2 N_34_14 0 DM_D2
+RD3 ML N_34_18 3.3e2
+D3 N_34_18 0 DM_D3
+RD4 C N_34_22 3.3e2
+D4 N_34_22 0 DM_D4
+RD5 MR N_34_26 3.3e2
+D5 N_34_26 0 DM_D5
+RD6 BL N_34_30 3.3e2
+D6 N_34_30 0 DM_D6
+RD7 BR N_34_34 3.3e2
+D7 N_34_34 0 DM_D7
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D7 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/pedestrian-crossing-controller.bsc
+* Pedestrian crossing controller
+* exported by bs-engine for ngspice
+VR REQ 0 DC 0 PWL(0 0 5e-3 0 5.002e-3 5e0 5.5e-3 5e0 5.502e-3 0 1.8e-2 0 1.8001999999999997e-2 5e0 1.85e-2 5e0 1.8502e-2 0 3e-2 0)
+* U1 (fsm) on REQ RED YEL GRN WALK DONT 0: approximate-class model, not exported
+RD1 RED N_32_8 3.3e2
+D1 N_32_8 0 DM_D1
+RD2 YEL N_32_12 3.3e2
+D2 N_32_12 0 DM_D2
+RD3 GRN N_32_16 3.3e2
+D3 N_32_16 0 DM_D3
+RD4 WALK N_32_20 3.3e2
+D4 N_32_20 0 DM_D4
+RD5 DONT N_32_24 3.3e2
+D5 N_32_24 0 DM_D5
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/sequence-detector-1011.bsc
+* Sequence detector for 1011
+* exported by bs-engine for ngspice
+VD DATA 0 DC 0 PWL(0 0 1.498e-3 0 1.5e-3 5e0 2.498e-3 5e0 2.5e-3 0 3.498e-3 0 3.5e-3 5e0 5.497999999999999e-3 5e0 5.5e-3 0 6.498e-3 0 6.500000000000001e-3 5e0 8.498e-3 5e0 8.5e-3 0 1.0498e-2 0 1.05e-2 5e0 1.1498e-2 5e0 1.15e-2 0 1.2498e-2 0 1.25e-2 5e0 1.45e-2 5e0 1.5e-2 0)
+* U1 (fsm) on DATA DET 0: approximate-class model, not exported
+RD1 DET N_33_16 3.3e2
+D1 N_33_16 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/traffic-light-counter-gates.bsc
+* Traffic light from a counter and gates
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+* UC (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AUC_ADC [CLK] [auc_i0] AUC_adc
+BUC_S0 auc_s0 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CUC_S0 auc_s0 0 1e-12
+AUC_LO auc_lo AUC_lo
+AUC_HI auc_hi AUC_hi
+AUC_FF0 auc_hi auc_i0 auc_lo auc_lo auc_o0 auc_n0 AUC_ff
+AUC_FF1 auc_o0 auc_i0 auc_lo auc_lo auc_o1 auc_n1 AUC_ff
+AUC_GT2 [auc_o0 auc_o1] auc_t2 AUC_and
+AUC_FF2 auc_t2 auc_i0 auc_lo auc_lo auc_o2 auc_n2 AUC_ff
+AUC_GT3 [auc_o0 auc_o1 auc_o2] auc_t3 AUC_and
+AUC_FF3 auc_t3 auc_i0 auc_lo auc_lo auc_o3 auc_n3 AUC_ff
+AUC_DAC [auc_o0 auc_o1 auc_o2 auc_o3] [auc_u0 auc_u1 auc_u2 auc_u3] AUC_dac
+BUC_O0 auc_v0 0 V = 5e0*(min(max(V(auc_u0), 0), 1))*(min(max(V(auc_u0), 0), 1))*(3 - 2*(min(max(V(auc_u0), 0), 1)))
+RUC_O0 auc_v0 Q0 5e1
+BUC_O1 auc_v1 0 V = 5e0*(min(max(V(auc_u1), 0), 1))*(min(max(V(auc_u1), 0), 1))*(3 - 2*(min(max(V(auc_u1), 0), 1)))
+RUC_O1 auc_v1 Q1 5e1
+BUC_O2 auc_v2 0 V = 5e0*(min(max(V(auc_u2), 0), 1))*(min(max(V(auc_u2), 0), 1))*(3 - 2*(min(max(V(auc_u2), 0), 1)))
+RUC_O2 auc_v2 NC_UC_q2 5e1
+BUC_O3 auc_v3 0 V = 5e0*(min(max(V(auc_u3), 0), 1))*(min(max(V(auc_u3), 0), 1))*(3 - 2*(min(max(V(auc_u3), 0), 1)))
+RUC_O3 auc_v3 NC_UC_q3 5e1
+* NG (gate) on Q1 G: approximate-class model, not exported
+* NQ (gate) on Q0 N_31_22: approximate-class model, not exported
+* AY (gate) on Q1 N_31_22 Y: approximate-class model, not exported
+* AR (gate) on Q1 Q0 R: approximate-class model, not exported
+RDG G N_49_14 3.3e2
+DG N_49_14 0 DM_DG
+RDY Y N_49_22 3.3e2
+DY N_49_22 0 DM_DY
+RDR R N_49_30 3.3e2
+DR N_49_30 0 DM_DR
+.model AUC_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_lo d_pulldown
+.model AUC_hi d_pullup
+.model AUC_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_DG D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DY D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DR D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/turnstile-controller.bsc
+* Turnstile controller
+* exported by bs-engine for ngspice
+VC COIN 0 DC 0 PWL(0 0 8e-3 0 8.002e-3 5e0 8.05e-3 5e0 8.052e-3 0 1.4e-2 0 1.4002e-2 5e0 1.405e-2 5e0 1.4052e-2 0 3e-2 0)
+VP PUSH 0 DC 0 PWL(0 0 3e-3 0 3.002e-3 5e0 3.05e-3 5e0 3.052e-3 0 2e-2 0 2.0002e-2 5e0 2.005e-2 5e0 2.0051999999999997e-2 0 2.6e-2 0 2.6001999999999997e-2 5e0 2.605e-2 5e0 2.6052e-2 0 3e-2 0)
+* U1 (fsm) on COIN PUSH LOCKED UNLOCKED 0: approximate-class model, not exported
+RD1 LOCKED N_34_14 3.3e2
+D1 N_34_14 0 DM_D1
+RD2 UNLOCKED N_34_18 3.3e2
+D2 N_34_18 0 DM_D2
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/two-way-traffic-light.bsc
+* Two-way intersection traffic lights
+* exported by bs-engine for ngspice
+* U1 (fsm) on 0 NSR NSY NSG EWR EWY EWG 0: approximate-class model, not exported
+RD1 NSR N_36_10 3.3e2
+D1 N_36_10 0 DM_D1
+RD2 NSY N_36_14 3.3e2
+D2 N_36_14 0 DM_D2
+RD3 NSG N_36_18 3.3e2
+D3 N_36_18 0 DM_D3
+RD4 EWR N_36_22 3.3e2
+D4 N_36_22 0 DM_D4
+RD5 EWY N_36_26 3.3e2
+D5 N_36_26 0 DM_D5
+RD6 EWG N_36_30 3.3e2
+D6 N_36_30 0 DM_D6
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D5 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/vending-machine-controller.bsc
+* Vending machine controller
+* exported by bs-engine for ngspice
+VN NICKEL 0 DC 0 PWL(0 0 2e-3 0 2.002e-3 5e0 2.05e-3 5e0 2.052e-3 0 5e-3 0 5.002e-3 5e0 5.05e-3 5e0 5.052e-3 0 8e-3 0 8.002e-3 5e0 8.05e-3 5e0 8.052e-3 0 2.2e-2 0 2.2001999999999997e-2 5e0 2.205e-2 5e0 2.2052e-2 0 3e-2 0)
+VD DIME 0 DC 0 PWL(0 0 1.2e-2 0 1.2002e-2 5e0 1.205e-2 5e0 1.2052e-2 0 1.6e-2 0 1.6002e-2 5e0 1.605e-2 5e0 1.6051999999999997e-2 0 3e-2 0)
+* U1 (fsm) on NICKEL DIME DISPENSE CHANGE CREDIT 0: approximate-class model, not exported
+RD1 DISPENSE N_34_12 3.3e2
+D1 N_34_12 0 DM_D1
+RD2 CHANGE N_34_16 3.3e2
+D2 N_34_16 0 DM_D2
+RD3 CREDIT N_34_20 3.3e2
+D3 N_34_20 0 DM_D3
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### state-machines/washing-machine-cycle.bsc
+* Washing machine cycle controller
+* exported by bs-engine for ngspice
+VS START 0 DC 0 PWL(0 0 2e-3 0 2.002e-3 5e0 2.5e-3 5e0 2.502e-3 0 4e-2 0)
+* U1 (fsm) on START VALVE MOTOR PUMP DONE 0: approximate-class model, not exported
+RD1 VALVE N_32_12 3.3e2
+D1 N_32_12 0 DM_D1
+RD2 MOTOR N_32_16 3.3e2
+D2 N_32_16 0 DM_D2
+RD3 PUMP N_32_20 3.3e2
+D3 N_32_20 0 DM_D3
+RD4 DONE N_32_24 3.3e2
+D4 N_32_24 0 DM_D4
+.model DM_D1 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D4 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

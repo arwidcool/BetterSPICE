@@ -1,0 +1,168 @@
+*#### pll-and-clocking/clock-doubler-xor-delay.bsc
+* Clock doubler from an XOR and a delay
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+* B1 (gate) on CLK CLKD: approximate-class model, not exported
+* X1 (gate) on CLK CLKD OUT2X: approximate-class model, not exported
+RD1 OUT2X N_37_18 3.3e2
+D1 N_37_18 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### pll-and-clocking/duty-cycle-restorer-divide-by-2.bsc
+* Duty-cycle corrector (divide by two)
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999e-6 5e-5)
+* F0 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF0_ADC [N_17_15 CLK] [af0_i0 af0_i1] AF0_adc
+BF0_S0 af0_s0 0 V = tanh((V(N_17_15) - 2.5e0)/5e-2)
+CF0_S0 af0_s0 0 1e-12
+BF0_S1 af0_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF0_S1 af0_s1 0 1e-12
+AF0_LO af0_lo AF0_lo
+AF0_FF af0_i0 af0_i1 af0_lo af0_lo af0_o0 af0_o1 AF0_ff
+AF0_DAC [af0_o0 af0_o1] [af0_u0 af0_u1] AF0_dac
+BF0_O0 af0_v0 0 V = 5e0*(min(max(V(af0_u0), 0), 1))*(min(max(V(af0_u0), 0), 1))*(3 - 2*(min(max(V(af0_u0), 0), 1)))
+RF0_O0 af0_v0 Q 5e1
+BF0_O1 af0_v1 0 V = 5e0*(min(max(V(af0_u1), 0), 1))*(min(max(V(af0_u1), 0), 1))*(3 - 2*(min(max(V(af0_u1), 0), 1)))
+RF0_O1 af0_v1 N_17_15 5e1
+RD1 Q N_33_15 3.3e2
+D1 N_33_15 0 DM_D1
+.model AF0_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_lo d_pulldown
+.model AF0_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### pll-and-clocking/edge-detector-xor-delay.bsc
+* Edge detectors (rising, falling, both)
+* exported by bs-engine for ngspice
+VI IN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 7.9999e-5 2e-4)
+* B1 (gate) on IN N_14_11: approximate-class model, not exported
+* N1 (gate) on N_14_11 N_26_11: approximate-class model, not exported
+* N2 (gate) on IN N_26_21: approximate-class model, not exported
+* A1 (gate) on IN N_26_11 RISE: approximate-class model, not exported
+* A2 (gate) on N_26_21 N_14_11 FALL: approximate-class model, not exported
+* X1 (gate) on IN N_14_11 BOTH: approximate-class model, not exported
+RD1 RISE N_38_10 3.3e2
+D1 N_38_10 0 DM_D1
+RD2 FALL N_38_22 3.3e2
+D2 N_38_22 0 DM_D2
+RD3 BOTH N_38_34 3.3e2
+D3 N_38_34 0 DM_D3
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### pll-and-clocking/non-overlapping-two-phase-clock.bsc
+* Two-phase non-overlapping clock generator
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.4999000000000002e-5 5e-5)
+* N0 (gate) on CLK N_19_16: approximate-class model, not exported
+* G1 (gate) on N_19_16 N_24_19 PHI1: approximate-class model, not exported
+* G2 (gate) on CLK N_23_15 PHI2: approximate-class model, not exported
+* B1 (gate) on PHI1 N_23_15: approximate-class model, not exported
+* B2 (gate) on PHI2 N_24_19: approximate-class model, not exported
+RL1 PHI1 N_39_18 3.3e2
+DL1 N_39_18 0 DM_DL1
+RL2 PHI2 N_39_28 3.3e2
+DL2 N_39_28 0 DM_DL2
+.model DM_DL1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DL2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### pll-and-clocking/phase-detector-xor-vs-pfd.bsc
+* Phase detectors compared: XOR and PFD
+* exported by bs-engine for ngspice
+VR REF 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+VS SIG 0 DC 0 PWL(0 0 1.666666666666666e-5 0 1.666766666666666e-5 5e0 6.666666666666667e-5 4.999999999966119e0 6.666766666666666e-5 2.291766776352233e-11 1.1666666666666667e-4 0) r=1.666666666666666e-5
+* X1 (gate) on REF SIG XOR: approximate-class model, not exported
+R1 XOR XAVG 1e4
+C1 XAVG 0 1e-7
+* U1 (pfd) on REF SIG UP DN 0: approximate-class model, not exported
+R2 UP UAVG 1e4
+C2 UAVG 0 1e-7
+*#### pll-and-clocking/pll-clock-multiplier-5khz-to-40khz-phase-frequency-detector.bsc
+* Clock multiplier: a phase-frequency detector locks a VCO to 8 times a 5 kHz reference
+* exported by bs-engine for ngspice
+V5 V5 0 DC 5e0
+VR REF 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.9999e-5 2e-4)
+* U1 (pfd) on FBDIV REF UP DN 0: approximate-class model, not exported
+R1B UP N_26_11 1e4
+R1A DN N_26_13 1e4
+* U2 (opamp): behavioural op-amp, gain 2e5 gbw 1e6 slew 1e6 rail 0
+BU2_DRV 0 xu2_pole I = ((max(3.183098861837907e4, 1.05*max(abs(V(V5)), abs(0))))*tanh(2e5*(V(N_26_13) - V(N_26_11) + 0)/(max(3.183098861837907e4, 1.05*max(abs(V(V5)), abs(0))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 3.183098861837907e-2
+BU2_HI xu2_hi 0 V = V(V5) - 0
+BU2_LO xu2_lo 0 V = 0 + 0
+BU2_WND xu2_pole 0 I = (max(3.183098861837907e4, 1.05*max(abs(V(V5)), abs(0))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 2e-2*(V(CTRL) - V(xu2_vt))
+BU2_OUT CTRL 0 I = V(xu2_io)
+BU2_VP V5 0 I = 1e-3*((max(min(V(V5) - 0 - 0.5, 1), 0))*(max(min(V(V5) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(V5) - 0 - 0.5, 1), 0)))) + ((-V(xu2_io)) > 0 ? ((-V(xu2_io)) < 1e-6 ? (-V(xu2_io))*(-V(xu2_io))/(2*1e-6) : (-V(xu2_io)) - 0.5*1e-6) : 0)
+R2B N_26_11 N_32_6 4.7e3
+CB N_32_6 CTRL 2e-7
+R2A N_26_13 N_33_19 4.7e3
+CA N_33_19 0 2e-7
+* U3 (vco) on CTRL VCO 0: approximate-class model, not exported
+* U4 (divider) on VCO FBDIV 0: approximate-class model, not exported
+*#### pll-and-clocking/pll-frequency-multiplier-x4.bsc
+* PLL frequency multiplier (x4)
+* exported by bs-engine for ngspice
+VR REF 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+* X1 (gate) on REF FB N_23_16: approximate-class model, not exported
+R1 N_23_16 CTRL 1e4
+C1 CTRL 0 1e-7
+* U1 (vco) on CTRL VOUT 0: approximate-class model, not exported
+* U2 (divider) on VOUT FB 0: approximate-class model, not exported
+*#### pll-and-clocking/pll-xor-phase-detector.bsc
+* PLL with an XOR phase detector
+* exported by bs-engine for ngspice
+VR REF 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+* X1 (gate) on REF VOUT PD: approximate-class model, not exported
+R1 PD CTRL 1e4
+C1 CTRL 0 1e-7
+* U1 (vco) on CTRL VOUT 0: approximate-class model, not exported
+RD1 VOUT N_56_16 3.3e2
+D1 N_56_16 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### pll-and-clocking/quadrature-clock-generator.bsc
+* Quadrature (I/Q) clock from two flip-flops
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.2499e-5 2.5e-5)
+* F0 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF0_ADC [N_17_15 CLK] [af0_i0 af0_i1] AF0_adc
+BF0_S0 af0_s0 0 V = tanh((V(N_17_15) - 2.5e0)/5e-2)
+CF0_S0 af0_s0 0 1e-12
+BF0_S1 af0_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF0_S1 af0_s1 0 1e-12
+AF0_LO af0_lo AF0_lo
+AF0_FF af0_i0 af0_i1 af0_lo af0_lo af0_o0 af0_o1 AF0_ff
+AF0_DAC [af0_o0 af0_o1] [af0_u0 af0_u1] AF0_dac
+BF0_O0 af0_v0 0 V = 5e0*(min(max(V(af0_u0), 0), 1))*(min(max(V(af0_u0), 0), 1))*(3 - 2*(min(max(V(af0_u0), 0), 1)))
+RF0_O0 af0_v0 I 5e1
+BF0_O1 af0_v1 0 V = 5e0*(min(max(V(af0_u1), 0), 1))*(min(max(V(af0_u1), 0), 1))*(3 - 2*(min(max(V(af0_u1), 0), 1)))
+RF0_O1 af0_v1 NC_F0_qn 5e1
+* F1 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF1_ADC [I CLK] [af1_i0 af1_i1] AF1_adc
+BF1_S0 af1_s0 0 V = tanh((V(I) - 2.5e0)/5e-2)
+CF1_S0 af1_s0 0 1e-12
+BF1_S1 af1_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF1_S1 af1_s1 0 1e-12
+AF1_LO af1_lo AF1_lo
+AF1_FF af1_i0 af1_i1 af1_lo af1_lo af1_o0 af1_o1 AF1_ff
+AF1_DAC [af1_o0 af1_o1] [af1_u0 af1_u1] AF1_dac
+BF1_O0 af1_v0 0 V = 5e0*(min(max(V(af1_u0), 0), 1))*(min(max(V(af1_u0), 0), 1))*(3 - 2*(min(max(V(af1_u0), 0), 1)))
+RF1_O0 af1_v0 Q 5e1
+BF1_O1 af1_v1 0 V = 5e0*(min(max(V(af1_u1), 0), 1))*(min(max(V(af1_u1), 0), 1))*(3 - 2*(min(max(V(af1_u1), 0), 1)))
+RF1_O1 af1_v1 N_17_15 5e1
+RD1 I N_45_15 3.3e2
+D1 N_45_15 0 DM_D1
+RD2 Q N_45_19 3.3e2
+D2 N_45_19 0 DM_D2
+.model AF0_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_lo d_pulldown
+.model AF0_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AF1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_lo d_pulldown
+.model AF1_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

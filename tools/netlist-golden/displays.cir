@@ -1,0 +1,417 @@
+*#### displays/595-shift-register-led-bar.bsc
+* 74HC595 shift register walking an LED bar
+* exported by bs-engine for ngspice
+* U1 (logic) on N_17_6 N_17_8 QD N_17_12 N_17_14 N_17_16 QH 0 QH_ V5 CLK CLK 0 SER Q0 V5: approximate-class model, not exported
+* U2 (led_bar) on N_25_4 0 N_24_6 0 N_24_8 0 N_24_10 0 N_24_12 0 N_24_14 0 N_24_16 0 N_24_18 0: approximate-class model, not exported
+R2 N_17_6 N_24_6 4.7e2
+R3 N_17_8 N_24_8 4.7e2
+R4 QD N_24_10 4.7e2
+R5 N_17_12 N_24_12 4.7e2
+R6 N_17_14 N_24_14 4.7e2
+R7 N_17_16 N_24_16 4.7e2
+R8 QH N_24_18 4.7e2
+R1 Q0 N_25_4 4.7e2
+VCC V5 0 DC 5e0
+VCLK CLK 0 DC 0 PULSE(0 5e0 5e-4 1e-7 1e-7 5e-4 1e-3)
+VSER SER 0 DC 0 PULSE(0 5e0 2e-4 1e-7 1e-7 1e-3 8e-3)
+*#### displays/charlieplexing-3-pins-6-leds.bsc
+* Charlieplexing: 3 pins drive 6 LEDs
+* exported by bs-engine for ngspice
+* U1 (ctrl) on 0 N_23_19 N_23_21 N_23_23 E0 N_23_27 N_23_29 0: approximate-class model, not exported
+* T0 (gate) on N_23_19 E0 L0: approximate-class model, not exported
+* T1 (gate) on N_23_21 N_23_27 L1: approximate-class model, not exported
+* T2 (gate) on N_23_23 N_23_29 L2: approximate-class model, not exported
+R0 L0 N_44_12 3.3e2
+D01 N_44_12 L1 DM_D01
+R1 L1 N_57_12 3.3e2
+D10 N_57_12 L0 DM_D10
+R2 L0 N_70_12 3.3e2
+D02 N_70_12 L2 DM_D02
+R3 L2 N_44_24 3.3e2
+D20 N_44_24 L0 DM_D20
+R4 L1 N_57_24 3.3e2
+D12 N_57_24 L2 DM_D12
+R5 L2 N_70_24 3.3e2
+D21 N_70_24 L1 DM_D21
+.model DM_D01 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D10 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D02 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D20 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D12 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D21 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### displays/keypad-4x4-matrix-scan.bsc
+* 4x4 keypad matrix scanning
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* U1 (ctrl) on N_16_11 RW1 RW2 N_16_33 CL0 CL1 CL2 CL3 Q0 Q1 Q2 Q3 0: approximate-class model, not exported
+* K00 (sw) on CL0 N_16_11: approximate-class model, not exported
+* K01 (sw) on CL1 N_16_11: approximate-class model, not exported
+* K02 (sw) on CL2 N_16_11: approximate-class model, not exported
+* K03 (sw) on CL3 N_16_11: approximate-class model, not exported
+* K10 (sw) on CL0 RW1: approximate-class model, not exported
+* K11 (sw) on CL1 RW1: approximate-class model, not exported
+* K12 (sw) on CL2 RW1: approximate-class model, not exported
+* K13 (sw) on CL3 RW1: approximate-class model, not exported
+* K20 (sw) on CL0 RW2: approximate-class model, not exported
+* K21 (sw) on CL1 RW2: approximate-class model, not exported
+* K22 (sw) on CL2 RW2: approximate-class model, not exported
+* K23 (sw) on CL3 RW2: approximate-class model, not exported
+* K30 (sw) on CL0 N_16_33: approximate-class model, not exported
+* K31 (sw) on CL1 N_16_33: approximate-class model, not exported
+* K32 (sw) on CL2 N_16_33: approximate-class model, not exported
+* K33 (sw) on CL3 N_16_33: approximate-class model, not exported
+RP0 N_16_11 0 1e4
+RP1 RW1 0 1e4
+RP2 RW2 0 1e4
+RP3 N_16_33 0 1e4
+RDQ0 Q0 N_78_12 3.3e2
+DQ0 N_78_12 0 DM_DQ0
+RDQ1 Q1 N_78_17 3.3e2
+DQ1 N_78_17 0 DM_DQ1
+RDQ2 Q2 N_78_22 3.3e2
+DQ2 N_78_22 0 DM_DQ2
+RDQ3 Q3 N_78_27 3.3e2
+DQ3 N_78_27 0 DM_DQ3
+.model DM_DQ0 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DQ1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DQ2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DQ3 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### displays/led-bar-graph-level-meter.bsc
+* LED bar graph level meter (LM3914 style)
+* exported by bs-engine for ngspice
+VI VIN 0 DC 0 PWL(0 0 1e-2 5e0 2e-2 0)
+VS VCC 0 DC 5e0
+RL0 VCC REF8 1e3
+RL1 REF8 N_12_22 1e3
+RL2 N_12_22 REF6 1e3
+RL3 REF6 REF5 1e3
+RL4 REF5 N_12_40 1e3
+RL5 N_12_40 N_12_46 1e3
+RL6 N_12_46 N_12_52 1e3
+RL7 N_12_52 N_12_58 1e3
+RL8 N_12_58 0 1e3
+* C1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC1_VD ac1_vd 0 V = V(VIN) - V(N_12_58) + 0
+BC1_SET ac1_set 0 V = V(ac1_vd) - 0
+BC1_RST ac1_rst 0 V = 0 - V(ac1_vd)
+AC1_ADS [ac1_set] [ac1_ds] AC1_ads
+AC1_ADR [ac1_rst] [ac1_dr] AC1_adr
+AC1_OR [ac1_ds ac1_dr] ac1_en AC1_or
+AC1_BD ac1_ds ac1_dd AC1_buf
+AC1_LO ac1_lo AC1_lo
+AC1_FF ac1_dd ac1_en ac1_lo ac1_lo ac1_q ac1_qb AC1_ff
+AC1_DAC [ac1_q] [ac1_u] AC1_dac
+BC1_SC xc1_sc 0 V = tanh((V(ac1_vd))/1e-3)
+C1_SC xc1_sc 0 1e-12
+BC1_O ac1_oi 0 V = (V(VCC) - 0)*(min(max(V(ac1_u),0),1)*min(max(V(ac1_u),0),1)*(3-2*min(max(V(ac1_u),0),1)))
+RC1_O ac1_oi O1 1e1
+BC1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac1_oi) - V(O1))/1e1)) > 0 ? ((((V(ac1_oi) - V(O1))/1e1)) < 1e-6 ? (((V(ac1_oi) - V(O1))/1e1))*(((V(ac1_oi) - V(O1))/1e1))/(2*1e-6) : (((V(ac1_oi) - V(O1))/1e1)) - 0.5*1e-6) : 0)
+RD1 O1 N_35_59 3.3e2
+* C2 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC2_VD ac2_vd 0 V = V(VIN) - V(N_12_52) + 0
+BC2_SET ac2_set 0 V = V(ac2_vd) - 0
+BC2_RST ac2_rst 0 V = 0 - V(ac2_vd)
+AC2_ADS [ac2_set] [ac2_ds] AC2_ads
+AC2_ADR [ac2_rst] [ac2_dr] AC2_adr
+AC2_OR [ac2_ds ac2_dr] ac2_en AC2_or
+AC2_BD ac2_ds ac2_dd AC2_buf
+AC2_LO ac2_lo AC2_lo
+AC2_FF ac2_dd ac2_en ac2_lo ac2_lo ac2_q ac2_qb AC2_ff
+AC2_DAC [ac2_q] [ac2_u] AC2_dac
+BC2_SC xc2_sc 0 V = tanh((V(ac2_vd))/1e-3)
+C2_SC xc2_sc 0 1e-12
+BC2_O ac2_oi 0 V = (V(VCC) - 0)*(min(max(V(ac2_u),0),1)*min(max(V(ac2_u),0),1)*(3-2*min(max(V(ac2_u),0),1)))
+RC2_O ac2_oi O2 1e1
+BC2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac2_oi) - V(O2))/1e1)) > 0 ? ((((V(ac2_oi) - V(O2))/1e1)) < 1e-6 ? (((V(ac2_oi) - V(O2))/1e1))*(((V(ac2_oi) - V(O2))/1e1))/(2*1e-6) : (((V(ac2_oi) - V(O2))/1e1)) - 0.5*1e-6) : 0)
+RD2 O2 N_35_53 3.3e2
+* C3 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC3_VD ac3_vd 0 V = V(VIN) - V(N_12_46) + 0
+BC3_SET ac3_set 0 V = V(ac3_vd) - 0
+BC3_RST ac3_rst 0 V = 0 - V(ac3_vd)
+AC3_ADS [ac3_set] [ac3_ds] AC3_ads
+AC3_ADR [ac3_rst] [ac3_dr] AC3_adr
+AC3_OR [ac3_ds ac3_dr] ac3_en AC3_or
+AC3_BD ac3_ds ac3_dd AC3_buf
+AC3_LO ac3_lo AC3_lo
+AC3_FF ac3_dd ac3_en ac3_lo ac3_lo ac3_q ac3_qb AC3_ff
+AC3_DAC [ac3_q] [ac3_u] AC3_dac
+BC3_SC xc3_sc 0 V = tanh((V(ac3_vd))/1e-3)
+C3_SC xc3_sc 0 1e-12
+BC3_O ac3_oi 0 V = (V(VCC) - 0)*(min(max(V(ac3_u),0),1)*min(max(V(ac3_u),0),1)*(3-2*min(max(V(ac3_u),0),1)))
+RC3_O ac3_oi O3 1e1
+BC3_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac3_oi) - V(O3))/1e1)) > 0 ? ((((V(ac3_oi) - V(O3))/1e1)) < 1e-6 ? (((V(ac3_oi) - V(O3))/1e1))*(((V(ac3_oi) - V(O3))/1e1))/(2*1e-6) : (((V(ac3_oi) - V(O3))/1e1)) - 0.5*1e-6) : 0)
+RD3 O3 N_35_47 3.3e2
+* C4 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC4_VD ac4_vd 0 V = V(VIN) - V(N_12_40) + 0
+BC4_SET ac4_set 0 V = V(ac4_vd) - 0
+BC4_RST ac4_rst 0 V = 0 - V(ac4_vd)
+AC4_ADS [ac4_set] [ac4_ds] AC4_ads
+AC4_ADR [ac4_rst] [ac4_dr] AC4_adr
+AC4_OR [ac4_ds ac4_dr] ac4_en AC4_or
+AC4_BD ac4_ds ac4_dd AC4_buf
+AC4_LO ac4_lo AC4_lo
+AC4_FF ac4_dd ac4_en ac4_lo ac4_lo ac4_q ac4_qb AC4_ff
+AC4_DAC [ac4_q] [ac4_u] AC4_dac
+BC4_SC xc4_sc 0 V = tanh((V(ac4_vd))/1e-3)
+C4_SC xc4_sc 0 1e-12
+BC4_O ac4_oi 0 V = (V(VCC) - 0)*(min(max(V(ac4_u),0),1)*min(max(V(ac4_u),0),1)*(3-2*min(max(V(ac4_u),0),1)))
+RC4_O ac4_oi O4 1e1
+BC4_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac4_oi) - V(O4))/1e1)) > 0 ? ((((V(ac4_oi) - V(O4))/1e1)) < 1e-6 ? (((V(ac4_oi) - V(O4))/1e1))*(((V(ac4_oi) - V(O4))/1e1))/(2*1e-6) : (((V(ac4_oi) - V(O4))/1e1)) - 0.5*1e-6) : 0)
+RD4 O4 A4 3.3e2
+* C5 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC5_VD ac5_vd 0 V = V(VIN) - V(REF5) + 0
+BC5_SET ac5_set 0 V = V(ac5_vd) - 0
+BC5_RST ac5_rst 0 V = 0 - V(ac5_vd)
+AC5_ADS [ac5_set] [ac5_ds] AC5_ads
+AC5_ADR [ac5_rst] [ac5_dr] AC5_adr
+AC5_OR [ac5_ds ac5_dr] ac5_en AC5_or
+AC5_BD ac5_ds ac5_dd AC5_buf
+AC5_LO ac5_lo AC5_lo
+AC5_FF ac5_dd ac5_en ac5_lo ac5_lo ac5_q ac5_qb AC5_ff
+AC5_DAC [ac5_q] [ac5_u] AC5_dac
+BC5_SC xc5_sc 0 V = tanh((V(ac5_vd))/1e-3)
+C5_SC xc5_sc 0 1e-12
+BC5_O ac5_oi 0 V = (V(VCC) - 0)*(min(max(V(ac5_u),0),1)*min(max(V(ac5_u),0),1)*(3-2*min(max(V(ac5_u),0),1)))
+RC5_O ac5_oi O5 1e1
+BC5_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac5_oi) - V(O5))/1e1)) > 0 ? ((((V(ac5_oi) - V(O5))/1e1)) < 1e-6 ? (((V(ac5_oi) - V(O5))/1e1))*(((V(ac5_oi) - V(O5))/1e1))/(2*1e-6) : (((V(ac5_oi) - V(O5))/1e1)) - 0.5*1e-6) : 0)
+RD5 O5 N_35_35 3.3e2
+* C6 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC6_VD ac6_vd 0 V = V(VIN) - V(REF6) + 0
+BC6_SET ac6_set 0 V = V(ac6_vd) - 0
+BC6_RST ac6_rst 0 V = 0 - V(ac6_vd)
+AC6_ADS [ac6_set] [ac6_ds] AC6_ads
+AC6_ADR [ac6_rst] [ac6_dr] AC6_adr
+AC6_OR [ac6_ds ac6_dr] ac6_en AC6_or
+AC6_BD ac6_ds ac6_dd AC6_buf
+AC6_LO ac6_lo AC6_lo
+AC6_FF ac6_dd ac6_en ac6_lo ac6_lo ac6_q ac6_qb AC6_ff
+AC6_DAC [ac6_q] [ac6_u] AC6_dac
+BC6_SC xc6_sc 0 V = tanh((V(ac6_vd))/1e-3)
+C6_SC xc6_sc 0 1e-12
+BC6_O ac6_oi 0 V = (V(VCC) - 0)*(min(max(V(ac6_u),0),1)*min(max(V(ac6_u),0),1)*(3-2*min(max(V(ac6_u),0),1)))
+RC6_O ac6_oi O6 1e1
+BC6_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac6_oi) - V(O6))/1e1)) > 0 ? ((((V(ac6_oi) - V(O6))/1e1)) < 1e-6 ? (((V(ac6_oi) - V(O6))/1e1))*(((V(ac6_oi) - V(O6))/1e1))/(2*1e-6) : (((V(ac6_oi) - V(O6))/1e1)) - 0.5*1e-6) : 0)
+RD6 O6 N_35_29 3.3e2
+* C7 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC7_VD ac7_vd 0 V = V(VIN) - V(N_12_22) + 0
+BC7_SET ac7_set 0 V = V(ac7_vd) - 0
+BC7_RST ac7_rst 0 V = 0 - V(ac7_vd)
+AC7_ADS [ac7_set] [ac7_ds] AC7_ads
+AC7_ADR [ac7_rst] [ac7_dr] AC7_adr
+AC7_OR [ac7_ds ac7_dr] ac7_en AC7_or
+AC7_BD ac7_ds ac7_dd AC7_buf
+AC7_LO ac7_lo AC7_lo
+AC7_FF ac7_dd ac7_en ac7_lo ac7_lo ac7_q ac7_qb AC7_ff
+AC7_DAC [ac7_q] [ac7_u] AC7_dac
+BC7_SC xc7_sc 0 V = tanh((V(ac7_vd))/1e-3)
+C7_SC xc7_sc 0 1e-12
+BC7_O ac7_oi 0 V = (V(VCC) - 0)*(min(max(V(ac7_u),0),1)*min(max(V(ac7_u),0),1)*(3-2*min(max(V(ac7_u),0),1)))
+RC7_O ac7_oi O7 1e1
+BC7_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac7_oi) - V(O7))/1e1)) > 0 ? ((((V(ac7_oi) - V(O7))/1e1)) < 1e-6 ? (((V(ac7_oi) - V(O7))/1e1))*(((V(ac7_oi) - V(O7))/1e1))/(2*1e-6) : (((V(ac7_oi) - V(O7))/1e1)) - 0.5*1e-6) : 0)
+RD7 O7 N_35_23 3.3e2
+* C8 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BC8_VD ac8_vd 0 V = V(VIN) - V(REF8) + 0
+BC8_SET ac8_set 0 V = V(ac8_vd) - 0
+BC8_RST ac8_rst 0 V = 0 - V(ac8_vd)
+AC8_ADS [ac8_set] [ac8_ds] AC8_ads
+AC8_ADR [ac8_rst] [ac8_dr] AC8_adr
+AC8_OR [ac8_ds ac8_dr] ac8_en AC8_or
+AC8_BD ac8_ds ac8_dd AC8_buf
+AC8_LO ac8_lo AC8_lo
+AC8_FF ac8_dd ac8_en ac8_lo ac8_lo ac8_q ac8_qb AC8_ff
+AC8_DAC [ac8_q] [ac8_u] AC8_dac
+BC8_SC xc8_sc 0 V = tanh((V(ac8_vd))/1e-3)
+C8_SC xc8_sc 0 1e-12
+BC8_O ac8_oi 0 V = (V(VCC) - 0)*(min(max(V(ac8_u),0),1)*min(max(V(ac8_u),0),1)*(3-2*min(max(V(ac8_u),0),1)))
+RC8_O ac8_oi O8 1e1
+BC8_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(ac8_oi) - V(O8))/1e1)) > 0 ? ((((V(ac8_oi) - V(O8))/1e1)) < 1e-6 ? (((V(ac8_oi) - V(O8))/1e1))*(((V(ac8_oi) - V(O8))/1e1))/(2*1e-6) : (((V(ac8_oi) - V(O8))/1e1)) - 0.5*1e-6) : 0)
+RD8 O8 N_35_17 3.3e2
+* B1 (led_bar) on N_35_59 0 N_35_53 0 N_35_47 0 A4 0 N_35_35 0 N_35_29 0 N_35_23 0 N_35_17 0: approximate-class model, not exported
+.model AC1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC1_lo d_pulldown
+.model AC1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AC2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC2_lo d_pulldown
+.model AC2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AC3_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC3_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC3_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC3_lo d_pulldown
+.model AC3_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AC4_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC4_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC4_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC4_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC4_lo d_pulldown
+.model AC4_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC4_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AC5_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC5_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC5_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC5_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC5_lo d_pulldown
+.model AC5_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC5_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AC6_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC6_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC6_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC6_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC6_lo d_pulldown
+.model AC6_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC6_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AC7_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC7_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC7_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC7_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC7_lo d_pulldown
+.model AC7_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC7_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AC8_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AC8_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC8_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AC8_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AC8_lo d_pulldown
+.model AC8_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC8_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### displays/led-matrix-8x8-row-scan.bsc
+* 8x8 LED matrix with row scanning (heart)
+* exported by bs-engine for ngspice
+* U1 (ctrl) on 0 R1 R2 R3 R4 R5 R6 R7 R8 CX1 CX2 CX3 CX4 CX5 CX6 CX7 CX8 0: approximate-class model, not exported
+RC1 CX1 C1 3.3e2
+RC2 CX2 C2 3.3e2
+RC3 CX3 C3 3.3e2
+RC4 CX4 C4 3.3e2
+RC5 CX5 C5 3.3e2
+RC6 CX6 N_39_44 3.3e2
+RC7 CX7 N_39_46 3.3e2
+RC8 CX8 N_39_48 3.3e2
+* M1 (ledmatrix) on R1 R2 R3 R4 R5 R6 R7 R8 C1 C2 C3 C4 C5 N_39_44 N_39_46 N_39_48: approximate-class model, not exported
+*#### displays/mcu-arrow-animation-8x8-matrix-with-uln2803-row-sinks.bsc
+* Arrow animation on a row-cathode 8x8 LED matrix with a ULN2803 as the row sink
+* exported by bs-engine for ngspice
+* U1 (mcu) on VCC 0 R1 R2 R3 R4 R5 R6 R7 R8 C1_2 N_17_27 C3_2 N_17_31 N_17_33 N_17_35 N_17_37 C8_2: approximate-class model, not exported
+V3 VCC 0 DC 3.3e0
+* RN (rnet) on C1_2 C1 N_17_27 C2 C3_2 C3 N_17_31 C4 N_17_33 C5 N_17_35 C6 N_17_37 C7 C8_2 C8: approximate-class model, not exported
+* U2 (darr) on R1 R2 R3 R4 R5 R6 R7 R8 0 VCC N_55_17 N_55_19 N_55_21 N_55_23 N_55_25 N_55_27 N_55_29 N_55_31: approximate-class model, not exported
+* M1 (ledmatrix) on N_55_17 N_55_19 N_55_21 N_55_23 N_55_25 N_55_27 N_55_29 N_55_31 C1 C2 C3 C4 C5 C6 C7 C8: approximate-class model, not exported
+*#### displays/mcu-beating-heart-8x8-led-matrix-row-scan.bsc
+* Beating heart on an 8x8 LED matrix, scanned by a microcontroller
+* exported by bs-engine for ngspice
+* U1 (mcu) on VCC 0 R1 R2 R3 R4 R5 R6 R7 R8 N_17_25 C2_2 N_17_29 C4_2 N_17_33 N_17_35 N_17_37 N_17_39: approximate-class model, not exported
+V3 VCC 0 DC 3.3e0
+* RN (rnet) on N_17_25 C1 C2_2 C2 N_17_29 C3 C4_2 C4 N_17_33 C5 N_17_35 C6 N_17_37 C7 N_17_39 C8: approximate-class model, not exported
+* M1 (ledmatrix) on R1 R2 R3 R4 R5 R6 R7 R8 C1 C2 C3 C4 C5 C6 C7 C8: approximate-class model, not exported
+*#### displays/mcu-digital-voltmeter-four-digit-seven-segment-readout.bsc
+* Digital voltmeter that reads an analog input and shows millivolts on a four-digit display
+* exported by bs-engine for ngspice
+* U1 (mcu) on VCC 0 AIN SA N_17_17 N_17_19 N_17_21 N_17_23 N_17_25 N_17_27 SDP D1 D2 D3 D4: approximate-class model, not exported
+* RN (rnet) on SA N_26_15 N_17_17 N_26_17 N_17_19 N_26_19 N_17_21 N_26_21 N_17_23 N_26_23 N_17_25 N_26_25 N_17_27 N_26_27 SDP N_26_29: approximate-class model, not exported
+* DS (seg7x4) on N_26_15 N_26_17 N_26_19 N_26_21 N_26_23 N_26_25 N_26_27 N_26_29 N_38_19 N_38_21 N_38_23 N_38_25: approximate-class model, not exported
+* U2 (darr) on D4 D3 D2 D1 0 0 0 0 VCC 0 0 0 N_38_19 N_38_21 N_38_23 N_38_25: approximate-class model, not exported
+V3 VCC 0 DC 3.3e0
+RA VCC AIN 1e4
+RB AIN 0 1.2e4
+*#### displays/mcu-four-digit-counter-multiplexed-seven-segment.bsc
+* Four-digit seven-segment counter with multiplexed digits and ULN2003 digit drivers
+* exported by bs-engine for ngspice
+* U1 (mcu) on VCC 0 SA SB N_17_19 N_17_21 N_17_23 N_17_25 N_17_27 SDP D1 D2 D3 D4: approximate-class model, not exported
+* RN (rnet) on SA N_26_15 SB N_26_17 N_17_19 N_26_19 N_17_21 N_26_21 N_17_23 N_26_23 N_17_25 N_26_25 N_17_27 N_26_27 SDP N_26_29: approximate-class model, not exported
+* DS (seg7x4) on N_26_15 N_26_17 N_26_19 N_26_21 N_26_23 N_26_25 N_26_27 N_26_29 N_38_19 N_38_21 N_38_23 N_38_25: approximate-class model, not exported
+* U2 (darr) on D4 D3 D2 D1 0 0 0 0 VCC 0 0 0 N_38_19 N_38_21 N_38_23 N_38_25: approximate-class model, not exported
+V3 VCC 0 DC 3.3e0
+*#### displays/mcu-hd44780-lcd-4bit-hello.bsc
+* Microcontroller shows text on a character LCD over a 4-bit bus
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0
+* U1 (mcu) on VCC 0 RS E D4 N_27_23 N_27_25 D7: approximate-class model, not exported
+* U2 (display) on 0 VCC 0 RS 0 E 0 0 0 0 D4 N_27_23 N_27_25 D7 N_61_21 0: approximate-class model, not exported
+RB VCC N_61_21 1.5e2
+*#### displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc
+* Microcontroller drives an SPI OLED: reset pulse, commands, then text
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 SCK MOSI 0 CS RES DC: approximate-class model, not exported
+* U2 (display) on 0 VCC SCK MOSI RES DC CS: approximate-class model, not exported
+R1 CS VCC 1e4
+*#### displays/rgb-led-pwm-mixing.bsc
+* RGB LED colour mixing with PWM
+* exported by bs-engine for ngspice
+VR PWM_R 0 DC 0 PULSE(0 5e0 0 1e-7 1e-7 8e-4 1e-3)
+VG PWM_G 0 DC 0 PULSE(0 5e0 0 1e-7 1e-7 3e-4 1e-3)
+VB PWM_B 0 DC 0 PULSE(0 5e0 0 1e-7 1e-7 1e-4 1e-3)
+RR PWM_R N_13_8 1.5e2
+RG PWM_G N_15_10 1e2
+RB PWM_B N_17_12 1e2
+* D1 (led_rgb) on N_13_8 N_15_10 N_17_12 0: approximate-class model, not exported
+*#### displays/seven-segment-4-digit-multiplex.bsc
+* 4-digit 7-segment display with multiplexing
+* exported by bs-engine for ngspice
+* U1 (ctrl) on 0 Sa Sb Sc Sd Se Sf Sg SP D1 D2 D3 D4 0: approximate-class model, not exported
+R0 Sa N_35_13 3.3e2
+R1 Sb N_35_16 3.3e2
+R2 Sc N_35_19 3.3e2
+R3 Sd N_35_22 3.3e2
+R4 Se N_35_25 3.3e2
+R5 Sf N_35_28 3.3e2
+R6 Sg N_35_31 3.3e2
+R7 SP N_35_34 3.3e2
+* DS (seg7x4) on N_35_13 N_35_16 N_35_19 N_35_22 N_35_25 N_35_28 N_35_31 N_35_34 D1 D2 D3 D4: approximate-class model, not exported
+*#### displays/seven-segment-counter.bsc
+* 7-segment decade counter (74HC161 + 4511)
+* exported by bs-engine for ngspice
+* U1 (logic) on V5 CLK 0 0 0 0 V5 0 NLOAD V5 QD QC QB QA RCO V5: approximate-class model, not exported
+* U2 (gate) on QA QD NLOAD: approximate-class model, not exported
+* U3 (logic) on QB QC V5 V5 0 QD QA 0 N_32_10 N_32_12 N_32_14 N_32_16 N_32_18 N_32_20 N_32_22 V5: approximate-class model, not exported
+RE N_32_10 SE 3.3e2
+RD N_32_12 SD 3.3e2
+RC N_32_14 SC 3.3e2
+RB N_32_16 SB 3.3e2
+RA N_32_18 SA 3.3e2
+RG N_32_20 SG 3.3e2
+RF N_32_22 SF 3.3e2
+* U4 (seg7) on SA SB SC SD SE SF SG DP 0: approximate-class model, not exported
+VCC V5 0 DC 5e0
+VCLK CLK 0 DC 0 PULSE(0 5e0 5e-3 1e-7 1e-7 5e-3 1e-2)
+*#### displays/ws2812-chain-ctrl.bsc
+* WS2812 addressable LED chain driven by a controller
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+* U1 (ctrl) on 0 DIN1 0: approximate-class model, not exported
+* W1 (ws2812) on VCC DIN2 0 DIN1: approximate-class model, not exported
+* W2 (ws2812) on VCC DIN3 0 DIN2: approximate-class model, not exported
+* W3 (ws2812) on VCC DOUT3 0 DIN3: approximate-class model, not exported
+*#### displays/ws2812-status-led-3v3-data-through-a-diode-dropped-supply.bsc
+* Single WS2812 status LED that a 3.3 V pin drives directly, through a diode-dropped supply
+* exported by bs-engine for ngspice
+V5 V5 0 DC 5e0
+VD DATA 0 DC 0 PWL(0 0 2e-6 0 2.005e-6 3.3e0 2.4e-6 3.3e0 2.405e-6 0 3.25e-6 0 3.255e-6 3.3e0 3.65e-6 3.3e0 3.655e-6 0 4.5e-6 0 4.505e-6 3.3e0 4.9e-6 3.3e0 4.905e-6 0 5.75e-6 0 5.755e-6 3.3e0 6.15e-6 3.3e0 6.155e-6 0 7e-6 0 7.005e-6 3.3e0 7.4e-6 3.3e0 7.405e-6 0 8.25e-6 0 8.255e-6 3.3e0 8.65e-6 3.3e0 8.655e-6 0 9.5e-6 0 9.505e-6 3.3e0 9.9e-6 3.3e0 9.905e-6 0 1.075e-5 0 1.0755e-5 3.3e0 1.115e-5 3.3e0 1.1155e-5 0 1.2e-5 0 1.2005e-5 3.3e0 1.28e-5 3.3e0 1.2805e-5 0 1.325e-5 0 1.3255e-5 3.3e0 1.405e-5 3.3e0 1.4055e-5 0 1.45e-5 0 1.4505e-5 3.3e0 1.53e-5 3.3e0 1.5305e-5 0 1.575e-5 0 1.5755e-5 3.3e0 1.655e-5 3.3e0 1.6555e-5 0 1.7e-5 0 1.7005e-5 3.3e0 1.78e-5 3.3e0 1.7805e-5 0 1.825e-5 0 1.8255e-5 3.3e0 1.905e-5 3.3e0 1.9055e-5 0 1.95e-5 0 1.9505e-5 3.3e0 2.03e-5 3.3e0 2.0305e-5 0 2.075e-5 0 2.0755e-5 3.3e0 2.155e-5 3.3e0 2.1555e-5 0 2.2e-5 0 2.2005e-5 3.3e0 2.24e-5 3.3e0 2.2405e-5 0 2.325e-5 0 2.3255e-5 3.3e0 2.365e-5 3.3e0 2.3655e-5 0 2.45e-5 0 2.4505e-5 3.3e0 2.49e-5 3.3e0 2.4905e-5 0 2.575e-5 0 2.5755e-5 3.3e0 2.615e-5 3.3e0 2.6155e-5 0 2.7e-5 0 2.7005e-5 3.3e0 2.74e-5 3.3e0 2.7405e-5 0 2.825e-5 0 2.8255e-5 3.3e0 2.865e-5 3.3e0 2.8655e-5 0 2.95e-5 0 2.9505e-5 3.3e0 2.99e-5 3.3e0 2.9905e-5 0 3.075e-5 0 3.0755e-5 3.3e0 3.115e-5 3.3e0 3.1155e-5 0 9.2e-5 0 9.2005e-5 3.3e0 9.24e-5 3.3e0 9.2405e-5 0 9.325e-5 0 9.3255e-5 3.3e0 9.365e-5 3.3e0 9.3655e-5 0 9.45e-5 0 9.4505e-5 3.3e0 9.49e-5 3.3e0 9.4905e-5 0 9.575e-5 0 9.5755e-5 3.3e0 9.615e-5 3.3e0 9.6155e-5 0 9.7e-5 0 9.7005e-5 3.3e0 9.74e-5 3.3e0 9.7405e-5 0 9.825e-5 0 9.8255e-5 3.3e0 9.865e-5 3.3e0 9.8655e-5 0 9.95e-5 0 9.9505e-5 3.3e0 9.99e-5 3.3e0 9.9905e-5 0 1.0075e-4 0 1.00755e-4 3.3e0 1.0115e-4 3.3e0 1.01155e-4 0 1.02e-4 0 1.02005e-4 3.3e0 1.024e-4 3.3e0 1.02405e-4 0 1.0325e-4 0 1.03255e-4 3.3e0 1.0365e-4 3.3e0 1.03655e-4 0 1.045e-4 0 1.04505e-4 3.3e0 1.049e-4 3.3e0 1.04905e-4 0 1.0575e-4 0 1.05755e-4 3.3e0 1.0615e-4 3.3e0 1.06155e-4 0 1.07e-4 0 1.07005e-4 3.3e0 1.074e-4 3.3e0 1.07405e-4 0 1.0825e-4 0 1.08255e-4 3.3e0 1.0865e-4 3.3e0 1.08655e-4 0 1.095e-4 0 1.09505e-4 3.3e0 1.099e-4 3.3e0 1.09905e-4 0 1.1075e-4 0 1.10755e-4 3.3e0 1.1115e-4 3.3e0 1.11155e-4 0 1.12e-4 0 1.12005e-4 3.3e0 1.128e-4 3.3e0 1.12805e-4 0 1.1325e-4 0 1.13255e-4 3.3e0 1.1405e-4 3.3e0 1.14055e-4 0 1.145e-4 0 1.14505e-4 3.3e0 1.153e-4 3.3e0 1.15305e-4 0 1.1575e-4 0 1.15755e-4 3.3e0 1.1655e-4 3.3e0 1.16555e-4 0 1.17e-4 0 1.17005e-4 3.3e0 1.178e-4 3.3e0 1.17805e-4 0 1.1825e-4 0 1.18255e-4 3.3e0 1.1905e-4 3.3e0 1.19055e-4 0 1.195e-4 0 1.19505e-4 3.3e0 1.203e-4 3.3e0 1.20305e-4 0 1.2075e-4 0 1.20755e-4 3.3e0 1.2155e-4 3.3e0 1.21555e-4 0 2.2e-4 0)
+R1 DATA DIN 3.3e2
+* W1 (ws2812) on VLED N_41_14 0 DIN: approximate-class model, not exported
+D1 V5 VLED DM_D1
+CB VLED 0 1e-7
+RT N_41_14 0 1e5
+.model DM_D1 D(IS=1e-9 N=1.8e0 RS=5e-2 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### displays/ws2812-three-led-chain-3v3-level-shifter-bulk-capacitor.bsc
+* Three WS2812 LEDs on 5 V driven from a 3.3 V controller through a level shifter
+* exported by bs-engine for ngspice
+V5 V5 0 DC 5e0
+V3 VCC 0 DC 3.3e0
+VD DATA 0 DC 0 PWL(0 0 2e-6 0 2.005e-6 3.3e0 2.4e-6 3.3e0 2.405e-6 0 3.25e-6 0 3.255e-6 3.3e0 4.05e-6 3.3e0 4.055e-6 0 4.5e-6 0 4.505e-6 3.3e0 4.9e-6 3.3e0 4.905e-6 0 5.75e-6 0 5.755e-6 3.3e0 6.55e-6 3.3e0 6.555e-6 0 7e-6 0 7.005e-6 3.3e0 7.4e-6 3.3e0 7.405e-6 0 8.25e-6 0 8.255e-6 3.3e0 8.65e-6 3.3e0 8.655e-6 0 9.5e-6 0 9.505e-6 3.3e0 9.9e-6 3.3e0 9.905e-6 0 1.075e-5 0 1.0755e-5 3.3e0 1.115e-5 3.3e0 1.1155e-5 0 1.2e-5 0 1.2005e-5 3.3e0 1.28e-5 3.3e0 1.2805e-5 0 1.325e-5 0 1.3255e-5 3.3e0 1.405e-5 3.3e0 1.4055e-5 0 1.45e-5 0 1.4505e-5 3.3e0 1.53e-5 3.3e0 1.5305e-5 0 1.575e-5 0 1.5755e-5 3.3e0 1.655e-5 3.3e0 1.6555e-5 0 1.7e-5 0 1.7005e-5 3.3e0 1.78e-5 3.3e0 1.7805e-5 0 1.825e-5 0 1.8255e-5 3.3e0 1.905e-5 3.3e0 1.9055e-5 0 1.95e-5 0 1.9505e-5 3.3e0 2.03e-5 3.3e0 2.0305e-5 0 2.075e-5 0 2.0755e-5 3.3e0 2.155e-5 3.3e0 2.1555e-5 0 2.2e-5 0 2.2005e-5 3.3e0 2.24e-5 3.3e0 2.2405e-5 0 2.325e-5 0 2.3255e-5 3.3e0 2.365e-5 3.3e0 2.3655e-5 0 2.45e-5 0 2.4505e-5 3.3e0 2.49e-5 3.3e0 2.4905e-5 0 2.575e-5 0 2.5755e-5 3.3e0 2.615e-5 3.3e0 2.6155e-5 0 2.7e-5 0 2.7005e-5 3.3e0 2.74e-5 3.3e0 2.7405e-5 0 2.825e-5 0 2.8255e-5 3.3e0 2.865e-5 3.3e0 2.8655e-5 0 2.95e-5 0 2.9505e-5 3.3e0 2.99e-5 3.3e0 2.9905e-5 0 3.075e-5 0 3.0755e-5 3.3e0 3.115e-5 3.3e0 3.1155e-5 0 3.2e-5 0 3.2005e-5 3.3e0 3.24e-5 3.3e0 3.2405e-5 0 3.325e-5 0 3.3255e-5 3.3e0 3.405e-5 3.3e0 3.4055e-5 0 3.45e-5 0 3.4505e-5 3.3e0 3.49e-5 3.3e0 3.4905e-5 0 3.575e-5 0 3.5755e-5 3.3e0 3.615e-5 3.3e0 3.6155e-5 0 3.7e-5 0 3.7005e-5 3.3e0 3.74e-5 3.3e0 3.7405e-5 0 3.825e-5 0 3.8255e-5 3.3e0 3.865e-5 3.3e0 3.8655e-5 0 3.95e-5 0 3.9505e-5 3.3e0 3.99e-5 3.3e0 3.9905e-5 0 4.075e-5 0 4.0755e-5 3.3e0 4.115e-5 3.3e0 4.1155e-5 0 4.2e-5 0 4.2005e-5 3.3e0 4.24e-5 3.3e0 4.2405e-5 0 4.325e-5 0 4.3255e-5 3.3e0 4.405e-5 3.3e0 4.4055e-5 0 4.45e-5 0 4.4505e-5 3.3e0 4.49e-5 3.3e0 4.4905e-5 0 4.575e-5 0 4.5755e-5 3.3e0 4.615e-5 3.3e0 4.6155e-5 0 4.7e-5 0 4.7005e-5 3.3e0 4.74e-5 3.3e0 4.7405e-5 0 4.825e-5 0 4.8255e-5 3.3e0 4.865e-5 3.3e0 4.8655e-5 0 4.95e-5 0 4.9505e-5 3.3e0 4.99e-5 3.3e0 4.9905e-5 0 5.075e-5 0 5.0755e-5 3.3e0 5.115e-5 3.3e0 5.1155e-5 0 5.2e-5 0 5.2005e-5 3.3e0 5.24e-5 3.3e0 5.2405e-5 0 5.325e-5 0 5.3255e-5 3.3e0 5.405e-5 3.3e0 5.4055e-5 0 5.45e-5 0 5.4505e-5 3.3e0 5.49e-5 3.3e0 5.4905e-5 0 5.575e-5 0 5.5755e-5 3.3e0 5.615e-5 3.3e0 5.6155e-5 0 5.7e-5 0 5.7005e-5 3.3e0 5.74e-5 3.3e0 5.7405e-5 0 5.825e-5 0 5.8255e-5 3.3e0 5.865e-5 3.3e0 5.8655e-5 0 5.95e-5 0 5.9505e-5 3.3e0 5.99e-5 3.3e0 5.9905e-5 0 6.075e-5 0 6.0755e-5 3.3e0 6.115e-5 3.3e0 6.1155e-5 0 6.2e-5 0 6.2005e-5 3.3e0 6.24e-5 3.3e0 6.2405e-5 0 6.325e-5 0 6.3255e-5 3.3e0 6.365e-5 3.3e0 6.3655e-5 0 6.45e-5 0 6.4505e-5 3.3e0 6.49e-5 3.3e0 6.4905e-5 0 6.575e-5 0 6.5755e-5 3.3e0 6.615e-5 3.3e0 6.6155e-5 0 6.7e-5 0 6.7005e-5 3.3e0 6.74e-5 3.3e0 6.7405e-5 0 6.825e-5 0 6.8255e-5 3.3e0 6.865e-5 3.3e0 6.8655e-5 0 6.95e-5 0 6.9505e-5 3.3e0 6.99e-5 3.3e0 6.9905e-5 0 7.075e-5 0 7.0755e-5 3.3e0 7.115e-5 3.3e0 7.1155e-5 0 7.2e-5 0 7.2005e-5 3.3e0 7.28e-5 3.3e0 7.2805e-5 0 7.325e-5 0 7.3255e-5 3.3e0 7.365e-5 3.3e0 7.3655e-5 0 7.45e-5 0 7.4505e-5 3.3e0 7.49e-5 3.3e0 7.4905e-5 0 7.575e-5 0 7.5755e-5 3.3e0 7.615e-5 3.3e0 7.6155e-5 0 7.7e-5 0 7.7005e-5 3.3e0 7.74e-5 3.3e0 7.7405e-5 0 7.825e-5 0 7.8255e-5 3.3e0 7.865e-5 3.3e0 7.8655e-5 0 7.95e-5 0 7.9505e-5 3.3e0 7.99e-5 3.3e0 7.9905e-5 0 8.075e-5 0 8.0755e-5 3.3e0 8.115e-5 3.3e0 8.1155e-5 0 8.2e-5 0 8.2005e-5 3.3e0 8.28e-5 3.3e0 8.2805e-5 0 8.325e-5 0 8.3255e-5 3.3e0 8.365e-5 3.3e0 8.3655e-5 0 8.45e-5 0 8.4505e-5 3.3e0 8.49e-5 3.3e0 8.4905e-5 0 8.575e-5 0 8.5755e-5 3.3e0 8.615e-5 3.3e0 8.6155e-5 0 8.7e-5 0 8.7005e-5 3.3e0 8.74e-5 3.3e0 8.7405e-5 0 8.825e-5 0 8.8255e-5 3.3e0 8.865e-5 3.3e0 8.8655e-5 0 8.95e-5 0 8.9505e-5 3.3e0 8.99e-5 3.3e0 8.9905e-5 0 9.075e-5 0 9.0755e-5 3.3e0 9.115e-5 3.3e0 9.1155e-5 0 1.8e-4 0)
+* U1 (lvlshift) on VCC 0 DATA N_27_14 VCC V5: approximate-class model, not exported
+R1 N_27_14 DIN1 3.3e2
+* W1 (ws2812) on V5 DIN2 0 DIN1: approximate-class model, not exported
+* W2 (ws2812) on V5 DIN3 0 DIN2: approximate-class model, not exported
+* W3 (ws2812) on V5 N_77_14 0 DIN3: approximate-class model, not exported
+RT N_77_14 0 1e5
+RCB_ESR V5 CB_esr 5e-2
+CB CB_esr 0 4.7e-4

@@ -1,0 +1,118 @@
+*#### charge-pumps/chargepump-block-inverter.bsc
+* Charge-pump IC block: 5 V to −5 V
+* exported by bs-engine for ngspice
+V1 IN 0 DC 5e0
+* U1 (reg, chargepump): behavioural power block, set -5e0 V, dropout 3e-1 V, output resistance 5e1 ohm, limit 1e-1 A, lag 2e-5 s
+BU1_VI xu1_vi 0 V = V(IN) - 0
+BU1_VO xu1_vo 0 V = V(VNEG) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (-1e0)*V(xu1_vi)*V(xu1_on)
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 2e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/5e1
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)*(V(xu1_x0)/1e-1)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_vo)*V(xu1_xs)) > 0 ? ((V(xu1_vo)*V(xu1_xs)) < 1e-6 ? (V(xu1_vo)*V(xu1_xs))*(V(xu1_vo)*V(xu1_xs))/(2*1e-6) : (V(xu1_vo)*V(xu1_xs)) - 0.5*1e-6) : 0)/(9e-1*(0.5*((abs(V(xu1_vi))) + (0.5) + sqrt(((abs(V(xu1_vi))) - (0.5))*((abs(V(xu1_vi))) - (0.5)) + 5e-2*5e-2))))*V(xu1_on) + 1e-4*V(xu1_on)
+BU1_IN IN 0 I = V(xu1_iin)
+BU1_OUT 0 VNEG I = V(xu1_xs)
+CO VNEG 0 1e-5
+RL VNEG 0 1e3
+*#### charge-pumps/dickson-4-stage.bsc
+* Dickson charge pump, 4 stages
+* exported by bs-engine for ngspice
+V1 N_2_4 0 DC 5e0
+D1 N_2_4 N_8_4 DM_D1
+D2 N_8_4 STAGE_2 DM_D2
+D3 STAGE_2 N_16_4 DM_D3
+D4 N_16_4 N_20_4 DM_D4
+D5 N_20_4 VOUT DM_D5
+C1 N_8_4 PHI1 1e-7
+C2 STAGE_2 PHI2 1e-7
+C3 N_16_4 PHI1 1e-7
+C4 N_20_4 PHI2 1e-7
+CO VOUT 0 1e-6
+RL VOUT 0 1e5
+V2 PHI1 0 DC 0 PULSE(0 5e0 0 5e-8 5e-8 4.9e-6 1e-5)
+V3 PHI2 0 DC 0 PULSE(0 5e0 5e-6 5e-8 5e-8 4.9e-6 1e-5)
+.model DM_D1 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D3 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D4 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D5 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### charge-pumps/dickson-charge-pump-voltage-tripler-antiphase-clocks.bsc
+* Dickson charge pump with three diodes and two antiphase clocks: 5 V in, 13.9 V out
+* exported by bs-engine for ngspice
+V5 N_4_10 0 DC 5e0
+D1 N_4_10 NODE_A DM_D1
+C1 NODE_A N_14_2 4.7e-7
+VC1 N_14_2 0 DC 0 PULSE(0 5e0 1e-8 1e-8 1e-8 4.980000000000001e-6 1e-5)
+D2 NODE_A NODE_B DM_D2
+C2 NODE_B N_18_14 4.7e-7
+VC2 N_18_14 0 DC 0 PULSE(0 5e0 5.01e-6 1e-8 1e-8 4.980000000000001e-6 1e-5)
+D3 NODE_B OUT DM_D3
+CO OUT 0 4.7e-7
+RL OUT 0 1e3
+.model DM_D1 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D3 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### charge-pumps/diode-doubler-pump.bsc
+* Charge-pump doubler from a logic clock
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 5e0
+D1 N_2_2 FLYING DM_D1
+D2 FLYING VOUT DM_D2
+C1 FLYING N_10_6 1e-6
+V2 N_10_6 0 DC 0 PULSE(0 5e0 0 2e-8 2e-8 4.9e-6 1e-5)
+CO VOUT 0 1e-5
+RL VOUT 0 1e3
+.model DM_D1 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### charge-pumps/diode-inverter-pump.bsc
+* Inverting charge pump (negative supply)
+* exported by bs-engine for ngspice
+V1 DRIVE 0 DC 0 PULSE(0 1e1 0 1e-7 1e-7 4.9e-5 1e-4)
+C1 DRIVE X 1e-5
+D1 X 0 DM_D1
+D2 VNEG X DM_D2
+CO VNEG 0 1e-5
+RL VNEG 0 4.7e3
+.model DM_D1 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### charge-pumps/regulated-pump-zener.bsc
+* Charge-pump doubler with zener regulation
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 5e0
+D1 N_2_2 N_9_2 DM_D1
+D2 N_9_2 PUMP DM_D2
+C1 N_9_2 N_10_6 1e-6
+V2 N_10_6 0 DC 0 PULSE(0 5e0 0 2e-8 2e-8 4.9e-6 1e-5)
+C2 PUMP 0 1e-5
+R1 PUMP VREG 2.2e2
+D3 0 VREG DM_D3
+C3 VREG 0 4.7e-6
+RL VREG 0 1e3
+.model DM_D1 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D3 D(IS=1e-14 N=1.5e0 RS=4e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6.2e0 IBV=5e-3)
+*#### charge-pumps/voltage-doubler-charge-pump-clock-frequency-output-resistance.bsc
+* Diode voltage doubler at 100 kHz and 25 kHz: the output resistance of a charge pump falls with clock frequency
+* exported by bs-engine for ngspice
+V5A N_4_12 0 DC 5e0
+D1A N_4_12 PUMP_A DM_D1A
+CPA PUMP_A N_14_4 1e-7
+VCA N_14_4 0 DC 0 PULSE(0 5e0 1e-8 1e-8 1e-8 4.980000000000001e-6 1e-5)
+D2A PUMP_A OUT_A DM_D2A
+COA OUT_A 0 1e-7
+RLA OUT_A 0 1e3
+V5B N_4_32 0 DC 5e0
+D1B N_4_32 PUMP_B DM_D1B
+CPB PUMP_B N_14_24 1e-7
+VCB N_14_24 0 DC 0 PULSE(0 5e0 1e-8 1e-8 1e-8 1.998e-5 4e-5)
+D2B PUMP_B OUT_B DM_D2B
+COB OUT_B 0 1e-7
+RLB OUT_B 0 1e3
+.model DM_D1A D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2A D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D1B D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model DM_D2B D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)

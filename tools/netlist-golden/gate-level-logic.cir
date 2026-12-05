@@ -1,0 +1,1091 @@
+*#### gate-level-logic/alu-4bit-gates-and-multiplexers.bsc
+* 4-bit ALU: AND, OR, XOR and ADD with a multiplexer per bit
+* exported by bs-engine for ngspice
+VCLK N_8_12 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VO0 OP0 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.5999999e-2 3.2e-2)
+VO1 OP1 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.1999999e-2 6.4e-2)
+VDD5 VCC 0 DC 5e0
+* CNT (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+ACNT_ADC [N_8_12] [acnt_i0] ACNT_adc
+BCNT_S0 acnt_s0 0 V = tanh((V(N_8_12) - 2.5e0)/5e-2)
+CNT_S0 acnt_s0 0 1e-12
+ACNT_LO acnt_lo ACNT_lo
+ACNT_HI acnt_hi ACNT_hi
+ACNT_FF0 acnt_hi acnt_i0 acnt_lo acnt_lo acnt_o0 acnt_n0 ACNT_ff
+ACNT_FF1 acnt_o0 acnt_i0 acnt_lo acnt_lo acnt_o1 acnt_n1 ACNT_ff
+ACNT_GT2 [acnt_o0 acnt_o1] acnt_t2 ACNT_and
+ACNT_FF2 acnt_t2 acnt_i0 acnt_lo acnt_lo acnt_o2 acnt_n2 ACNT_ff
+ACNT_GT3 [acnt_o0 acnt_o1 acnt_o2] acnt_t3 ACNT_and
+ACNT_FF3 acnt_t3 acnt_i0 acnt_lo acnt_lo acnt_o3 acnt_n3 ACNT_ff
+ACNT_DAC [acnt_o0 acnt_o1 acnt_o2 acnt_o3] [acnt_u0 acnt_u1 acnt_u2 acnt_u3] ACNT_dac
+BCNT_O0 acnt_v0 0 V = 5e0*(min(max(V(acnt_u0), 0), 1))*(min(max(V(acnt_u0), 0), 1))*(3 - 2*(min(max(V(acnt_u0), 0), 1)))
+RCNT_O0 acnt_v0 B0 5e1
+BCNT_O1 acnt_v1 0 V = 5e0*(min(max(V(acnt_u1), 0), 1))*(min(max(V(acnt_u1), 0), 1))*(3 - 2*(min(max(V(acnt_u1), 0), 1)))
+RCNT_O1 acnt_v1 B1 5e1
+BCNT_O2 acnt_v2 0 V = 5e0*(min(max(V(acnt_u2), 0), 1))*(min(max(V(acnt_u2), 0), 1))*(3 - 2*(min(max(V(acnt_u2), 0), 1)))
+RCNT_O2 acnt_v2 B2 5e1
+BCNT_O3 acnt_v3 0 V = 5e0*(min(max(V(acnt_u3), 0), 1))*(min(max(V(acnt_u3), 0), 1))*(3 - 2*(min(max(V(acnt_u3), 0), 1)))
+RCNT_O3 acnt_v3 B3 5e1
+* S1/F0X1 (gate) on 0 B0 S1_N_14_24: approximate-class model, not exported
+* S1/F0A1 (gate) on 0 B0 S1_N_14_33: approximate-class model, not exported
+* S1/F0X2 (gate) on S1_N_14_24 0 S1_N_24_24: approximate-class model, not exported
+* S1/F0A2 (gate) on S1_N_14_24 0 S1_N_24_33: approximate-class model, not exported
+* S1/F0O (gate) on S1_N_14_33 S1_N_24_33 K1: approximate-class model, not exported
+* S1/OR0 (gate) on 0 B0 S1_N_44_24: approximate-class model, not exported
+* S1/MX0 (logic) on S1_N_24_24 S1_N_14_24 S1_N_44_24 S1_N_14_33 Y0 S1_NW0 0 0 0 OP1 OP0 0 0 0 0 VCC: approximate-class model, not exported
+* S2/F1X1 (gate) on VCC B1 S2_N_2_22: approximate-class model, not exported
+* S2/F1A1 (gate) on VCC B1 S2_N_14_33: approximate-class model, not exported
+* S2/F1X2 (gate) on S2_N_2_22 K1 S2_N_24_24: approximate-class model, not exported
+* S2/F1A2 (gate) on S2_N_2_22 K1 S2_N_24_33: approximate-class model, not exported
+* S2/F1O (gate) on S2_N_14_33 S2_N_24_33 K2: approximate-class model, not exported
+* S2/OR1 (gate) on VCC B1 S2_N_44_24: approximate-class model, not exported
+* S2/MX1 (logic) on S2_N_24_24 S2_N_2_22 S2_N_44_24 S2_N_14_33 Y1 S2_NW1 0 0 0 OP1 OP0 0 0 0 0 VCC: approximate-class model, not exported
+* S3/F2X1 (gate) on 0 B2 S3_N_2_22: approximate-class model, not exported
+* S3/F2A1 (gate) on 0 B2 S3_N_14_33: approximate-class model, not exported
+* S3/F2X2 (gate) on S3_N_2_22 K2 S3_N_24_24: approximate-class model, not exported
+* S3/F2A2 (gate) on S3_N_2_22 K2 S3_N_24_33: approximate-class model, not exported
+* S3/F2O (gate) on S3_N_14_33 S3_N_24_33 K3: approximate-class model, not exported
+* S3/OR2 (gate) on 0 B2 S3_N_44_24: approximate-class model, not exported
+* S3/MX2 (logic) on S3_N_24_24 S3_N_2_22 S3_N_44_24 S3_N_14_33 Y2 S3_NW2 0 0 0 OP1 OP0 0 0 0 0 VCC: approximate-class model, not exported
+* S4/F3X1 (gate) on VCC B3 S4_N_2_22: approximate-class model, not exported
+* S4/F3A1 (gate) on VCC B3 S4_N_14_33: approximate-class model, not exported
+* S4/F3X2 (gate) on S4_N_2_22 K3 S4_N_24_24: approximate-class model, not exported
+* S4/F3A2 (gate) on S4_N_2_22 K3 S4_N_24_33: approximate-class model, not exported
+* S4/F3O (gate) on S4_N_14_33 S4_N_24_33 S4_K4: approximate-class model, not exported
+* S4/OR3 (gate) on VCC B3 S4_N_44_24: approximate-class model, not exported
+* S4/MX3 (logic) on S4_N_24_24 S4_N_2_22 S4_N_44_24 S4_N_14_33 Y3 S4_NW3 0 0 0 OP1 OP0 0 0 0 0 VCC: approximate-class model, not exported
+.model ACNT_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_lo d_pulldown
+.model ACNT_hi d_pullup
+.model ACNT_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/barrel-shifter-4bit-multiplexers.bsc
+* 4-bit barrel shifter from two stages of 2-to-1 multiplexers
+* exported by bs-engine for ngspice
+VS0 S0 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VS1 S1 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VDD5 VCC 0 DC 5e0
+* U1 (logic) on S0 VCC 0 M0 VCC VCC M1 0 M2 VCC 0 M3 0 VCC 0 VCC: approximate-class model, not exported
+* U2 (logic) on S1 M0 0 Y0 M1 0 Y1 0 Y2 M0 M2 Y3 M1 M3 0 VCC: approximate-class model, not exported
+*#### gate-level-logic/bcd-adder-one-digit.bsc
+* BCD adder for one decimal digit (binary adder plus +6 correction)
+* exported by bs-engine for ngspice
+VCLK N_8_12 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VDD5 VCC 0 DC 5e0
+* CNT (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+ACNT_ADC [N_8_12] [acnt_i0] ACNT_adc
+BCNT_S0 acnt_s0 0 V = tanh((V(N_8_12) - 2.5e0)/5e-2)
+CNT_S0 acnt_s0 0 1e-12
+ACNT_LO acnt_lo ACNT_lo
+ACNT_HI acnt_hi ACNT_hi
+ACNT_FF0 acnt_hi acnt_i0 acnt_lo acnt_lo acnt_o0 acnt_n0 ACNT_ff
+ACNT_FF1 acnt_o0 acnt_i0 acnt_lo acnt_lo acnt_o1 acnt_n1 ACNT_ff
+ACNT_GT2 [acnt_o0 acnt_o1] acnt_t2 ACNT_and
+ACNT_FF2 acnt_t2 acnt_i0 acnt_lo acnt_lo acnt_o2 acnt_n2 ACNT_ff
+ACNT_GT3 [acnt_o0 acnt_o1 acnt_o2] acnt_t3 ACNT_and
+ACNT_FF3 acnt_t3 acnt_i0 acnt_lo acnt_lo acnt_o3 acnt_n3 ACNT_ff
+ACNT_DAC [acnt_o0 acnt_o1 acnt_o2 acnt_o3] [acnt_u0 acnt_u1 acnt_u2 acnt_u3] ACNT_dac
+BCNT_O0 acnt_v0 0 V = 5e0*(min(max(V(acnt_u0), 0), 1))*(min(max(V(acnt_u0), 0), 1))*(3 - 2*(min(max(V(acnt_u0), 0), 1)))
+RCNT_O0 acnt_v0 B0 5e1
+BCNT_O1 acnt_v1 0 V = 5e0*(min(max(V(acnt_u1), 0), 1))*(min(max(V(acnt_u1), 0), 1))*(3 - 2*(min(max(V(acnt_u1), 0), 1)))
+RCNT_O1 acnt_v1 B1 5e1
+BCNT_O2 acnt_v2 0 V = 5e0*(min(max(V(acnt_u2), 0), 1))*(min(max(V(acnt_u2), 0), 1))*(3 - 2*(min(max(V(acnt_u2), 0), 1)))
+RCNT_O2 acnt_v2 B2 5e1
+BCNT_O3 acnt_v3 0 V = 5e0*(min(max(V(acnt_u3), 0), 1))*(min(max(V(acnt_u3), 0), 1))*(3 - 2*(min(max(V(acnt_u3), 0), 1)))
+RCNT_O3 acnt_v3 B3 5e1
+* S1/F0X1 (gate) on VCC B0 S1_N_1_13: approximate-class model, not exported
+* S1/F0A1 (gate) on VCC B0 S1_F0G: approximate-class model, not exported
+* S1/F0X2 (gate) on S1_N_1_13 0 Z0: approximate-class model, not exported
+* S1/F0A2 (gate) on S1_N_1_13 0 S1_N_2_18: approximate-class model, not exported
+* S1/F0O (gate) on S1_F0G S1_N_2_18 S1_N__1_7: approximate-class model, not exported
+* S1/F1X1 (gate) on VCC B1 S1_N_0_9: approximate-class model, not exported
+* S1/F1A1 (gate) on VCC B1 S1_F1G: approximate-class model, not exported
+* S1/F1X2 (gate) on S1_N_0_9 S1_N__1_7 Z1: approximate-class model, not exported
+* S1/F1A2 (gate) on S1_N_0_9 S1_N__1_7 S1_N_26_9: approximate-class model, not exported
+* S1/F1O (gate) on S1_F1G S1_N_26_9 S1_N_34_20: approximate-class model, not exported
+* S1/F2X1 (gate) on VCC B2 S1_N_34_29: approximate-class model, not exported
+* S1/F2A1 (gate) on VCC B2 S1_N_34_38: approximate-class model, not exported
+* S1/F2X2 (gate) on S1_N_34_29 S1_N_34_20 Z2: approximate-class model, not exported
+* S1/F2A2 (gate) on S1_N_34_29 S1_N_34_20 S1_N_38_30: approximate-class model, not exported
+* S1/F2O (gate) on S1_N_34_38 S1_N_38_30 S1_N_44_29: approximate-class model, not exported
+* S1/F3X1 (gate) on 0 B3 S1_N_44_38: approximate-class model, not exported
+* S1/F3A1 (gate) on 0 B3 S1_N_48_33: approximate-class model, not exported
+* S1/F3X2 (gate) on S1_N_44_38 S1_N_44_29 Z3: approximate-class model, not exported
+* S1/F3A2 (gate) on S1_N_44_38 S1_N_44_29 S1_N_46_32: approximate-class model, not exported
+* S1/F3O (gate) on S1_N_48_33 S1_N_46_32 K: approximate-class model, not exported
+* S2/D1 (gate) on Z3 Z2 S2_D1: approximate-class model, not exported
+* S2/D2 (gate) on Z3 Z1 S2_D2: approximate-class model, not exported
+* S2/DC (gate) on K S2_D1 S2_D2 CY: approximate-class model, not exported
+* S2/H1X (gate) on Z1 CY S1: approximate-class model, not exported
+* S2/H1A (gate) on Z1 CY S2_N_24_20: approximate-class model, not exported
+* S2/F4X1 (gate) on Z2 CY S2_N_24_30: approximate-class model, not exported
+* S2/F4A1 (gate) on Z2 CY S2_N_34_11: approximate-class model, not exported
+* S2/F4X2 (gate) on S2_N_24_30 S2_N_24_20 S2: approximate-class model, not exported
+* S2/F4A2 (gate) on S2_N_24_30 S2_N_24_20 S2_N_34_30: approximate-class model, not exported
+* S2/F4O (gate) on S2_N_34_11 S2_N_34_30 S2_N_38_21: approximate-class model, not exported
+* S2/H3X (gate) on Z3 S2_N_38_21 S3: approximate-class model, not exported
+* S2/B0b (gate) on Z0 S0: approximate-class model, not exported
+.model ACNT_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_lo d_pulldown
+.model ACNT_hi d_pullup
+.model ACNT_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/bcd-to-7-segment-decoder-from-gates.bsc
+* BCD to 7-segment decoder from gates: minterm AND gates and an OR gate per segment
+* exported by bs-engine for ngspice
+VCLK N_8_12 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VDD5 VCC 0 DC 5e0
+* CNT (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+ACNT_ADC [N_8_12] [acnt_i0] ACNT_adc
+BCNT_S0 acnt_s0 0 V = tanh((V(N_8_12) - 2.5e0)/5e-2)
+CNT_S0 acnt_s0 0 1e-12
+ACNT_LO acnt_lo ACNT_lo
+ACNT_HI acnt_hi ACNT_hi
+ACNT_FF0 acnt_hi acnt_i0 acnt_lo acnt_lo acnt_o0 acnt_n0 ACNT_ff
+ACNT_FF1 acnt_o0 acnt_i0 acnt_lo acnt_lo acnt_o1 acnt_n1 ACNT_ff
+ACNT_GT2 [acnt_o0 acnt_o1] acnt_t2 ACNT_and
+ACNT_FF2 acnt_t2 acnt_i0 acnt_lo acnt_lo acnt_o2 acnt_n2 ACNT_ff
+ACNT_GT3 [acnt_o0 acnt_o1 acnt_o2] acnt_t3 ACNT_and
+ACNT_FF3 acnt_t3 acnt_i0 acnt_lo acnt_lo acnt_o3 acnt_n3 ACNT_ff
+ACNT_DAC [acnt_o0 acnt_o1 acnt_o2 acnt_o3] [acnt_u0 acnt_u1 acnt_u2 acnt_u3] ACNT_dac
+BCNT_O0 acnt_v0 0 V = 5e0*(min(max(V(acnt_u0), 0), 1))*(min(max(V(acnt_u0), 0), 1))*(3 - 2*(min(max(V(acnt_u0), 0), 1)))
+RCNT_O0 acnt_v0 X0 5e1
+BCNT_O1 acnt_v1 0 V = 5e0*(min(max(V(acnt_u1), 0), 1))*(min(max(V(acnt_u1), 0), 1))*(3 - 2*(min(max(V(acnt_u1), 0), 1)))
+RCNT_O1 acnt_v1 X1 5e1
+BCNT_O2 acnt_v2 0 V = 5e0*(min(max(V(acnt_u2), 0), 1))*(min(max(V(acnt_u2), 0), 1))*(3 - 2*(min(max(V(acnt_u2), 0), 1)))
+RCNT_O2 acnt_v2 X2 5e1
+BCNT_O3 acnt_v3 0 V = 5e0*(min(max(V(acnt_u3), 0), 1))*(min(max(V(acnt_u3), 0), 1))*(3 - 2*(min(max(V(acnt_u3), 0), 1)))
+RCNT_O3 acnt_v3 X3 5e1
+* S1/NX0 (gate) on X0 S1_N_2_23: approximate-class model, not exported
+* S1/NX1 (gate) on X1 S1_NX1: approximate-class model, not exported
+* S1/NX2 (gate) on X2 S1_NX2: approximate-class model, not exported
+* S1/NX3 (gate) on X3 S1_NX3: approximate-class model, not exported
+* S1/M0 (gate) on S1_N_2_23 S1_NX1 S1_NX2 S1_NX3 M0: approximate-class model, not exported
+* S1/M1 (gate) on X0 S1_NX1 S1_NX2 S1_NX3 M1: approximate-class model, not exported
+* S1/M2 (gate) on S1_N_2_23 X1 S1_NX2 S1_NX3 M2: approximate-class model, not exported
+* S1/M3 (gate) on X0 X1 S1_NX2 S1_NX3 M3: approximate-class model, not exported
+* S1/M4 (gate) on S1_N_2_23 S1_NX1 X2 S1_NX3 M4: approximate-class model, not exported
+* S1/M5 (gate) on X0 S1_NX1 X2 S1_NX3 M5: approximate-class model, not exported
+* S1/M6 (gate) on S1_N_2_23 X1 X2 S1_NX3 M6: approximate-class model, not exported
+* S1/M7 (gate) on X0 X1 X2 S1_NX3 M7: approximate-class model, not exported
+* S1/M8 (gate) on S1_N_2_23 S1_NX1 S1_NX2 X3 M8: approximate-class model, not exported
+* S1/M9 (gate) on X0 S1_NX1 S1_NX2 X3 M9: approximate-class model, not exported
+* S2/Sa (gate) on M0 M2 M3 M5 M6 M7 M8 M9 SEGa: approximate-class model, not exported
+* S2/Sb (gate) on M0 M1 M2 M3 M4 M7 M8 M9 SEGb: approximate-class model, not exported
+* S2/Tc (gate) on M0 M1 M3 M4 M5 M6 M7 M8 S2_Uc: approximate-class model, not exported
+* S2/Vc (gate) on S2_Uc M9 SEGc: approximate-class model, not exported
+* S2/Sd (gate) on M0 M2 M3 M5 M6 M8 M9 0 SEGd: approximate-class model, not exported
+* S3/Se (gate) on M0 M2 M6 M8 SEGe: approximate-class model, not exported
+* S3/Sf (gate) on M0 M4 M5 M6 M8 M9 0 0 SEGf: approximate-class model, not exported
+* S3/Sg (gate) on M2 M3 M4 M5 M6 M8 M9 0 SEGg: approximate-class model, not exported
+.model ACNT_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_lo d_pulldown
+.model ACNT_hi d_pullup
+.model ACNT_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/carry-lookahead-adder-4bit.bsc
+* 4-bit carry-lookahead adder
+* exported by bs-engine for ngspice
+VCLK N_8_12 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VCIN CIN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.5999999e-2 3.2e-2)
+VDD5 VCC 0 DC 5e0
+* CNT (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+ACNT_ADC [N_8_12] [acnt_i0] ACNT_adc
+BCNT_S0 acnt_s0 0 V = tanh((V(N_8_12) - 2.5e0)/5e-2)
+CNT_S0 acnt_s0 0 1e-12
+ACNT_LO acnt_lo ACNT_lo
+ACNT_HI acnt_hi ACNT_hi
+ACNT_FF0 acnt_hi acnt_i0 acnt_lo acnt_lo acnt_o0 acnt_n0 ACNT_ff
+ACNT_FF1 acnt_o0 acnt_i0 acnt_lo acnt_lo acnt_o1 acnt_n1 ACNT_ff
+ACNT_GT2 [acnt_o0 acnt_o1] acnt_t2 ACNT_and
+ACNT_FF2 acnt_t2 acnt_i0 acnt_lo acnt_lo acnt_o2 acnt_n2 ACNT_ff
+ACNT_GT3 [acnt_o0 acnt_o1 acnt_o2] acnt_t3 ACNT_and
+ACNT_FF3 acnt_t3 acnt_i0 acnt_lo acnt_lo acnt_o3 acnt_n3 ACNT_ff
+ACNT_DAC [acnt_o0 acnt_o1 acnt_o2 acnt_o3] [acnt_u0 acnt_u1 acnt_u2 acnt_u3] ACNT_dac
+BCNT_O0 acnt_v0 0 V = 5e0*(min(max(V(acnt_u0), 0), 1))*(min(max(V(acnt_u0), 0), 1))*(3 - 2*(min(max(V(acnt_u0), 0), 1)))
+RCNT_O0 acnt_v0 B0 5e1
+BCNT_O1 acnt_v1 0 V = 5e0*(min(max(V(acnt_u1), 0), 1))*(min(max(V(acnt_u1), 0), 1))*(3 - 2*(min(max(V(acnt_u1), 0), 1)))
+RCNT_O1 acnt_v1 B1 5e1
+BCNT_O2 acnt_v2 0 V = 5e0*(min(max(V(acnt_u2), 0), 1))*(min(max(V(acnt_u2), 0), 1))*(3 - 2*(min(max(V(acnt_u2), 0), 1)))
+RCNT_O2 acnt_v2 B2 5e1
+BCNT_O3 acnt_v3 0 V = 5e0*(min(max(V(acnt_u3), 0), 1))*(min(max(V(acnt_u3), 0), 1))*(3 - 2*(min(max(V(acnt_u3), 0), 1)))
+RCNT_O3 acnt_v3 B3 5e1
+* S1/XP0 (gate) on VCC B0 P0: approximate-class model, not exported
+* S1/AG0 (gate) on VCC B0 G0: approximate-class model, not exported
+* S1/XP1 (gate) on VCC B1 P1: approximate-class model, not exported
+* S1/AG1 (gate) on VCC B1 G1: approximate-class model, not exported
+* S1/XP2 (gate) on 0 B2 P2: approximate-class model, not exported
+* S1/AG2 (gate) on 0 B2 G2: approximate-class model, not exported
+* S1/XP3 (gate) on VCC B3 P3: approximate-class model, not exported
+* S1/AG3 (gate) on VCC B3 G3: approximate-class model, not exported
+* S2/T1 (gate) on P0 CIN S2_N_2_15: approximate-class model, not exported
+* S2/C1 (gate) on G0 S2_N_2_15 C1: approximate-class model, not exported
+* S2/T2A (gate) on P1 G0 S2_N_14_46: approximate-class model, not exported
+* S2/T2B (gate) on P1 P0 CIN S2_N_16_16: approximate-class model, not exported
+* S2/C2 (gate) on G1 S2_N_14_46 S2_N_16_16 C2: approximate-class model, not exported
+* S2/T3A (gate) on P2 G1 S2_N_28_46: approximate-class model, not exported
+* S2/T3B (gate) on P2 P1 G0 S2_N_30_34: approximate-class model, not exported
+* S2/T3C (gate) on P2 P1 P0 CIN S2_N_16_33: approximate-class model, not exported
+* S2/C3 (gate) on G2 S2_N_28_46 S2_N_30_34 S2_N_16_33 C3: approximate-class model, not exported
+* S2/T4A (gate) on P3 G2 S2_N_56_13: approximate-class model, not exported
+* S2/T4B (gate) on P3 P2 G1 S2_N_56_29: approximate-class model, not exported
+* S2/T4C (gate) on P3 P2 P1 G0 S2_N_56_46: approximate-class model, not exported
+* S2/T4D (gate) on P3 P2 P1 P0 S2_N_64_17: approximate-class model, not exported
+* S2/T4E (gate) on S2_N_64_17 CIN S2_N_70_29: approximate-class model, not exported
+* S2/C4A (gate) on G3 S2_N_56_13 S2_N_56_29 S2_N_56_46 S2_N_70_46: approximate-class model, not exported
+* S2/C4B (gate) on S2_N_70_46 S2_N_70_29 C4: approximate-class model, not exported
+* S3/S0 (gate) on P0 CIN S0: approximate-class model, not exported
+* S3/S1 (gate) on P1 C1 S1: approximate-class model, not exported
+* S3/S2 (gate) on P2 C2 S2: approximate-class model, not exported
+* S3/S3 (gate) on P3 C3 S3: approximate-class model, not exported
+.model ACNT_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_lo d_pulldown
+.model ACNT_hi d_pullup
+.model ACNT_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/cmos-aoi21-gate.bsc
+* CMOS AND-OR-INVERT gate (AOI21), six transistors
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VC C 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VDD5 VCC 0 DC 5e0
+MPA N_15_13 A VCC VCC MM_MPA L=1e-4 W=1e-4
+MPB N_15_13 B VCC VCC MM_MPB L=1e-4 W=1e-4
+MPC Y C N_15_13 N_15_13 MM_MPC L=1e-4 W=1e-4
+MNA Y A N_15_31 N_15_31 MM_MNA L=1e-4 W=1e-4
+MNB N_15_31 B 0 0 MM_MNB L=1e-4 W=1e-4
+MNC Y C 0 0 MM_MNC L=1e-4 W=1e-4
+CL Y 0 1e-11
+.model MM_MPA PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MPB PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MPC PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNA NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNB NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNC NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### gate-level-logic/cmos-domino-and-gate.bsc
+* Dynamic (domino) CMOS AND gate with precharge and evaluate
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PWL(0 0 7.5e-5 0 7.51e-5 5e0 1.75e-4 5e0 1.751e-4 0 2.75e-4 0 2.751e-4 5e0 3.75e-4 5e0 3.751e-4 5e0 4.75e-4 5e0 4.751e-4 0 5.75e-4 0 5.750999999999999e-4 5e0 6.75e-4 5e0 6.751e-4 0 7.75e-4 0 7.750999999999999e-4 5e0 8.75e-4 5e0 8.751e-4 5e0)
+VB B 0 DC 0 PWL(0 0 7.5e-5 0 7.51e-5 0 1.75e-4 0 1.751e-4 5e0 2.75e-4 5e0 2.751e-4 5e0 3.75e-4 5e0 3.751e-4 5e0 4.75e-4 5e0 4.751e-4 0 5.75e-4 0 5.750999999999999e-4 5e0 6.75e-4 5e0 6.751e-4 5e0 7.75e-4 5e0 7.750999999999999e-4 0 8.75e-4 0 8.751e-4 5e0)
+VK CLK 0 DC 0 PULSE(0 5e0 1e-4 1e-8 1e-8 5e-5 1e-4)
+VDD5 VCC 0 DC 5e0
+MP X CLK VCC VCC MM_MP L=1e-4 W=1e-4
+MA X A N_15_22 N_15_22 MM_MA L=1e-4 W=1e-4
+MB N_15_22 B N_15_31 N_15_31 MM_MB L=1e-4 W=1e-4
+MF N_15_31 CLK 0 0 MM_MF L=1e-4 W=1e-4
+MPO Y X VCC VCC MM_MPO L=1e-4 W=1e-4
+MNO Y X 0 0 MM_MNO L=1e-4 W=1e-4
+CX X 0 2e-14
+CY Y 0 5e-14
+.model MM_MP PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MA NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MB NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MF NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MPO PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNO NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### gate-level-logic/cmos-mirror-full-adder-28-transistors.bsc
+* CMOS mirror full adder, 28 transistors
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VCIN CIN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VDD5 VCC 0 DC 5e0
+MS1_PC1 S1_N_11_13 A VCC VCC MM_MS1_PC1 L=1e-4 W=1e-4
+MS1_PC2 CN B S1_N_11_13 S1_N_11_13 MM_MS1_PC2 L=1e-4 W=1e-4
+MS1_PC3 S1_N_18_13 A VCC VCC MM_MS1_PC3 L=1e-4 W=1e-4
+MS1_PC4 S1_N_18_13 B VCC VCC MM_MS1_PC4 L=1e-4 W=1e-4
+MS1_PC5 CN CIN S1_N_18_13 S1_N_18_13 MM_MS1_PC5 L=1e-4 W=1e-4
+MS1_NC1 CN A S1_N_25_22 S1_N_25_22 MM_MS1_NC1 L=1e-4 W=1e-4
+MS1_NC2 S1_N_25_22 B 0 0 MM_MS1_NC2 L=1e-4 W=1e-4
+MS1_NC3 CN CIN S1_N_32_22 S1_N_32_22 MM_MS1_NC3 L=1e-4 W=1e-4
+MS1_NC4 S1_N_32_22 A 0 0 MM_MS1_NC4 L=1e-4 W=1e-4
+MS1_NC5 S1_N_32_22 B 0 0 MM_MS1_NC5 L=1e-4 W=1e-4
+MS2_PS1 S2_N_11_13 A VCC VCC MM_MS2_PS1 L=1e-4 W=1e-4
+MS2_PS2 S2_N_11_22 B S2_N_11_13 S2_N_11_13 MM_MS2_PS2 L=1e-4 W=1e-4
+MS2_PS3 SN CIN S2_N_11_22 S2_N_11_22 MM_MS2_PS3 L=1e-4 W=1e-4
+MS2_PS4 S2_N_2_7 A VCC VCC MM_MS2_PS4 L=1e-4 W=1e-4
+MS2_PS5 S2_N_2_7 B VCC VCC MM_MS2_PS5 L=1e-4 W=1e-4
+MS2_PS6 S2_N_2_7 CIN VCC VCC MM_MS2_PS6 L=1e-4 W=1e-4
+MS2_PS7 SN CN S2_N_2_7 S2_N_2_7 MM_MS2_PS7 L=1e-4 W=1e-4
+MS2_NS1 SN A S2_N_25_22 S2_N_25_22 MM_MS2_NS1 L=1e-4 W=1e-4
+MS2_NS2 S2_N_25_22 B S2_N_25_31 S2_N_25_31 MM_MS2_NS2 L=1e-4 W=1e-4
+MS2_NS3 S2_N_25_31 CIN 0 0 MM_MS2_NS3 L=1e-4 W=1e-4
+MS2_NS4 SN CN S2_N_32_22 S2_N_32_22 MM_MS2_NS4 L=1e-4 W=1e-4
+MS2_NS5 S2_N_32_22 A 0 0 MM_MS2_NS5 L=1e-4 W=1e-4
+MS2_NS6 S2_N_32_22 B 0 0 MM_MS2_NS6 L=1e-4 W=1e-4
+MS2_NS7 S2_N_32_22 CIN 0 0 MM_MS2_NS7 L=1e-4 W=1e-4
+MS3_PI1 COUT CN VCC VCC MM_MS3_PI1 L=1e-4 W=1e-4
+MS3_NI1 COUT CN 0 0 MM_MS3_NI1 L=1e-4 W=1e-4
+MS3_PI2 SUM SN VCC VCC MM_MS3_PI2 L=1e-4 W=1e-4
+MS3_NI2 SUM SN 0 0 MM_MS3_NI2 L=1e-4 W=1e-4
+.model MM_MS1_PC1 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_PC2 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_PC3 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_PC4 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_PC5 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_NC1 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_NC2 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_NC3 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_NC4 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS1_NC5 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_PS1 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_PS2 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_PS3 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_PS4 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_PS5 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_PS6 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_PS7 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_NS1 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_NS2 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_NS3 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_NS4 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_NS5 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_NS6 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS2_NS7 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS3_PI1 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS3_NI1 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS3_PI2 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MS3_NI2 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### gate-level-logic/cmos-mux-2to1-transmission-gates.bsc
+* CMOS 2-to-1 multiplexer from two transmission gates
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS S 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VDD5 VCC 0 DC 5e0
+MPI N_13_13 S VCC VCC MM_MPI L=1e-4 W=1e-4
+MNI N_13_13 S 0 0 MM_MNI L=1e-4 W=1e-4
+MTN1 A N_13_13 Y 0 MM_MTN1 L=1e-4 W=1e-4
+MTP1 Y S A VCC MM_MTP1 L=1e-4 W=1e-4
+MTN2 B S Y 0 MM_MTN2 L=1e-4 W=1e-4
+MTP2 Y N_13_13 B VCC MM_MTP2 L=1e-4 W=1e-4
+RL Y 0 1e5
+.model MM_MPI PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNI NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MTN1 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MTP1 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MTN2 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MTP2 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### gate-level-logic/cmos-sr-latch-from-nor-transistors.bsc
+* CMOS SR latch built from two transistor-level NOR gates
+* exported by bs-engine for ngspice
+VS S 0 DC 0 PWL(0 0 5e-4 0 5.01e-4 5e0 1.5e-3 5e0 1.501e-3 0 4e-3 0 4.001e-3 5e0 4.4e-3 5e0 4.401e-3 0 1e0 0)
+VR R 0 DC 0 PWL(0 0 2.5e-3 0 2.501e-3 5e0 3.5e-3 5e0 3.501e-3 0 4.6e-3 0 4.601e-3 5e0 5e-3 5e0 5.001e-3 0 1e0 0)
+VDD5 VCC 0 DC 5e0
+MP1A N_15_13 R VCC VCC MM_MP1A L=1e-4 W=1e-4
+MP1B Q QB N_15_13 N_15_13 MM_MP1B L=1e-4 W=1e-4
+MN1A Q R 0 0 MM_MN1A L=1e-4 W=1e-4
+MN1B Q QB 0 0 MM_MN1B L=1e-4 W=1e-4
+MP2A N_29_13 S VCC VCC MM_MP2A L=1e-4 W=1e-4
+MP2B QB Q N_29_13 N_29_13 MM_MP2B L=1e-4 W=1e-4
+MN2A QB S 0 0 MM_MN2A L=1e-4 W=1e-4
+MN2B QB Q 0 0 MM_MN2B L=1e-4 W=1e-4
+.model MM_MP1A PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP1B PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN1A NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN1B NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP2A PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP2B PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN2A NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN2B NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### gate-level-logic/decoder-2to4-nand-with-enable.bsc
+* 2-to-4 line decoder with enable, active-low NAND outputs
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VEN EN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VDD5 VCC 0 DC 5e0
+* NA (gate) on A N_10_14: approximate-class model, not exported
+* NB (gate) on B N_18_32: approximate-class model, not exported
+* G0 (gate) on EN N_10_14 N_18_32 Y0: approximate-class model, not exported
+* G1 (gate) on EN A N_18_32 Y1: approximate-class model, not exported
+* G2 (gate) on EN N_10_14 B Y2: approximate-class model, not exported
+* G3 (gate) on EN A B Y3: approximate-class model, not exported
+*#### gate-level-logic/diode-logic-and-or-gates.bsc
+* Diode logic: AND and OR gates from diodes and resistors
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VDD5 VCC 0 DC 5e0
+R1 VCC AND 4.7e3
+D1 AND A DM_D1
+D2 AND B DM_D2
+D3 A OR DM_D3
+D4 B OR DM_D4
+R2 OR 0 4.7e3
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D3 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D4 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### gate-level-logic/ecl-or-nor-gate-differential-pair.bsc
+* ECL OR / NOR gate: emitter-coupled current switch
+* exported by bs-engine for ngspice
+VA A 0 DC -1.75e0 PULSE(-1.75e0 -9e-1 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC -1.75e0 PULSE(-1.75e0 -9e-1 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VREF N_8_34 0 DC -1.3e0
+VE 0 VEE DC 5.2e0
+RC1 0 N_6_16 2.2e2
+RC2 0 N_19_33 2.45e2
+Q1 N_6_16 A N_14_36 QM_Q1
+Q2 N_6_16 B N_14_36 QM_Q2
+Q3 N_19_33 N_8_34 N_14_36 QM_Q3
+RE N_14_36 VEE 7.79e2
+Q4 0 N_6_16 NOR QM_Q4
+R4 NOR VEE 5.1e2
+Q5 0 N_19_33 OR QM_Q5
+R5 OR VEE 5.1e2
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q3 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q4 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q5 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### gate-level-logic/edge-triggered-d-flip-flop-six-nand.bsc
+* Positive-edge D flip-flop from six NAND gates
+* exported by bs-engine for ngspice
+VCLK CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VD D 0 DC 0 PWL(0 0 8e-4 0 8.010000000000001e-4 5e0 2.9e-3 5e0 2.901e-3 0 3.3e-3 0 3.301e-3 5e0 3.5e-3 5e0 3.501e-3 0 4.9e-3 0 4.901e-3 5e0 1e0 5e0)
+VDD5 VCC 0 DC 5e0
+* N1 (gate) on N_5_10 N_10_9 N_12_13: approximate-class model, not exported
+* N2 (gate) on N_12_13 CLK N_10_9: approximate-class model, not exported
+* N3 (gate) on N_10_9 CLK N_5_10 N_12_38: approximate-class model, not exported
+* N4 (gate) on N_12_38 D N_5_10: approximate-class model, not exported
+* N5 (gate) on N_10_9 QB Q: approximate-class model, not exported
+* N6 (gate) on Q N_12_38 QB: approximate-class model, not exported
+*#### gate-level-logic/equality-comparator-4bit-xnor.bsc
+* 4-bit equality comparator: four XNOR gates and an AND
+* exported by bs-engine for ngspice
+VCLK N_8_18 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VDD5 VCC 0 DC 5e0
+* CNT (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+ACNT_ADC [N_8_18] [acnt_i0] ACNT_adc
+BCNT_S0 acnt_s0 0 V = tanh((V(N_8_18) - 2.5e0)/5e-2)
+CNT_S0 acnt_s0 0 1e-12
+ACNT_LO acnt_lo ACNT_lo
+ACNT_HI acnt_hi ACNT_hi
+ACNT_FF0 acnt_hi acnt_i0 acnt_lo acnt_lo acnt_o0 acnt_n0 ACNT_ff
+ACNT_FF1 acnt_o0 acnt_i0 acnt_lo acnt_lo acnt_o1 acnt_n1 ACNT_ff
+ACNT_GT2 [acnt_o0 acnt_o1] acnt_t2 ACNT_and
+ACNT_FF2 acnt_t2 acnt_i0 acnt_lo acnt_lo acnt_o2 acnt_n2 ACNT_ff
+ACNT_GT3 [acnt_o0 acnt_o1 acnt_o2] acnt_t3 ACNT_and
+ACNT_FF3 acnt_t3 acnt_i0 acnt_lo acnt_lo acnt_o3 acnt_n3 ACNT_ff
+ACNT_DAC [acnt_o0 acnt_o1 acnt_o2 acnt_o3] [acnt_u0 acnt_u1 acnt_u2 acnt_u3] ACNT_dac
+BCNT_O0 acnt_v0 0 V = 5e0*(min(max(V(acnt_u0), 0), 1))*(min(max(V(acnt_u0), 0), 1))*(3 - 2*(min(max(V(acnt_u0), 0), 1)))
+RCNT_O0 acnt_v0 B0 5e1
+BCNT_O1 acnt_v1 0 V = 5e0*(min(max(V(acnt_u1), 0), 1))*(min(max(V(acnt_u1), 0), 1))*(3 - 2*(min(max(V(acnt_u1), 0), 1)))
+RCNT_O1 acnt_v1 B1 5e1
+BCNT_O2 acnt_v2 0 V = 5e0*(min(max(V(acnt_u2), 0), 1))*(min(max(V(acnt_u2), 0), 1))*(3 - 2*(min(max(V(acnt_u2), 0), 1)))
+RCNT_O2 acnt_v2 B2 5e1
+BCNT_O3 acnt_v3 0 V = 5e0*(min(max(V(acnt_u3), 0), 1))*(min(max(V(acnt_u3), 0), 1))*(3 - 2*(min(max(V(acnt_u3), 0), 1)))
+RCNT_O3 acnt_v3 B3 5e1
+* XN0 (gate) on 0 B0 N_28_11: approximate-class model, not exported
+* XN1 (gate) on VCC B1 N_28_20: approximate-class model, not exported
+* XN2 (gate) on 0 B2 N_28_29: approximate-class model, not exported
+* XN3 (gate) on VCC B3 N_28_38: approximate-class model, not exported
+* AND (gate) on N_28_11 N_28_20 N_28_29 N_28_38 EQ: approximate-class model, not exported
+.model ACNT_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_lo d_pulldown
+.model ACNT_hi d_pullup
+.model ACNT_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/excess-3-code-converter-gates.bsc
+* BCD to excess-3 code converter from gates
+* exported by bs-engine for ngspice
+VCLK N_8_19 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VDD5 VCC 0 DC 5e0
+* CNT (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+ACNT_ADC [N_8_19] [acnt_i0] ACNT_adc
+BCNT_S0 acnt_s0 0 V = tanh((V(N_8_19) - 2.5e0)/5e-2)
+CNT_S0 acnt_s0 0 1e-12
+ACNT_LO acnt_lo ACNT_lo
+ACNT_HI acnt_hi ACNT_hi
+ACNT_FF0 acnt_hi acnt_i0 acnt_lo acnt_lo acnt_o0 acnt_n0 ACNT_ff
+ACNT_FF1 acnt_o0 acnt_i0 acnt_lo acnt_lo acnt_o1 acnt_n1 ACNT_ff
+ACNT_GT2 [acnt_o0 acnt_o1] acnt_t2 ACNT_and
+ACNT_FF2 acnt_t2 acnt_i0 acnt_lo acnt_lo acnt_o2 acnt_n2 ACNT_ff
+ACNT_GT3 [acnt_o0 acnt_o1 acnt_o2] acnt_t3 ACNT_and
+ACNT_FF3 acnt_t3 acnt_i0 acnt_lo acnt_lo acnt_o3 acnt_n3 ACNT_ff
+ACNT_DAC [acnt_o0 acnt_o1 acnt_o2 acnt_o3] [acnt_u0 acnt_u1 acnt_u2 acnt_u3] ACNT_dac
+BCNT_O0 acnt_v0 0 V = 5e0*(min(max(V(acnt_u0), 0), 1))*(min(max(V(acnt_u0), 0), 1))*(3 - 2*(min(max(V(acnt_u0), 0), 1)))
+RCNT_O0 acnt_v0 X0 5e1
+BCNT_O1 acnt_v1 0 V = 5e0*(min(max(V(acnt_u1), 0), 1))*(min(max(V(acnt_u1), 0), 1))*(3 - 2*(min(max(V(acnt_u1), 0), 1)))
+RCNT_O1 acnt_v1 X1 5e1
+BCNT_O2 acnt_v2 0 V = 5e0*(min(max(V(acnt_u2), 0), 1))*(min(max(V(acnt_u2), 0), 1))*(3 - 2*(min(max(V(acnt_u2), 0), 1)))
+RCNT_O2 acnt_v2 X2 5e1
+BCNT_O3 acnt_v3 0 V = 5e0*(min(max(V(acnt_u3), 0), 1))*(min(max(V(acnt_u3), 0), 1))*(3 - 2*(min(max(V(acnt_u3), 0), 1)))
+RCNT_O3 acnt_v3 X3 5e1
+* N0 (gate) on X0 Y0: approximate-class model, not exported
+* XN (gate) on X1 X0 Y1: approximate-class model, not exported
+* O1 (gate) on X1 X0 N_30_31: approximate-class model, not exported
+* XO (gate) on X2 N_30_31 Y2: approximate-class model, not exported
+* A1 (gate) on X2 N_30_31 N_41_41: approximate-class model, not exported
+* O2 (gate) on X3 N_41_41 Y3: approximate-class model, not exported
+.model ACNT_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_lo d_pulldown
+.model ACNT_hi d_pullup
+.model ACNT_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model ACNT_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/full-adder-nine-nand-gates.bsc
+* Full adder from nine NAND gates only
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VCIN CIN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VDD5 VCC 0 DC 5e0
+* N1 (gate) on A B N_14_30: approximate-class model, not exported
+* N2 (gate) on A N_14_30 N_23_11: approximate-class model, not exported
+* N3 (gate) on B N_14_30 N_23_21: approximate-class model, not exported
+* N4 (gate) on N_23_11 N_23_21 N_29_20: approximate-class model, not exported
+* N5 (gate) on N_29_20 CIN N_31_31: approximate-class model, not exported
+* N6 (gate) on N_29_20 N_31_31 N_39_11: approximate-class model, not exported
+* N7 (gate) on CIN N_31_31 N_39_29: approximate-class model, not exported
+* N8 (gate) on N_39_11 N_39_29 SUM: approximate-class model, not exported
+* N9 (gate) on N_14_30 N_31_31 COUT: approximate-class model, not exported
+*#### gate-level-logic/full-subtractor-gates.bsc
+* Full subtractor from gates (difference and borrow)
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VBIN BIN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VDD5 VCC 0 DC 5e0
+* X1 (gate) on A B N_5_7: approximate-class model, not exported
+* X2 (gate) on N_5_7 BIN D: approximate-class model, not exported
+* N1 (gate) on A N_18_20: approximate-class model, not exported
+* A1 (gate) on N_18_20 B N_28_20: approximate-class model, not exported
+* N2 (gate) on N_5_7 N_18_29: approximate-class model, not exported
+* A2 (gate) on N_18_29 BIN N_28_29: approximate-class model, not exported
+* O1 (gate) on N_28_20 N_28_29 BOUT: approximate-class model, not exported
+*#### gate-level-logic/hamming-7-4-error-correcting-code-gates.bsc
+* Hamming (7,4) code: encoder, error injector and single-error corrector from XOR gates
+* exported by bs-engine for ngspice
+VCLK N_8_12 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VCK2 N_8_31 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 7.999999e-3 1.6e-2)
+VDD5 VCC 0 DC 5e0
+* C1 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC1_ADC [N_8_12] [ac1_i0] AC1_adc
+BC1_S0 ac1_s0 0 V = tanh((V(N_8_12) - 2.5e0)/5e-2)
+C1_S0 ac1_s0 0 1e-12
+AC1_LO ac1_lo AC1_lo
+AC1_HI ac1_hi AC1_hi
+AC1_FF0 ac1_hi ac1_i0 ac1_lo ac1_lo ac1_o0 ac1_n0 AC1_ff
+AC1_FF1 ac1_o0 ac1_i0 ac1_lo ac1_lo ac1_o1 ac1_n1 AC1_ff
+AC1_GT2 [ac1_o0 ac1_o1] ac1_t2 AC1_and
+AC1_FF2 ac1_t2 ac1_i0 ac1_lo ac1_lo ac1_o2 ac1_n2 AC1_ff
+AC1_GT3 [ac1_o0 ac1_o1 ac1_o2] ac1_t3 AC1_and
+AC1_FF3 ac1_t3 ac1_i0 ac1_lo ac1_lo ac1_o3 ac1_n3 AC1_ff
+AC1_DAC [ac1_o0 ac1_o1 ac1_o2 ac1_o3] [ac1_u0 ac1_u1 ac1_u2 ac1_u3] AC1_dac
+BC1_O0 ac1_v0 0 V = 5e0*(min(max(V(ac1_u0), 0), 1))*(min(max(V(ac1_u0), 0), 1))*(3 - 2*(min(max(V(ac1_u0), 0), 1)))
+RC1_O0 ac1_v0 D1 5e1
+BC1_O1 ac1_v1 0 V = 5e0*(min(max(V(ac1_u1), 0), 1))*(min(max(V(ac1_u1), 0), 1))*(3 - 2*(min(max(V(ac1_u1), 0), 1)))
+RC1_O1 ac1_v1 D2 5e1
+BC1_O2 ac1_v2 0 V = 5e0*(min(max(V(ac1_u2), 0), 1))*(min(max(V(ac1_u2), 0), 1))*(3 - 2*(min(max(V(ac1_u2), 0), 1)))
+RC1_O2 ac1_v2 D3 5e1
+BC1_O3 ac1_v3 0 V = 5e0*(min(max(V(ac1_u3), 0), 1))*(min(max(V(ac1_u3), 0), 1))*(3 - 2*(min(max(V(ac1_u3), 0), 1)))
+RC1_O3 ac1_v3 D4 5e1
+* C2 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC2_ADC [N_8_31] [ac2_i0] AC2_adc
+BC2_S0 ac2_s0 0 V = tanh((V(N_8_31) - 2.5e0)/5e-2)
+C2_S0 ac2_s0 0 1e-12
+AC2_LO ac2_lo AC2_lo
+AC2_HI ac2_hi AC2_hi
+AC2_FF0 ac2_hi ac2_i0 ac2_lo ac2_lo ac2_o0 ac2_n0 AC2_ff
+AC2_FF1 ac2_o0 ac2_i0 ac2_lo ac2_lo ac2_o1 ac2_n1 AC2_ff
+AC2_GT2 [ac2_o0 ac2_o1] ac2_t2 AC2_and
+AC2_FF2 ac2_t2 ac2_i0 ac2_lo ac2_lo ac2_o2 ac2_n2 AC2_ff
+AC2_GT3 [ac2_o0 ac2_o1 ac2_o2] ac2_t3 AC2_and
+AC2_FF3 ac2_t3 ac2_i0 ac2_lo ac2_lo ac2_o3 ac2_n3 AC2_ff
+AC2_DAC [ac2_o0 ac2_o1 ac2_o2 ac2_o3] [ac2_u0 ac2_u1 ac2_u2 ac2_u3] AC2_dac
+BC2_O0 ac2_v0 0 V = 5e0*(min(max(V(ac2_u0), 0), 1))*(min(max(V(ac2_u0), 0), 1))*(3 - 2*(min(max(V(ac2_u0), 0), 1)))
+RC2_O0 ac2_v0 E0 5e1
+BC2_O1 ac2_v1 0 V = 5e0*(min(max(V(ac2_u1), 0), 1))*(min(max(V(ac2_u1), 0), 1))*(3 - 2*(min(max(V(ac2_u1), 0), 1)))
+RC2_O1 ac2_v1 E1 5e1
+BC2_O2 ac2_v2 0 V = 5e0*(min(max(V(ac2_u2), 0), 1))*(min(max(V(ac2_u2), 0), 1))*(3 - 2*(min(max(V(ac2_u2), 0), 1)))
+RC2_O2 ac2_v2 E2 5e1
+BC2_O3 ac2_v3 0 V = 5e0*(min(max(V(ac2_u3), 0), 1))*(min(max(V(ac2_u3), 0), 1))*(3 - 2*(min(max(V(ac2_u3), 0), 1)))
+RC2_O3 ac2_v3 NC4 5e1
+* S1/XP1 (gate) on D1 D2 S1_N_14_11: approximate-class model, not exported
+* S1/XP2 (gate) on S1_N_14_11 D4 P1: approximate-class model, not exported
+* S1/XP3 (gate) on D1 D3 S1_N_14_24: approximate-class model, not exported
+* S1/XP4 (gate) on S1_N_14_24 D4 P2: approximate-class model, not exported
+* S1/XP5 (gate) on D2 D3 S1_N_14_37: approximate-class model, not exported
+* S1/XP6 (gate) on S1_N_14_37 D4 P3: approximate-class model, not exported
+* S2/NE0 (gate) on E0 S2_N_14_12: approximate-class model, not exported
+* S2/NE1 (gate) on E1 S2_N_14_27: approximate-class model, not exported
+* S2/NE2 (gate) on E2 S2_N_14_42: approximate-class model, not exported
+* S2/EH1 (gate) on E0 S2_N_14_27 S2_N_14_42 H1: approximate-class model, not exported
+* S2/EH2 (gate) on S2_N_14_12 E1 S2_N_14_42 H2: approximate-class model, not exported
+* S2/EH3 (gate) on E0 E1 S2_N_14_42 H3: approximate-class model, not exported
+* S2/EH4 (gate) on S2_N_14_12 S2_N_14_27 E2 H4: approximate-class model, not exported
+* S2/EH5 (gate) on E0 S2_N_14_27 E2 H5: approximate-class model, not exported
+* S2/EH6 (gate) on S2_N_14_12 E1 E2 H6: approximate-class model, not exported
+* S2/EH7 (gate) on E0 E1 E2 H7: approximate-class model, not exported
+* S3/XR1 (gate) on P1 H1 R1: approximate-class model, not exported
+* S3/XR2 (gate) on P2 H2 R2: approximate-class model, not exported
+* S3/XR3 (gate) on D1 H3 R3: approximate-class model, not exported
+* S3/XR4 (gate) on P3 H4 R4: approximate-class model, not exported
+* S3/XR5 (gate) on D2 H5 R5: approximate-class model, not exported
+* S3/XR6 (gate) on D3 H6 R6: approximate-class model, not exported
+* S3/XR7 (gate) on D4 H7 R7: approximate-class model, not exported
+* S4/XS1 (gate) on R1 R3 S4_N_14_11: approximate-class model, not exported
+* S4/XS2 (gate) on S4_N_14_11 R5 S4_N_28_11: approximate-class model, not exported
+* S4/XS3 (gate) on S4_N_28_11 R7 S1: approximate-class model, not exported
+* S4/XS4 (gate) on R2 R3 S4_N_14_24: approximate-class model, not exported
+* S4/XS5 (gate) on S4_N_14_24 R6 S4_N_28_24: approximate-class model, not exported
+* S4/XS6 (gate) on S4_N_28_24 R7 S2: approximate-class model, not exported
+* S4/XS7 (gate) on R4 R5 S4_N_14_37: approximate-class model, not exported
+* S4/XS8 (gate) on S4_N_14_37 R6 S4_N_28_37: approximate-class model, not exported
+* S4/XS9 (gate) on S4_N_28_37 R7 S3: approximate-class model, not exported
+* S4/NS0 (gate) on S1 NS1: approximate-class model, not exported
+* S4/NS1 (gate) on S2 NS2: approximate-class model, not exported
+* S4/NS2 (gate) on S3 NS3: approximate-class model, not exported
+* S5/DS3 (gate) on S1 S2 NS3 S5_N_2_15: approximate-class model, not exported
+* S5/DS5 (gate) on S1 NS2 S3 S5_N_14_27: approximate-class model, not exported
+* S5/DS6 (gate) on NS1 S2 S3 S5_N_14_42: approximate-class model, not exported
+* S5/DS7 (gate) on S1 S2 S3 S5_N_28_12: approximate-class model, not exported
+* S5/FL (gate) on S1 S2 S3 FLAG: approximate-class model, not exported
+* S5/XC1 (gate) on R3 S5_N_2_15 O1: approximate-class model, not exported
+* S5/XC2 (gate) on R5 S5_N_14_27 O2: approximate-class model, not exported
+* S5/XC3 (gate) on R6 S5_N_14_42 O3: approximate-class model, not exported
+* S5/XC4 (gate) on R7 S5_N_28_12 O4: approximate-class model, not exported
+.model AC1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_lo d_pulldown
+.model AC1_hi d_pullup
+.model AC1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AC2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_lo d_pulldown
+.model AC2_hi d_pullup
+.model AC2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/multiplier-3x3-array-gates.bsc
+* 3 × 3 binary array multiplier from AND gates, half adders and full adders
+* exported by bs-engine for ngspice
+VCLK N_8_12 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VCK2 N_6_21 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.999999e-3 8e-3)
+VDD5 VCC 0 DC 5e0
+* C1 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC1_ADC [N_8_12] [ac1_i0] AC1_adc
+BC1_S0 ac1_s0 0 V = tanh((V(N_8_12) - 2.5e0)/5e-2)
+C1_S0 ac1_s0 0 1e-12
+AC1_LO ac1_lo AC1_lo
+AC1_HI ac1_hi AC1_hi
+AC1_FF0 ac1_hi ac1_i0 ac1_lo ac1_lo ac1_o0 ac1_n0 AC1_ff
+AC1_FF1 ac1_o0 ac1_i0 ac1_lo ac1_lo ac1_o1 ac1_n1 AC1_ff
+AC1_GT2 [ac1_o0 ac1_o1] ac1_t2 AC1_and
+AC1_FF2 ac1_t2 ac1_i0 ac1_lo ac1_lo ac1_o2 ac1_n2 AC1_ff
+AC1_GT3 [ac1_o0 ac1_o1 ac1_o2] ac1_t3 AC1_and
+AC1_FF3 ac1_t3 ac1_i0 ac1_lo ac1_lo ac1_o3 ac1_n3 AC1_ff
+AC1_DAC [ac1_o0 ac1_o1 ac1_o2 ac1_o3] [ac1_u0 ac1_u1 ac1_u2 ac1_u3] AC1_dac
+BC1_O0 ac1_v0 0 V = 5e0*(min(max(V(ac1_u0), 0), 1))*(min(max(V(ac1_u0), 0), 1))*(3 - 2*(min(max(V(ac1_u0), 0), 1)))
+RC1_O0 ac1_v0 A0 5e1
+BC1_O1 ac1_v1 0 V = 5e0*(min(max(V(ac1_u1), 0), 1))*(min(max(V(ac1_u1), 0), 1))*(3 - 2*(min(max(V(ac1_u1), 0), 1)))
+RC1_O1 ac1_v1 A1 5e1
+BC1_O2 ac1_v2 0 V = 5e0*(min(max(V(ac1_u2), 0), 1))*(min(max(V(ac1_u2), 0), 1))*(3 - 2*(min(max(V(ac1_u2), 0), 1)))
+RC1_O2 ac1_v2 A2 5e1
+BC1_O3 ac1_v3 0 V = 5e0*(min(max(V(ac1_u3), 0), 1))*(min(max(V(ac1_u3), 0), 1))*(3 - 2*(min(max(V(ac1_u3), 0), 1)))
+RC1_O3 ac1_v3 NC1 5e1
+* C2 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC2_ADC [N_6_21] [ac2_i0] AC2_adc
+BC2_S0 ac2_s0 0 V = tanh((V(N_6_21) - 2.5e0)/5e-2)
+C2_S0 ac2_s0 0 1e-12
+AC2_LO ac2_lo AC2_lo
+AC2_HI ac2_hi AC2_hi
+AC2_FF0 ac2_hi ac2_i0 ac2_lo ac2_lo ac2_o0 ac2_n0 AC2_ff
+AC2_FF1 ac2_o0 ac2_i0 ac2_lo ac2_lo ac2_o1 ac2_n1 AC2_ff
+AC2_GT2 [ac2_o0 ac2_o1] ac2_t2 AC2_and
+AC2_FF2 ac2_t2 ac2_i0 ac2_lo ac2_lo ac2_o2 ac2_n2 AC2_ff
+AC2_GT3 [ac2_o0 ac2_o1 ac2_o2] ac2_t3 AC2_and
+AC2_FF3 ac2_t3 ac2_i0 ac2_lo ac2_lo ac2_o3 ac2_n3 AC2_ff
+AC2_DAC [ac2_o0 ac2_o1 ac2_o2 ac2_o3] [ac2_u0 ac2_u1 ac2_u2 ac2_u3] AC2_dac
+BC2_O0 ac2_v0 0 V = 5e0*(min(max(V(ac2_u0), 0), 1))*(min(max(V(ac2_u0), 0), 1))*(3 - 2*(min(max(V(ac2_u0), 0), 1)))
+RC2_O0 ac2_v0 B0 5e1
+BC2_O1 ac2_v1 0 V = 5e0*(min(max(V(ac2_u1), 0), 1))*(min(max(V(ac2_u1), 0), 1))*(3 - 2*(min(max(V(ac2_u1), 0), 1)))
+RC2_O1 ac2_v1 B1 5e1
+BC2_O2 ac2_v2 0 V = 5e0*(min(max(V(ac2_u2), 0), 1))*(min(max(V(ac2_u2), 0), 1))*(3 - 2*(min(max(V(ac2_u2), 0), 1)))
+RC2_O2 ac2_v2 B2 5e1
+BC2_O3 ac2_v3 0 V = 5e0*(min(max(V(ac2_u3), 0), 1))*(min(max(V(ac2_u3), 0), 1))*(3 - 2*(min(max(V(ac2_u3), 0), 1)))
+RC2_O3 ac2_v3 NC2 5e1
+* S1/PP00 (gate) on A0 B0 PP00: approximate-class model, not exported
+* S1/PP01 (gate) on A0 B1 PP01: approximate-class model, not exported
+* S1/PP02 (gate) on A0 B2 PP02: approximate-class model, not exported
+* S1/PP10 (gate) on A1 B0 PP10: approximate-class model, not exported
+* S1/PP11 (gate) on A1 B1 PP11: approximate-class model, not exported
+* S1/PP12 (gate) on A1 B2 PP12: approximate-class model, not exported
+* S1/PP20 (gate) on A2 B0 PP20: approximate-class model, not exported
+* S1/PP21 (gate) on A2 B1 PP21: approximate-class model, not exported
+* S1/PP22 (gate) on A2 B2 PP22: approximate-class model, not exported
+* S2/BP0 (gate) on PP00 P0: approximate-class model, not exported
+* S2/H1X (gate) on PP10 PP01 P1: approximate-class model, not exported
+* S2/H1A (gate) on PP10 PP01 S2_N_2_31: approximate-class model, not exported
+* S2/G2X1 (gate) on PP20 PP11 S2_N_0_18: approximate-class model, not exported
+* S2/G2A1 (gate) on PP20 PP11 S2_N_1_27: approximate-class model, not exported
+* S2/G2X2 (gate) on S2_N_0_18 PP02 S2_S2A: approximate-class model, not exported
+* S2/G2A2 (gate) on S2_N_0_18 PP02 S2_G2H: approximate-class model, not exported
+* S2/G2O (gate) on S2_N_1_27 S2_G2H S2_N_16_31: approximate-class model, not exported
+* S2/H2X (gate) on S2_S2A S2_N_2_31 P2: approximate-class model, not exported
+* S2/H2A (gate) on S2_S2A S2_N_2_31 S2_N__1_17: approximate-class model, not exported
+* S2/G3X1 (gate) on PP21 PP12 S2_N_1_8: approximate-class model, not exported
+* S2/G3A1 (gate) on PP21 PP12 S2_N_26_46: approximate-class model, not exported
+* S2/G3X2 (gate) on S2_N_1_8 S2_N_16_31 S2_N_26_27: approximate-class model, not exported
+* S2/G3A2 (gate) on S2_N_1_8 S2_N_16_31 S2_N_28_48: approximate-class model, not exported
+* S2/G3O (gate) on S2_N_26_46 S2_N_28_48 S2_N_34_47: approximate-class model, not exported
+* S2/H3X (gate) on S2_N_26_27 S2_N__1_17 P3: approximate-class model, not exported
+* S2/H3A (gate) on S2_N_26_27 S2_N__1_17 S2_N_38_48: approximate-class model, not exported
+* S2/G4X1 (gate) on PP22 S2_N_34_47 S2_N_38_41: approximate-class model, not exported
+* S2/G4A1 (gate) on PP22 S2_N_34_47 S2_N_44_38: approximate-class model, not exported
+* S2/G4X2 (gate) on S2_N_38_41 S2_N_38_48 P4: approximate-class model, not exported
+* S2/G4A2 (gate) on S2_N_38_41 S2_N_38_48 S2_N_46_13: approximate-class model, not exported
+* S2/G4O (gate) on S2_N_44_38 S2_N_46_13 P5: approximate-class model, not exported
+.model AC1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_lo d_pulldown
+.model AC1_hi d_pullup
+.model AC1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AC2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_lo d_pulldown
+.model AC2_hi d_pullup
+.model AC2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/nmos-depletion-load-nand-nor-gates.bsc
+* NMOS logic with depletion-mode load: NAND and NOR
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VDD5 VCC 0 DC 5e0
+ML1 VCC NAND NAND NAND MM_ML1 L=1e-4 W=1e-4
+MA1 NAND A N_15_22 N_15_22 MM_MA1 L=1e-4 W=1e-4
+MB1 N_15_22 B 0 0 MM_MB1 L=1e-4 W=1e-4
+ML2 VCC NOR NOR NOR MM_ML2 L=1e-4 W=1e-4
+MA2 NOR A 0 0 MM_MA2 L=1e-4 W=1e-4
+MB2 NOR B 0 0 MM_MB2 L=1e-4 W=1e-4
+.model MM_ML1 NMOS(LEVEL=1 VTO=-2e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MA1 NMOS(LEVEL=1 VTO=1e0 KP=2e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MB1 NMOS(LEVEL=1 VTO=1e0 KP=2e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_ML2 NMOS(LEVEL=1 VTO=-2e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MA2 NMOS(LEVEL=1 VTO=1e0 KP=2e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MB2 NMOS(LEVEL=1 VTO=1e0 KP=2e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### gate-level-logic/nor-only-logic-not-or-and.bsc
+* Everything from NOR gates: NOT, OR and AND built from NOR only
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+* N1 (nor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN1_ADC [A A] [an1_i0 an1_i1] AN1_adc
+BN1_S0 an1_s0 0 V = tanh((V(A) - 2.5e0)/5e-2)
+CN1_S0 an1_s0 0 1e-12
+AN1_G [an1_i0 an1_i1] an1_o0 AN1_g
+AN1_DAC [an1_o0] [an1_u0] AN1_dac
+BN1_O0 an1_v0 0 V = 5e0*(min(max(V(an1_u0), 0), 1))*(min(max(V(an1_u0), 0), 1))*(3 - 2*(min(max(V(an1_u0), 0), 1)))
+RN1_O0 an1_v0 NA 5e1
+* N2 (nor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN2_ADC [B B] [an2_i0 an2_i1] AN2_adc
+BN2_S0 an2_s0 0 V = tanh((V(B) - 2.5e0)/5e-2)
+CN2_S0 an2_s0 0 1e-12
+AN2_G [an2_i0 an2_i1] an2_o0 AN2_g
+AN2_DAC [an2_o0] [an2_u0] AN2_dac
+BN2_O0 an2_v0 0 V = 5e0*(min(max(V(an2_u0), 0), 1))*(min(max(V(an2_u0), 0), 1))*(3 - 2*(min(max(V(an2_u0), 0), 1)))
+RN2_O0 an2_v0 N_23_20 5e1
+* N3 (nor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN3_ADC [NA N_23_20] [an3_i0 an3_i1] AN3_adc
+BN3_S0 an3_s0 0 V = tanh((V(NA) - 2.5e0)/5e-2)
+CN3_S0 an3_s0 0 1e-12
+BN3_S1 an3_s1 0 V = tanh((V(N_23_20) - 2.5e0)/5e-2)
+CN3_S1 an3_s1 0 1e-12
+AN3_G [an3_i0 an3_i1] an3_o0 AN3_g
+AN3_DAC [an3_o0] [an3_u0] AN3_dac
+BN3_O0 an3_v0 0 V = 5e0*(min(max(V(an3_u0), 0), 1))*(min(max(V(an3_u0), 0), 1))*(3 - 2*(min(max(V(an3_u0), 0), 1)))
+RN3_O0 an3_v0 AND 5e1
+* N4 (nor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN4_ADC [A B] [an4_i0 an4_i1] AN4_adc
+BN4_S0 an4_s0 0 V = tanh((V(A) - 2.5e0)/5e-2)
+CN4_S0 an4_s0 0 1e-12
+BN4_S1 an4_s1 0 V = tanh((V(B) - 2.5e0)/5e-2)
+CN4_S1 an4_s1 0 1e-12
+AN4_G [an4_i0 an4_i1] an4_o0 AN4_g
+AN4_DAC [an4_o0] [an4_u0] AN4_dac
+BN4_O0 an4_v0 0 V = 5e0*(min(max(V(an4_u0), 0), 1))*(min(max(V(an4_u0), 0), 1))*(3 - 2*(min(max(V(an4_u0), 0), 1)))
+RN4_O0 an4_v0 N_23_28 5e1
+* N5 (nor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN5_ADC [N_23_28 N_23_28] [an5_i0 an5_i1] AN5_adc
+BN5_S0 an5_s0 0 V = tanh((V(N_23_28) - 2.5e0)/5e-2)
+CN5_S0 an5_s0 0 1e-12
+AN5_G [an5_i0 an5_i1] an5_o0 AN5_g
+AN5_DAC [an5_o0] [an5_u0] AN5_dac
+BN5_O0 an5_v0 0 V = 5e0*(min(max(V(an5_u0), 0), 1))*(min(max(V(an5_u0), 0), 1))*(3 - 2*(min(max(V(an5_u0), 0), 1)))
+RN5_O0 an5_v0 OR 5e1
+RD1 AND N_41_16 3.3e2
+D1 N_41_16 0 DM_D1
+RD2 OR N_41_28 3.3e2
+D2 N_41_28 0 DM_D2
+.model AN1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN1_g d_nor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AN2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN2_g d_nor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AN3_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN3_g d_nor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AN4_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN4_g d_nor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN4_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AN5_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN5_g d_nor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN5_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### gate-level-logic/parity-tree-8bit-xor.bsc
+* 8-bit parity generator: a balanced tree of seven XOR gates
+* exported by bs-engine for ngspice
+VCLK N_8_18 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+VCK2 N_8_27 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 7.99999e-4 1.6e-3)
+VDD5 VCC 0 DC 5e0
+* C1 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC1_ADC [N_8_18] [ac1_i0] AC1_adc
+BC1_S0 ac1_s0 0 V = tanh((V(N_8_18) - 2.5e0)/5e-2)
+C1_S0 ac1_s0 0 1e-12
+AC1_LO ac1_lo AC1_lo
+AC1_HI ac1_hi AC1_hi
+AC1_FF0 ac1_hi ac1_i0 ac1_lo ac1_lo ac1_o0 ac1_n0 AC1_ff
+AC1_FF1 ac1_o0 ac1_i0 ac1_lo ac1_lo ac1_o1 ac1_n1 AC1_ff
+AC1_GT2 [ac1_o0 ac1_o1] ac1_t2 AC1_and
+AC1_FF2 ac1_t2 ac1_i0 ac1_lo ac1_lo ac1_o2 ac1_n2 AC1_ff
+AC1_GT3 [ac1_o0 ac1_o1 ac1_o2] ac1_t3 AC1_and
+AC1_FF3 ac1_t3 ac1_i0 ac1_lo ac1_lo ac1_o3 ac1_n3 AC1_ff
+AC1_DAC [ac1_o0 ac1_o1 ac1_o2 ac1_o3] [ac1_u0 ac1_u1 ac1_u2 ac1_u3] AC1_dac
+BC1_O0 ac1_v0 0 V = 5e0*(min(max(V(ac1_u0), 0), 1))*(min(max(V(ac1_u0), 0), 1))*(3 - 2*(min(max(V(ac1_u0), 0), 1)))
+RC1_O0 ac1_v0 D0 5e1
+BC1_O1 ac1_v1 0 V = 5e0*(min(max(V(ac1_u1), 0), 1))*(min(max(V(ac1_u1), 0), 1))*(3 - 2*(min(max(V(ac1_u1), 0), 1)))
+RC1_O1 ac1_v1 D1 5e1
+BC1_O2 ac1_v2 0 V = 5e0*(min(max(V(ac1_u2), 0), 1))*(min(max(V(ac1_u2), 0), 1))*(3 - 2*(min(max(V(ac1_u2), 0), 1)))
+RC1_O2 ac1_v2 D2 5e1
+BC1_O3 ac1_v3 0 V = 5e0*(min(max(V(ac1_u3), 0), 1))*(min(max(V(ac1_u3), 0), 1))*(3 - 2*(min(max(V(ac1_u3), 0), 1)))
+RC1_O3 ac1_v3 D3 5e1
+* C2 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC2_ADC [N_8_27] [ac2_i0] AC2_adc
+BC2_S0 ac2_s0 0 V = tanh((V(N_8_27) - 2.5e0)/5e-2)
+C2_S0 ac2_s0 0 1e-12
+AC2_LO ac2_lo AC2_lo
+AC2_HI ac2_hi AC2_hi
+AC2_FF0 ac2_hi ac2_i0 ac2_lo ac2_lo ac2_o0 ac2_n0 AC2_ff
+AC2_FF1 ac2_o0 ac2_i0 ac2_lo ac2_lo ac2_o1 ac2_n1 AC2_ff
+AC2_GT2 [ac2_o0 ac2_o1] ac2_t2 AC2_and
+AC2_FF2 ac2_t2 ac2_i0 ac2_lo ac2_lo ac2_o2 ac2_n2 AC2_ff
+AC2_GT3 [ac2_o0 ac2_o1 ac2_o2] ac2_t3 AC2_and
+AC2_FF3 ac2_t3 ac2_i0 ac2_lo ac2_lo ac2_o3 ac2_n3 AC2_ff
+AC2_DAC [ac2_o0 ac2_o1 ac2_o2 ac2_o3] [ac2_u0 ac2_u1 ac2_u2 ac2_u3] AC2_dac
+BC2_O0 ac2_v0 0 V = 5e0*(min(max(V(ac2_u0), 0), 1))*(min(max(V(ac2_u0), 0), 1))*(3 - 2*(min(max(V(ac2_u0), 0), 1)))
+RC2_O0 ac2_v0 D4 5e1
+BC2_O1 ac2_v1 0 V = 5e0*(min(max(V(ac2_u1), 0), 1))*(min(max(V(ac2_u1), 0), 1))*(3 - 2*(min(max(V(ac2_u1), 0), 1)))
+RC2_O1 ac2_v1 D5 5e1
+BC2_O2 ac2_v2 0 V = 5e0*(min(max(V(ac2_u2), 0), 1))*(min(max(V(ac2_u2), 0), 1))*(3 - 2*(min(max(V(ac2_u2), 0), 1)))
+RC2_O2 ac2_v2 D6 5e1
+BC2_O3 ac2_v3 0 V = 5e0*(min(max(V(ac2_u3), 0), 1))*(min(max(V(ac2_u3), 0), 1))*(3 - 2*(min(max(V(ac2_u3), 0), 1)))
+RC2_O3 ac2_v3 D7 5e1
+* XA0 (gate) on D0 D1 N_28_11: approximate-class model, not exported
+* XA1 (gate) on D2 D3 N_28_20: approximate-class model, not exported
+* XA2 (gate) on D4 D5 N_28_29: approximate-class model, not exported
+* XA3 (gate) on D6 D7 N_28_38: approximate-class model, not exported
+* XB0 (gate) on N_28_11 N_28_20 N_32_13: approximate-class model, not exported
+* XB1 (gate) on N_28_29 N_28_38 N_32_21: approximate-class model, not exported
+* XC (gate) on N_32_13 N_32_21 PAR: approximate-class model, not exported
+.model AC1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_lo d_pulldown
+.model AC1_hi d_pullup
+.model AC1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AC2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_lo d_pulldown
+.model AC2_hi d_pullup
+.model AC2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/priority-encoder-8to3-gates.bsc
+* 8-to-3 priority encoder from gates
+* exported by bs-engine for ngspice
+VCLK N_8_12 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+VCK2 N_8_21 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 7.99999e-4 1.6e-3)
+VDD5 VCC 0 DC 5e0
+* C1 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC1_ADC [N_8_12] [ac1_i0] AC1_adc
+BC1_S0 ac1_s0 0 V = tanh((V(N_8_12) - 2.5e0)/5e-2)
+C1_S0 ac1_s0 0 1e-12
+AC1_LO ac1_lo AC1_lo
+AC1_HI ac1_hi AC1_hi
+AC1_FF0 ac1_hi ac1_i0 ac1_lo ac1_lo ac1_o0 ac1_n0 AC1_ff
+AC1_FF1 ac1_o0 ac1_i0 ac1_lo ac1_lo ac1_o1 ac1_n1 AC1_ff
+AC1_GT2 [ac1_o0 ac1_o1] ac1_t2 AC1_and
+AC1_FF2 ac1_t2 ac1_i0 ac1_lo ac1_lo ac1_o2 ac1_n2 AC1_ff
+AC1_GT3 [ac1_o0 ac1_o1 ac1_o2] ac1_t3 AC1_and
+AC1_FF3 ac1_t3 ac1_i0 ac1_lo ac1_lo ac1_o3 ac1_n3 AC1_ff
+AC1_DAC [ac1_o0 ac1_o1 ac1_o2 ac1_o3] [ac1_u0 ac1_u1 ac1_u2 ac1_u3] AC1_dac
+BC1_O0 ac1_v0 0 V = 5e0*(min(max(V(ac1_u0), 0), 1))*(min(max(V(ac1_u0), 0), 1))*(3 - 2*(min(max(V(ac1_u0), 0), 1)))
+RC1_O0 ac1_v0 I0 5e1
+BC1_O1 ac1_v1 0 V = 5e0*(min(max(V(ac1_u1), 0), 1))*(min(max(V(ac1_u1), 0), 1))*(3 - 2*(min(max(V(ac1_u1), 0), 1)))
+RC1_O1 ac1_v1 I1 5e1
+BC1_O2 ac1_v2 0 V = 5e0*(min(max(V(ac1_u2), 0), 1))*(min(max(V(ac1_u2), 0), 1))*(3 - 2*(min(max(V(ac1_u2), 0), 1)))
+RC1_O2 ac1_v2 I2 5e1
+BC1_O3 ac1_v3 0 V = 5e0*(min(max(V(ac1_u3), 0), 1))*(min(max(V(ac1_u3), 0), 1))*(3 - 2*(min(max(V(ac1_u3), 0), 1)))
+RC1_O3 ac1_v3 I3 5e1
+* C2 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AC2_ADC [N_8_21] [ac2_i0] AC2_adc
+BC2_S0 ac2_s0 0 V = tanh((V(N_8_21) - 2.5e0)/5e-2)
+C2_S0 ac2_s0 0 1e-12
+AC2_LO ac2_lo AC2_lo
+AC2_HI ac2_hi AC2_hi
+AC2_FF0 ac2_hi ac2_i0 ac2_lo ac2_lo ac2_o0 ac2_n0 AC2_ff
+AC2_FF1 ac2_o0 ac2_i0 ac2_lo ac2_lo ac2_o1 ac2_n1 AC2_ff
+AC2_GT2 [ac2_o0 ac2_o1] ac2_t2 AC2_and
+AC2_FF2 ac2_t2 ac2_i0 ac2_lo ac2_lo ac2_o2 ac2_n2 AC2_ff
+AC2_GT3 [ac2_o0 ac2_o1 ac2_o2] ac2_t3 AC2_and
+AC2_FF3 ac2_t3 ac2_i0 ac2_lo ac2_lo ac2_o3 ac2_n3 AC2_ff
+AC2_DAC [ac2_o0 ac2_o1 ac2_o2 ac2_o3] [ac2_u0 ac2_u1 ac2_u2 ac2_u3] AC2_dac
+BC2_O0 ac2_v0 0 V = 5e0*(min(max(V(ac2_u0), 0), 1))*(min(max(V(ac2_u0), 0), 1))*(3 - 2*(min(max(V(ac2_u0), 0), 1)))
+RC2_O0 ac2_v0 I4 5e1
+BC2_O1 ac2_v1 0 V = 5e0*(min(max(V(ac2_u1), 0), 1))*(min(max(V(ac2_u1), 0), 1))*(3 - 2*(min(max(V(ac2_u1), 0), 1)))
+RC2_O1 ac2_v1 I5 5e1
+BC2_O2 ac2_v2 0 V = 5e0*(min(max(V(ac2_u2), 0), 1))*(min(max(V(ac2_u2), 0), 1))*(3 - 2*(min(max(V(ac2_u2), 0), 1)))
+RC2_O2 ac2_v2 I6 5e1
+BC2_O3 ac2_v3 0 V = 5e0*(min(max(V(ac2_u3), 0), 1))*(min(max(V(ac2_u3), 0), 1))*(3 - 2*(min(max(V(ac2_u3), 0), 1)))
+RC2_O3 ac2_v3 I7 5e1
+* S1/Y2G (gate) on I4 I5 I6 I7 Y2: approximate-class model, not exported
+* S1/N4 (gate) on I4 N4: approximate-class model, not exported
+* S1/N5 (gate) on I5 N5: approximate-class model, not exported
+* S1/N6 (gate) on I6 N6: approximate-class model, not exported
+* S1/N2 (gate) on I2 N2: approximate-class model, not exported
+* S1/N3 (gate) on I3 S1_N3: approximate-class model, not exported
+* S2/O23 (gate) on I2 I3 S2_N_2_14: approximate-class model, not exported
+* S2/A1 (gate) on N4 N5 S2_N_2_14 S2_N_14_22: approximate-class model, not exported
+* S2/Y1G (gate) on I6 I7 S2_N_14_22 Y1: approximate-class model, not exported
+* S3/A5 (gate) on N6 I5 S3_T5: approximate-class model, not exported
+* S3/A3 (gate) on N6 N4 I3 S3_N_14_30: approximate-class model, not exported
+* S3/A1b (gate) on N6 N4 N2 I1 S3_T1b: approximate-class model, not exported
+* S3/Y0G (gate) on I7 S3_T5 S3_N_14_30 S3_T1b Y0: approximate-class model, not exported
+* S3/VG (gate) on I0 I1 I2 I3 I4 I5 I6 I7 V: approximate-class model, not exported
+.model AC1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_lo d_pulldown
+.model AC1_hi d_pullup
+.model AC1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AC2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_lo d_pulldown
+.model AC2_hi d_pullup
+.model AC2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AC2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### gate-level-logic/pseudo-nmos-nor3-gate.bsc
+* Pseudo-NMOS 3-input NOR: a grounded-gate PMOS load
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VC C 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VDD5 VCC 0 DC 5e0
+MP NOR3 0 VCC VCC MM_MP L=1e-4 W=1e-4
+MA NOR3 A 0 0 MM_MA L=1e-4 W=1e-4
+MB NOR3 B 0 0 MM_MB L=1e-4 W=1e-4
+MC NOR3 C 0 0 MM_MC L=1e-4 W=1e-4
+.model MM_MP PMOS(LEVEL=1 VTO=-1e0 KP=6e-3 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MA NMOS(LEVEL=1 VTO=1e0 KP=4e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MB NMOS(LEVEL=1 VTO=1e0 KP=4e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MC NMOS(LEVEL=1 VTO=1e0 KP=4e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### gate-level-logic/xor-from-four-nand-gates.bsc
+* XOR from four NAND gates, checked against an XOR gate
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+* N1 (nand): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN1_ADC [A B] [an1_i0 an1_i1] AN1_adc
+BN1_S0 an1_s0 0 V = tanh((V(A) - 2.5e0)/5e-2)
+CN1_S0 an1_s0 0 1e-12
+BN1_S1 an1_s1 0 V = tanh((V(B) - 2.5e0)/5e-2)
+CN1_S1 an1_s1 0 1e-12
+AN1_G [an1_i0 an1_i1] an1_o0 AN1_g
+AN1_DAC [an1_o0] [an1_u0] AN1_dac
+BN1_O0 an1_v0 0 V = 5e0*(min(max(V(an1_u0), 0), 1))*(min(max(V(an1_u0), 0), 1))*(3 - 2*(min(max(V(an1_u0), 0), 1)))
+RN1_O0 an1_v0 N_23_14 5e1
+* N2 (nand): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN2_ADC [A N_23_14] [an2_i0 an2_i1] AN2_adc
+BN2_S0 an2_s0 0 V = tanh((V(A) - 2.5e0)/5e-2)
+CN2_S0 an2_s0 0 1e-12
+BN2_S1 an2_s1 0 V = tanh((V(N_23_14) - 2.5e0)/5e-2)
+CN2_S1 an2_s1 0 1e-12
+AN2_G [an2_i0 an2_i1] an2_o0 AN2_g
+AN2_DAC [an2_o0] [an2_u0] AN2_dac
+BN2_O0 an2_v0 0 V = 5e0*(min(max(V(an2_u0), 0), 1))*(min(max(V(an2_u0), 0), 1))*(3 - 2*(min(max(V(an2_u0), 0), 1)))
+RN2_O0 an2_v0 N_35_8 5e1
+* N3 (nand): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN3_ADC [N_23_14 B] [an3_i0 an3_i1] AN3_adc
+BN3_S0 an3_s0 0 V = tanh((V(N_23_14) - 2.5e0)/5e-2)
+CN3_S0 an3_s0 0 1e-12
+BN3_S1 an3_s1 0 V = tanh((V(B) - 2.5e0)/5e-2)
+CN3_S1 an3_s1 0 1e-12
+AN3_G [an3_i0 an3_i1] an3_o0 AN3_g
+AN3_DAC [an3_o0] [an3_u0] AN3_dac
+BN3_O0 an3_v0 0 V = 5e0*(min(max(V(an3_u0), 0), 1))*(min(max(V(an3_u0), 0), 1))*(3 - 2*(min(max(V(an3_u0), 0), 1)))
+RN3_O0 an3_v0 N_35_20 5e1
+* N4 (nand): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN4_ADC [N_35_8 N_35_20] [an4_i0 an4_i1] AN4_adc
+BN4_S0 an4_s0 0 V = tanh((V(N_35_8) - 2.5e0)/5e-2)
+CN4_S0 an4_s0 0 1e-12
+BN4_S1 an4_s1 0 V = tanh((V(N_35_20) - 2.5e0)/5e-2)
+CN4_S1 an4_s1 0 1e-12
+AN4_G [an4_i0 an4_i1] an4_o0 AN4_g
+AN4_DAC [an4_o0] [an4_u0] AN4_dac
+BN4_O0 an4_v0 0 V = 5e0*(min(max(V(an4_u0), 0), 1))*(min(max(V(an4_u0), 0), 1))*(3 - 2*(min(max(V(an4_u0), 0), 1)))
+RN4_O0 an4_v0 XN 5e1
+* X1 (xor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AX1_ADC [A B] [ax1_i0 ax1_i1] AX1_adc
+BX1_S0 ax1_s0 0 V = tanh((V(A) - 2.5e0)/5e-2)
+CX1_S0 ax1_s0 0 1e-12
+BX1_S1 ax1_s1 0 V = tanh((V(B) - 2.5e0)/5e-2)
+CX1_S1 ax1_s1 0 1e-12
+AX1_G [ax1_i0 ax1_i1] ax1_o0 AX1_g
+AX1_DAC [ax1_o0] [ax1_u0] AX1_dac
+BX1_O0 ax1_v0 0 V = 5e0*(min(max(V(ax1_u0), 0), 1))*(min(max(V(ax1_u0), 0), 1))*(3 - 2*(min(max(V(ax1_u0), 0), 1)))
+RX1_O0 ax1_v0 XR 5e1
+* X2 (xor): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AX2_ADC [XN XR] [ax2_i0 ax2_i1] AX2_adc
+BX2_S0 ax2_s0 0 V = tanh((V(XN) - 2.5e0)/5e-2)
+CX2_S0 ax2_s0 0 1e-12
+BX2_S1 ax2_s1 0 V = tanh((V(XR) - 2.5e0)/5e-2)
+CX2_S1 ax2_s1 0 1e-12
+AX2_G [ax2_i0 ax2_i1] ax2_o0 AX2_g
+AX2_DAC [ax2_o0] [ax2_u0] AX2_dac
+BX2_O0 ax2_v0 0 V = 5e0*(min(max(V(ax2_u0), 0), 1))*(min(max(V(ax2_u0), 0), 1))*(3 - 2*(min(max(V(ax2_u0), 0), 1)))
+RX2_O0 ax2_v0 DIFF 5e1
+RD1 XN N_53_14 3.3e2
+D1 N_53_14 0 DM_D1
+RD2 DIFF N_67_22 3.3e2
+D2 N_67_22 0 DM_D2
+.model AN1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN1_g d_nand(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AN2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN2_g d_nand(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AN3_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN3_g d_nand(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AN4_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN4_g d_nand(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN4_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AX1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AX1_g d_xor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AX1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AX2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AX2_g d_xor(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AX2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

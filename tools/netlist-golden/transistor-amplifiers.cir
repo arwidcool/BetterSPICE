@@ -1,0 +1,661 @@
+*#### transistor-amplifiers/bjt-bias-fixed-vs-divider.bsc
+* BJT bias stability: fixed bias versus divider bias
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+RB0 VCC N_12_11 4.7e5
+RC0 VCC FIXED_100 2.2e3
+QF0 FIXED_100 N_12_11 0 QM_QF0
+R10 VCC N_10_31 3.3e4
+R20 N_10_31 0 6.8e3
+RCD0 VCC DIVIDER_100 2.2e3
+QD0 DIVIDER_100 N_10_31 N_22_37 QM_QD0
+RE0 N_22_37 0 1e3
+RB1 VCC N_30_11 4.7e5
+RC1 VCC FIXED_300 2.2e3
+QF1 FIXED_300 N_30_11 0 QM_QF1
+R11 VCC N_28_31 3.3e4
+R21 N_28_31 0 6.8e3
+RCD1 VCC DIVIDER_300 2.2e3
+QD1 DIVIDER_300 N_28_31 N_40_37 QM_QD1
+RE1 N_40_37 0 1e3
+.model QM_QF0 NPN(IS=6.734e-15 BF=1e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QD0 NPN(IS=6.734e-15 BF=1e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QF1 NPN(IS=6.734e-15 BF=3e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QD1 NPN(IS=6.734e-15 BF=3e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/bjt-phase-splitter.bsc
+* Unity-gain phase splitter
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 2e0 1e3 0 0 0)
+CIN IN N_14_13 1e-5
+R1 VCC N_14_13 4.7e4
+R2 N_14_13 0 2.2e4
+Q1 N_22_13 N_14_13 N_22_29 QM_Q1
+RC VCC N_22_13 1e3
+RE N_22_29 0 1e3
+C2 N_22_13 COLLECTOR 1e-5
+RL1 COLLECTOR 0 1e4
+C3 N_22_29 EMITTER 1e-5
+RL2 EMITTER 0 1e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/bjt-schmitt-trigger.bsc
+* Emitter-coupled Schmitt trigger
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 0 PULSE(0 8e0 0 1e-3 1e-3 0 2e-3)
+RC1 VCC C1 1e3
+Q1 C1 IN EMITTER QM_Q1
+RA C1 N_14_29 2.2e3
+RB N_14_29 0 4.7e3
+Q2 OUT N_14_29 EMITTER QM_Q2
+RC2 VCC OUT 1e3
+RE EMITTER 0 4.7e2
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/bjt-switch-base-resistor-forced-beta-saturation.bsc
+* Transistor switch: a base resistor sized for the typical gain leaves a low-gain part half on
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VG N_8_18 0 DC 0 PWL(0 0 2e-3 0 2.001e-3 3.3e0 1e0 3.3e0)
+RL1 V12 C_GAIN_200_RB_4K7 1e2
+Q1 C_GAIN_200_RB_4K7 N_16_20 0 QM_Q1
+RB1 N_8_18 N_16_20 4.7e3
+RL2 V12 C_GAIN_60_RB_4K7 1e2
+Q2 C_GAIN_60_RB_4K7 N_32_20 0 QM_Q2
+RB2 N_8_18 N_32_20 4.7e3
+RL3 V12 C_GAIN_200_RB_220 1e2
+Q3 C_GAIN_200_RB_220 N_48_20 0 QM_Q3
+RB3 N_8_18 N_48_20 2.2e2
+RL4 V12 C_GAIN_60_RB_220 1e2
+Q4 C_GAIN_60_RB_220 N_64_20 0 QM_Q4
+RB4 N_8_18 N_64_20 2.2e2
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=1e1 IRB=0 RE=0 RC=1e0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=6e1 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=1e1 IRB=0 RE=0 RC=1e0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q3 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=1e1 IRB=0 RE=0 RC=1e0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q4 NPN(IS=6.734e-15 BF=6e1 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=1e1 IRB=0 RE=0 RC=1e0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/cascode-amplifier.bsc
+* Cascode amplifier
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+RB1 N_2_2 N_6_8 2.2e4
+RB2 N_6_8 N_6_14 1.8e4
+CB N_6_8 N_6_14 1e-5
+Q2 VOUT N_6_8 Q1_COLLECTOR QM_Q2
+RC N_2_2 VOUT 4.7e3
+Q1 Q1_COLLECTOR VIN N_18_16 QM_Q1
+RB3 N_6_14 VIN 3.3e4
+RB4 VIN 0 1e4
+RE N_18_16 N_18_20 4.7e2
+RE2 N_18_20 0 1e3
+CE N_18_20 0 1e-4
+V1 IN 0 DC 0 SIN(0 1e-1 1e4 0 0 0)
+CIN VIN IN 1e-5
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/cascode-current-mirror.bsc
+* Cascode current mirror
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.5e1
+RREF VCC N_12_13 1.36e4
+Q3 N_12_13 N_12_13 N_15_18 QM_Q3
+Q4 OUT_NODE N_12_13 N_27_13 QM_Q4
+Q1 N_15_18 N_15_18 0 QM_Q1
+Q2 N_27_13 N_15_18 0 QM_Q2
+V2 N_32_9 0 DC 2e0 PULSE(2e0 1.4e1 0 5e-3 5e-3 0 1e-2)
+RL N_32_9 OUT_NODE 1e2
+.model QM_Q3 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q4 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/class-a-inductor-load-amplifier.bsc
+* Class A amplifier with choke load
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 5e-2 1e3 0 0 0)
+CIN IN N_12_13 1e-5
+R1 VCC N_12_13 4.7e3
+R2 N_12_13 0 8.2e2
+Q1 COLLECTOR N_12_13 N_20_29 QM_Q1
+RL1_DCR L1_dcr COLLECTOR 2e0
+L1 VCC L1_dcr 1e-1
+RE N_20_29 0 4.7e1
+CE N_20_29 0 4.7e-4
+COUT COLLECTOR OUT 4.7e-5
+RL OUT 0 1e2
+.model QM_Q1 NPN(IS=6.734e-15 BF=1e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/class-ab-push-pull.bsc
+* Class-AB push-pull output stage
+* exported by bs-engine for ngspice
+VP N_2_2 0 DC 1.2e1
+VN 0 N_2_10 DC 1.2e1
+R1 N_2_2 N_12_8 1e3
+D1 N_12_8 N_12_12 DM_D1
+D2 N_12_12 N_12_14 DM_D2
+R2 N_12_14 N_2_10 1e3
+Q1 N_2_2 N_12_8 VOUT QM_Q1
+Q2 N_2_10 N_12_14 VOUT QM_Q2
+RL VOUT 0 8e0
+V1 IN 0 DC 0 SIN(0 8e0 1e3 0 0 0)
+C1 IN N_12_12 1e-4
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model QM_Q1 NPN(IS=1e-14 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 PNP(IS=1e-14 BF=1.8e2 NF=1e0 BR=4.977e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=8.06e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=4.95e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1.87e1)
+*#### transistor-amplifiers/class-ab-vbe-multiplier.bsc
+* Class AB output stage with V_BE multiplier bias
+* exported by bs-engine for ngspice
+VP VCC 0 DC 1.2e1
+VN 0 VEE DC 1.2e1
+V1 IN 0 DC 0 SIN(0 3e0 1e3 0 0 0)
+CIN IN BIAS_TOP 1e-5
+RB1 VCC BIAS_TOP 2.2e3
+RB2 BIAS_BOTTOM VEE 2.2e3
+Q3 BIAS_TOP N_16_20 BIAS_BOTTOM QM_Q3
+R3 BIAS_TOP N_16_20 1e3
+R4 N_16_20 BIAS_BOTTOM 1e3
+Q1 VCC BIAS_TOP N_31_16 QM_Q1
+Q2 VEE BIAS_BOTTOM N_31_24 QM_Q2
+RE1 N_31_16 OUT 1e0
+RE2 N_31_24 OUT 1e0
+RL OUT 0 1e2
+.model QM_Q3 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 PNP(IS=1.41e-15 BF=1.8e2 NF=1e0 BR=4.977e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=8.06e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=4.95e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1.87e1)
+*#### transistor-amplifiers/class-b-push-pull-crossover.bsc
+* Class B push-pull stage: crossover distortion
+* exported by bs-engine for ngspice
+VP VCC 0 DC 1.2e1
+VN 0 VEE DC 1.2e1
+V1 IN 0 DC 0 SIN(0 3e0 1e3 0 0 0)
+Q1 VCC IN OUT QM_Q1
+Q2 VEE IN OUT QM_Q2
+RL OUT 0 1e2
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 PNP(IS=1.41e-15 BF=1.8e2 NF=1e0 BR=4.977e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=8.06e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=4.95e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1.87e1)
+*#### transistor-amplifiers/class-c-tuned-amplifier.bsc
+* Class C tuned RF amplifier
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 DRIVE 0 DC 0 SIN(0 3e0 1e6 0 0 0)
+CIN DRIVE BASE 1e-9
+RB BASE 0 4.7e3
+Q1 COLLECTOR BASE 0 QM_Q1
+L1 VCC COLLECTOR 1e-5
+C1 VCC COLLECTOR 2.53e-9
+RP VCC COLLECTOR 2e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/class-d-half-bridge-amplifier.bsc
+* Class D amplifier: PWM half-bridge and LC filter
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 SINE 0 DC 6e0 SIN(6e0 2e0 1e3 0 0 0)
+V2 N_2_9 0 DC 3e0 PULSE(3e0 9e0 0 2.5e-6 2.5e-6 0 5e-6)
+* U1 (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 5e-8 s (rising) and 5e-8 s (falling) behind 1e1 ohm
+BU1_VD au1_vd 0 V = V(SINE) - V(N_2_9) + 0
+BU1_SET au1_set 0 V = V(au1_vd) - 0
+BU1_RST au1_rst 0 V = 0 - V(au1_vd)
+AU1_ADS [au1_set] [au1_ds] AU1_ads
+AU1_ADR [au1_rst] [au1_dr] AU1_adr
+AU1_OR [au1_ds au1_dr] au1_en AU1_or
+AU1_BD au1_ds au1_dd AU1_buf
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_dd au1_en au1_lo au1_lo au1_q au1_qb AU1_ff
+AU1_DAC [au1_q] [au1_u] AU1_dac
+BU1_SC xu1_sc 0 V = tanh((V(au1_vd))/1e-3)
+CU1_SC xu1_sc 0 1e-12
+BU1_O au1_oi 0 V = (V(VCC) - 0)*(min(max(V(au1_u),0),1)*min(max(V(au1_u),0),1)*(3-2*min(max(V(au1_u),0),1)))
+RU1_O au1_oi PWM 1e1
+BU1_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au1_oi) - V(PWM))/1e1)) > 0 ? ((((V(au1_oi) - V(PWM))/1e1)) < 1e-6 ? (((V(au1_oi) - V(PWM))/1e1))*(((V(au1_oi) - V(PWM))/1e1))/(2*1e-6) : (((V(au1_oi) - V(PWM))/1e1)) - 0.5*1e-6) : 0)
+MP SWITCH PWM VCC VCC MM_MP L=1e-4 W=1e-4
+DMP_BODY SWITCH VCC DBODY_MP
+CMP_GS PWM VCC 1.5e-9
+CMP_GD PWM SWITCH 2e-10
+MN SWITCH PWM 0 0 MM_MN L=1e-4 W=1e-4
+DMN_BODY 0 SWITCH DBODY_MN
+CMN_GS PWM 0 1.5e-9
+CMN_GD PWM SWITCH 1.5e-10
+L1 SWITCH OUT 1e-4
+C1 OUT 0 1e-6
+CB OUT LOAD 1e-4
+RL LOAD 0 8e0
+.model AU1_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=5e-8 t_fall=5e-8)
+.model MM_MP PMOS(LEVEL=1 VTO=-3e0 KP=6e0 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MP D(IS=1e-12 N=1)
+.model MM_MN NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MN D(IS=1e-12 N=1)
+*#### transistor-amplifiers/cmos-inverter-load-capacitance.bsc
+* CMOS inverter driving a capacitive load
+* exported by bs-engine for ngspice
+VDD VDD 0 DC 5e0
+V1 IN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.999000000000001e-6 1e-5)
+MP OUT IN VDD VDD MM_MP L=1e-4 W=1e-4
+CMP_GS IN VDD 2e-11
+CMP_GD IN OUT 6e-12
+MN OUT IN 0 0 MM_MN L=1e-4 W=1e-4
+CMN_GS IN 0 2.1e-11
+CMN_GD IN OUT 6e-12
+CL OUT 0 2e-9
+.model MM_MP PMOS(LEVEL=1 VTO=-1.5e0 KP=1.5e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### transistor-amplifiers/cmos-inverter-transfer-curve.bsc
+* CMOS inverter: transfer curve and shoot-through current
+* exported by bs-engine for ngspice
+VDD VDD 0 DC 5e0
+V1 IN 0 DC 0 PULSE(0 5e0 0 2.5e-3 2.5e-3 0 5e-3)
+MP OUT IN VDD VDD MM_MP L=1e-4 W=1e-4
+CMP_GS IN VDD 2e-11
+CMP_GD IN OUT 6e-12
+MN OUT IN 0 0 MM_MN L=1e-4 W=1e-4
+CMN_GS IN 0 2.1e-11
+CMN_GD IN OUT 6e-12
+.model MM_MP PMOS(LEVEL=1 VTO=-1.5e0 KP=1.5e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN NMOS(LEVEL=1 VTO=1.3e0 KP=2e-1 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### transistor-amplifiers/common-base-amplifier.bsc
+* Common-base amplifier
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 5e-3 1e3 0 0 0)
+CIN IN EMITTER 1e-5
+RE EMITTER 0 2.2e3
+R1 VCC N_20_13 3.3e4
+R2 N_20_13 0 1e4
+C2 N_20_13 0 1e-5
+Q1 N_24_13 N_20_13 EMITTER QM_Q1
+RC VCC N_24_13 4.7e3
+COUT N_24_13 OUT 1e-5
+RL OUT 0 1e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/common-emitter-degenerated.bsc
+* Common-emitter amplifier with emitter degeneration
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 5e-1 1e3 0 0 0)
+CIN IN N_14_13 1e-5
+R1 VCC N_14_13 4.7e4
+R2 N_14_13 0 1e4
+Q1 COLLECTOR N_14_13 N_22_29 QM_Q1
+RC VCC COLLECTOR 4.7e3
+RE N_22_29 0 1e3
+COUT COLLECTOR OUT 1e-5
+RL OUT 0 1e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/common-emitter-emitter-bypass-capacitor-gain-and-low-frequency-corner.bsc
+* Emitter bypass capacitor: a common-emitter stage with and without 100 µF across the emitter resistor
+* exported by bs-engine for ngspice
+VA SIN 0 DC 0 SIN(0 1e-3 1e3 0 0 0)
+RSA SIN N_8_10 1e3
+CIA N_8_10 N_12_10 1e-5
+R1A VCC N_12_10 6.8e4
+R2A N_12_10 0 1.2e4
+QA OUT_A N_12_10 N_17_12 QM_QA
+RCA VCC OUT_A 1e3
+REA N_17_12 0 4.7e2
+CEA N_17_12 0 1e-4
+RSB SIN N_8_32 1e3
+CIB N_8_32 N_12_32 1e-5
+R1B VCC N_12_32 6.8e4
+R2B N_12_32 0 1.2e4
+QB OUT_B N_12_32 N_17_34 QM_QB
+RCB VCC OUT_B 1e3
+REB N_17_34 0 4.7e2
+VCCS VCC 0 DC 1.2e1
+.model QM_QA NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QB NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/common-emitter-noise.bsc
+* Noise of a common-emitter amplifier
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 1e-3 1e3 0 0 0)
+RS IN N_11_10 6e2
+CIN N_11_10 N_17_10 1e-5
+R1 N_2_2 N_17_10 4.7e4
+R2 N_17_10 0 1e4
+Q1 N_24_7 N_17_10 N_24_12 QM_Q1
+RC N_2_2 N_24_7 4.7e3
+RE N_24_12 0 1e3
+CE N_24_12 0 1e-4
+COUT N_24_7 VOUT 1e-5
+RL VOUT 0 1e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=1e1 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1 KF=2e-16)
+*#### transistor-amplifiers/common-emitter.bsc
+* Common-emitter amplifier (2N3904)
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 1e-2 1e3 0 0 0)
+CIN IN N_11_10 1e-5
+R1 N_2_2 N_11_10 4.7e4
+R2 N_11_10 0 1e4
+Q1 COLLECTOR N_11_10 N_18_12 QM_Q1
+RC N_2_2 COLLECTOR 4.7e3
+RE N_18_12 0 1e3
+CE N_18_12 0 1e-4
+COUT COLLECTOR VOUT 1e-5
+RL VOUT 0 1e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/current-mirror-emitter-degeneration-output-resistance.bsc
+* Current mirror with and without emitter degeneration: output current against collector voltage
+* exported by bs-engine for ngspice
+V1 N_2_0 0 DC 1e1
+RRA N_2_0 N_7_4 8.8e3
+QRA N_7_4 N_7_4 0 QM_QRA
+QOA VCOL_A N_7_4 0 QM_QOA
+VOA VCOL_A 0 DC 1e-2 PWL(0 1e-2 1e-2 1e1)
+RRB N_2_0 N_23_4 8.8e3
+QRB N_23_4 N_23_4 N_23_10 QM_QRB
+QOB VCOL_B N_23_4 N_29_10 QM_QOB
+REB1 N_23_10 0 4.7e2
+REB2 N_29_10 0 4.7e2
+VOB VCOL_B 0 DC 1e-2 PWL(0 1e-2 1e-2 1e1)
+.model QM_QRA NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QOA NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QRB NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QOB NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/current-mirror.bsc
+* BJT current mirror
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+R1 N_2_2 N_8_6 1e4
+Q1 N_8_6 N_8_6 0 QM_Q1
+Q2 OUT N_8_6 0 QM_Q2
+RL OUT N_24_6 1e2
+V2 N_24_6 0 DC 1e0 PWL(0 1e0 1e0 1.1e1)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/darlington-emitter-follower.bsc
+* Darlington emitter follower
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 N_8_17 0 DC 0 SIN(0 2e0 1e3 0 0 0)
+RS N_8_17 N_16_19 1e5
+CIN N_16_19 BASE 1e-5
+R1 VCC BASE 4.7e5
+R2 BASE 0 4.7e5
+Q1 VCC BASE MID QM_Q1
+Q2 VCC MID EMITTER QM_Q2
+RE EMITTER 0 1e3
+COUT EMITTER OUT 4.7e-5
+RL OUT 0 1e3
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/differential-pair.bsc
+* Long-tailed differential pair
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+VEE 0 VNEG DC 1.2e1
+RC1 N_2_2 OUT1 1e4
+RC2 N_2_2 OUT2 1e4
+Q1 OUT1 IN TAIL QM_Q1
+Q2 OUT2 0 TAIL QM_Q2
+RT TAIL VNEG 1.13e4
+V1 IN 0 DC 0 SIN(0 1e-2 1e3 0 0 0)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/emitter-follower.bsc
+* Emitter follower (common collector)
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 2e0 1e3 0 0 0)
+CIN IN N_11_10 1e-5
+R1 N_2_2 N_11_10 4.7e4
+R2 N_11_10 0 4.7e4
+Q1 N_2_2 N_11_10 EMITTER QM_Q1
+RE EMITTER 0 2.2e3
+COUT EMITTER VOUT 4.7e-5
+RL VOUT 0 1e3
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/jfet-common-source-amplifier.bsc
+* JFET common-source amplifier (self-bias)
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.5e1
+V1 IN 0 DC 0 SIN(0 1e-1 1e3 0 0 0)
+CIN IN N_14_21 1e-7
+RG N_14_21 0 1e6
+J1 DRAIN N_14_21 SOURCE JM_J1
+RD VCC DRAIN 4.7e3
+RS SOURCE 0 1e3
+CS SOURCE 0 1e-4
+COUT DRAIN OUT 1e-6
+RL OUT 0 1e5
+.model JM_J1 NJF(VTO=-2e0 BETA=1.3e-3 LAMBDA=2e-3 RD=0 RS=0 CGS=0 CGD=0 PB=1e0 IS=1e-14 N=1e0 FC=5e-1 B=1e0 TCV=0 BEX=0 EG=1.11e0)
+*#### transistor-amplifiers/jfet-current-regulator.bsc
+* JFET constant-current regulator
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 0 PULSE(0 1.5e1 0 5e-3 5e-3 0 1e-2)
+RL VCC DRAIN 1e3
+J1 DRAIN 0 N_18_19 JM_J1
+RS N_18_19 0 2.2e2
+.model JM_J1 NJF(VTO=-2e0 BETA=1.3e-3 LAMBDA=2e-3 RD=0 RS=0 CGS=0 CGD=0 PB=1e0 IS=1e-14 N=1e0 FC=5e-1 B=1e0 TCV=0 BEX=0 EG=1.11e0)
+*#### transistor-amplifiers/jfet-source-follower.bsc
+* JFET source follower (high-impedance buffer)
+* exported by bs-engine for ngspice
+VDD N_2_2 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+RSRC IN GATE 1e6
+J1 N_2_2 GATE VOUT JM_J1
+RS VOUT 0 2.2e3
+RL VOUT 0 1e5
+.model JM_J1 NJF(VTO=-2e0 BETA=1.5e-3 LAMBDA=5e-3 RD=0 RS=0 CGS=0 CGD=0 PB=1e0 IS=1e-14 N=1e0 FC=5e-1 B=1e0 TCV=0 BEX=0 EG=1.11e0)
+*#### transistor-amplifiers/led-referenced-current-source.bsc
+* LED-referenced constant-current source
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0 PULSE(5e0 1.5e1 0 5e-3 5e-3 0 1e-2)
+R1 VCC BASE 4.7e3
+DLED1 BASE 0 DM_DLED1
+Q1 COLLECTOR BASE N_18_29 QM_Q1
+RE N_18_29 0 1e3
+RL VCC COLLECTOR 2.2e3
+.model DM_DLED1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/miller-effect-common-emitter-gain-vs-bandwidth.bsc
+* Miller effect: a common-emitter stage with a gain of 83 has one seventh of the bandwidth of one with a gain of 8
+* exported by bs-engine for ngspice
+VA SIN 0 DC 0 SIN(0 1e-3 1e4 0 0 0)
+RSA SIN N_8_10 1e4
+CIA N_8_10 BASE_A 1e-5
+R1A VCC BASE_A 6.8e4
+R2A BASE_A 0 1.2e4
+QA OUT_A BASE_A N_17_12 QM_QA
+RCA VCC OUT_A 1e3
+REA N_17_12 0 4.7e2
+CEA N_17_12 0 1e-4
+RSB SIN N_8_32 1e4
+CIB N_8_32 BASE_B 1e-5
+R1B VCC BASE_B 6.8e4
+R2B BASE_B 0 1.2e4
+QB OUT_B BASE_B N_17_34 QM_QB
+RCB VCC OUT_B 1e2
+REB N_17_34 0 4.7e2
+CEB N_17_34 0 1e-4
+VCCS VCC 0 DC 1.2e1
+.model QM_QA NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QB NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/mosfet-common-gate-amplifier.bsc
+* MOSFET common-gate amplifier
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 5e-2 1e3 0 0 0)
+CIN IN SOURCE 1e-5
+RS SOURCE 0 1e3
+R1 VCC N_18_13 1e6
+R2 N_18_13 0 4.7e5
+CG N_18_13 0 1e-5
+M1 DRAIN N_18_13 SOURCE SOURCE MM_M1 L=1e-4 W=1e-4
+RD VCC DRAIN 3.3e3
+COUT DRAIN OUT 1e-5
+RL OUT 0 1e4
+.model MM_M1 NMOS(LEVEL=1 VTO=2e0 KP=1e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### transistor-amplifiers/mosfet-common-source.bsc
+* MOSFET common-source amplifier
+* exported by bs-engine for ngspice
+VDD N_2_2 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 5e-2 1e3 0 0 0)
+CIN IN N_11_10 1e-6
+RG1 N_2_2 N_11_10 4e5
+RG2 N_11_10 0 1e5
+M1 VOUT N_11_10 N_18_12 N_18_12 MM_M1 L=1e-4 W=1e-4
+RD N_2_2 VOUT 4.7e3
+RS N_18_12 0 1e2
+.model MM_M1 NMOS(LEVEL=1 VTO=2e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### transistor-amplifiers/mosfet-current-mirror.bsc
+* MOSFET current mirror
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.5e1
+RREF VCC GATE 1.33e4
+M1 GATE GATE 0 0 MM_M1 L=1e-4 W=1e-4
+M2 OUT_NODE GATE 0 0 MM_M2 L=1e-4 W=1e-4
+V2 N_30_9 0 DC 2e0 PULSE(2e0 1.4e1 0 5e-3 5e-3 0 1e-2)
+RL N_30_9 OUT_NODE 1e2
+.model MM_M1 NMOS(LEVEL=1 VTO=2e0 KP=1e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M2 NMOS(LEVEL=1 VTO=2e0 KP=1e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### transistor-amplifiers/mosfet-source-follower.bsc
+* MOSFET common-drain (source follower)
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 N_8_17 0 DC 0 SIN(0 1e0 1e3 0 0 0)
+RS1 N_8_17 N_16_19 1e5
+CIN N_16_19 GATE 1e-6
+R1 VCC GATE 1e6
+R2 GATE 0 1e6
+M1 VCC GATE SOURCE SOURCE MM_M1 L=1e-4 W=1e-4
+RS SOURCE 0 2.2e3
+COUT SOURCE OUT 1e-5
+RL OUT 0 4.7e3
+.model MM_M1 NMOS(LEVEL=1 VTO=2e0 KP=1e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### transistor-amplifiers/mosfet-totem-pole-gate-driver-npn-pnp-switching-speed.bsc
+* NPN and PNP totem-pole gate driver: switching a power MOSFET in 100 ns instead of 4 µs
+* exported by bs-engine for ngspice
+VA N_2_8 0 DC 0 PULSE(0 1e1 2e-6 1e-8 1e-8 1.8e-5 4e-5)
+RSA N_2_8 IN_A 1e3
+RGA IN_A GATE_A 1e1
+MA DRAIN_A GATE_A 0 0 MM_MA L=1e-4 W=1e-4
+DMA_BODY 0 DRAIN_A DBODY_MA
+CMA_GS GATE_A 0 1.5e-9
+CMA_GD GATE_A DRAIN_A 1.5e-10
+RDA V24 DRAIN_A 1.2e1
+VB N_2_28 0 DC 0 PULSE(0 1e1 2e-6 1e-8 1e-8 1.8e-5 4e-5)
+RSB N_2_28 IN_B 1e3
+RGB N_16_27 GATE_B 1e1
+QNB V10 IN_B N_16_27 QM_QNB
+QPB 0 IN_B N_16_27 QM_QPB
+MB DRAIN_B GATE_B 0 0 MM_MB L=1e-4 W=1e-4
+DMB_BODY 0 DRAIN_B DBODY_MB
+CMB_GS GATE_B 0 1.5e-9
+CMB_GD GATE_B DRAIN_B 1.5e-10
+RDB V24 DRAIN_B 1.2e1
+V10S V10 0 DC 1e1
+V24S V24 0 DC 2.4e1
+.model MM_MA NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MA D(IS=1e-12 N=1)
+.model QM_QNB NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_QPB PNP(IS=1.41e-15 BF=1.8e2 NF=1e0 BR=4.977e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=8.06e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=4.95e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1.87e1)
+.model MM_MB NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MB D(IS=1e-12 N=1)
+*#### transistor-amplifiers/mosfet-voltage-controlled-resistor.bsc
+* MOSFET as a voltage-controlled resistor
+* exported by bs-engine for ngspice
+V1 IN 0 DC 0 SIN(0 1e-1 5e3 0 0 0)
+R1 IN OUT 1e3
+M1 OUT GATE 0 0 MM_M1 L=1e-4 W=1e-4
+V2 GATE 0 DC 3e0 PULSE(3e0 8e0 0 2.5e-2 2.5e-2 0 5e-2)
+.model MM_M1 NMOS(LEVEL=1 VTO=2e0 KP=2e-3 LAMBDA=0 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### transistor-amplifiers/p-channel-jfet-source-follower-piezo-pickup-buffer.bsc
+* A P-channel JFET source follower that buffers a high-impedance piezo pickup
+* exported by bs-engine for ngspice
+VS V12 0 DC 1.2e1
+VIN SRC 0 DC 0 SIN(0 1e-1 1e3 0 0 0)
+RP SRC N_13_18 4.7e5
+CIN N_13_18 GATE 1e-8
+J1 0 GATE SOURCE JM_J1
+RG V12 GATE 1e6
+RS V12 SOURCE 3.3e3
+CO SOURCE OUT 1e-6
+RL OUT 0 1e4
+.model JM_J1 PJF(VTO=-2e0 BETA=1e-3 LAMBDA=0 RD=0 RS=0 CGS=0 CGD=0 PB=1e0 IS=1e-14 N=1e0 FC=5e-1 B=1e0 TCV=0 BEX=0 EG=1.11e0)
+*#### transistor-amplifiers/sziklai-pair-follower.bsc
+* Sziklai (complementary feedback) pair follower
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 6e0 SIN(6e0 3e0 1e3 0 0 0)
+Q1 Q1_COLLECTOR IN OUT QM_Q1
+Q2 OUT Q1_COLLECTOR VCC QM_Q2
+R1 VCC Q1_COLLECTOR 1e4
+RL OUT 0 1e3
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 PNP(IS=1.41e-15 BF=1.8e2 NF=1e0 BR=4.977e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=8.06e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=4.95e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1.87e1)
+*#### transistor-amplifiers/transistor-switch-led.bsc
+* Transistor as a switch (saturated NPN)
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+RC N_2_2 N_18_5 4.7e2
+D1 N_18_5 CE DM_D1
+Q1 CE N_14_10 0 QM_Q1
+V1 IN 0 DC 0 PULSE(0 3.3e0 0 1e-3 1e-3 5e-1 1e0)
+RB IN N_14_10 5.6e3
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/two-stage-rc-coupled-amplifier.bsc
+* Two-stage RC-coupled common-emitter amplifier
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.2e1
+V1 IN 0 DC 0 SIN(0 2e-3 1e3 0 0 0)
+C1 IN N_16_11 1e-5
+RA VCC N_16_11 5.6e4
+RB N_16_11 0 1e4
+Q1 STAGE_1 N_16_11 N_27_13 QM_Q1
+RC1 VCC STAGE_1 4.7e3
+RE1 N_27_13 N_32_23 1e2
+RF1 N_32_23 0 9.1e2
+CE1 N_32_23 0 1e-4
+C2 STAGE_1 N_40_11 1e-5
+RC VCC N_40_11 5.6e4
+RD N_40_11 0 1e4
+Q2 N_51_9 N_40_11 N_51_13 QM_Q2
+RC2 VCC N_51_9 4.7e3
+RE2 N_51_13 N_56_23 1e2
+RF2 N_56_23 0 9.1e2
+CE2 N_56_23 0 1e-4
+C3 N_51_9 OUT 1e-5
+RL OUT 0 1e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/two-transistor-constant-current-sink-supply-sweep.bsc
+* Two-transistor current sink: a 62 Ω sense resistor sets 10 mA from 4 V of supply upwards
+* exported by bs-engine for ngspice
+VS RAIL 0 DC 0 PWL(0 0 1.5e-2 1.5e1)
+RB RAIL N_10_8 1e4
+RL RAIL N_15_8 2.2e2
+Q1 N_15_8 N_10_8 SENSE QM_Q1
+Q2 N_10_8 SENSE 0 QM_Q2
+RE SENSE 0 6.2e1
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/widlar-current-source.bsc
+* Widlar current source
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 5e0 PULSE(5e0 1.5e1 0 5e-3 5e-3 0 1e-2)
+RREF VCC REF 1.13e4
+Q1 REF REF 0 QM_Q1
+Q2 LOAD REF N_20_29 QM_Q2
+RE N_20_29 0 1e3
+RL VCC LOAD 4.7e4
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### transistor-amplifiers/wilson-current-mirror.bsc
+* Wilson current mirror
+* exported by bs-engine for ngspice
+VCC VCC 0 DC 1.5e1
+RREF VCC REF_NODE 1.36e4
+Q1 OUT_NODE REF_NODE N_9_21 QM_Q1
+Q2 REF_NODE N_9_21 0 QM_Q2
+Q3 N_9_21 N_9_21 0 QM_Q3
+V2 N_26_9 0 DC 2e0 PULSE(2e0 1.4e1 0 5e-3 5e-3 0 1e-2)
+RL N_26_9 OUT_NODE 1e2
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q3 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)

@@ -1,0 +1,485 @@
+*#### linear-regulators/bandgap-reference-brokaw.bsc
+* Bandgap voltage reference (Brokaw cell)
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 4e0 PULSE(4e0 1.4e1 0 1e-2 1e-2 0 2e-2)
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 5e5 rail 1e-1
+BU1_DRV 0 xu1_pole I = ((max(7.957747154594767e3, 1.05*max(abs(V(VCC)), abs(0))))*tanh(1e5*(V(A) - V(B) + 0)/(max(7.957747154594767e3, 1.05*max(abs(V(VCC)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(VCC) - 1e-1
+BU1_LO xu1_lo 0 V = 0 + 1e-1
+BU1_WND xu1_pole 0 I = (max(7.957747154594767e3, 1.05*max(abs(V(VCC)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1e-1, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(REF) - V(xu1_vt))
+BU1_OUT REF 0 I = V(xu1_io)
+BU1_VP VCC 0 I = 1e-4*((max(min(V(VCC) - 0 - 0.5, 1), 0))*(max(min(V(VCC) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(VCC) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+RA REF A 1e4
+RB REF B 1e4
+RSU VCC A 1e7
+R3 B N_17_21 1e3
+Q1 A A 0 QM_Q1
+Q2 N_17_21 N_17_21 0 QM_Q2
+.model QM_Q1 NPN(IS=1e-15 BF=1.5e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model QM_Q2 NPN(IS=8e-15 BF=1.5e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+*#### linear-regulators/bridge-7805.bsc
+* Bridge rectifier into a 7805
+* exported by bs-engine for ngspice
+V1 N_2_6 N_2_10 DC 0 SIN(0 1.7e1 5e1 0 0 0)
+D1 N_2_6 VRAW DM_D1
+D3 0 N_2_6 DM_D3
+D2 N_2_10 VRAW DM_D2
+D4 0 N_2_10 DM_D4
+C1 VRAW 0 1e-3
+* U1 (reg, ldo): behavioural power block, set 5e0 V, dropout 2e0 V, output resistance 3e-2 ohm, limit 1.5e0 A, lag 2e-5 s
+BU1_VI xu1_vi 0 V = V(VRAW) - 0
+BU1_VO xu1_vo 0 V = V(VOUT) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (0.5*(((0.5*((5e0) + (V(xu1_vi) - 2e0) - sqrt(((5e0) - (V(xu1_vi) - 2e0))*((5e0) - (V(xu1_vi) - 2e0)) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((5e0) + (V(xu1_vi) - 2e0) - sqrt(((5e0) - (V(xu1_vi) - 2e0))*((5e0) - (V(xu1_vi) - 2e0)) + 2e-2*2e-2)))) - (0))*(((0.5*((5e0) + (V(xu1_vi) - 2e0) - sqrt(((5e0) - (V(xu1_vi) - 2e0))*((5e0) - (V(xu1_vi) - 2e0)) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu1_on)
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 2e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+RU1_LP xu1_lp 0 1
+CU1_LP xu1_lp 0 1e-3
+BU1_LP 0 xu1_lp I = V(xu1_vi)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0 + 3.1622776601683794e-4*(V(xu1_vi) - V(xu1_lp))*V(xu1_on)
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/3e-2
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)*(V(xu1_x0)/1.5e0)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_xs)) > 0 ? ((V(xu1_xs)) < 1e-6 ? (V(xu1_xs))*(V(xu1_xs))/(2*1e-6) : (V(xu1_xs)) - 0.5*1e-6) : 0) + 5e-3*V(xu1_on)
+BU1_IN VRAW 0 I = V(xu1_iin)
+BU1_OUT 0 VOUT I = V(xu1_xs)
+C2 VOUT 0 1e-5
+RL VOUT 0 5e1
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D3 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+.model DM_D4 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### linear-regulators/discrete-pnp-ldo.bsc
+* Discrete low-dropout regulator (PNP pass transistor)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 3e0 PULSE(3e0 5.5e0 0 2e-2 2e-2 0 4e-2)
+VR N_8_27 0 DC 1.65e0
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 5e5 rail 5e-2
+BU1_DRV 0 xu1_pole I = ((max(7.957747154594767e3, 1.05*max(abs(V(IN)), abs(0))))*tanh(1e5*(V(N_14_29) - V(N_8_27) + 0)/(max(7.957747154594767e3, 1.05*max(abs(V(IN)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(IN) - 5e-2
+BU1_LO xu1_lo 0 V = 0 + 5e-2
+BU1_WND xu1_pole 0 I = (max(7.957747154594767e3, 1.05*max(abs(V(IN)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*5e-2, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(DRIVE) - V(xu1_vt))
+BU1_OUT DRIVE 0 I = V(xu1_io)
+BU1_VP IN 0 I = 1e-3*((max(min(V(IN) - 0 - 0.5, 1), 0))*(max(min(V(IN) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(IN) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+RD DRIVE N_27_28 4.7e2
+Q1 OUT N_27_28 IN QM_Q1
+RF1 OUT N_14_29 1e4
+RF2 N_14_29 0 1e4
+RC1_ESR OUT C1_esr 1e0
+C1 C1_esr 0 1e-5
+RL OUT 0 3.3e1
+.model QM_Q1 PNP(IS=1.41e-15 BF=1e2 NF=1e0 BR=4.977e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=8.06e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=4.95e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1.87e1)
+*#### linear-regulators/discrete-two-transistor-regulator.bsc
+* Two-transistor series regulator with zener reference
+* exported by bs-engine for ngspice
+V1 IN 0 DC 1.5e1 PULSE(1.5e1 2e1 0 1e-2 1e-2 0 2e-2)
+Q1 IN BASE OUT QM_Q1
+R1 IN BASE 2.2e3
+Q2 BASE SAMPLE N_15_23 QM_Q2
+DZ1 0 N_15_23 DM_DZ1
+R2 OUT N_15_23 1e3
+R3 OUT SAMPLE 1e3
+R4 SAMPLE 0 1e3
+C1 OUT 0 1e-5
+RL OUT 0 2.2e2
+.model QM_Q1 NPN(IS=6.734e-15 BF=8e1 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=8e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+*#### linear-regulators/ldo-foldback-current-limit-short-circuit-dissipation.bsc
+* LDO foldback current limit: a short circuit dissipates 3 W instead of 12 W in the pass element
+* exported by bs-engine for ngspice
+VA N_4_9 0 DC 1.2e1
+* UA (ldo, fixed3): behavioural LDO, set 5e0 V, dropout 4e-1 V, limit 1e0 A, output resistance 2e-2 ohm
+BUA_VI xua_vi 0 V = 1e0*(V(N_4_9) - 0)
+BUA_VO xua_vo 0 V = 1e0*(V(OUT_A) - 0)
+BUA_TG xua_tg 0 V = 5e0
+BUA_IL xua_il 0 V = 1e0
+BUA_IREG xua_ireg 0 V = (V(xua_tg) - V(xua_vo))/2e-2
+BUA_IP xua_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + (V(xua_il)) - sqrt((((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il)))*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + (V(xua_il)) - sqrt((((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il)))*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + (V(xua_il)) - sqrt((((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il)))*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/4e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/4e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xua_vo) - V(xua_tg) - 0.05) > 0 ? ((V(xua_vo) - V(xua_tg) - 0.05) < 1e-2 ? (V(xua_vo) - V(xua_tg) - 0.05)*(V(xua_vo) - V(xua_tg) - 0.05)/(2*1e-2) : (V(xua_vo) - V(xua_tg) - 0.05) - 0.5*1e-2) : 0))
+BUA_IN N_4_9 0 I = 1e0*((V(xua_ip)*(0.5*(1 + tanh(0.5*(V(xua_ip)/1e-5))))) + 1e-3*(((V(xua_vi)) > 0 ? ((V(xua_vi)) < 2e-1 ? (V(xua_vi))*(V(xua_vi))/(2*2e-1) : (V(xua_vi)) - 0.5*2e-1) : 0) - ((V(xua_vi) - 1) > 0 ? ((V(xua_vi) - 1) < 2e-1 ? (V(xua_vi) - 1)*(V(xua_vi) - 1)/(2*2e-1) : (V(xua_vi) - 1) - 0.5*2e-1) : 0)))
+BUA_OUT OUT_A 0 I = 1e0*(-V(xua_ip) + 1e-6*V(xua_vo))
+RLA OUT_A 0 1e1
+BSA OUT_A 0 I=V(OUT_A,0)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_30_10,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_30_10,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_30_10,0)-(2.5e0))/(1e-9),0),1)))
+VSAV N_30_10 0 DC 0 PWL(0 0 5e-3 0 5.1e-3 5e0 1.5e-2 5e0 1.51e-2 0 2.5e-2 0)
+RCOA_ESR OUT_A COA_esr 5e-2
+COA COA_esr 0 1e-6
+VB N_4_27 0 DC 1.2e1
+* UB (ldo, fixed3): behavioural LDO, set 5e0 V, dropout 4e-1 V, limit 1e0 A, output resistance 2e-2 ohm
+BUB_VI xub_vi 0 V = 1e0*(V(N_4_27) - 0)
+BUB_VO xub_vo 0 V = 1e0*(V(OUT_B) - 0)
+BUB_TG xub_tg 0 V = 5e0
+BUB_IL xub_il 0 V = ((V(xub_tg)) > 0 ? (2.5e-1 + (1e0 - 2.5e-1)*min(max(V(xub_vo)/(V(xub_tg)),0),1)) : 1e0)
+BUB_IREG xub_ireg 0 V = (V(xub_tg) - V(xub_vo))/2e-2
+BUB_IP xub_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + (V(xub_il)) - sqrt((((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il)))*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + (V(xub_il)) - sqrt((((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il)))*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + (V(xub_il)) - sqrt((((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il)))*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/4e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/4e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xub_vo) - V(xub_tg) - 0.05) > 0 ? ((V(xub_vo) - V(xub_tg) - 0.05) < 1e-2 ? (V(xub_vo) - V(xub_tg) - 0.05)*(V(xub_vo) - V(xub_tg) - 0.05)/(2*1e-2) : (V(xub_vo) - V(xub_tg) - 0.05) - 0.5*1e-2) : 0))
+BUB_IN N_4_27 0 I = 1e0*((V(xub_ip)*(0.5*(1 + tanh(0.5*(V(xub_ip)/1e-5))))) + 1e-3*(((V(xub_vi)) > 0 ? ((V(xub_vi)) < 2e-1 ? (V(xub_vi))*(V(xub_vi))/(2*2e-1) : (V(xub_vi)) - 0.5*2e-1) : 0) - ((V(xub_vi) - 1) > 0 ? ((V(xub_vi) - 1) < 2e-1 ? (V(xub_vi) - 1)*(V(xub_vi) - 1)/(2*2e-1) : (V(xub_vi) - 1) - 0.5*2e-1) : 0)))
+BUB_OUT OUT_B 0 I = 1e0*(-V(xub_ip) + 1e-6*V(xub_vo))
+RLB OUT_B 0 1e1
+BSB OUT_B 0 I=V(OUT_B,0)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_30_28,0)-(2.5e0))/(1e-9),0),1)*min(max((V(N_30_28,0)-(2.5e0))/(1e-9),0),1)*(3-2*min(max((V(N_30_28,0)-(2.5e0))/(1e-9),0),1)))
+VSBV N_30_28 0 DC 0 PWL(0 0 5e-3 0 5.1e-3 5e0 1.5e-2 5e0 1.51e-2 0 2.5e-2 0)
+RCOB_ESR OUT_B COB_esr 5e-2
+COB COB_esr 0 1e-6
+*#### linear-regulators/ldo-load-transient.bsc
+* LDO load-transient response
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 5e0
+* U1 (ldo, fixed3): behavioural LDO, set 3.3e0 V, dropout 3e-1 V, limit 1e0 A, output resistance 2e-2 ohm
+BU1_VI xu1_vi 0 V = 1e0*(V(N_8_9) - 0)
+BU1_VO xu1_vo 0 V = 1e0*(V(OUT) - 0)
+BU1_TG xu1_tg 0 V = 3.3e0
+BU1_IL xu1_il 0 V = 1e0
+BU1_IREG xu1_ireg 0 V = (V(xu1_tg) - V(xu1_vo))/2e-2
+BU1_IP xu1_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/3e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/3e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu1_vo) - V(xu1_tg) - 0.05) > 0 ? ((V(xu1_vo) - V(xu1_tg) - 0.05) < 1e-2 ? (V(xu1_vo) - V(xu1_tg) - 0.05)*(V(xu1_vo) - V(xu1_tg) - 0.05)/(2*1e-2) : (V(xu1_vo) - V(xu1_tg) - 0.05) - 0.5*1e-2) : 0))
+BU1_IN N_8_9 0 I = 1e0*((V(xu1_ip)*(0.5*(1 + tanh(0.5*(V(xu1_ip)/1e-5))))) + 5e-5*(((V(xu1_vi)) > 0 ? ((V(xu1_vi)) < 2e-1 ? (V(xu1_vi))*(V(xu1_vi))/(2*2e-1) : (V(xu1_vi)) - 0.5*2e-1) : 0) - ((V(xu1_vi) - 1) > 0 ? ((V(xu1_vi) - 1) < 2e-1 ? (V(xu1_vi) - 1)*(V(xu1_vi) - 1)/(2*2e-1) : (V(xu1_vi) - 1) - 0.5*2e-1) : 0)))
+BU1_OUT OUT 0 I = 1e0*(-V(xu1_ip) + 1e-6*V(xu1_vo))
+C1 N_8_9 0 4.7e-6
+RC2_ESR OUT C2_esr 1e-1
+C2 C2_esr 0 1e-5
+IL OUT 0 DC 2.0000000000000018e-2 PULSE(2.0000000000000018e-2 5e-1 0 2e-7 2e-7 9.98e-5 2e-4)
+*#### linear-regulators/ldo-output-capacitor-esr-stability.bsc
+* LDO stability: a ceramic output capacitor with no ESR rings, a little ESR calms it
+* exported by bs-engine for ngspice
+VI VIN 0 DC 5e0
+VR N_6_11 0 DC 1.25e0
+VL N_11_38 0 DC 0 PULSE(0 1e0 1e-4 1e-7 1e-7 1e0 2e0)
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU1_DRV 0 xu1_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_7_13) - V(N_6_11) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 0
+BU1_LO xu1_lo 0 V = -15 + 0
+BU1_WND xu1_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 1e-2*(V(GATE1) - V(xu1_vt))
+BU1_OUT GATE1 0 I = V(xu1_io)
+M1 OUT_ESR_5M GATE1 VIN VIN MM_M1 L=1e-4 W=1e-4
+DM1_BODY OUT_ESR_5M VIN DBODY_M1
+CM1_GS GATE1 VIN 1e-9
+CM1_GD GATE1 OUT_ESR_5M 1e-10
+CG1 GATE1 0 1e-9
+RA1 OUT_ESR_5M N_7_13 1.64e4
+RB1 N_7_13 0 1e4
+RCO1_ESR OUT_ESR_5M CO1_esr 5e-3
+CO1 CO1_esr 0 1e-6
+RLD1 OUT_ESR_5M 0 3.3e1
+BSL1 OUT_ESR_5M N_39_12 I=V(OUT_ESR_5M,N_39_12)*2e0*exp((-2.1416413017506354e1)+(2.1416413017506354e1)*min(max((V(N_11_38,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_11_38,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_11_38,0)-(2e-1))/(3e-1),0),1)))
+RS1 N_39_12 0 1.2e1
+* U2 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 1e7 rail 0
+BU2_DRV 0 xu2_pole I = ((max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(N_42_13) - V(N_6_11) + 0)/(max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))))
+RU2_POLE xu2_pole 0 1
+CU2_POLE xu2_pole 0 1.5915494309189534e-2
+BU2_HI xu2_hi 0 V = 15 - 0
+BU2_LO xu2_lo 0 V = -15 + 0
+BU2_WND xu2_pole 0 I = (max(1.5915494309189534e5, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu2_pole) - (V(xu2_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu2_lo) - 0.2) - V(xu2_pole))/1e-2)))))
+BU2_W xu2_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu2_hi) - V(xu2_lo)), 0.1))
+BU2_VT xu2_vt 0 V = (V(xu2_hi) - V(xu2_lo)) > 0 ? (0.5*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) + V(xu2_hi) - sqrt(((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi))*((0.5*(V(xu2_pole) + V(xu2_lo) + sqrt((V(xu2_pole) - V(xu2_lo))*(V(xu2_pole) - V(xu2_lo)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) - V(xu2_hi)) + min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))*min(V(xu2_w), 0.25*(V(xu2_hi) - V(xu2_lo)))))) : 0.5*(V(xu2_lo) + V(xu2_hi))
+BU2_IO xu2_io 0 V = 1e-2*(V(N_49_12) - V(xu2_vt))
+BU2_OUT N_49_12 0 I = V(xu2_io)
+M2 OUT_ESR_1R N_49_12 VIN VIN MM_M2 L=1e-4 W=1e-4
+DM2_BODY OUT_ESR_1R VIN DBODY_M2
+CM2_GS N_49_12 VIN 1e-9
+CM2_GD N_49_12 OUT_ESR_1R 1e-10
+CG2 N_49_12 0 1e-9
+RA2 OUT_ESR_1R N_42_13 1.64e4
+RB2 N_42_13 0 1e4
+RCO2_ESR OUT_ESR_1R CO2_esr 1e0
+CO2 CO2_esr 0 1e-6
+RLD2 OUT_ESR_1R 0 3.3e1
+BSL2 OUT_ESR_1R N_74_12 I=V(OUT_ESR_1R,N_74_12)*2e0*exp((-2.1416413017506354e1)+(2.1416413017506354e1)*min(max((V(N_11_38,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_11_38,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_11_38,0)-(2e-1))/(3e-1),0),1)))
+RS2 N_74_12 0 1.2e1
+.model MM_M1 PMOS(LEVEL=1 VTO=-2e0 KP=2e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 PMOS(LEVEL=1 VTO=-2e0 KP=2e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### linear-regulators/ldo-power-sequencing-power-good-enables-second-rail.bsc
+* Power sequencing with two LDOs: the power-good output of the 3.3 V rail enables the 1.8 V rail
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 0 PWL(0 0 5e-3 5e0 1e-2 5e0)
+* U1 (ldo, en_pg): behavioural LDO, set 3.3e0 V, dropout 3e-1 V, limit 6e-1 A, output resistance 2e-2 ohm
+BU1_VI xu1_vi 0 V = 1e0*(V(VIN) - 0)
+BU1_VO xu1_vo 0 V = 1e0*(V(OUT_3V3) - 0)
+BU1_TG xu1_tg 0 V = 3.3e0
+BU1_IL xu1_il 0 V = 6e-1
+BU1_IREG xu1_ireg 0 V = (V(xu1_tg) - V(xu1_vo))/2e-2
+BU1_IP xu1_ip 0 V = (0.5*(1 + tanh(0.5*((V(VIN) - 0 - 1e0)/1e-3))))*((0.5*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/5e-1)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/5e-1))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu1_vo) - V(xu1_tg) - 0.05) > 0 ? ((V(xu1_vo) - V(xu1_tg) - 0.05) < 1e-2 ? (V(xu1_vo) - V(xu1_tg) - 0.05)*(V(xu1_vo) - V(xu1_tg) - 0.05)/(2*1e-2) : (V(xu1_vo) - V(xu1_tg) - 0.05) - 0.5*1e-2) : 0))
+BU1_IN VIN 0 I = 1e0*((V(xu1_ip)*(0.5*(1 + tanh(0.5*(V(xu1_ip)/1e-5))))) + 5e-5*(((V(xu1_vi)) > 0 ? ((V(xu1_vi)) < 2e-1 ? (V(xu1_vi))*(V(xu1_vi))/(2*2e-1) : (V(xu1_vi)) - 0.5*2e-1) : 0) - ((V(xu1_vi) - 1) > 0 ? ((V(xu1_vi) - 1) < 2e-1 ? (V(xu1_vi) - 1)*(V(xu1_vi) - 1)/(2*2e-1) : (V(xu1_vi) - 1) - 0.5*2e-1) : 0)))
+BU1_OUT OUT_3V3 0 I = 1e0*(-V(xu1_ip) + 1e-6*V(xu1_vo))
+BU1_PG PG1 0 I = ((1 - (0.5*(1 + tanh(0.5*((V(xu1_vo) - 0.92*(3.3e0))/0.01)))))/50 + 1e-9)*(V(PG1) - 0)
+RU1_EN VIN 0 1e6
+RC1_ESR OUT_3V3 C1_esr 5e-2
+C1 C1_esr 0 1e-5
+RL1 OUT_3V3 0 3.3e1
+* U2 (ldo, en_pg): behavioural LDO, set 1.8e0 V, dropout 3e-1 V, limit 6e-1 A, output resistance 2e-2 ohm
+BU2_VI xu2_vi 0 V = 1e0*(V(VIN) - 0)
+BU2_VO xu2_vo 0 V = 1e0*(V(OUT_1V8) - 0)
+BU2_TG xu2_tg 0 V = 1.8e0
+BU2_IL xu2_il 0 V = 6e-1
+BU2_IREG xu2_ireg 0 V = (V(xu2_tg) - V(xu2_vo))/2e-2
+BU2_IP xu2_ip 0 V = (0.5*(1 + tanh(0.5*((V(PG1) - 0 - 1e0)/1e-3))))*((0.5*(((0.5*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + (V(xu2_il)) - sqrt((((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il)))*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + (V(xu2_il)) - sqrt((((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il)))*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) + (V(xu2_il)) - sqrt((((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il)))*(((0.5*((V(xu2_ireg)) + (((V(xu2_vi) - V(xu2_vo))/5e-1)) - sqrt(((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1)))*((V(xu2_ireg)) - (((V(xu2_vi) - V(xu2_vo))/5e-1))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - (V(xu2_il))) + (1e-4*V(xu2_il))*(1e-4*V(xu2_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu2_vo) - V(xu2_tg) - 0.05) > 0 ? ((V(xu2_vo) - V(xu2_tg) - 0.05) < 1e-2 ? (V(xu2_vo) - V(xu2_tg) - 0.05)*(V(xu2_vo) - V(xu2_tg) - 0.05)/(2*1e-2) : (V(xu2_vo) - V(xu2_tg) - 0.05) - 0.5*1e-2) : 0))
+BU2_IN VIN 0 I = 1e0*((V(xu2_ip)*(0.5*(1 + tanh(0.5*(V(xu2_ip)/1e-5))))) + 5e-5*(((V(xu2_vi)) > 0 ? ((V(xu2_vi)) < 2e-1 ? (V(xu2_vi))*(V(xu2_vi))/(2*2e-1) : (V(xu2_vi)) - 0.5*2e-1) : 0) - ((V(xu2_vi) - 1) > 0 ? ((V(xu2_vi) - 1) < 2e-1 ? (V(xu2_vi) - 1)*(V(xu2_vi) - 1)/(2*2e-1) : (V(xu2_vi) - 1) - 0.5*2e-1) : 0)))
+BU2_OUT OUT_1V8 0 I = 1e0*(-V(xu2_ip) + 1e-6*V(xu2_vo))
+BU2_PG N_39_11 0 I = ((1 - (0.5*(1 + tanh(0.5*((V(xu2_vo) - 0.92*(1.8e0))/0.01)))))/50 + 1e-9)*(V(N_39_11) - 0)
+RU2_EN PG1 0 1e6
+RC2_ESR OUT_1V8 C2_esr 5e-2
+C2 C2_esr 0 1e-5
+RL2 OUT_1V8 0 1.8e1
+RP2 N_39_11 VIN 1e4
+RP1 PG1 VIN 1e4
+*#### linear-regulators/ldo-ripple-and-dropout.bsc
+* LDO block: ripple rejection and dropout
+* exported by bs-engine for ngspice
+V1 IN 0 DC 4.5e0 SIN(4.5e0 1e0 1e2 0 0 0)
+CI IN 0 1e-6
+* U1 (reg, ldo): behavioural power block, set 3.3e0 V, dropout 2.5e-1 V, output resistance 5e-2 ohm, limit 7.5e-1 A, lag 2e-5 s
+BU1_VI xu1_vi 0 V = V(IN) - 0
+BU1_VO xu1_vo 0 V = V(VOUT) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (0.5*(((0.5*((3.3e0) + (V(xu1_vi) - 2.5e-1) - sqrt(((3.3e0) - (V(xu1_vi) - 2.5e-1))*((3.3e0) - (V(xu1_vi) - 2.5e-1)) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((3.3e0) + (V(xu1_vi) - 2.5e-1) - sqrt(((3.3e0) - (V(xu1_vi) - 2.5e-1))*((3.3e0) - (V(xu1_vi) - 2.5e-1)) + 2e-2*2e-2)))) - (0))*(((0.5*((3.3e0) + (V(xu1_vi) - 2.5e-1) - sqrt(((3.3e0) - (V(xu1_vi) - 2.5e-1))*((3.3e0) - (V(xu1_vi) - 2.5e-1)) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu1_on)
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 2e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+RU1_LP xu1_lp 0 1
+CU1_LP xu1_lp 0 1e-3
+BU1_LP 0 xu1_lp I = V(xu1_vi)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0 + 5.623413251903491e-4*(V(xu1_vi) - V(xu1_lp))*V(xu1_on)
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/5e-2
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)*(V(xu1_x0)/7.5e-1)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_xs)) > 0 ? ((V(xu1_xs)) < 1e-6 ? (V(xu1_xs))*(V(xu1_xs))/(2*1e-6) : (V(xu1_xs)) - 0.5*1e-6) : 0) + 5.5e-5*V(xu1_on)
+BU1_IN IN 0 I = V(xu1_iin)
+BU1_OUT 0 VOUT I = V(xu1_xs)
+CO VOUT 0 1e-6
+RL VOUT 0 3.3e1
+*#### linear-regulators/ldo-soft-start-inrush-into-470uf-output-capacitor.bsc
+* LDO soft start: a 3.3 V regulator charging 470 µF with and without a 3 ms soft-start ramp
+* exported by bs-engine for ngspice
+VA N_4_9 0 DC 0 PWL(0 0 1e-4 5e0 4e-2 5e0)
+* UA (ldo, fixed3): behavioural LDO, set 3.3e0 V, dropout 3e-1 V, limit 6e-1 A, output resistance 2e-2 ohm
+BUA_VI xua_vi 0 V = 1e0*(V(N_4_9) - 0)
+BUA_VO xua_vo 0 V = 1e0*(V(OUT_A) - 0)
+BUA_TG xua_tg 0 V = 3.3e0
+BUA_IL xua_il 0 V = 6e-1
+BUA_IREG xua_ireg 0 V = (V(xua_tg) - V(xua_vo))/2e-2
+BUA_IP xua_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + (V(xua_il)) - sqrt((((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il)))*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + (V(xua_il)) - sqrt((((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il)))*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) + (V(xua_il)) - sqrt((((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il)))*(((0.5*((V(xua_ireg)) + (((V(xua_vi) - V(xua_vo))/5e-1)) - sqrt(((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1)))*((V(xua_ireg)) - (((V(xua_vi) - V(xua_vo))/5e-1))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - (V(xua_il))) + (1e-4*V(xua_il))*(1e-4*V(xua_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xua_vo) - V(xua_tg) - 0.05) > 0 ? ((V(xua_vo) - V(xua_tg) - 0.05) < 1e-2 ? (V(xua_vo) - V(xua_tg) - 0.05)*(V(xua_vo) - V(xua_tg) - 0.05)/(2*1e-2) : (V(xua_vo) - V(xua_tg) - 0.05) - 0.5*1e-2) : 0))
+BUA_IN N_4_9 0 I = 1e0*((V(xua_ip)*(0.5*(1 + tanh(0.5*(V(xua_ip)/1e-5))))) + 5e-5*(((V(xua_vi)) > 0 ? ((V(xua_vi)) < 2e-1 ? (V(xua_vi))*(V(xua_vi))/(2*2e-1) : (V(xua_vi)) - 0.5*2e-1) : 0) - ((V(xua_vi) - 1) > 0 ? ((V(xua_vi) - 1) < 2e-1 ? (V(xua_vi) - 1)*(V(xua_vi) - 1)/(2*2e-1) : (V(xua_vi) - 1) - 0.5*2e-1) : 0)))
+BUA_OUT OUT_A 0 I = 1e0*(-V(xua_ip) + 1e-6*V(xua_vo))
+RCOA_ESR OUT_A COA_esr 5e-2
+COA COA_esr 0 4.7e-4
+RLA OUT_A 0 3.3e1
+VB N_4_25 0 DC 0 PWL(0 0 1e-4 5e0 4e-2 5e0)
+* UB (ldo, fixed3): behavioural LDO, set 3.3e0 V, dropout 3e-1 V, limit 6e-1 A, output resistance 2e-2 ohm
+BUB_VI xub_vi 0 V = 1e0*(V(N_4_25) - 0)
+BUB_VO xub_vo 0 V = 1e0*(V(OUT_B) - 0)
+RUB_TS xub_ts 0 1e12
+CUB_TS xub_ts 0 1
+BUB_TS 0 xub_ts I = (min(max((V(xub_vi) - 0.95)/0.1,0),1)*min(max((V(xub_vi) - 0.95)/0.1,0),1)*(3-2*min(max((V(xub_vi) - 0.95)/0.1,0),1)))*(1/2e-2)*(1 - (min(max((V(xub_ts) - 0.999)/0.001,0),1)*min(max((V(xub_ts) - 0.999)/0.001,0),1)*(3-2*min(max((V(xub_ts) - 0.999)/0.001,0),1)))) - (1 - (min(max((V(xub_vi) - 0.95)/0.1,0),1)*min(max((V(xub_vi) - 0.95)/0.1,0),1)*(3-2*min(max((V(xub_vi) - 0.95)/0.1,0),1))))*V(xub_ts)*1e6 + (min(max((V(xub_vi) - 0.95)/0.1,0),1)*min(max((V(xub_vi) - 0.95)/0.1,0),1)*(3-2*min(max((V(xub_vi) - 0.95)/0.1,0),1)))*(time < 1e-30 ? (1 - V(xub_ts))*1e3 : 0)
+BUB_TG xub_tg 0 V = (3.3e0)*min(max(V(xub_ts),0),1)
+BUB_IL xub_il 0 V = 6e-1
+BUB_IREG xub_ireg 0 V = (V(xub_tg) - V(xub_vo))/2e-2
+BUB_IP xub_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + (V(xub_il)) - sqrt((((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il)))*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + (V(xub_il)) - sqrt((((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il)))*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) + (V(xub_il)) - sqrt((((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il)))*(((0.5*((V(xub_ireg)) + (((V(xub_vi) - V(xub_vo))/5e-1)) - sqrt(((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1)))*((V(xub_ireg)) - (((V(xub_vi) - V(xub_vo))/5e-1))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - (V(xub_il))) + (1e-4*V(xub_il))*(1e-4*V(xub_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xub_vo) - V(xub_tg) - 0.05) > 0 ? ((V(xub_vo) - V(xub_tg) - 0.05) < 1e-2 ? (V(xub_vo) - V(xub_tg) - 0.05)*(V(xub_vo) - V(xub_tg) - 0.05)/(2*1e-2) : (V(xub_vo) - V(xub_tg) - 0.05) - 0.5*1e-2) : 0))
+BUB_IN N_4_25 0 I = 1e0*((V(xub_ip)*(0.5*(1 + tanh(0.5*(V(xub_ip)/1e-5))))) + 5e-5*(((V(xub_vi)) > 0 ? ((V(xub_vi)) < 2e-1 ? (V(xub_vi))*(V(xub_vi))/(2*2e-1) : (V(xub_vi)) - 0.5*2e-1) : 0) - ((V(xub_vi) - 1) > 0 ? ((V(xub_vi) - 1) < 2e-1 ? (V(xub_vi) - 1)*(V(xub_vi) - 1)/(2*2e-1) : (V(xub_vi) - 1) - 0.5*2e-1) : 0)))
+BUB_OUT OUT_B 0 I = 1e0*(-V(xub_ip) + 1e-6*V(xub_vo))
+RCOB_ESR OUT_B COB_esr 5e-2
+COB COB_esr 0 4.7e-4
+RLB OUT_B 0 3.3e1
+*#### linear-regulators/linear-regulator-heat-dropper-resistor-sizing.bsc
+* Linear regulator heat: a series dropper shares the dissipation, a too-big one drops out
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VL N_12_42 0 DC 0 PULSE(0 1e0 2e-2 1e-6 1e-6 1e0 2e0)
+RD1 V12 IN_DIRECT 1e-3
+* U1 (reg, ldo): behavioural power block, set 5e0 V, dropout 3e-1 V, output resistance 5e-2 ohm, limit 1e0 A, lag 2e-5 s
+BU1_VI xu1_vi 0 V = V(IN_DIRECT) - 0
+BU1_VO xu1_vo 0 V = V(OUT_DIRECT) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (0.5*(((0.5*((5e0) + (V(xu1_vi) - 3e-1) - sqrt(((5e0) - (V(xu1_vi) - 3e-1))*((5e0) - (V(xu1_vi) - 3e-1)) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((5e0) + (V(xu1_vi) - 3e-1) - sqrt(((5e0) - (V(xu1_vi) - 3e-1))*((5e0) - (V(xu1_vi) - 3e-1)) + 2e-2*2e-2)))) - (0))*(((0.5*((5e0) + (V(xu1_vi) - 3e-1) - sqrt(((5e0) - (V(xu1_vi) - 3e-1))*((5e0) - (V(xu1_vi) - 3e-1)) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu1_on)
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 2e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+RU1_LP xu1_lp 0 1
+CU1_LP xu1_lp 0 1e-3
+BU1_LP 0 xu1_lp I = V(xu1_vi)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0 + 1e-3*(V(xu1_vi) - V(xu1_lp))*V(xu1_on)
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/5e-2
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)*(V(xu1_x0)/1e0)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_xs)) > 0 ? ((V(xu1_xs)) < 1e-6 ? (V(xu1_xs))*(V(xu1_xs))/(2*1e-6) : (V(xu1_xs)) - 0.5*1e-6) : 0) + 1e-3*V(xu1_on)
+BU1_IN IN_DIRECT 0 I = V(xu1_iin)
+BU1_OUT 0 OUT_DIRECT I = V(xu1_xs)
+RL1 OUT_DIRECT 0 1.67e1
+BSL1 OUT_DIRECT N_20_26 I=V(OUT_DIRECT,N_20_26)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)))
+RS1 N_20_26 0 3.33e1
+RD2 V12 IN_10R 1e1
+* U2 (reg, ldo): behavioural power block, set 5e0 V, dropout 3e-1 V, output resistance 5e-2 ohm, limit 1e0 A, lag 2e-5 s
+BU2_VI xu2_vi 0 V = V(IN_10R) - 0
+BU2_VO xu2_vo 0 V = V(OUT_10R) - 0
+BU2_ON xu2_on 0 V = (min(max((V(xu2_vi) - 5e-1)/0.5,0),1)*min(max((V(xu2_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu2_vi) - 5e-1)/0.5,0),1)))
+BU2_TG xu2_tg 0 V = (0.5*(((0.5*((5e0) + (V(xu2_vi) - 3e-1) - sqrt(((5e0) - (V(xu2_vi) - 3e-1))*((5e0) - (V(xu2_vi) - 3e-1)) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((5e0) + (V(xu2_vi) - 3e-1) - sqrt(((5e0) - (V(xu2_vi) - 3e-1))*((5e0) - (V(xu2_vi) - 3e-1)) + 2e-2*2e-2)))) - (0))*(((0.5*((5e0) + (V(xu2_vi) - 3e-1) - sqrt(((5e0) - (V(xu2_vi) - 3e-1))*((5e0) - (V(xu2_vi) - 3e-1)) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu2_on)
+RU2_NT xu2_nt 0 1
+CU2_NT xu2_nt 0 2e-5
+BU2_NT 0 xu2_nt I = V(xu2_tg)
+RU2_LP xu2_lp 0 1
+CU2_LP xu2_lp 0 1e-3
+BU2_LP 0 xu2_lp I = V(xu2_vi)
+BU2_TGT xu2_tgt 0 V = V(xu2_nt) - 0 + 1e-3*(V(xu2_vi) - V(xu2_lp))*V(xu2_on)
+BU2_X0 xu2_x0 0 V = (V(xu2_tgt) - V(xu2_vo))/5e-2
+BU2_XS xu2_xs 0 V = ((V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)))) > 0 ? ((V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)))) < 1e-6 ? (V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0))))*(V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0))))/(2*1e-6) : (V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)))) - 0.5*1e-6) : 0) + ((V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)))) - ((V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)))) > 0 ? ((V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)))) < 1e-6 ? (V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0))))*(V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0))))/(2*1e-6) : (V(xu2_x0)/sqrt(sqrt(1 + (V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)*(V(xu2_x0)/1e0)))) - 0.5*1e-6) : 0))*V(xu2_on) + 1e-9*(V(xu2_tgt) - V(xu2_vo))
+BU2_IIN xu2_iin 0 V = ((V(xu2_xs)) > 0 ? ((V(xu2_xs)) < 1e-6 ? (V(xu2_xs))*(V(xu2_xs))/(2*1e-6) : (V(xu2_xs)) - 0.5*1e-6) : 0) + 1e-3*V(xu2_on)
+BU2_IN IN_10R 0 I = V(xu2_iin)
+BU2_OUT 0 OUT_10R I = V(xu2_xs)
+RL2 OUT_10R 0 1.67e1
+BSL2 OUT_10R N_36_26 I=V(OUT_10R,N_36_26)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)))
+RS2 N_36_26 0 3.33e1
+RD3 V12 IN_22R 2.2e1
+* U3 (reg, ldo): behavioural power block, set 5e0 V, dropout 3e-1 V, output resistance 5e-2 ohm, limit 1e0 A, lag 2e-5 s
+BU3_VI xu3_vi 0 V = V(IN_22R) - 0
+BU3_VO xu3_vo 0 V = V(OUT_22R) - 0
+BU3_ON xu3_on 0 V = (min(max((V(xu3_vi) - 5e-1)/0.5,0),1)*min(max((V(xu3_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu3_vi) - 5e-1)/0.5,0),1)))
+BU3_TG xu3_tg 0 V = (0.5*(((0.5*((5e0) + (V(xu3_vi) - 3e-1) - sqrt(((5e0) - (V(xu3_vi) - 3e-1))*((5e0) - (V(xu3_vi) - 3e-1)) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((5e0) + (V(xu3_vi) - 3e-1) - sqrt(((5e0) - (V(xu3_vi) - 3e-1))*((5e0) - (V(xu3_vi) - 3e-1)) + 2e-2*2e-2)))) - (0))*(((0.5*((5e0) + (V(xu3_vi) - 3e-1) - sqrt(((5e0) - (V(xu3_vi) - 3e-1))*((5e0) - (V(xu3_vi) - 3e-1)) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu3_on)
+RU3_NT xu3_nt 0 1
+CU3_NT xu3_nt 0 2e-5
+BU3_NT 0 xu3_nt I = V(xu3_tg)
+RU3_LP xu3_lp 0 1
+CU3_LP xu3_lp 0 1e-3
+BU3_LP 0 xu3_lp I = V(xu3_vi)
+BU3_TGT xu3_tgt 0 V = V(xu3_nt) - 0 + 1e-3*(V(xu3_vi) - V(xu3_lp))*V(xu3_on)
+BU3_X0 xu3_x0 0 V = (V(xu3_tgt) - V(xu3_vo))/5e-2
+BU3_XS xu3_xs 0 V = ((V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)))) > 0 ? ((V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)))) < 1e-6 ? (V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0))))*(V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0))))/(2*1e-6) : (V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)))) - 0.5*1e-6) : 0) + ((V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)))) - ((V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)))) > 0 ? ((V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)))) < 1e-6 ? (V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0))))*(V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0))))/(2*1e-6) : (V(xu3_x0)/sqrt(sqrt(1 + (V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)*(V(xu3_x0)/1e0)))) - 0.5*1e-6) : 0))*V(xu3_on) + 1e-9*(V(xu3_tgt) - V(xu3_vo))
+BU3_IIN xu3_iin 0 V = ((V(xu3_xs)) > 0 ? ((V(xu3_xs)) < 1e-6 ? (V(xu3_xs))*(V(xu3_xs))/(2*1e-6) : (V(xu3_xs)) - 0.5*1e-6) : 0) + 1e-3*V(xu3_on)
+BU3_IN IN_22R 0 I = V(xu3_iin)
+BU3_OUT 0 OUT_22R I = V(xu3_xs)
+RL3 OUT_22R 0 1.67e1
+BSL3 OUT_22R N_52_26 I=V(OUT_22R,N_52_26)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_12_42,0)-(2e-1))/(3e-1),0),1)))
+RS3 N_52_26 0 3.33e1
+*#### linear-regulators/lm317-adjustable-regulator.bsc
+* LM317 adjustable regulator, 5 V from a swept input
+* exported by bs-engine for ngspice
+V1 IN 0 DC 8e0 PULSE(8e0 1.8e1 0 1e-2 1e-2 0 2e-2)
+* U1 (ldo, adj3): the adjustable variants are not exported
+R1 OUT ADJ 2.4e2
+R2 ADJ 0 7.2e2
+C1 OUT 0 1e-5
+RL OUT 0 1e2
+*#### linear-regulators/lm317-constant-current-source.bsc
+* LM317 as a 10 mA constant-current source
+* exported by bs-engine for ngspice
+V1 IN 0 DC 1.2e1
+* U1 (ldo, adj3): the adjustable variants are not exported
+R1 OUT LOAD 1.25e2
+V2 LOAD 0 DC 0 PULSE(0 8e0 0 1e-2 1e-2 0 2e-2)
+*#### linear-regulators/lm317-external-pass-transistor.bsc
+* LM317 with an external PNP pass transistor for high current
+* exported by bs-engine for ngspice
+V1 N_4_16 0 DC 1.2e1
+RB N_4_16 IN2 1e1
+* U1 (ldo, adj3): the adjustable variants are not exported
+Q1 OUT IN2 N_4_16 QM_Q1
+R1 OUT N_19_23 2.4e2
+R2 N_19_23 0 7.2e2
+C1 OUT 0 2.2e-5
+RL1 OUT 0 5e1
+BSW OUT N_45_20 I=V(OUT,N_45_20)*1.9999999999999996e1*exp((-2.37189981105004e1)+(2.37189981105004e1)*min(max((V(N_42_22,0)-(2e0))/(5e-1),0),1)*min(max((V(N_42_22,0)-(2e0))/(5e-1),0),1)*(3-2*min(max((V(N_42_22,0)-(2e0))/(5e-1),0),1)))
+RL2 N_45_20 0 5.6e0
+VP N_42_22 0 DC 0 PULSE(0 5e0 5e-3 1e-6 1e-6 5e-3 1e-2)
+.model QM_Q1 PNP(IS=1e-12 BF=5e1 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1e2)
+*#### linear-regulators/negative-regulator-79xx.bsc
+* Negative regulator (7905 style) from a -12 V rail
+* exported by bs-engine for ngspice
+V1 IN 0 DC -1.5e1 PULSE(-1.5e1 -9e0 0 1e-2 1e-2 0 2e-2)
+* U1 (ldo, neg3): behavioural LDO, set 5e0 V, dropout 2e0 V, limit 1.5e0 A, output resistance 2e-2 ohm
+BU1_VI xu1_vi 0 V = (-1e0)*(V(IN) - 0)
+BU1_VO xu1_vo 0 V = (-1e0)*(V(OUT) - 0)
+BU1_TG xu1_tg 0 V = 5e0
+BU1_IL xu1_il 0 V = 1.5e0
+BU1_IREG xu1_ireg 0 V = (V(xu1_tg) - V(xu1_vo))/2e-2
+BU1_IP xu1_ip 0 V = 1*((0.5*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + ((-1e-3)) + sqrt((((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3)))*(((0.5*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) + (V(xu1_il)) - sqrt((((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il)))*(((0.5*((V(xu1_ireg)) + (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)) - sqrt(((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0)))*((V(xu1_ireg)) - (((V(xu1_vi) - V(xu1_vo))/1.3333333333333333e0))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - (V(xu1_il))) + (1e-4*V(xu1_il))*(1e-4*V(xu1_il)))))) - ((-1e-3))) + (1e-4)*(1e-4)))) - 1e-2*((V(xu1_vo) - V(xu1_tg) - 0.05) > 0 ? ((V(xu1_vo) - V(xu1_tg) - 0.05) < 1e-2 ? (V(xu1_vo) - V(xu1_tg) - 0.05)*(V(xu1_vo) - V(xu1_tg) - 0.05)/(2*1e-2) : (V(xu1_vo) - V(xu1_tg) - 0.05) - 0.5*1e-2) : 0))
+BU1_IN IN 0 I = (-1e0)*((V(xu1_ip)*(0.5*(1 + tanh(0.5*(V(xu1_ip)/1e-5))))) + 5e-5*(((V(xu1_vi)) > 0 ? ((V(xu1_vi)) < 2e-1 ? (V(xu1_vi))*(V(xu1_vi))/(2*2e-1) : (V(xu1_vi)) - 0.5*2e-1) : 0) - ((V(xu1_vi) - 1) > 0 ? ((V(xu1_vi) - 1) < 2e-1 ? (V(xu1_vi) - 1)*(V(xu1_vi) - 1)/(2*2e-1) : (V(xu1_vi) - 1) - 0.5*2e-1) : 0)))
+BU1_OUT OUT 0 I = (-1e0)*(-V(xu1_ip) + 1e-6*V(xu1_vo))
+C1 IN 0 1e-5
+C2 OUT 0 1e-5
+RL OUT 0 1e2
+*#### linear-regulators/opamp-series-regulator.bsc
+* Op-amp series regulator (LM317 principle)
+* exported by bs-engine for ngspice
+V1 IN 0 DC 1.2e1 SIN(1.2e1 1e0 1e2 0 0 0)
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 5e5 rail 1e-1
+BU1_DRV 0 xu1_pole I = ((max(7.957747154594767e3, 1.05*max(abs(V(IN)), abs(0))))*tanh(1e5*(V(N_6_8) - V(FB) + 0)/(max(7.957747154594767e3, 1.05*max(abs(V(IN)), abs(0))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = V(IN) - 1e-1
+BU1_LO xu1_lo 0 V = 0 + 1e-1
+BU1_WND xu1_pole 0 I = (max(7.957747154594767e3, 1.05*max(abs(V(IN)), abs(0))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1e-1, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(N_14_6) - V(xu1_vt))
+BU1_OUT N_14_6 0 I = V(xu1_io)
+BU1_VP IN 0 I = 1e-3*((max(min(V(IN) - 0 - 0.5, 1), 0))*(max(min(V(IN) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(IN) - 0 - 0.5, 1), 0)))) + ((-V(xu1_io)) > 0 ? ((-V(xu1_io)) < 1e-6 ? (-V(xu1_io))*(-V(xu1_io))/(2*1e-6) : (-V(xu1_io)) - 0.5*1e-6) : 0)
+VR_REF xvr_int 0 DC 1.25e0
+RVR_OUT N_6_8 xvr_int 1e-1
+Q1 IN N_14_6 VOUT QM_Q1
+R1 VOUT FB 3e3
+R2 FB 0 1e3
+C1 VOUT 0 1e-5
+RL VOUT 0 5e1
+.model QM_Q1 NPN(IS=6.734e-15 BF=1.5e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### linear-regulators/series-regulator-current-limit.bsc
+* Series regulator with transistor current limit
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 1.2e1
+R1 N_8_9 N_6_13 1e3
+DZ1 0 N_6_13 DM_DZ1
+Q1 N_8_9 N_6_13 E1 QM_Q1
+RS E1 OUT 4.7e0
+Q2 N_6_13 E1 OUT QM_Q2
+C1 OUT 0 1e-5
+RL1 OUT 0 1e2
+BSW OUT N_34_11 I=V(OUT,N_34_11)*9.999999999999998e0*exp((-2.3025850929940457e1)+(2.3025850929940457e1)*min(max((V(N_28_9,0)-(2e0))/(5e-1),0),1)*min(max((V(N_28_9,0)-(2e0))/(5e-1),0),1)*(3-2*min(max((V(N_28_9,0)-(2e0))/(5e-1),0),1)))
+RL2 N_34_11 0 4e0
+VP N_28_9 0 DC 0 PULSE(0 5e0 1e-2 1e-6 1e-6 5e-3 1e-1)
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=5e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6.8e0 IBV=5e-3)
+.model QM_Q1 NPN(IS=6.734e-15 BF=8e1 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model QM_Q2 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### linear-regulators/tl431-shunt.bsc
+* TL431 adjustable shunt regulator
+* exported by bs-engine for ngspice
+V1 IN 0 DC 1.2e1 SIN(1.2e1 1e0 1e2 0 0 0)
+R1 IN VOUT 3.3e2
+BU1_K VOUT 0 I = ((5e1*(V(N_18_6) - 0 - 2.495e0)) > 0 ? ((5e1*(V(N_18_6) - 0 - 2.495e0)) < 1e-5 ? (5e1*(V(N_18_6) - 0 - 2.495e0))*(5e1*(V(N_18_6) - 0 - 2.495e0))/(2*1e-5) : (5e1*(V(N_18_6) - 0 - 2.495e0)) - 0.5*1e-5) : 0)*(0.5*(1 + tanh(0.5*((V(VOUT) - 0 - 1e0)/0.1)))) + 1e-9*(V(VOUT) - 0) - 1e-12*((exp(min((0 - V(VOUT))/0.0259, 8e1)/8)**8) - 1)
+R2 VOUT N_18_6 1e4
+R3 N_18_6 0 1e4
+C1 VOUT 0 1e-6
+RL VOUT 0 1e3
+*#### linear-regulators/zener-bjt-pass.bsc
+* Zener reference with BJT pass transistor
+* exported by bs-engine for ngspice
+V1 IN 0 DC 1.2e1 SIN(1.2e1 1e0 1e2 0 0 0)
+R1 IN BASE 6.8e2
+DZ 0 BASE DM_DZ
+Q1 IN BASE VOUT QM_Q1
+C1 VOUT 0 1e-5
+RL VOUT 0 5e1
+.model DM_DZ D(IS=1e-14 N=1.5e0 RS=8e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.6e0 IBV=5e-3)
+.model QM_Q1 NPN(IS=6.734e-15 BF=1.5e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+*#### linear-regulators/zener-shunt-regulator-worst-case-sizing.bsc
+* Zener shunt regulator: size the resistor for the low line, rate the zener for the high line
+* exported by bs-engine for ngspice
+VS SUPPLY 0 DC 1e1 PWL(0 1e1 4e-2 1e1 5e-2 1.6e1 1e-1 1.6e1 1e0 1.6e1)
+VL N_10_32 0 DC 1e0 PWL(0 1e0 6e-2 1e0 6.0001e-2 0 1e0 0)
+RS1 SUPPLY OUT_TYPICAL 2.7e2
+DZ1 0 OUT_TYPICAL DM_DZ1
+BSL1 OUT_TYPICAL N_18_16 I=V(OUT_TYPICAL,N_18_16)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_10_32,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_10_32,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_10_32,0)-(2e-1))/(3e-1),0),1)))
+RLD1 N_18_16 0 2.55e2
+RS2 SUPPLY OUT_WORST_CASE 1.8e2
+DZ2 0 OUT_WORST_CASE DM_DZ2
+BSL2 OUT_WORST_CASE N_34_16 I=V(OUT_WORST_CASE,N_34_16)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_10_32,0)-(2e-1))/(3e-1),0),1)*min(max((V(N_10_32,0)-(2e-1))/(3e-1),0),1)*(3-2*min(max((V(N_10_32,0)-(2e-1))/(3e-1),0),1)))
+RLD2 N_34_16 0 2.55e2
+.model DM_DZ1 D(IS=1e-14 N=1.5e0 RS=3e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)
+.model DM_DZ2 D(IS=1e-14 N=1.5e0 RS=3e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=5.1e0 IBV=5e-3)

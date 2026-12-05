@@ -1,0 +1,901 @@
+*#### latches-and-flip-flops/alarm-zone-latch-or-srlatch.bsc
+* Alarm panel: OR of two sensor zones sets a latch until RESET
+* exported by bs-engine for ngspice
+V1 ZONE1 0 DC 0 PWL(0 0 1e-3 0 1.01e-3 5e0 1.4e-3 5e0 1.41e-3 0 8e-3 0)
+V2 ZONE2 0 DC 0 PWL(0 0 3e-3 0 3.01e-3 5e0 3.4e-3 5e0 3.41e-3 0 8e-3 0)
+VR RESET 0 DC 0 PWL(0 0 6e-3 0 6.01e-3 5e0 6.5e-3 5e0 6.51e-3 0 8e-3 0)
+* U1 (or): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [ZONE1 ZONE2] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(ZONE1) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(ZONE2) - 2.5e0)/5e-2)
+CU1_S1 au1_s1 0 1e-12
+AU1_G [au1_i0 au1_i1] au1_o0 AU1_g
+AU1_DAC [au1_o0] [au1_u0] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 TRIP 5e1
+* U2 (srlatch): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU2_ADC [TRIP RESET] [au2_i0 au2_i1] AU2_adc
+BU2_S0 au2_s0 0 V = tanh((V(TRIP) - 2.5e0)/5e-2)
+CU2_S0 au2_s0 0 1e-12
+BU2_S1 au2_s1 0 V = tanh((V(RESET) - 2.5e0)/5e-2)
+CU2_S1 au2_s1 0 1e-12
+AU2_LO au2_lo AU2_lo
+AU2_GD [au2_i0 ~au2_i1] au2_d AU2_and
+AU2_GE [au2_i0 au2_i1] au2_en AU2_or
+AU2_FF au2_d au2_en au2_lo au2_lo au2_q au2_qn AU2_ff
+AU2_OQ au2_q au2_o0 AU2_buf
+AU2_GB [au2_i0 au2_i1] au2_nsr AU2_both
+AU2_ON [au2_qn au2_nsr] au2_o1 AU2_and
+AU2_DAC [au2_o0 au2_o1] [au2_u0 au2_u1] AU2_dac
+BU2_O0 au2_v0 0 V = 5e0*(min(max(V(au2_u0), 0), 1))*(min(max(V(au2_u0), 0), 1))*(3 - 2*(min(max(V(au2_u0), 0), 1)))
+RU2_O0 au2_v0 ALARM 5e1
+BU2_O1 au2_v1 0 V = 5e0*(min(max(V(au2_u1), 0), 1))*(min(max(V(au2_u1), 0), 1))*(3 - 2*(min(max(V(au2_u1), 0), 1)))
+RU2_O1 au2_v1 N_37_15 5e1
+RD1 ALARM N_43_13 3.3e2
+D1 N_43_13 0 DM_D1
+RD2 N_37_15 N_43_18 3.3e2
+D2 N_43_18 0 DM_D2
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_g d_or(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_lo d_pulldown
+.model AU2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_ff d_dlatch(data_delay=4.996e-9 enable_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_both d_nand(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/clock-gating-glitch-free.bsc
+* Glitch-free clock gating with a latch
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+VE EN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.225796451612903e-4 6.451612903225806e-4)
+* GB (gate) on CLK EN GCLK_BAD: approximate-class model, not exported
+* NC (gate) on CLK N_21_24: approximate-class model, not exported
+* ND (gate) on EN N_33_24: approximate-class model, not exported
+* N1 (gate) on EN N_21_24 N_45_30: approximate-class model, not exported
+* N2 (gate) on N_33_24 N_21_24 N_45_36: approximate-class model, not exported
+* N3 (gate) on N_45_30 N_50_31 LQ: approximate-class model, not exported
+* N4 (gate) on N_45_36 LQ N_50_31: approximate-class model, not exported
+* GO (gate) on CLK LQ GCLK_OK: approximate-class model, not exported
+*#### latches-and-flip-flops/dff-74hc74.bsc
+* D flip-flop 74HC74 with preset and clear
+* exported by bs-engine for ngspice
+VD D 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 6.849305068493151e-4 1.3698630136986301e-3)
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VCL NCLR 0 DC 5e0 PWL(0 5e0 2.6e-3 5e0 2.61e-3 0 3.3e-3 0 3.31e-3 5e0 6e-3 5e0)
+VPR NPRE 0 DC 5e0 PWL(0 5e0 4.6e-3 5e0 4.61e-3 0 4.9e-3 0 4.91e-3 5e0 6e-3 5e0)
+VS VCC 0 DC 5e0
+* U1 (logic) on NCLR D CLK VCC Q1 QN1 0 QN2 Q2 NPRE CLK 0 VCC VCC: approximate-class model, not exported
+RD1 Q1 N_29_9 3.3e2
+D1 N_29_9 0 DM_D1
+RD2 Q2 N_29_15 3.3e2
+D2 N_29_15 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/divide-by-3-counter.bsc
+* Divide-by-3 counter
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.6666566666666667e-4 3.333333333333333e-4)
+* G1 (gate) on Q0 Q1 N_10_4: approximate-class model, not exported
+* F0 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF0_ADC [N_10_4 CLK] [af0_i0 af0_i1] AF0_adc
+BF0_S0 af0_s0 0 V = tanh((V(N_10_4) - 2.5e0)/5e-2)
+CF0_S0 af0_s0 0 1e-12
+BF0_S1 af0_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF0_S1 af0_s1 0 1e-12
+AF0_LO af0_lo AF0_lo
+AF0_FF af0_i0 af0_i1 af0_lo af0_lo af0_o0 af0_o1 AF0_ff
+AF0_DAC [af0_o0 af0_o1] [af0_u0 af0_u1] AF0_dac
+BF0_O0 af0_v0 0 V = 5e0*(min(max(V(af0_u0), 0), 1))*(min(max(V(af0_u0), 0), 1))*(3 - 2*(min(max(V(af0_u0), 0), 1)))
+RF0_O0 af0_v0 Q0 5e1
+BF0_O1 af0_v1 0 V = 5e0*(min(max(V(af0_u1), 0), 1))*(min(max(V(af0_u1), 0), 1))*(3 - 2*(min(max(V(af0_u1), 0), 1)))
+RF0_O1 af0_v1 QN0 5e1
+* F1 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF1_ADC [Q0 CLK] [af1_i0 af1_i1] AF1_adc
+BF1_S0 af1_s0 0 V = tanh((V(Q0) - 2.5e0)/5e-2)
+CF1_S0 af1_s0 0 1e-12
+BF1_S1 af1_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF1_S1 af1_s1 0 1e-12
+AF1_LO af1_lo AF1_lo
+AF1_FF af1_i0 af1_i1 af1_lo af1_lo af1_o0 af1_o1 AF1_ff
+AF1_DAC [af1_o0 af1_o1] [af1_u0 af1_u1] AF1_dac
+BF1_O0 af1_v0 0 V = 5e0*(min(max(V(af1_u0), 0), 1))*(min(max(V(af1_u0), 0), 1))*(3 - 2*(min(max(V(af1_u0), 0), 1)))
+RF1_O0 af1_v0 Q1 5e1
+BF1_O1 af1_v1 0 V = 5e0*(min(max(V(af1_u1), 0), 1))*(min(max(V(af1_u1), 0), 1))*(3 - 2*(min(max(V(af1_u1), 0), 1)))
+RF1_O1 af1_v1 QN1 5e1
+RD0 Q0 N_27_7 3.3e2
+D0 N_27_7 0 DM_D0
+RD1 Q1 N_40_15 3.3e2
+D1 N_40_15 0 DM_D1
+.model AF0_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_lo d_pulldown
+.model AF0_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AF1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_lo d_pulldown
+.model AF1_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D0 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/dlatch-bus-hold-port.bsc
+* Output port that holds a counting bus: two D latches
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.9999e-5 1e-4)
+VS STROBE 0 DC 0 PWL(0 0 2.2e-4 0 2.21e-4 5e0 2.8e-4 5e0 2.81e-4 0 1.12e-3 0 1.121e-3 5e0 1.18e-3 5e0 1.181e-3 0 3.2e-3 0)
+* U0 (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU0_ADC [CLK] [au0_i0] AU0_adc
+BU0_S0 au0_s0 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CU0_S0 au0_s0 0 1e-12
+AU0_LO au0_lo AU0_lo
+AU0_HI au0_hi AU0_hi
+AU0_FF0 au0_hi au0_i0 au0_lo au0_lo au0_o0 au0_n0 AU0_ff
+AU0_FF1 au0_o0 au0_i0 au0_lo au0_lo au0_o1 au0_n1 AU0_ff
+AU0_GT2 [au0_o0 au0_o1] au0_t2 AU0_and
+AU0_FF2 au0_t2 au0_i0 au0_lo au0_lo au0_o2 au0_n2 AU0_ff
+AU0_GT3 [au0_o0 au0_o1 au0_o2] au0_t3 AU0_and
+AU0_FF3 au0_t3 au0_i0 au0_lo au0_lo au0_o3 au0_n3 AU0_ff
+AU0_DAC [au0_o0 au0_o1 au0_o2 au0_o3] [au0_u0 au0_u1 au0_u2 au0_u3] AU0_dac
+BU0_O0 au0_v0 0 V = 5e0*(min(max(V(au0_u0), 0), 1))*(min(max(V(au0_u0), 0), 1))*(3 - 2*(min(max(V(au0_u0), 0), 1)))
+RU0_O0 au0_v0 N_23_13 5e1
+BU0_O1 au0_v1 0 V = 5e0*(min(max(V(au0_u1), 0), 1))*(min(max(V(au0_u1), 0), 1))*(3 - 2*(min(max(V(au0_u1), 0), 1)))
+RU0_O1 au0_v1 Q1 5e1
+BU0_O2 au0_v2 0 V = 5e0*(min(max(V(au0_u2), 0), 1))*(min(max(V(au0_u2), 0), 1))*(3 - 2*(min(max(V(au0_u2), 0), 1)))
+RU0_O2 au0_v2 Q2 5e1
+BU0_O3 au0_v3 0 V = 5e0*(min(max(V(au0_u3), 0), 1))*(min(max(V(au0_u3), 0), 1))*(3 - 2*(min(max(V(au0_u3), 0), 1)))
+RU0_O3 au0_v3 N_23_19 5e1
+* U1 (dlatch): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [Q1 STROBE] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(Q1) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(STROBE) - 2.5e0)/5e-2)
+CU1_S1 au1_s1 0 1e-12
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_i0 au1_i1 au1_lo au1_lo au1_o0 au1_o1 AU1_ff
+AU1_DAC [au1_o0 au1_o1] [au1_u0 au1_u1] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 P1 5e1
+BU1_O1 au1_v1 0 V = 5e0*(min(max(V(au1_u1), 0), 1))*(min(max(V(au1_u1), 0), 1))*(3 - 2*(min(max(V(au1_u1), 0), 1)))
+RU1_O1 au1_v1 N_47_17 5e1
+* U2 (dlatch): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU2_ADC [Q2 STROBE] [au2_i0 au2_i1] AU2_adc
+BU2_S0 au2_s0 0 V = tanh((V(Q2) - 2.5e0)/5e-2)
+CU2_S0 au2_s0 0 1e-12
+BU2_S1 au2_s1 0 V = tanh((V(STROBE) - 2.5e0)/5e-2)
+CU2_S1 au2_s1 0 1e-12
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_i0 au2_i1 au2_lo au2_lo au2_o0 au2_o1 AU2_ff
+AU2_DAC [au2_o0 au2_o1] [au2_u0 au2_u1] AU2_dac
+BU2_O0 au2_v0 0 V = 5e0*(min(max(V(au2_u0), 0), 1))*(min(max(V(au2_u0), 0), 1))*(3 - 2*(min(max(V(au2_u0), 0), 1)))
+RU2_O0 au2_v0 P2 5e1
+BU2_O1 au2_v1 0 V = 5e0*(min(max(V(au2_u1), 0), 1))*(min(max(V(au2_u1), 0), 1))*(3 - 2*(min(max(V(au2_u1), 0), 1)))
+RU2_O1 au2_v1 N_47_21 5e1
+RC0 N_23_13 N_28_13 3.3e2
+DC0 N_28_13 0 DM_DC0
+RC3 N_23_19 N_28_19 3.3e2
+DC3 N_28_19 0 DM_DC3
+RP1 P1 N_52_12 3.3e2
+DP1 N_52_12 0 DM_DP1
+RN1 N_47_17 N_52_17 3.3e2
+DN1 N_52_17 0 DM_DN1
+RN2 N_47_21 N_52_21 3.3e2
+DN2 N_52_21 0 DM_DN2
+RP2 P2 N_52_26 3.3e2
+DP2 N_52_26 0 DM_DP2
+.model AU0_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU0_lo d_pulldown
+.model AU0_hi d_pullup
+.model AU0_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU0_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU0_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=4.998e-9 enable_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=4.998e-9 enable_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_DC0 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DC3 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DP1 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DN1 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DN2 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DP2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/gated-d-latch.bsc
+* Gated D latch from NAND gates
+* exported by bs-engine for ngspice
+VD D 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.941166470588235e-4 5.88235294117647e-4)
+VE EN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 5.999989999999999e-4 2e-3)
+* NI (gate) on D N_17_7: approximate-class model, not exported
+* N1 (gate) on D EN N_17_13: approximate-class model, not exported
+* N2 (gate) on N_17_7 EN N_30_12: approximate-class model, not exported
+* N3 (gate) on N_17_13 QN Q: approximate-class model, not exported
+* N4 (gate) on N_30_12 Q QN: approximate-class model, not exported
+RD1 Q N_66_10 3.3e2
+D1 N_66_10 0 DM_D1
+RD2 QN N_53_15 3.3e2
+D2 N_53_15 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/jk-flip-flop.bsc
+* JK flip-flop from a D flip-flop and gates
+* exported by bs-engine for ngspice
+VJ J 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VK K 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.999999e-3 8e-3)
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.49999e-4 5e-4)
+* NK (gate) on K N_21_12: approximate-class model, not exported
+* A1 (gate) on J N_26_18 N_33_17: approximate-class model, not exported
+* A2 (gate) on N_21_12 Q N_33_23: approximate-class model, not exported
+* O1 (gate) on N_33_17 N_33_23 N_45_20: approximate-class model, not exported
+* FF (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AFF_ADC [N_45_20 CLK] [aff_i0 aff_i1] AFF_adc
+BFF_S0 aff_s0 0 V = tanh((V(N_45_20) - 2.5e0)/5e-2)
+CFF_S0 aff_s0 0 1e-12
+BFF_S1 aff_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CFF_S1 aff_s1 0 1e-12
+AFF_LO aff_lo AFF_lo
+AFF_FF aff_i0 aff_i1 aff_lo aff_lo aff_o0 aff_o1 AFF_ff
+AFF_DAC [aff_o0 aff_o1] [aff_u0 aff_u1] AFF_dac
+BFF_O0 aff_v0 0 V = 5e0*(min(max(V(aff_u0), 0), 1))*(min(max(V(aff_u0), 0), 1))*(3 - 2*(min(max(V(aff_u0), 0), 1)))
+RFF_O0 aff_v0 Q 5e1
+BFF_O1 aff_v1 0 V = 5e0*(min(max(V(aff_u1), 0), 1))*(min(max(V(aff_u1), 0), 1))*(3 - 2*(min(max(V(aff_u1), 0), 1)))
+RFF_O1 aff_v1 N_26_18 5e1
+RD1 Q N_63_19 3.3e2
+D1 N_63_19 0 DM_D1
+.model AFF_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AFF_lo d_pulldown
+.model AFF_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AFF_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/jk-ripple-counter.bsc
+* JK flip-flop ripple counter with clear
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.2499900000000001e-4 2.5e-4)
+VR CLR 0 DC 0 PWL(0 0 6.03e-3 0 6.031e-3 5e0 6.09e-3 5e0 6.091e-3 0 1e-2 0)
+VS VCC 0 DC 5e0
+* F0 (jkff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF0_ADC [VCC CLK VCC NC_F0_s CLR] [af0_i0 af0_i1 af0_i2 af0_i3 af0_i4] AF0_adc
+BF0_S0 af0_s0 0 V = tanh((V(VCC) - 2.5e0)/5e-2)
+CF0_S0 af0_s0 0 1e-12
+BF0_S1 af0_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF0_S1 af0_s1 0 1e-12
+BF0_S3 af0_s3 0 V = tanh((V(NC_F0_s) - 2.5e0)/5e-2)
+CF0_S3 af0_s3 0 1e-12
+BF0_S4 af0_s4 0 V = tanh((V(CLR) - 2.5e0)/5e-2)
+CF0_S4 af0_s4 0 1e-12
+AF0_GS [af0_i3 ~af0_i4] af0_s AF0_and
+AF0_GR [~af0_i3 af0_i4] af0_r AF0_and
+AF0_GC af0_i1 af0_c AF0_buf
+AF0_GJ [af0_i0 ~af0_i3] af0_j AF0_and
+AF0_GK [af0_i2 ~af0_i3] af0_k AF0_and
+AF0_FF af0_j af0_k af0_c af0_s af0_r af0_q af0_qn AF0_ff
+AF0_GB [af0_i3 af0_i4] af0_sr AF0_both
+AF0_OQ [af0_q af0_sr] af0_o0 AF0_or
+AF0_ON [af0_qn af0_sr] af0_o1 AF0_or
+AF0_DAC [af0_o0 af0_o1] [af0_u0 af0_u1] AF0_dac
+BF0_O0 af0_v0 0 V = 5e0*(min(max(V(af0_u0), 0), 1))*(min(max(V(af0_u0), 0), 1))*(3 - 2*(min(max(V(af0_u0), 0), 1)))
+RF0_O0 af0_v0 Q0 5e1
+BF0_O1 af0_v1 0 V = 5e0*(min(max(V(af0_u1), 0), 1))*(min(max(V(af0_u1), 0), 1))*(3 - 2*(min(max(V(af0_u1), 0), 1)))
+RF0_O1 af0_v1 N_26_19 5e1
+* F1 (jkff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF1_ADC [VCC N_26_19 VCC NC_F1_s CLR] [af1_i0 af1_i1 af1_i2 af1_i3 af1_i4] AF1_adc
+BF1_S0 af1_s0 0 V = tanh((V(VCC) - 2.5e0)/5e-2)
+CF1_S0 af1_s0 0 1e-12
+BF1_S1 af1_s1 0 V = tanh((V(N_26_19) - 2.5e0)/5e-2)
+CF1_S1 af1_s1 0 1e-12
+BF1_S3 af1_s3 0 V = tanh((V(NC_F1_s) - 2.5e0)/5e-2)
+CF1_S3 af1_s3 0 1e-12
+BF1_S4 af1_s4 0 V = tanh((V(CLR) - 2.5e0)/5e-2)
+CF1_S4 af1_s4 0 1e-12
+AF1_GS [af1_i3 ~af1_i4] af1_s AF1_and
+AF1_GR [~af1_i3 af1_i4] af1_r AF1_and
+AF1_GC af1_i1 af1_c AF1_buf
+AF1_GJ [af1_i0 ~af1_i3] af1_j AF1_and
+AF1_GK [af1_i2 ~af1_i3] af1_k AF1_and
+AF1_FF af1_j af1_k af1_c af1_s af1_r af1_q af1_qn AF1_ff
+AF1_GB [af1_i3 af1_i4] af1_sr AF1_both
+AF1_OQ [af1_q af1_sr] af1_o0 AF1_or
+AF1_ON [af1_qn af1_sr] af1_o1 AF1_or
+AF1_DAC [af1_o0 af1_o1] [af1_u0 af1_u1] AF1_dac
+BF1_O0 af1_v0 0 V = 5e0*(min(max(V(af1_u0), 0), 1))*(min(max(V(af1_u0), 0), 1))*(3 - 2*(min(max(V(af1_u0), 0), 1)))
+RF1_O0 af1_v0 Q1 5e1
+BF1_O1 af1_v1 0 V = 5e0*(min(max(V(af1_u1), 0), 1))*(min(max(V(af1_u1), 0), 1))*(3 - 2*(min(max(V(af1_u1), 0), 1)))
+RF1_O1 af1_v1 N_40_19 5e1
+* F2 (jkff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF2_ADC [VCC N_40_19 VCC NC_F2_s CLR] [af2_i0 af2_i1 af2_i2 af2_i3 af2_i4] AF2_adc
+BF2_S0 af2_s0 0 V = tanh((V(VCC) - 2.5e0)/5e-2)
+CF2_S0 af2_s0 0 1e-12
+BF2_S1 af2_s1 0 V = tanh((V(N_40_19) - 2.5e0)/5e-2)
+CF2_S1 af2_s1 0 1e-12
+BF2_S3 af2_s3 0 V = tanh((V(NC_F2_s) - 2.5e0)/5e-2)
+CF2_S3 af2_s3 0 1e-12
+BF2_S4 af2_s4 0 V = tanh((V(CLR) - 2.5e0)/5e-2)
+CF2_S4 af2_s4 0 1e-12
+AF2_GS [af2_i3 ~af2_i4] af2_s AF2_and
+AF2_GR [~af2_i3 af2_i4] af2_r AF2_and
+AF2_GC af2_i1 af2_c AF2_buf
+AF2_GJ [af2_i0 ~af2_i3] af2_j AF2_and
+AF2_GK [af2_i2 ~af2_i3] af2_k AF2_and
+AF2_FF af2_j af2_k af2_c af2_s af2_r af2_q af2_qn AF2_ff
+AF2_GB [af2_i3 af2_i4] af2_sr AF2_both
+AF2_OQ [af2_q af2_sr] af2_o0 AF2_or
+AF2_ON [af2_qn af2_sr] af2_o1 AF2_or
+AF2_DAC [af2_o0 af2_o1] [af2_u0 af2_u1] AF2_dac
+BF2_O0 af2_v0 0 V = 5e0*(min(max(V(af2_u0), 0), 1))*(min(max(V(af2_u0), 0), 1))*(3 - 2*(min(max(V(af2_u0), 0), 1)))
+RF2_O0 af2_v0 Q2 5e1
+BF2_O1 af2_v1 0 V = 5e0*(min(max(V(af2_u1), 0), 1))*(min(max(V(af2_u1), 0), 1))*(3 - 2*(min(max(V(af2_u1), 0), 1)))
+RF2_O1 af2_v1 N_54_19 5e1
+* F3 (jkff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF3_ADC [VCC N_54_19 VCC NC_F3_s CLR] [af3_i0 af3_i1 af3_i2 af3_i3 af3_i4] AF3_adc
+BF3_S0 af3_s0 0 V = tanh((V(VCC) - 2.5e0)/5e-2)
+CF3_S0 af3_s0 0 1e-12
+BF3_S1 af3_s1 0 V = tanh((V(N_54_19) - 2.5e0)/5e-2)
+CF3_S1 af3_s1 0 1e-12
+BF3_S3 af3_s3 0 V = tanh((V(NC_F3_s) - 2.5e0)/5e-2)
+CF3_S3 af3_s3 0 1e-12
+BF3_S4 af3_s4 0 V = tanh((V(CLR) - 2.5e0)/5e-2)
+CF3_S4 af3_s4 0 1e-12
+AF3_GS [af3_i3 ~af3_i4] af3_s AF3_and
+AF3_GR [~af3_i3 af3_i4] af3_r AF3_and
+AF3_GC af3_i1 af3_c AF3_buf
+AF3_GJ [af3_i0 ~af3_i3] af3_j AF3_and
+AF3_GK [af3_i2 ~af3_i3] af3_k AF3_and
+AF3_FF af3_j af3_k af3_c af3_s af3_r af3_q af3_qn AF3_ff
+AF3_GB [af3_i3 af3_i4] af3_sr AF3_both
+AF3_OQ [af3_q af3_sr] af3_o0 AF3_or
+AF3_ON [af3_qn af3_sr] af3_o1 AF3_or
+AF3_DAC [af3_o0 af3_o1] [af3_u0 af3_u1] AF3_dac
+BF3_O0 af3_v0 0 V = 5e0*(min(max(V(af3_u0), 0), 1))*(min(max(V(af3_u0), 0), 1))*(3 - 2*(min(max(V(af3_u0), 0), 1)))
+RF3_O0 af3_v0 Q3 5e1
+BF3_O1 af3_v1 0 V = 5e0*(min(max(V(af3_u1), 0), 1))*(min(max(V(af3_u1), 0), 1))*(3 - 2*(min(max(V(af3_u1), 0), 1)))
+RF3_O1 af3_v1 N3 5e1
+RD0 Q0 N_31_33 3.3e2
+D0 N_31_33 0 DM_D0
+RD1 Q1 N_45_33 3.3e2
+D1 N_45_33 0 DM_D1
+RD2 Q2 N_59_33 3.3e2
+D2 N_59_33 0 DM_D2
+RD3 Q3 N_73_33 3.3e2
+D3 N_73_33 0 DM_D3
+R_LOGIC_OPEN_NC_F0_s NC_F0_s 0 1e9
+R_LOGIC_OPEN_NC_F1_s NC_F1_s 0 1e9
+R_LOGIC_OPEN_NC_F2_s NC_F2_s 0 1e9
+R_LOGIC_OPEN_NC_F3_s NC_F3_s 0 1e9
+.model AF0_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_ff d_jkff(clk_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF0_both d_and(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AF0_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AF1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_ff d_jkff(clk_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_both d_and(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AF1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AF2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF2_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AF2_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AF2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AF2_ff d_jkff(clk_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF2_both d_and(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AF2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AF3_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF3_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AF3_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AF3_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AF3_ff d_jkff(clk_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF3_both d_and(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AF3_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D0 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/master-slave-d-flip-flop.bsc
+* Master-slave D flip-flop from gates
+* exported by bs-engine for ngspice
+VD D 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.846143846153846e-4 7.692307692307692e-4)
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+* IC (gate) on CLK N_21_12: approximate-class model, not exported
+* ID (gate) on D N_21_17: approximate-class model, not exported
+* M1 (gate) on D N_21_12 N_33_22: approximate-class model, not exported
+* M2 (gate) on N_21_17 N_21_12 N_33_28: approximate-class model, not exported
+* M3 (gate) on N_33_22 N_38_23 M: approximate-class model, not exported
+* M4 (gate) on N_33_28 M N_38_23: approximate-class model, not exported
+* S1 (gate) on M CLK N_57_22: approximate-class model, not exported
+* S2 (gate) on N_38_23 CLK N_57_28: approximate-class model, not exported
+* S3 (gate) on N_57_22 N_62_23 Q: approximate-class model, not exported
+* S4 (gate) on N_57_28 Q N_62_23: approximate-class model, not exported
+RD1 Q N_75_22 3.3e2
+D1 N_75_22 0 DM_D1
+RD2 N_62_23 N_75_28 3.3e2
+D2 N_75_28 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/master-slave-flip-flop-two-dlatch.bsc
+* Edge-triggered flip-flop built from two D latches
+* exported by bs-engine for ngspice
+VD D 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.846143846153846e-4 7.692307692307692e-4)
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+* IC (not): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AIC_ADC [CLK] [aic_i0] AIC_adc
+BIC_S0 aic_s0 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CIC_S0 aic_s0 0 1e-12
+AIC_G aic_i0 aic_o0 AIC_g
+AIC_DAC [aic_o0] [aic_u0] AIC_dac
+BIC_O0 aic_v0 0 V = 5e0*(min(max(V(aic_u0), 0), 1))*(min(max(V(aic_u0), 0), 1))*(3 - 2*(min(max(V(aic_u0), 0), 1)))
+RIC_O0 aic_v0 N_21_19 5e1
+* U1 (dlatch): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [D N_21_19] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(D) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(N_21_19) - 2.5e0)/5e-2)
+CU1_S1 au1_s1 0 1e-12
+AU1_LO au1_lo AU1_lo
+AU1_FF au1_i0 au1_i1 au1_lo au1_lo au1_o0 au1_o1 AU1_ff
+AU1_DAC [au1_o0 au1_o1] [au1_u0 au1_u1] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 M 5e1
+BU1_O1 au1_v1 0 V = 5e0*(min(max(V(au1_u1), 0), 1))*(min(max(V(au1_u1), 0), 1))*(3 - 2*(min(max(V(au1_u1), 0), 1)))
+RU1_O1 au1_v1 N_32_21 5e1
+* U2 (dlatch): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU2_ADC [M CLK] [au2_i0 au2_i1] AU2_adc
+BU2_S0 au2_s0 0 V = tanh((V(M) - 2.5e0)/5e-2)
+CU2_S0 au2_s0 0 1e-12
+BU2_S1 au2_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CU2_S1 au2_s1 0 1e-12
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_i0 au2_i1 au2_lo au2_lo au2_o0 au2_o1 AU2_ff
+AU2_DAC [au2_o0 au2_o1] [au2_u0 au2_u1] AU2_dac
+BU2_O0 au2_v0 0 V = 5e0*(min(max(V(au2_u0), 0), 1))*(min(max(V(au2_u0), 0), 1))*(3 - 2*(min(max(V(au2_u0), 0), 1)))
+RU2_O0 au2_v0 Q 5e1
+BU2_O1 au2_v1 0 V = 5e0*(min(max(V(au2_u1), 0), 1))*(min(max(V(au2_u1), 0), 1))*(3 - 2*(min(max(V(au2_u1), 0), 1)))
+RU2_O1 au2_v1 N_49_19 5e1
+RD1 Q N_53_17 3.3e2
+D1 N_53_17 0 DM_D1
+RD2 N_49_19 N_53_22 3.3e2
+D2 N_53_22 0 DM_D2
+RD3 N_32_21 N_36_23 3.3e2
+D3 N_36_23 0 DM_D3
+.model AIC_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AIC_g d_inverter(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AIC_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_lo d_pulldown
+.model AU1_ff d_dlatch(data_delay=4.998e-9 enable_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=4.998e-9 enable_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D3 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/monostable-74hc123.bsc
+* One-shot with 74HC123
+* exported by bs-engine for ngspice
+VT TRIG 0 DC 0 PULSE(0 5e0 1e-3 1e-8 1e-8 1e-4 4e-3)
+VS VCC 0 DC 5e0
+* U1 (logic) on 0 TRIG VCC NQ N_30_23 N_20_15 N_22_15 0 VCC 0 0 N_30_25 Q N_24_14 RX VCC: approximate-class model, not exported
+R1 VCC RX 2.2e4
+C1 RX N_24_14 1e-7
+RD1 Q N_39_24 3.3e2
+D1 N_39_24 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/nand-latch-start-stop-station.bsc
+* Start / stop station: two NAND gates remember a motor contactor
+* exported by bs-engine for ngspice
+VS STARTN 0 DC 5e0 PWL(0 5e0 1e-3 5e0 1.001e-3 0 2e-3 0 2.001e-3 5e0 7e-3 5e0 7.001e-3 0 8e-3 0 8.001e-3 5e0 1.2e-2 5e0)
+VP STOPN 0 DC 0 PWL(0 0 5e-4 0 5.01e-4 5e0 4e-3 5e0 4.001e-3 0 5e-3 0 5.001e-3 5e0 1.2e-2 5e0)
+* U1 (nand): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [STARTN QN] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(STARTN) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(QN) - 2.5e0)/5e-2)
+CU1_S1 au1_s1 0 1e-12
+AU1_G [au1_i0 au1_i1] au1_o0 AU1_g
+AU1_DAC [au1_o0] [au1_u0] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 Q 5e1
+* U2 (nand): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU2_ADC [STOPN Q] [au2_i0 au2_i1] AU2_adc
+BU2_S0 au2_s0 0 V = tanh((V(STOPN) - 2.5e0)/5e-2)
+CU2_S0 au2_s0 0 1e-12
+BU2_S1 au2_s1 0 V = tanh((V(Q) - 2.5e0)/5e-2)
+CU2_S1 au2_s1 0 1e-12
+AU2_G [au2_i0 au2_i1] au2_o0 AU2_g
+AU2_DAC [au2_o0] [au2_u0] AU2_dac
+BU2_O0 au2_v0 0 V = 5e0*(min(max(V(au2_u0), 0), 1))*(min(max(V(au2_u0), 0), 1))*(3 - 2*(min(max(V(au2_u0), 0), 1)))
+RU2_O0 au2_v0 QN 5e1
+RD1 Q N_30_9 3.3e2
+D1 N_30_9 0 DM_D1
+RD2 QN N_29_16 3.3e2
+D2 N_29_16 0 DM_D2
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_g d_nand(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_g d_nand(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/octal-latch-74hc573.bsc
+* Octal transparent latch 74HC573
+* exported by bs-engine for ngspice
+VL LE 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.9999899999999996e-4 1e-3)
+VF N_13_22 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 6.023996385542168e-5 1.2048192771084337e-4)
+VS VCC 0 DC 5e0
+* UC (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AUC_ADC [N_13_22] [auc_i0] AUC_adc
+BUC_S0 auc_s0 0 V = tanh((V(N_13_22) - 2.5e0)/5e-2)
+CUC_S0 auc_s0 0 1e-12
+AUC_LO auc_lo AUC_lo
+AUC_HI auc_hi AUC_hi
+AUC_FF0 auc_hi auc_i0 auc_lo auc_lo auc_o0 auc_n0 AUC_ff
+AUC_FF1 auc_o0 auc_i0 auc_lo auc_lo auc_o1 auc_n1 AUC_ff
+AUC_GT2 [auc_o0 auc_o1] auc_t2 AUC_and
+AUC_FF2 auc_t2 auc_i0 auc_lo auc_lo auc_o2 auc_n2 AUC_ff
+AUC_GT3 [auc_o0 auc_o1 auc_o2] auc_t3 AUC_and
+AUC_FF3 auc_t3 auc_i0 auc_lo auc_lo auc_o3 auc_n3 AUC_ff
+AUC_DAC [auc_o0 auc_o1 auc_o2 auc_o3] [auc_u0 auc_u1 auc_u2 auc_u3] AUC_dac
+BUC_O0 auc_v0 0 V = 5e0*(min(max(V(auc_u0), 0), 1))*(min(max(V(auc_u0), 0), 1))*(3 - 2*(min(max(V(auc_u0), 0), 1)))
+RUC_O0 auc_v0 D1 5e1
+BUC_O1 auc_v1 0 V = 5e0*(min(max(V(auc_u1), 0), 1))*(min(max(V(auc_u1), 0), 1))*(3 - 2*(min(max(V(auc_u1), 0), 1)))
+RUC_O1 auc_v1 D2 5e1
+BUC_O2 auc_v2 0 V = 5e0*(min(max(V(auc_u2), 0), 1))*(min(max(V(auc_u2), 0), 1))*(3 - 2*(min(max(V(auc_u2), 0), 1)))
+RUC_O2 auc_v2 N_25_23 5e1
+BUC_O3 auc_v3 0 V = 5e0*(min(max(V(auc_u3), 0), 1))*(min(max(V(auc_u3), 0), 1))*(3 - 2*(min(max(V(auc_u3), 0), 1)))
+RUC_O3 auc_v3 N_25_25 5e1
+* U1 (logic) on 0 D1 D2 N_25_23 N_25_25 0 VCC 0 VCC 0 LE N_37_19 N_37_21 N_37_23 N_37_25 Q4 Q3 Q2 Q1 VCC: approximate-class model, not exported
+RD5 Q1 N_49_40 3.3e2
+D5 N_49_40 0 DM_D5
+RD6 Q2 N_49_36 3.3e2
+D6 N_49_36 0 DM_D6
+RD7 Q3 N_49_32 3.3e2
+D7 N_49_32 0 DM_D7
+RD8 Q4 N_49_28 3.3e2
+D8 N_49_28 0 DM_D8
+RD9 N_37_25 N_49_24 3.3e2
+D9 N_49_24 0 DM_D9
+RD10 N_37_23 N_49_20 3.3e2
+D10 N_49_20 0 DM_D10
+RD11 N_37_21 N_49_16 3.3e2
+D11 N_49_16 0 DM_D11
+RD12 N_37_19 N_49_12 3.3e2
+D12 N_49_12 0 DM_D12
+.model AUC_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_lo d_pulldown
+.model AUC_hi d_pullup
+.model AUC_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D7 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D8 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D9 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D10 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D11 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D12 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/octal-register-74hc574.bsc
+* Octal D register 74HC574
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VF N_13_22 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 6.023996385542168e-5 1.2048192771084337e-4)
+VS VCC 0 DC 5e0
+* UC (counter4): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AUC_ADC [N_13_22] [auc_i0] AUC_adc
+BUC_S0 auc_s0 0 V = tanh((V(N_13_22) - 2.5e0)/5e-2)
+CUC_S0 auc_s0 0 1e-12
+AUC_LO auc_lo AUC_lo
+AUC_HI auc_hi AUC_hi
+AUC_FF0 auc_hi auc_i0 auc_lo auc_lo auc_o0 auc_n0 AUC_ff
+AUC_FF1 auc_o0 auc_i0 auc_lo auc_lo auc_o1 auc_n1 AUC_ff
+AUC_GT2 [auc_o0 auc_o1] auc_t2 AUC_and
+AUC_FF2 auc_t2 auc_i0 auc_lo auc_lo auc_o2 auc_n2 AUC_ff
+AUC_GT3 [auc_o0 auc_o1 auc_o2] auc_t3 AUC_and
+AUC_FF3 auc_t3 auc_i0 auc_lo auc_lo auc_o3 auc_n3 AUC_ff
+AUC_DAC [auc_o0 auc_o1 auc_o2 auc_o3] [auc_u0 auc_u1 auc_u2 auc_u3] AUC_dac
+BUC_O0 auc_v0 0 V = 5e0*(min(max(V(auc_u0), 0), 1))*(min(max(V(auc_u0), 0), 1))*(3 - 2*(min(max(V(auc_u0), 0), 1)))
+RUC_O0 auc_v0 D1 5e1
+BUC_O1 auc_v1 0 V = 5e0*(min(max(V(auc_u1), 0), 1))*(min(max(V(auc_u1), 0), 1))*(3 - 2*(min(max(V(auc_u1), 0), 1)))
+RUC_O1 auc_v1 D2 5e1
+BUC_O2 auc_v2 0 V = 5e0*(min(max(V(auc_u2), 0), 1))*(min(max(V(auc_u2), 0), 1))*(3 - 2*(min(max(V(auc_u2), 0), 1)))
+RUC_O2 auc_v2 N_25_23 5e1
+BUC_O3 auc_v3 0 V = 5e0*(min(max(V(auc_u3), 0), 1))*(min(max(V(auc_u3), 0), 1))*(3 - 2*(min(max(V(auc_u3), 0), 1)))
+RUC_O3 auc_v3 N_25_25 5e1
+* U1 (logic) on 0 D1 D2 N_25_23 N_25_25 0 VCC 0 VCC 0 CLK N_37_19 N_37_21 N_37_23 N_37_25 Q4 Q3 Q2 Q1 VCC: approximate-class model, not exported
+RD5 Q1 N_49_40 3.3e2
+D5 N_49_40 0 DM_D5
+RD6 Q2 N_49_36 3.3e2
+D6 N_49_36 0 DM_D6
+RD7 Q3 N_49_32 3.3e2
+D7 N_49_32 0 DM_D7
+RD8 Q4 N_49_28 3.3e2
+D8 N_49_28 0 DM_D8
+RD9 N_37_25 N_49_24 3.3e2
+D9 N_49_24 0 DM_D9
+RD10 N_37_23 N_49_20 3.3e2
+D10 N_49_20 0 DM_D10
+RD11 N_37_21 N_49_16 3.3e2
+D11 N_49_16 0 DM_D11
+RD12 N_37_19 N_49_12 3.3e2
+D12 N_49_12 0 DM_D12
+.model AUC_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_lo d_pulldown
+.model AUC_hi d_pullup
+.model AUC_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_ff d_tff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUC_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D5 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D6 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D7 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D8 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D9 D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D10 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D11 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D12 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/ripple-counter-decode-glitch.bsc
+* Ripple counter decode glitches
+* exported by bs-engine for ngspice
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 7.998999999999999e-6 1.6e-5)
+* R0 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-8 s after the input over 1e-7 s
+AR0_ADC [N_14_13 CLK] [ar0_i0 ar0_i1] AR0_adc
+BR0_S0 ar0_s0 0 V = tanh((V(N_14_13) - 2.5e0)/5e-2)
+CR0_S0 ar0_s0 0 1e-12
+BR0_S1 ar0_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CR0_S1 ar0_s1 0 1e-12
+AR0_LO ar0_lo AR0_lo
+AR0_FF ar0_i0 ar0_i1 ar0_lo ar0_lo ar0_o0 ar0_o1 AR0_ff
+AR0_DAC [ar0_o0 ar0_o1] [ar0_u0 ar0_u1] AR0_dac
+BR0_O0 ar0_v0 0 V = 5e0*(min(max(V(ar0_u0), 0), 1))*(min(max(V(ar0_u0), 0), 1))*(3 - 2*(min(max(V(ar0_u0), 0), 1)))
+R0_O0 ar0_v0 RQ0 5e1
+BR0_O1 ar0_v1 0 V = 5e0*(min(max(V(ar0_u1), 0), 1))*(min(max(V(ar0_u1), 0), 1))*(3 - 2*(min(max(V(ar0_u1), 0), 1)))
+R0_O1 ar0_v1 N_14_13 5e1
+* R1 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-8 s after the input over 1e-7 s
+AR1_ADC [N_26_13 N_14_13] [ar1_i0 ar1_i1] AR1_adc
+BR1_S0 ar1_s0 0 V = tanh((V(N_26_13) - 2.5e0)/5e-2)
+CR1_S0 ar1_s0 0 1e-12
+BR1_S1 ar1_s1 0 V = tanh((V(N_14_13) - 2.5e0)/5e-2)
+CR1_S1 ar1_s1 0 1e-12
+AR1_LO ar1_lo AR1_lo
+AR1_FF ar1_i0 ar1_i1 ar1_lo ar1_lo ar1_o0 ar1_o1 AR1_ff
+AR1_DAC [ar1_o0 ar1_o1] [ar1_u0 ar1_u1] AR1_dac
+BR1_O0 ar1_v0 0 V = 5e0*(min(max(V(ar1_u0), 0), 1))*(min(max(V(ar1_u0), 0), 1))*(3 - 2*(min(max(V(ar1_u0), 0), 1)))
+R1_O0 ar1_v0 RQ1 5e1
+BR1_O1 ar1_v1 0 V = 5e0*(min(max(V(ar1_u1), 0), 1))*(min(max(V(ar1_u1), 0), 1))*(3 - 2*(min(max(V(ar1_u1), 0), 1)))
+R1_O1 ar1_v1 N_26_13 5e1
+* R2 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-8 s after the input over 1e-7 s
+AR2_ADC [N_40_13 N_26_13] [ar2_i0 ar2_i1] AR2_adc
+BR2_S0 ar2_s0 0 V = tanh((V(N_40_13) - 2.5e0)/5e-2)
+CR2_S0 ar2_s0 0 1e-12
+BR2_S1 ar2_s1 0 V = tanh((V(N_26_13) - 2.5e0)/5e-2)
+CR2_S1 ar2_s1 0 1e-12
+AR2_LO ar2_lo AR2_lo
+AR2_FF ar2_i0 ar2_i1 ar2_lo ar2_lo ar2_o0 ar2_o1 AR2_ff
+AR2_DAC [ar2_o0 ar2_o1] [ar2_u0 ar2_u1] AR2_dac
+BR2_O0 ar2_v0 0 V = 5e0*(min(max(V(ar2_u0), 0), 1))*(min(max(V(ar2_u0), 0), 1))*(3 - 2*(min(max(V(ar2_u0), 0), 1)))
+R2_O0 ar2_v0 RQ2 5e1
+BR2_O1 ar2_v1 0 V = 5e0*(min(max(V(ar2_u1), 0), 1))*(min(max(V(ar2_u1), 0), 1))*(3 - 2*(min(max(V(ar2_u1), 0), 1)))
+R2_O1 ar2_v1 N_40_13 5e1
+* GR (gate) on N_14_13 N_26_13 N_40_13 DEC_RIPPLE: approximate-class model, not exported
+* S0 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-8 s after the input over 1e-7 s
+AS0_ADC [N_14_25 CLK] [as0_i0 as0_i1] AS0_adc
+BS0_S0 as0_s0 0 V = tanh((V(N_14_25) - 2.5e0)/5e-2)
+CS0_S0 as0_s0 0 1e-12
+BS0_S1 as0_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CS0_S1 as0_s1 0 1e-12
+AS0_LO as0_lo AS0_lo
+AS0_FF as0_i0 as0_i1 as0_lo as0_lo as0_o0 as0_o1 AS0_ff
+AS0_DAC [as0_o0 as0_o1] [as0_u0 as0_u1] AS0_dac
+BS0_O0 as0_v0 0 V = 5e0*(min(max(V(as0_u0), 0), 1))*(min(max(V(as0_u0), 0), 1))*(3 - 2*(min(max(V(as0_u0), 0), 1)))
+RS0_O0 as0_v0 N_21_28 5e1
+BS0_O1 as0_v1 0 V = 5e0*(min(max(V(as0_u1), 0), 1))*(min(max(V(as0_u1), 0), 1))*(3 - 2*(min(max(V(as0_u1), 0), 1)))
+RS0_O1 as0_v1 N_14_25 5e1
+* SX (gate) on N_21_28 N_24_26 N_33_29: approximate-class model, not exported
+* S1 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-8 s after the input over 1e-7 s
+AS1_ADC [N_33_29 CLK] [as1_i0 as1_i1] AS1_adc
+BS1_S0 as1_s0 0 V = tanh((V(N_33_29) - 2.5e0)/5e-2)
+CS1_S0 as1_s0 0 1e-12
+BS1_S1 as1_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CS1_S1 as1_s1 0 1e-12
+AS1_LO as1_lo AS1_lo
+AS1_FF as1_i0 as1_i1 as1_lo as1_lo as1_o0 as1_o1 AS1_ff
+AS1_DAC [as1_o0 as1_o1] [as1_u0 as1_u1] AS1_dac
+BS1_O0 as1_v0 0 V = 5e0*(min(max(V(as1_u0), 0), 1))*(min(max(V(as1_u0), 0), 1))*(3 - 2*(min(max(V(as1_u0), 0), 1)))
+RS1_O0 as1_v0 N_24_26 5e1
+BS1_O1 as1_v1 0 V = 5e0*(min(max(V(as1_u1), 0), 1))*(min(max(V(as1_u1), 0), 1))*(3 - 2*(min(max(V(as1_u1), 0), 1)))
+RS1_O1 as1_v1 N_45_31 5e1
+* SA (gate) on N_21_28 N_24_26 N_33_36: approximate-class model, not exported
+* S2 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-8 s after the input over 1e-7 s
+AS2_ADC [N_45_37 CLK] [as2_i0 as2_i1] AS2_adc
+BS2_S0 as2_s0 0 V = tanh((V(N_45_37) - 2.5e0)/5e-2)
+CS2_S0 as2_s0 0 1e-12
+BS2_S1 as2_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CS2_S1 as2_s1 0 1e-12
+AS2_LO as2_lo AS2_lo
+AS2_FF as2_i0 as2_i1 as2_lo as2_lo as2_o0 as2_o1 AS2_ff
+AS2_DAC [as2_o0 as2_o1] [as2_u0 as2_u1] AS2_dac
+BS2_O0 as2_v0 0 V = 5e0*(min(max(V(as2_u0), 0), 1))*(min(max(V(as2_u0), 0), 1))*(3 - 2*(min(max(V(as2_u0), 0), 1)))
+RS2_O0 as2_v0 N_37_34 5e1
+BS2_O1 as2_v1 0 V = 5e0*(min(max(V(as2_u1), 0), 1))*(min(max(V(as2_u1), 0), 1))*(3 - 2*(min(max(V(as2_u1), 0), 1)))
+RS2_O1 as2_v1 N_57_39 5e1
+* SX2 (gate) on N_33_36 N_37_34 N_45_37: approximate-class model, not exported
+* GS (gate) on N_14_25 N_45_31 N_57_39 DEC_SYNC: approximate-class model, not exported
+.model AR0_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AR0_lo d_pulldown
+.model AR0_ff d_dff(clk_delay=4.9997999999999995e-8 set_delay=4.9997999999999995e-8 reset_delay=4.9997999999999995e-8 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AR0_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AR1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AR1_lo d_pulldown
+.model AR1_ff d_dff(clk_delay=4.9997999999999995e-8 set_delay=4.9997999999999995e-8 reset_delay=4.9997999999999995e-8 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AR1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AR2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AR2_lo d_pulldown
+.model AR2_ff d_dff(clk_delay=4.9997999999999995e-8 set_delay=4.9997999999999995e-8 reset_delay=4.9997999999999995e-8 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AR2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AS0_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AS0_lo d_pulldown
+.model AS0_ff d_dff(clk_delay=4.9997999999999995e-8 set_delay=4.9997999999999995e-8 reset_delay=4.9997999999999995e-8 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AS0_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AS1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AS1_lo d_pulldown
+.model AS1_ff d_dff(clk_delay=4.9997999999999995e-8 set_delay=4.9997999999999995e-8 reset_delay=4.9997999999999995e-8 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AS1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+.model AS2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AS2_lo d_pulldown
+.model AS2_ff d_dff(clk_delay=4.9997999999999995e-8 set_delay=4.9997999999999995e-8 reset_delay=4.9997999999999995e-8 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AS2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### latches-and-flip-flops/sr-latch-nor.bsc
+* SR latch from two NOR gates
+* exported by bs-engine for ngspice
+VR R 0 DC 5e0 PWL(0 5e0 4e-4 5e0 4.01e-4 0 5e-3 0 5.01e-3 5e0 6e-3 5e0 6.01e-3 0 8e-3 0)
+VS S 0 DC 0 PWL(0 0 1e-3 0 1.01e-3 5e0 2e-3 5e0 2.01e-3 0 8e-3 0)
+* U1 (gate) on R QN Q: approximate-class model, not exported
+* U2 (gate) on S Q QN: approximate-class model, not exported
+RD1 Q N_29_14 3.3e2
+D1 N_29_14 0 DM_D1
+RD2 QN N_29_20 3.3e2
+D2 N_29_20 0 DM_D2
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/sr-latch-switch-debouncer.bsc
+* Debounce a push button with an SR latch and a changeover contact
+* exported by bs-engine for ngspice
+VS S 0 DC 0 PWL(0 0 1e-3 0 1.01e-3 5e0 1.15e-3 5e0 1.16e-3 0 1.3e-3 0 1.31e-3 5e0 1.45e-3 5e0 1.46e-3 0 1.6e-3 0 1.61e-3 5e0 1.75e-3 5e0 1.76e-3 0 1.9e-3 0 1.91e-3 5e0 4.5e-3 5e0 4.51e-3 0 1e-2 0)
+VR R 0 DC 5e0 PWL(0 5e0 1e-3 5e0 1.01e-3 0 5e-3 0 5.01e-3 5e0 5.15e-3 5e0 5.16e-3 0 5.3e-3 0 5.31e-3 5e0 5.45e-3 5e0 5.46e-3 0 5.6e-3 0 5.61e-3 5e0 1e-2 5e0)
+* U1 (srlatch): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AU1_ADC [S R] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(S) - 2.5e0)/5e-2)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(R) - 2.5e0)/5e-2)
+CU1_S1 au1_s1 0 1e-12
+AU1_LO au1_lo AU1_lo
+AU1_GD [au1_i0 ~au1_i1] au1_d AU1_and
+AU1_GE [au1_i0 au1_i1] au1_en AU1_or
+AU1_FF au1_d au1_en au1_lo au1_lo au1_q au1_qn AU1_ff
+AU1_OQ au1_q au1_o0 AU1_buf
+AU1_GB [au1_i0 au1_i1] au1_nsr AU1_both
+AU1_ON [au1_qn au1_nsr] au1_o1 AU1_and
+AU1_DAC [au1_o0 au1_o1] [au1_u0 au1_u1] AU1_dac
+BU1_O0 au1_v0 0 V = 5e0*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 Q 5e1
+BU1_O1 au1_v1 0 V = 5e0*(min(max(V(au1_u1), 0), 1))*(min(max(V(au1_u1), 0), 1))*(3 - 2*(min(max(V(au1_u1), 0), 1)))
+RU1_O1 au1_v1 N_23_15 5e1
+RD1 Q N_29_13 3.3e2
+D1 N_29_13 0 DM_D1
+RD2 N_23_15 N_29_18 3.3e2
+D2 N_29_18 0 DM_D2
+.model AU1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_lo d_pulldown
+.model AU1_and d_and(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_buf d_buffer(rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_ff d_dlatch(data_delay=4.996e-9 enable_delay=4.996e-9 set_delay=4.996e-9 reset_delay=4.996e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_both d_nand(rise_delay=4.998e-9 fall_delay=4.998e-9)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-18 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/synchronizer-two-flip-flops.bsc
+* Two-flip-flop synchroniser
+* exported by bs-engine for ngspice
+VA ASYNC 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.3703693703703704e-3 3.703703703703704e-3)
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+* F1 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF1_ADC [ASYNC CLK] [af1_i0 af1_i1] AF1_adc
+BF1_S0 af1_s0 0 V = tanh((V(ASYNC) - 2.5e0)/5e-2)
+CF1_S0 af1_s0 0 1e-12
+BF1_S1 af1_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF1_S1 af1_s1 0 1e-12
+AF1_LO af1_lo AF1_lo
+AF1_FF af1_i0 af1_i1 af1_lo af1_lo af1_o0 af1_o1 AF1_ff
+AF1_DAC [af1_o0 af1_o1] [af1_u0 af1_u1] AF1_dac
+BF1_O0 af1_v0 0 V = 5e0*(min(max(V(af1_u0), 0), 1))*(min(max(V(af1_u0), 0), 1))*(3 - 2*(min(max(V(af1_u0), 0), 1)))
+RF1_O0 af1_v0 S1 5e1
+BF1_O1 af1_v1 0 V = 5e0*(min(max(V(af1_u1), 0), 1))*(min(max(V(af1_u1), 0), 1))*(3 - 2*(min(max(V(af1_u1), 0), 1)))
+RF1_O1 af1_v1 NC_F1_qn 5e1
+* F2 (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AF2_ADC [S1 CLK] [af2_i0 af2_i1] AF2_adc
+BF2_S0 af2_s0 0 V = tanh((V(S1) - 2.5e0)/5e-2)
+CF2_S0 af2_s0 0 1e-12
+BF2_S1 af2_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CF2_S1 af2_s1 0 1e-12
+AF2_LO af2_lo AF2_lo
+AF2_FF af2_i0 af2_i1 af2_lo af2_lo af2_o0 af2_o1 AF2_ff
+AF2_DAC [af2_o0 af2_o1] [af2_u0 af2_u1] AF2_dac
+BF2_O0 af2_v0 0 V = 5e0*(min(max(V(af2_u0), 0), 1))*(min(max(V(af2_u0), 0), 1))*(3 - 2*(min(max(V(af2_u0), 0), 1)))
+RF2_O0 af2_v0 SYNC 5e1
+BF2_O1 af2_v1 0 V = 5e0*(min(max(V(af2_u1), 0), 1))*(min(max(V(af2_u1), 0), 1))*(3 - 2*(min(max(V(af2_u1), 0), 1)))
+RF2_O1 af2_v1 NC_F2_qn 5e1
+RD1 SYNC N_43_15 3.3e2
+D1 N_43_15 0 DM_D1
+.model AF1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_lo d_pulldown
+.model AF1_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AF2_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF2_lo d_pulldown
+.model AF2_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AF2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/t-flip-flop-enable.bsc
+* T flip-flop with enable
+* exported by bs-engine for ngspice
+VT T 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.799998999999999e-3 8e-3)
+VC CLK 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.49999e-4 5e-4)
+* X1 (gate) on Q T N_23_14: approximate-class model, not exported
+* FF (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AFF_ADC [N_23_14 CLK] [aff_i0 aff_i1] AFF_adc
+BFF_S0 aff_s0 0 V = tanh((V(N_23_14) - 2.5e0)/5e-2)
+CFF_S0 aff_s0 0 1e-12
+BFF_S1 aff_s1 0 V = tanh((V(CLK) - 2.5e0)/5e-2)
+CFF_S1 aff_s1 0 1e-12
+AFF_LO aff_lo AFF_lo
+AFF_FF aff_i0 aff_i1 aff_lo aff_lo aff_o0 aff_o1 AFF_ff
+AFF_DAC [aff_o0 aff_o1] [aff_u0 aff_u1] AFF_dac
+BFF_O0 aff_v0 0 V = 5e0*(min(max(V(aff_u0), 0), 1))*(min(max(V(aff_u0), 0), 1))*(3 - 2*(min(max(V(aff_u0), 0), 1)))
+RFF_O0 aff_v0 Q 5e1
+BFF_O1 aff_v1 0 V = 5e0*(min(max(V(aff_u1), 0), 1))*(min(max(V(aff_u1), 0), 1))*(3 - 2*(min(max(V(aff_u1), 0), 1)))
+RFF_O1 aff_v1 QN 5e1
+RD1 Q N_41_13 3.3e2
+D1 N_41_13 0 DM_D1
+.model AFF_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AFF_lo d_pulldown
+.model AFF_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AFF_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### latches-and-flip-flops/toggle-button-debounced.bsc
+* Push-on push-off button with debounce
+* exported by bs-engine for ngspice
+VB BTN 0 DC 0 PWL(0 0 1e-2 0 1.01e-2 5e0 1.06e-2 5e0 1.07e-2 0 1.14e-2 0 1.15e-2 5e0 1.21e-2 5e0 1.22e-2 0 1.26e-2 0 1.27e-2 5e0 4e-2 5e0 4.01e-2 0 4.05e-2 0 4.06e-2 5e0 4.1e-2 5e0 4.11e-2 0 6e-2 0 6.01e-2 5e0 6.06e-2 5e0 6.07e-2 0 6.14e-2 0 6.15e-2 5e0 6.209999999999999e-2 5e0 6.22e-2 0 6.26e-2 0 6.269999999999999e-2 5e0 9e-2 5e0 9.01e-2 0 9.05e-2 0 9.06e-2 5e0 9.1e-2 5e0 9.11e-2 0 1.2e-1 0)
+R1 BTN RC 1e4
+C1 RC 0 4.7e-7
+* SI (gate) on RC N_26_12: approximate-class model, not exported
+* SJ (gate) on N_26_12 CK: approximate-class model, not exported
+* FF (dff): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AFF_ADC [N_41_11 CK] [aff_i0 aff_i1] AFF_adc
+BFF_S0 aff_s0 0 V = tanh((V(N_41_11) - 2.5e0)/5e-2)
+CFF_S0 aff_s0 0 1e-12
+BFF_S1 aff_s1 0 V = tanh((V(CK) - 2.5e0)/5e-2)
+CFF_S1 aff_s1 0 1e-12
+AFF_LO aff_lo AFF_lo
+AFF_FF aff_i0 aff_i1 aff_lo aff_lo aff_o0 aff_o1 AFF_ff
+AFF_DAC [aff_o0 aff_o1] [aff_u0 aff_u1] AFF_dac
+BFF_O0 aff_v0 0 V = 5e0*(min(max(V(aff_u0), 0), 1))*(min(max(V(aff_u0), 0), 1))*(3 - 2*(min(max(V(aff_u0), 0), 1)))
+RFF_O0 aff_v0 Q 5e1
+BFF_O1 aff_v1 0 V = 5e0*(min(max(V(aff_u1), 0), 1))*(min(max(V(aff_u1), 0), 1))*(3 - 2*(min(max(V(aff_u1), 0), 1)))
+RFF_O1 aff_v1 N_41_11 5e1
+RDL Q N_53_11 3.3e2
+DL N_53_11 0 DM_DL
+.model AFF_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AFF_lo d_pulldown
+.model AFF_ff d_dff(clk_delay=4.998e-9 set_delay=4.998e-9 reset_delay=4.998e-9 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AFF_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model DM_DL D(IS=1e-19 N=1.9e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

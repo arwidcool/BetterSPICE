@@ -1,0 +1,300 @@
+*#### logic-families/cmos-d-latch-transmission-gates.bsc
+* CMOS D latch from transmission gates
+* exported by bs-engine for ngspice
+VD D 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.941166470588235e-4 5.88235294117647e-4)
+VE EN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 6.99999e-4 2e-3)
+VS VCC 0 DC 5e0
+* GE (gate) on EN N_21_20: approximate-class model, not exported
+MT1N D EN N_30_16 0 MM_MT1N L=1e-4 W=1e-4
+MT1P N_30_16 N_21_20 D VCC MM_MT1P L=1e-4 W=1e-4
+* I1 (gate) on N_30_16 N_43_20: approximate-class model, not exported
+* I2 (gate) on N_43_20 Q: approximate-class model, not exported
+MT2N Q N_21_20 N_30_16 0 MM_MT2N L=1e-4 W=1e-4
+MT2P N_30_16 EN Q VCC MM_MT2P L=1e-4 W=1e-4
+RD1 Q N_61_20 3.3e2
+D1 N_61_20 0 DM_D1
+.model MM_MT1N NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MT1P PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MT2N NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MT2P PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### logic-families/cmos-input-left-floating-supply-current.bsc
+* CMOS input at mid-supply: both transistors conduct and the gate draws milliamps
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VR RAMP 0 DC 0 PWL(0 0 1e-3 0 1.9e-2 5e0 1e0 5e0)
+RM1 VCC N_8_7 1e6
+RM2 N_8_7 0 1e6
+MP1 OUT_RAMPED RAMP VCC VCC MM_MP1 L=1e-4 W=1e-4
+MN1 OUT_RAMPED RAMP 0 0 MM_MN1 L=1e-4 W=1e-4
+CO1 OUT_RAMPED 0 1e-11
+MP2 OUT_FLOATING N_8_7 VCC VCC MM_MP2 L=1e-4 W=1e-4
+MN2 OUT_FLOATING N_8_7 0 0 MM_MN2 L=1e-4 W=1e-4
+CO2 OUT_FLOATING 0 1e-11
+MP3 N_30_18 0 VCC VCC MM_MP3 L=1e-4 W=1e-4
+MN3 N_30_18 0 0 0 MM_MN3 L=1e-4 W=1e-4
+CO3 N_30_18 0 1e-11
+.model MM_MP1 PMOS(LEVEL=1 VTO=-1e0 KP=2e-3 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN1 NMOS(LEVEL=1 VTO=1e0 KP=2e-3 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP2 PMOS(LEVEL=1 VTO=-1e0 KP=2e-3 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN2 NMOS(LEVEL=1 VTO=1e0 KP=2e-3 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP3 PMOS(LEVEL=1 VTO=-1e0 KP=2e-3 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN3 NMOS(LEVEL=1 VTO=1e0 KP=2e-3 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-inverter-transfer.bsc
+* CMOS inverter and its transfer curve
+* exported by bs-engine for ngspice
+VI IN 0 DC 0 PWL(0 0 5e-3 5e0 1e-2 0)
+VS VCC 0 DC 5e0
+MP OUT IN VCC VCC MM_MP L=1e-4 W=1e-4
+MN OUT IN 0 0 MM_MN L=1e-4 W=1e-4
+CL OUT 0 1e-11
+.model MM_MP PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-nand-gate.bsc
+* CMOS NAND gate (4 transistors)
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS VCC 0 DC 5e0
+MPA Y A VCC VCC MM_MPA L=1e-4 W=1e-4
+MPB Y B VCC VCC MM_MPB L=1e-4 W=1e-4
+MNA Y A N_29_30 N_29_30 MM_MNA L=1e-4 W=1e-4
+MNB N_29_30 B 0 0 MM_MNB L=1e-4 W=1e-4
+CL Y 0 1e-11
+.model MM_MPA PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MPB PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNA NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNB NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-nor-gate.bsc
+* CMOS NOR gate (4 transistors)
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS VCC 0 DC 5e0
+MPA N_29_16 A VCC VCC MM_MPA L=1e-4 W=1e-4
+MPB Y B N_29_16 N_29_16 MM_MPB L=1e-4 W=1e-4
+MNA Y A 0 0 MM_MNA L=1e-4 W=1e-4
+MNB Y B 0 0 MM_MNB L=1e-4 W=1e-4
+CL Y 0 1e-11
+.model MM_MPA PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MPB PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNA NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MNB NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-ring-oscillator.bsc
+* CMOS ring oscillator (3 inverters)
+* exported by bs-engine for ngspice
+VS VCC 0 DC 5e0
+MP1 S2 S1 VCC VCC MM_MP1 L=1e-4 W=1e-4
+MN1 S2 S1 0 0 MM_MN1 L=1e-4 W=1e-4
+C1 S2 0 1e-10 IC=0
+MP2 S3 S2 VCC VCC MM_MP2 L=1e-4 W=1e-4
+MN2 S3 S2 0 0 MM_MN2 L=1e-4 W=1e-4
+C2 S3 0 1e-10 IC=5e0
+MP3 S1 S3 VCC VCC MM_MP3 L=1e-4 W=1e-4
+MN3 S1 S3 0 0 MM_MN3 L=1e-4 W=1e-4
+C3 S1 0 1e-10 IC=0
+.model MM_MP1 PMOS(LEVEL=1 VTO=-1e0 KP=1e-3 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN1 NMOS(LEVEL=1 VTO=1e0 KP=1e-3 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP2 PMOS(LEVEL=1 VTO=-1e0 KP=1e-3 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN2 NMOS(LEVEL=1 VTO=1e0 KP=1e-3 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP3 PMOS(LEVEL=1 VTO=-1e0 KP=1e-3 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN3 NMOS(LEVEL=1 VTO=1e0 KP=1e-3 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-schmitt-trigger-6t.bsc
+* CMOS Schmitt trigger (6 transistors)
+* exported by bs-engine for ngspice
+VI IN 0 DC 0 PWL(0 0 1e-2 5e0 2e-2 0)
+VS VCC 0 DC 5e0
+M1 N_27_16 IN VCC VCC MM_M1 L=1e-4 W=1e-4
+M2 OUT IN N_27_16 N_27_16 MM_M2 L=1e-4 W=1e-4
+M3 OUT IN N_27_32 N_27_32 MM_M3 L=1e-4 W=1e-4
+M4 N_27_32 IN 0 0 MM_M4 L=1e-4 W=1e-4
+M5 VCC OUT N_27_32 N_27_32 MM_M5 L=1e-4 W=1e-4
+M6 0 OUT N_27_16 N_27_16 MM_M6 L=1e-4 W=1e-4
+CL OUT 0 1e-11
+.model MM_M1 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M2 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M3 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M4 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M5 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_M6 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-transmission-gate.bsc
+* CMOS transmission gate
+* exported by bs-engine for ngspice
+VIN IN 0 DC 2.5e0 SIN(2.5e0 2.3e0 1e3 0 0 0)
+VE EN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.499999e-3 5e-3)
+VS VCC 0 DC 5e0
+* GI (gate) on EN N_21_22: approximate-class model, not exported
+MTN IN EN OUT 0 MM_MTN L=1e-4 W=1e-4
+MTP OUT N_21_22 IN VCC MM_MTP L=1e-4 W=1e-4
+RL OUT 0 1e5
+.model MM_MTN NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MTP PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-tri-state-inverter.bsc
+* CMOS tri-state inverter
+* exported by bs-engine for ngspice
+VI IN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.49999e-4 5e-4)
+VE EN 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS VCC 0 DC 5e0
+* GE (gate) on EN N_21_18: approximate-class model, not exported
+MP1 N_30_16 IN VCC VCC MM_MP1 L=1e-4 W=1e-4
+MP2 OUT N_21_18 N_30_16 N_30_16 MM_MP2 L=1e-4 W=1e-4
+MN2 OUT EN N_30_32 N_30_32 MM_MN2 L=1e-4 W=1e-4
+MN1 N_30_32 IN 0 0 MM_MN1 L=1e-4 W=1e-4
+RU OUT VCC 1e6
+RD OUT 0 1e6
+.model MM_MP1 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MP2 PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN2 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MN1 NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/cmos-xor-transmission-gates.bsc
+* CMOS XOR from transmission gates
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS VCC 0 DC 5e0
+* IA (gate) on A N_21_16: approximate-class model, not exported
+* IB (gate) on B N_21_22: approximate-class model, not exported
+MT1N B N_21_16 Y 0 MM_MT1N L=1e-4 W=1e-4
+MT1P Y A B VCC MM_MT1P L=1e-4 W=1e-4
+MT2N N_21_22 A Y 0 MM_MT2N L=1e-4 W=1e-4
+MT2P Y N_21_16 N_21_22 VCC MM_MT2P L=1e-4 W=1e-4
+RL Y 0 1e6
+.model MM_MT1N NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MT1P PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MT2N NMOS(LEVEL=1 VTO=1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model MM_MT2P PMOS(LEVEL=1 VTO=-1e0 KP=2e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### logic-families/dtl-nand-gate.bsc
+* DTL NAND gate
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS VCC 0 DC 5e0
+R1 VCC N_21_19 2e3
+DA N_21_19 A DM_DA
+DB N_21_19 B DM_DB
+D1 N_21_19 N_38_20 DM_D1
+D2 N_38_20 N_46_20 DM_D2
+Q1 Y N_46_20 0 QM_Q1
+RB N_46_20 0 5e3
+RC VCC Y 4.7e2
+RDL Y N_65_18 2.2e3
+DL N_65_18 0 DM_DL
+.model DM_DA D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DB D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_D2 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model QM_Q1 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_DL D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### logic-families/mosfet-level-shifter-3v3-5v.bsc
+* Bidirectional MOSFET level shifter (3.3 V / 5 V)
+* exported by bs-engine for ngspice
+VA DRV 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+V33 V33 0 DC 3.3e0
+V5 V5 0 DC 5e0
+RD DRV LV 1e2
+R1 V33 LV 1e4
+MQ1 HV V33 LV LV MM_MQ1 L=1e-4 W=1e-4
+DQ1_BODY LV HV DBODY_MQ1
+R2 V5 HV 1e4
+RH HV 0 1e5
+.model MM_MQ1 NMOS(LEVEL=1 VTO=1.3e0 KP=5e-2 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MQ1 D(IS=1e-12 N=1)
+*#### logic-families/open-collector-wired-and.bsc
+* Open-collector outputs and wired-AND
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VC C 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 1.999999e-3 4e-3)
+VD D 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 3.999999e-3 8e-3)
+VS VCC 0 DC 5e0
+* G1 (gate) on A B BUS: approximate-class model, not exported
+* G2 (gate) on C D BUS: approximate-class model, not exported
+RP VCC BUS 1e3
+RD1 BUS N_50_20 3.3e2
+D1 N_50_20 0 DM_D1
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### logic-families/rtl-nor-gate.bsc
+* RTL NOR gate
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS VCC 0 DC 5e0
+RA A N_24_20 4.5e2
+RB B N_24_30 4.5e2
+QA Y N_24_20 0 QM_QA
+QB Y N_24_30 0 QM_QB
+RC VCC Y 6.4e2
+RD1 Y N_51_18 3.3e2
+D1 N_51_18 0 DM_D1
+.model QM_QA NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model QM_QB NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### logic-families/slow-edge-with-noise-plain-gate-versus-schmitt.bsc
+* Slow edge with noise: a plain gate chatters, a Schmitt input switches once
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VT N_12_18 0 DC 2.5e0
+VR N_16_27 0 DC 0 PWL(0 0 1e-3 0 5e-3 5e0 1e0 5e0)
+VN SIGNAL N_16_27 DC 0 SIN(0 3e-1 1e5 0 0 0)
+* G1 (not): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AG1_ADC [SIGNAL] [ag1_i0] AG1_adc
+BG1_S0 ag1_s0 0 V = tanh((V(SIGNAL) - 2.5e0)/5e-2)
+CG1_S0 ag1_s0 0 1e-12
+AG1_G ag1_i0 ag1_o0 AG1_g
+AG1_DAC [ag1_o0] [ag1_u0] AG1_dac
+BG1_O0 ag1_v0 0 V = 5e0*(min(max(V(ag1_u0), 0), 1))*(min(max(V(ag1_u0), 0), 1))*(3 - 2*(min(max(V(ag1_u0), 0), 1)))
+RG1_O0 ag1_v0 OUT1 5e1
+* U2 (comparator): XSPICE hysteresis latch, hysteresis 8e-1 V, offset 0 V, output edges over 1e-7 s (rising) and 1e-7 s (falling) behind 1e1 ohm
+BU2_VD au2_vd 0 V = V(SIGNAL) - V(N_12_18) + 0
+BU2_SET au2_set 0 V = V(au2_vd) - 4e-1
+BU2_RST au2_rst 0 V = (-4e-1) - V(au2_vd)
+AU2_ADS [au2_set] [au2_ds] AU2_ads
+AU2_ADR [au2_rst] [au2_dr] AU2_adr
+AU2_OR [au2_ds au2_dr] au2_en AU2_or
+AU2_BD au2_ds au2_dd AU2_buf
+AU2_LO au2_lo AU2_lo
+AU2_FF au2_dd au2_en au2_lo au2_lo au2_q au2_qb AU2_ff
+AU2_DAC [au2_q] [au2_u] AU2_dac
+BU2_SC xu2_sc 0 V = tanh((V(au2_vd) - 4e-1)/1e-3) + tanh((V(au2_vd) + 4e-1)/1e-3)
+CU2_SC xu2_sc 0 1e-12
+BU2_O au2_oi 0 V = (V(VCC) - 0)*(min(max(V(au2_u),0),1)*min(max(V(au2_u),0),1)*(3-2*min(max(V(au2_u),0),1)))
+RU2_O au2_oi OUT2 1e1
+BU2_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(au2_oi) - V(OUT2))/1e1)) > 0 ? ((((V(au2_oi) - V(OUT2))/1e1)) < 1e-6 ? (((V(au2_oi) - V(OUT2))/1e1))*(((V(au2_oi) - V(OUT2))/1e1))/(2*1e-6) : (((V(au2_oi) - V(OUT2))/1e1)) - 0.5*1e-6) : 0)
+.model AG1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AG1_g d_inverter(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AG1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+.model AU2_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU2_lo d_pulldown
+.model AU2_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU2_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-7 t_fall=1e-7)
+*#### logic-families/ttl-nand-gate-discrete.bsc
+* TTL NAND gate (7400 style) from discrete parts
+* exported by bs-engine for ngspice
+VA A 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+VB B 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999990000000001e-4 2e-3)
+VS VCC 0 DC 5e0
+R1 VCC N_19_17 4e3
+DA N_19_17 A DM_DA
+DB N_19_17 B DM_DB
+DC N_19_17 N_34_16 DM_DC
+R2 VCC N_41_17 1.6e3
+Q2 N_41_17 N_34_16 N_41_26 QM_Q2
+R3 N_41_26 0 1e3
+R4 VCC N_51_18 1.3e2
+Q3 N_51_18 N_41_17 N_51_22 QM_Q3
+DO N_51_22 Y DM_DO
+Q4 Y N_41_26 0 QM_Q4
+CL Y 0 1e-11
+RD1 Y N_61_14 1e3
+D1 N_61_14 0 DM_D1
+.model DM_DA D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DB D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DC D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model QM_Q2 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model QM_Q3 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_DO D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model QM_Q4 NPN(IS=1e-14 BF=1e2 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0)
+.model DM_D1 D(IS=1e-20 N=2e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)

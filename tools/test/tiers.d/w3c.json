@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "netlist-guard", "tier": "quick",
+      "cmd": ["{py}", "tools/test/netlist_guard.py", "--bspice", "{bspice}"],
+      "env": {"BSPICE_MODELS": "{models}"},
+      "timeout_s": 600, "lane": "netlist", "needs": ["bspice"], "parse": "exit", "est_s": 15,
+      "doc": "Item 2.3: the ngspice netlist of every circuit in examples/ (bspice export-spice) against the golden copy in tools/netlist-golden/*.cir. A netlist that changed without its golden section changing in the same commit fails, and the output prints a unified diff that names the circuit. The 8 vendor-model circuits need the model library and are skipped, loudly, without one."
+    },
+    {
+      "id": "edit-guard", "tier": "prerelease",
+      "cmd": ["{node}", "tools/test/netlist_guard_edits.mjs"],
+      "timeout_s": 1800, "lane": "netlist", "parse": "exit", "est_s": 120,
+      "doc": "Item 2.3: rotate, mirror, move and paste on every example (whole circuit, odd elements, first half, every third part), connections compared before and after, against tools/netlist-golden/edits.txt. A turn or flip that changes a net, a refusal that was not there, or any other change fails and names the circuits. Reverting one of the historical geometry fixes in docops.ts fails it."
+    }
+  ]
+}

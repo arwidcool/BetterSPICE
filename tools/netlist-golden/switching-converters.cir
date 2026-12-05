@@ -1,0 +1,775 @@
+*#### switching-converters/bidirectional-half-bridge-converter.bsc
+* Bidirectional buck/boost converter (battery to bus and back)
+* exported by bs-engine for ngspice
+VB N_8_9 0 DC 2.4e1
+RB N_8_9 BUS 1e-1
+M1 BUS N_11_11 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW BUS DBODY_M1
+CM1_GS N_11_11 SW 1.5e-9
+CM1_GD N_11_11 BUS 1.5e-10
+M2 SW N_11_36 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 SW DBODY_M2
+CM2_GS N_11_36 0 1.5e-9
+CM2_GD N_11_36 SW 1.5e-10
+* U1 (gatedrv) on N_47_36 N_50_24 N_35_16 0 N_11_11 SW N_11_36 N_55_16: approximate-class model, not exported
+VDR N_35_16 0 DC 1.2e1
+DBT N_35_16 N_55_16 DM_DBT
+CBT N_55_16 SW 1e-7
+* U2 (pwmgen): sawtooth 0 to 1e0 at 1e5 Hz against the control input
+VU2_SAW xu2_saw 0 DC 0 PULSE(0 1e0 0 9.99999e-6 1.0000000000000001e-11 0 1e-5)
+BU2_LVL xu2_lvl 0 V = min(max(1e0*(V(CTRL) - V(xu2_saw))/1e-6, 0), 1)
+BU2_E 0 xu2_e I = 9.999999999999999e-5*min(max((V(xu2_lvl) - V(xu2_e))/1e-3, -1), 1)
+CU2_E xu2_e 0 1e-12
+BU2_PWM xu2_int 0 V = 5e0*min(max(V(xu2_e),0),1)*min(max(V(xu2_e),0),1)*(3-2*min(max(V(xu2_e),0),1))
+RU2_OUT N_47_36 xu2_int 1e1
+VC CTRL 0 DC 4.5e-1 PWL(0 4.5e-1 1.5e-3 4.5e-1 1.5001e-3 5.5e-1 1e0 5.5e-1)
+* N1 (not): XSPICE digital, threshold 2.5e0 V, outputs 0 / 5e0 V behind 5e1 ohm, edges 5e-9 s after the input over 1e-8 s
+AN1_ADC [N_47_36] [an1_i0] AN1_adc
+BN1_S0 an1_s0 0 V = tanh((V(N_47_36) - 2.5e0)/5e-2)
+CN1_S0 an1_s0 0 1e-12
+AN1_G an1_i0 an1_o0 AN1_g
+AN1_DAC [an1_o0] [an1_u0] AN1_dac
+BN1_O0 an1_v0 0 V = 5e0*(min(max(V(an1_u0), 0), 1))*(min(max(V(an1_u0), 0), 1))*(3 - 2*(min(max(V(an1_u0), 0), 1)))
+RN1_O0 an1_v0 N_50_24 5e1
+RL1_DCR L1_dcr N_21_34 3e-2
+L1 SW L1_dcr 4.7e-5
+C1 BUS 0 1e-4
+C2 N_21_34 0 1e-4
+RBAT N_21_34 N_29_34 1e-1
+VBAT N_29_34 0 DC 1.2e1
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model DM_DBT D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model AN1_adc adc_bridge(in_low=2.5e0 in_high=2.5000000000025e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AN1_g d_inverter(rise_delay=4.999e-9 fall_delay=4.999e-9)
+.model AN1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=1e-8 t_fall=1e-8)
+*#### switching-converters/boost-5v-to-12v.bsc
+* Boost converter, 5 V to 12 V
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 5e0
+RL1_DCR L1_dcr SW 2e-2
+L1 N_2_2 L1_dcr 2.2e-5
+M1 SW N_6_6 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 SW DBODY_M1
+CM1_GS N_6_6 0 1.5e-9
+CM1_GD N_6_6 SW 1.5e-10
+VG1 N_6_6 0 DC 0 PULSE(0 1e1 0 2e-8 2e-8 6e-6 1e-5)
+D1 SW VOUT DM_D1
+RC1_ESR VOUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL VOUT 0 4.8e1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### switching-converters/boost-discontinuous-mode.bsc
+* Boost converter in discontinuous mode (light load)
+* exported by bs-engine for ngspice
+V1 N_8_9 0 DC 5e0
+RL1_DCR L1_dcr DRAIN 2e-2
+L1 N_8_9 L1_dcr 4.7e-6
+M1 DRAIN N_10_25 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN DBODY_M1
+CM1_GS N_10_25 0 1.5e-9
+CM1_GD N_10_25 DRAIN 1.5e-10
+VG N_10_25 0 DC 0 PULSE(0 1e1 0 2e-8 2e-8 5e-6 1e-5)
+D1 DRAIN OUT DM_D1
+RC1_ESR OUT C1_esr 3e-2
+C1 C1_esr 0 4.7e-5
+RL OUT 0 5e1
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/boost-ic-mt3608-5v-to-12v.bsc
+* Boost converter IC (MT3608 class), 5 V to 12 V
+* exported by bs-engine for ngspice
+VIN VIN 0 DC 5e0
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 1e-5
+RL1_DCR L1_dcr SW 5e-2
+L1 VIN L1_dcr 1e-5
+* U1 (boostic) on SW 0 FB VIN VIN: approximate-class model, not exported
+D1 SW OUT DM_D1
+RCO_ESR OUT CO_esr 1e-2
+CO CO_esr 0 2.2e-5
+R1 OUT FB 1.91e5
+R2 FB 0 1e4
+RL OUT 0 1e2
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### switching-converters/boost-ic-synchronous-3v3-to-5v-hand-placed.bsc
+* Synchronous boost converter IC from one Li-ion cell: 3.3 V to 5 V at 0.5 A
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 3.3e0
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 1e-5
+RL1_DCR L1_dcr SW 5e-2
+L1 VIN L1_dcr 1e-5
+* U1 (boostic) on SW 0 FB VIN VIN OUT: approximate-class model, not exported
+RCO_ESR OUT CO_esr 1e-2
+CO CO_esr 0 2.2e-5
+R1 OUT FB 7.32e5
+R2 FB 0 1e5
+RL OUT 0 1e1
+*#### switching-converters/boost-ic-white-led-driver-constant-current.bsc
+* Boost converter IC driving a string of three white LEDs at a constant 20 mA
+* exported by bs-engine for ngspice
+V1 VIN 0 DC 4.2e0 PWL(0 4.2e0 2e-3 3e0)
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 1e-5
+RL1_DCR L1_dcr N_22_8 5e-2
+L1 VIN L1_dcr 2.2e-5
+* U1 (boostic) on N_22_8 0 FB VIN VIN: approximate-class model, not exported
+D1 N_22_8 OUT DM_D1
+RCO_ESR OUT CO_esr 2e-2
+CO CO_esr 0 4.7e-6
+DLD1 OUT N_42_11 DM_DLD1
+DLD2 N_42_11 N_42_14 DM_DLD2
+DLD3 N_42_14 FB DM_DLD3
+RS FB 0 3e1
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD1 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD2 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD3 D(IS=1e-22 N=2.6e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### switching-converters/boost-output-ripple-electrolytic-esr-vs-ceramic-capacitor.bsc
+* Boost converter output ripple: a 100 µF electrolytic with 0.3 Ω ESR against a 22 µF ceramic
+* exported by bs-engine for ngspice
+V1A N_4_5 0 DC 5e0
+RL1A_DCR L1A_dcr SW_A 3e-2
+L1A N_4_5 L1A_dcr 2.2e-5
+M1A SW_A N_13_7 0 0 MM_M1A L=1e-4 W=1e-4
+DM1A_BODY 0 SW_A DBODY_M1A
+CM1A_GS N_13_7 0 1.5e-9
+CM1A_GD N_13_7 SW_A 1.5e-10
+VGA N_13_7 0 DC 0 PULSE(0 5e0 0 2e-8 2e-8 5.8e-6 1e-5)
+D1A SW_A OUT_A DM_D1A
+RCOA_ESR OUT_A COA_esr 3e-1
+COA COA_esr 0 1e-4
+RLA OUT_A 0 2.4e1
+V1B N_4_20 0 DC 5e0
+RL1B_DCR L1B_dcr SW_B 3e-2
+L1B N_4_20 L1B_dcr 2.2e-5
+M1B SW_B N_13_22 0 0 MM_M1B L=1e-4 W=1e-4
+DM1B_BODY 0 SW_B DBODY_M1B
+CM1B_GS N_13_22 0 1.5e-9
+CM1B_GD N_13_22 SW_B 1.5e-10
+VGB N_13_22 0 DC 0 PULSE(0 5e0 0 2e-8 2e-8 5.8e-6 1e-5)
+D1B SW_B OUT_B DM_D1B
+RCOB_ESR OUT_B COB_esr 5e-3
+COB COB_esr 0 2.2e-5
+RLB OUT_B 0 2.4e1
+.model MM_M1A NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1A D(IS=1e-12 N=1)
+.model DM_D1A D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model MM_M1B NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1B D(IS=1e-12 N=1)
+.model DM_D1B D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+*#### switching-converters/buck-12v-to-5v.bsc
+* Buck converter, 12 V to 5 V, 1 A
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+M1 N_2_2 N_8__1 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW N_2_2 DBODY_M1
+CM1_GS N_8__1 SW 1.5e-9
+CM1_GD N_8__1 N_2_2 1.5e-10
+VG1 N_8__1 SW DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.350000000000001e-6 1e-5)
+D1 0 SW DM_D1
+RL1_DCR L1_dcr VOUT 3e-2
+L1 SW L1_dcr 4.7e-5
+RC1_ESR VOUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL VOUT 0 5e0
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### switching-converters/buck-constant-on-time.bsc
+* Constant on-time (COT) buck converter, 12 V to 5 V
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 1.2e1
+* U1 (pwmctl) on VCC 0 N_6_24 COMP CSN GATE SS VCC RT: approximate-class model, not exported
+BS1 VCC SW I=V(VCC,SW)*1.9999999999999996e1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(GATE,0)-(5e0))/(1e0),0),1)*min(max((V(GATE,0)-(5e0))/(1e0),0),1)*(3-2*min(max((V(GATE,0)-(5e0))/(1e0),0),1)))
+D1 0 SW DM_D1
+RL1_DCR L1_dcr OUT 2e-2
+L1 SW L1_dcr 4.7e-5
+RC1_ESR OUT C1_esr 2e-2
+C1 C1_esr 0 1e-4
+RL OUT 0 5e0
+R1 OUT N_6_24 5.25e4
+R2 N_6_24 0 1e4
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/buck-discontinuous-mode.bsc
+* Buck converter in discontinuous conduction mode
+* exported by bs-engine for ngspice
+V1 N_8_8 0 DC 1.2e1
+M1 N_8_8 N_11_11 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW N_8_8 DBODY_M1
+CM1_GS N_11_11 SW 1.5e-9
+CM1_GD N_11_11 N_8_8 1.5e-10
+VG N_11_11 SW DC 0 PULSE(0 1e1 0 2e-8 2e-8 3e-6 1e-5)
+D1 0 SW DM_D1
+RL1_DCR L1_dcr OUT 3e-2
+L1 SW L1_dcr 4.7e-6
+RC1_ESR OUT C1_esr 3e-2
+C1 C1_esr 0 4.7e-5
+RL OUT 0 1e1
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/buck-hysteretic-control.bsc
+* Hysteretic (bang-bang) buck converter, 12 V to 5 V
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 1.2e1
+* U1 (pwmctl) on VCC 0 N_6_24 COMP CSN GATE SS VCC RT: approximate-class model, not exported
+BS1 VCC SW I=V(VCC,SW)*1.9999999999999996e1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(GATE,0)-(5e0))/(1e0),0),1)*min(max((V(GATE,0)-(5e0))/(1e0),0),1)*(3-2*min(max((V(GATE,0)-(5e0))/(1e0),0),1)))
+D1 0 SW DM_D1
+RL1_DCR L1_dcr OUT 2e-2
+L1 SW L1_dcr 4.7e-5
+RC1_ESR OUT C1_esr 2e-2
+C1 C1_esr 0 1e-4
+RL OUT 0 5e0
+R1 OUT N_6_24 5.25e4
+R2 N_6_24 0 1e4
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/buck-module-block.bsc
+* Buck module block (MP1584-style), load step
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+* U1 (reg, buck): behavioural power block, set 5e0 V, dropout 3e-1 V, output resistance 5e-2 ohm, limit 3e0 A, lag 2e-5 s; the switching ripple is not exported
+BU1_VI xu1_vi 0 V = V(N_2_2) - 0
+BU1_VO xu1_vo 0 V = V(VOUT) - 0
+BU1_ON xu1_on 0 V = (min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)*(3-2*min(max((V(xu1_vi) - 5e-1)/0.5,0),1)))
+BU1_TG xu1_tg 0 V = (0.5*(((0.5*((5e0) + (0.95*V(xu1_vi)) - sqrt(((5e0) - (0.95*V(xu1_vi)))*((5e0) - (0.95*V(xu1_vi))) + 2e-2*2e-2)))) + (0) + sqrt((((0.5*((5e0) + (0.95*V(xu1_vi)) - sqrt(((5e0) - (0.95*V(xu1_vi)))*((5e0) - (0.95*V(xu1_vi))) + 2e-2*2e-2)))) - (0))*(((0.5*((5e0) + (0.95*V(xu1_vi)) - sqrt(((5e0) - (0.95*V(xu1_vi)))*((5e0) - (0.95*V(xu1_vi))) + 2e-2*2e-2)))) - (0)) + 2e-2*2e-2)))*V(xu1_on)
+RU1_NT xu1_nt 0 1
+CU1_NT xu1_nt 0 2e-5
+BU1_NT 0 xu1_nt I = V(xu1_tg)
+BU1_TGT xu1_tgt 0 V = V(xu1_nt) - 0
+BU1_X0 xu1_x0 0 V = (V(xu1_tgt) - V(xu1_vo))/5e-2
+BU1_XS xu1_xs 0 V = ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)))) - 0.5*1e-6) : 0) + ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)))) - ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)))) > 0 ? ((V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)))) < 1e-6 ? (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0))))*(V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0))))/(2*1e-6) : (V(xu1_x0)/sqrt(sqrt(1 + (V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)*(V(xu1_x0)/3e0)))) - 0.5*1e-6) : 0))*V(xu1_on) + 1e-9*(V(xu1_tgt) - V(xu1_vo))
+BU1_IIN xu1_iin 0 V = ((V(xu1_vo)*V(xu1_xs)) > 0 ? ((V(xu1_vo)*V(xu1_xs)) < 1e-6 ? (V(xu1_vo)*V(xu1_xs))*(V(xu1_vo)*V(xu1_xs))/(2*1e-6) : (V(xu1_vo)*V(xu1_xs)) - 0.5*1e-6) : 0)/(9e-1*(0.5*((abs(V(xu1_vi))) + (0.5) + sqrt(((abs(V(xu1_vi))) - (0.5))*((abs(V(xu1_vi))) - (0.5)) + 5e-2*5e-2))))*V(xu1_on) + 1e-4*V(xu1_on)
+BU1_IN N_2_2 0 I = V(xu1_iin)
+BU1_OUT 0 VOUT I = V(xu1_xs)
+RC1_ESR VOUT C1_esr 1e-2
+C1 C1_esr 0 2.2e-5
+R1 VOUT 0 1e1
+R2 VOUT N_30_6 5e0
+BS1 N_30_6 0 I=V(N_30_6,0)*9.999999999999996e1*exp((-2.53284360229345e1)+(2.53284360229345e1)*min(max((V(N_24_7,0)-(2.4e0))/(1.0000000000000009e-1),0),1)*min(max((V(N_24_7,0)-(2.4e0))/(1.0000000000000009e-1),0),1)*(3-2*min(max((V(N_24_7,0)-(2.4e0))/(1.0000000000000009e-1),0),1)))
+V2 N_24_7 0 DC 0 PULSE(0 5e0 0 1e-6 1e-6 5e-3 1e-2)
+*#### switching-converters/buck-schottky-diode-vs-synchronous-rectifier-efficiency.bsc
+* Buck converter with a Schottky diode against a synchronous MOSFET: 2 A at 5 V, 94 percent against 98.5 percent
+* exported by bs-engine for ngspice
+V1A N_4_4 0 DC 1.2e1
+M1A N_4_4 N_8_6 SW_A SW_A MM_M1A L=1e-4 W=1e-4
+DM1A_BODY SW_A N_4_4 DBODY_M1A
+CM1A_GS N_8_6 SW_A 1.5e-9
+CM1A_GD N_8_6 N_4_4 1.5e-10
+VG1A N_8_6 SW_A DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.3e-6 1e-5)
+D1A 0 SW_A DM_D1A
+RL1A_DCR L1A_dcr OUT_A 3e-2
+L1A SW_A L1A_dcr 4.7e-5
+RCOA_ESR OUT_A COA_esr 3e-2
+COA COA_esr 0 1e-4
+RLA OUT_A 0 2.5e0
+V1B N_4_24 0 DC 1.2e1
+M1B N_4_24 N_8_26 SW_B SW_B MM_M1B L=1e-4 W=1e-4
+DM1B_BODY SW_B N_4_24 DBODY_M1B
+CM1B_GS N_8_26 SW_B 1.5e-9
+CM1B_GD N_8_26 N_4_24 1.5e-10
+VG1B N_8_26 SW_B DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.3e-6 1e-5)
+M2B SW_B N_13_34 0 0 MM_M2B L=1e-4 W=1e-4
+DM2B_BODY 0 SW_B DBODY_M2B
+CM2B_GS N_13_34 0 1.5e-9
+CM2B_GD N_13_34 SW_B 1.5e-10
+VG2B N_13_34 0 DC 0 PULSE(0 1e1 4.4e-6 2e-8 2e-8 5.4e-6 1e-5)
+RL1B_DCR L1B_dcr OUT_B 3e-2
+L1B SW_B L1B_dcr 4.7e-5
+RCOB_ESR OUT_B COB_esr 3e-2
+COB COB_esr 0 1e-4
+RLB OUT_B 0 2.5e0
+.model MM_M1A NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1A D(IS=1e-12 N=1)
+.model DM_D1A D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model MM_M1B NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1B D(IS=1e-12 N=1)
+.model MM_M2B NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2B D(IS=1e-12 N=1)
+*#### switching-converters/buck-switch-node-ringing-snubber.bsc
+* Switch-node ringing and RC snubber
+* exported by bs-engine for ngspice
+V1 N_4_10 0 DC 1.2e1
+LP N_4_10 DRAIN 2e-8
+M1 DRAIN N_9_12 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW DRAIN DBODY_M1
+CM1_GS N_9_12 SW 1e-9
+CM1_GD N_9_12 DRAIN 1e-10
+VG N_9_12 SW DC 0 PULSE(0 1e1 1e-7 2e-8 2e-8 5e-7 1e-6)
+D1 0 SW DM_D1
+IL SW 0 DC 1e0
+RSN1 SW N_30_16 1e-2
+RS N_30_16 N_30_20 3.3e0
+CS N_30_20 0 1e-9
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=1e-6 N=1.1e0 RS=3e-2 CJO=3e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=1e-8 BV=6e1 IBV=1e-3)
+*#### switching-converters/cuk.bsc
+* Ćuk converter, 12 V to −12 V
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+RL1_DCR L1_dcr X 3e-2
+L1 N_2_2 L1_dcr 1e-4
+M1 X N_6_6 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 X DBODY_M1
+CM1_GS N_6_6 0 1.5e-9
+CM1_GD N_6_6 X 1.5e-10
+VG1 N_6_6 0 DC 0 PULSE(0 1e1 0 2e-8 2e-8 5.2e-6 1e-5)
+C1 X Y 1e-5
+D1 Y 0 DM_D1
+RL2_DCR L2_dcr VOUT 3e-2
+L2 Y L2_dcr 1e-4
+RC2_ESR VOUT C2_esr 3e-2
+C2 C2_esr 0 1e-4
+RL VOUT 0 2.4e1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### switching-converters/flyback-rcd-clamp.bsc
+* Flyback with leakage inductance and RCD clamp
+* exported by bs-engine for ngspice
+V1 N_0_4 0 DC 2.4e1
+RT1_RP N_0_4 XT1_p 1e-6
+RT1_RS 0 XT1_s 1e-6
+LT1_P XT1_p DRAIN 5e-5
+LT1_S XT1_s N_24_14 1.25e-5
+KT1 LT1_P LT1_S 9.7e-1
+M1 DRAIN N_0_16 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN DBODY_M1
+CM1_GS N_0_16 0 1.5e-9
+CM1_GD N_0_16 DRAIN 1.5e-10
+VG N_0_16 0 DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.000000000000001e-6 1e-5)
+D2 DRAIN CLAMP DM_D2
+C2 CLAMP N_0_4 1e-8
+R2 CLAMP N_0_4 1.5e3
+D1 N_24_14 OUT DM_D1
+RC1_ESR OUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL OUT 0 1e1
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/flyback.bsc
+* Flyback with transformer and RCD clamp
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 2.4e1
+RT1_RP N_2_2 XT1_p 1e-6
+RT1_RS 0 XT1_s 1e-6
+LT1_P XT1_p DRAIN 2e-4
+LT1_S XT1_s N_18_6 2e-4
+KT1 LT1_P LT1_S 9.9e-1
+M1 DRAIN N_8_10 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN DBODY_M1
+CM1_GS N_8_10 0 1.5e-9
+CM1_GD N_8_10 DRAIN 1.5e-10
+VG1 N_8_10 0 DC 0 PULSE(0 1e1 0 2e-8 2e-8 3.3000000000000006e-6 1e-5)
+D2 DRAIN N_6_6 DM_D2
+C2 N_2_2 N_6_6 1e-7
+R2 N_2_2 N_6_6 1e4
+D1 N_18_6 VOUT DM_D1
+RC1_ESR VOUT C1_esr 3e-2
+C1 C1_esr 0 2.2e-4
+RL VOUT 0 2.4e1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D2 D(IS=1e-9 N=1.8e0 RS=5e-2 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=5e-8 BV=2e2 IBV=1e-3)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### switching-converters/forward-converter-single-switch.bsc
+* Single-switch forward converter with reset winding
+* exported by bs-engine for ngspice
+V1 N_2_8 0 DC 4.8e1
+* T1 (xfmr_multi) on N_2_8 DRAIN N_20_7 0 0 N_20_13: approximate-class model, not exported
+D3 N_20_13 N_2_8 DM_D3
+M1 DRAIN N_8_18 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN DBODY_M1
+CM1_GS N_8_18 0 1.5e-9
+CM1_GD N_8_18 DRAIN 1.5e-10
+VG N_8_18 0 DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.5e-6 1e-5)
+RN N_20_7 N_22_14 4.7e1
+CN N_22_14 0 1e-9
+D1 N_20_7 X DM_D1
+D2 0 X DM_D2
+RL1_DCR L1_dcr OUT 2e-2
+L1 X L1_dcr 1e-4
+RC1_ESR OUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL OUT 0 5e0
+.model DM_D3 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/half-bridge-converter.bsc
+* Half-bridge converter with centre-tapped secondary
+* exported by bs-engine for ngspice
+V1 N_6_9 0 DC 4.8e1
+CA N_6_9 N_8_13 4.7e-4
+CB N_8_13 0 4.7e-4
+RA N_6_9 N_8_13 1e6
+RB N_8_13 0 1e6
+M1 N_6_9 N_15_11 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW N_6_9 DBODY_M1
+CM1_GS N_15_11 SW 1.5e-9
+CM1_GD N_15_11 N_6_9 1.5e-10
+VGH N_15_11 SW DC 0 PULSE(0 1.2e1 0 2e-8 2e-8 8.000000000000001e-6 2e-5)
+M2 SW N_12_39 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 SW DBODY_M2
+CM2_GS N_12_39 0 1.5e-9
+CM2_GD N_12_39 SW 1.5e-10
+VGL N_12_39 0 DC 0 PULSE(0 1.2e1 1e-5 2e-8 2e-8 8.000000000000001e-6 2e-5)
+C3 SW PRIMARY 1e-6
+* T1 (xfmr_multi) on PRIMARY N_8_13 N_30_11 0 N_30_24: approximate-class model, not exported
+D1 N_30_11 N_34_11 DM_D1
+D2 N_30_24 N_34_11 DM_D2
+RL1_DCR L1_dcr OUT 2e-2
+L1 N_34_11 L1_dcr 4.7e-5
+RC1_ESR OUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL OUT 0 1e1
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/interleaved-three-phase-buck.bsc
+* Three-phase interleaved buck
+* exported by bs-engine for ngspice
+V1 N_2_4 0 DC 1.2e1
+M1 N_2_4 N_8_8 SW1 SW1 MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW1 N_2_4 DBODY_M1
+CM1_GS N_8_8 SW1 1.5e-9
+CM1_GD N_8_8 N_2_4 1.5e-10
+VG0 N_8_8 SW1 DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.2e-6 1e-5)
+D1 0 SW1 DM_D1
+RL1_DCR L1_dcr OUT 3e-2
+L1 SW1 L1_dcr 2.2e-5
+M2 N_2_4 N_8_24 N_8_28 N_8_28 MM_M2 L=1e-4 W=1e-4
+DM2_BODY N_8_28 N_2_4 DBODY_M2
+CM2_GS N_8_24 N_8_28 1.5e-9
+CM2_GD N_8_24 N_2_4 1.5e-10
+VG1 N_8_24 N_8_28 DC 0 PULSE(0 1e1 3.3333333333333337e-6 2e-8 2e-8 4.2e-6 1e-5)
+D2 0 N_8_28 DM_D2
+RL2_DCR L2_dcr OUT 3e-2
+L2 N_8_28 L2_dcr 2.2e-5
+M3 N_2_4 N_8_40 N_8_44 N_8_44 MM_M3 L=1e-4 W=1e-4
+DM3_BODY N_8_44 N_2_4 DBODY_M3
+CM3_GS N_8_40 N_8_44 1.5e-9
+CM3_GD N_8_40 N_2_4 1.5e-10
+VG2 N_8_40 N_8_44 DC 0 PULSE(0 1e1 6.6666666666666675e-6 2e-8 2e-8 4.2e-6 1e-5)
+D3 0 N_8_44 DM_D3
+RL3_DCR L3_dcr OUT 3e-2
+L3 N_8_44 L3_dcr 2.2e-5
+RC1_ESR OUT C1_esr 2e-2
+C1 C1_esr 0 1e-4
+RL OUT 0 1.7e0
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model MM_M3 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M3 D(IS=1e-12 N=1)
+.model DM_D3 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/inverting-buck-boost.bsc
+* Inverting buck-boost, 12 V to −12 V
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+M1 N_2_2 N_8__1 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW N_2_2 DBODY_M1
+CM1_GS N_8__1 SW 1.5e-9
+CM1_GD N_8__1 N_2_2 1.5e-10
+VG1 N_8__1 SW DC 0 PULSE(0 1e1 0 2e-8 2e-8 5.2e-6 1e-5)
+RL1_DCR L1_dcr 0 3e-2
+L1 SW L1_dcr 4.7e-5
+D1 VOUT SW DM_D1
+RC1_ESR VOUT C1_esr 3e-2
+C1 C1_esr 0 2.2e-4
+RL VOUT 0 2.4e1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### switching-converters/led-driver-buck-constant-current.bsc
+* Buck constant-current LED driver
+* exported by bs-engine for ngspice
+V1 N_8_20 0 DC 2e1 PULSE(2e1 2.8e1 0 5e-4 5e-4 0 1e-3)
+* U1 (ledctl) on N_8_20 0 SENSE N_14_13 N_8_20: approximate-class model, not exported
+BS1 N_8_20 SW I=V(N_8_20,SW)*9.999999999999998e0*exp((-2.0723265836946414e1)+(2.0723265836946414e1)*min(max((V(N_14_13,0)-(3e0))/(1e0),0),1)*min(max((V(N_14_13,0)-(3e0))/(1e0),0),1)*(3-2*min(max((V(N_14_13,0)-(3e0))/(1e0),0),1)))
+D1 0 SW DM_D1
+RL1_DCR L1_dcr LED 5e-2
+L1 SW L1_dcr 1e-4
+C1 LED SENSE 4.7e-6
+DLD1 LED N_31_13 DM_DLD1
+DLD2 N_31_13 N_31_24 DM_DLD2
+DLD3 N_31_24 SENSE DM_DLD3
+RS SENSE 0 4e-1
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_DLD1 D(IS=1e-22 N=2.6e0 RS=5e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD2 D(IS=1e-22 N=2.6e0 RS=5e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DM_DLD3 D(IS=1e-22 N=2.6e0 RS=5e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+*#### switching-converters/phase-shift-full-bridge.bsc
+* Phase-shifted full-bridge converter
+* exported by bs-engine for ngspice
+V1 N_8_19 0 DC 4.8e1
+MA N_8_19 N_8_9 LEFT_LEG LEFT_LEG MM_MA L=1e-4 W=1e-4
+DMA_BODY LEFT_LEG N_8_19 DBODY_MA
+CMA_GS N_8_9 LEFT_LEG 1.5e-9
+CMA_GD N_8_9 N_8_19 1.5e-10
+VGA N_8_9 LEFT_LEG DC 0 PULSE(0 1.2e1 0 2e-8 2e-8 9e-6 2e-5)
+MB LEFT_LEG N_8_29 0 0 MM_MB L=1e-4 W=1e-4
+DMB_BODY 0 LEFT_LEG DBODY_MB
+CMB_GS N_8_29 0 1.5e-9
+CMB_GD N_8_29 LEFT_LEG 1.5e-10
+VGB N_8_29 0 DC 0 PULSE(0 1.2e1 1e-5 2e-8 2e-8 9e-6 2e-5)
+MC N_8_19 N_20_11 RIGHT_LEG RIGHT_LEG MM_MC L=1e-4 W=1e-4
+DMC_BODY RIGHT_LEG N_8_19 DBODY_MC
+CMC_GS N_20_11 RIGHT_LEG 1.5e-9
+CMC_GD N_20_11 N_8_19 1.5e-10
+VGC N_20_11 RIGHT_LEG DC 0 PULSE(0 1.2e1 3e-6 2e-8 2e-8 9e-6 2e-5)
+MD RIGHT_LEG N_20_31 0 0 MM_MD L=1e-4 W=1e-4
+DMD_BODY 0 RIGHT_LEG DBODY_MD
+CMD_GS N_20_31 0 1.5e-9
+CMD_GD N_20_31 RIGHT_LEG 1.5e-10
+VGD N_20_31 0 DC 0 PULSE(0 1.2e1 1.3e-5 2e-8 2e-8 9e-6 2e-5)
+LK LEFT_LEG N_30_13 5e-6
+RT1_RP N_30_13 XT1_p 1e-6
+RT1_RS N_34_19 XT1_s 1e-6
+LT1_P XT1_p RIGHT_LEG 1e-3
+LT1_S XT1_s N_34_23 1e-3
+KT1 LT1_P LT1_S 9.99e-1
+D1 N_34_19 N_42_11 DM_D1
+D2 N_34_23 N_42_11 DM_D2
+D3 0 N_34_19 DM_D3
+D4 0 N_34_23 DM_D4
+RL1_DCR L1_dcr OUT 2e-2
+L1 N_42_11 L1_dcr 4.7e-5
+RC1_ESR OUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL OUT 0 1e1
+.model MM_MA NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MA D(IS=1e-12 N=1)
+.model MM_MB NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MB D(IS=1e-12 N=1)
+.model MM_MC NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MC D(IS=1e-12 N=1)
+.model MM_MD NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MD D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D3 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D4 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/push-pull-converter.bsc
+* Push-pull converter
+* exported by bs-engine for ngspice
+V1 N_21_14 0 DC 1.2e1
+* T1 (xfmr_multi) on DRAIN_A N_21_14 DRAIN_B N_40_12 N_40_16: approximate-class model, not exported
+M1 DRAIN_A N_8_22 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN_A DBODY_M1
+CM1_GS N_8_22 0 1.5e-9
+CM1_GD N_8_22 DRAIN_A 1.5e-10
+M2 DRAIN_B N_26_22 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 DRAIN_B DBODY_M2
+CM2_GS N_26_22 0 1.5e-9
+CM2_GD N_26_22 DRAIN_B 1.5e-10
+VGA N_8_22 0 DC 0 PULSE(0 1.2e1 0 2e-8 2e-8 8.000000000000001e-6 2e-5)
+VGB N_26_22 0 DC 0 PULSE(0 1.2e1 1e-5 2e-8 2e-8 8.000000000000001e-6 2e-5)
+D1 N_40_12 N_46_4 DM_D1
+D2 N_40_16 N_46_4 DM_D2
+D3 0 N_40_12 DM_D3
+D4 0 N_40_16 DM_D4
+RN1 DRAIN_A N_17_16 3.3e1
+CN1 N_17_16 0 1e-9
+RN2 DRAIN_B N_36_20 3.3e1
+CN2 N_36_20 0 1e-9
+RL1_DCR L1_dcr OUT 2e-2
+L1 N_46_4 L1_dcr 4.7e-5
+RC1_ESR OUT C1_esr 3e-2
+C1 C1_esr 0 4.7e-5
+RL OUT 0 1e1
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D3 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D4 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+*#### switching-converters/sepic.bsc
+* SEPIC, 9 V to 12 V
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 9e0
+RL1_DCR L1_dcr SW 3e-2
+L1 N_2_2 L1_dcr 1e-4
+M1 SW N_6_6 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 SW DBODY_M1
+CM1_GS N_6_6 0 1.5e-9
+CM1_GD N_6_6 SW 1.5e-10
+VG1 N_6_6 0 DC 0 PULSE(0 1e1 0 2e-8 2e-8 5.8e-6 1e-5)
+C1 SW N_17_2 1e-5
+RL2_DCR L2_dcr 0 3e-2
+L2 N_17_2 L2_dcr 1e-4
+D1 N_17_2 VOUT DM_D1
+RC2_ESR VOUT C2_esr 3e-2
+C2 C2_esr 0 1e-4
+RL VOUT 0 2.4e1
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+*#### switching-converters/sync-buck-ic-24v-to-5v.bsc
+* Synchronous buck converter IC, 24 V to 5 V at 1 A
+* exported by bs-engine for ngspice
+VIN VIN 0 DC 2.4e1
+RCIN_ESR VIN CIN_esr 1e-2
+CIN CIN_esr 0 2.2e-5
+* U1 (buckic) on VIN SW 0 FB VIN N_18_4 PG: approximate-class model, not exported
+CB N_18_4 SW 1e-7
+RL1_DCR L1_dcr OUT 3e-2
+L1 SW L1_dcr 2.7e-5
+RCO_ESR OUT CO_esr 1e-2
+CO CO_esr 0 4.7e-5
+R1 OUT FB 5.23e4
+R2 FB 0 1e4
+RL OUT 0 5e0
+*#### switching-converters/sync-buck-ic-power-good-sequencing-5v-then-3v3.bsc
+* Two synchronous buck ICs sequenced by the power-good pin: 5 V first, then 3.3 V
+* exported by bs-engine for ngspice
+VS V12 0 DC 0 PWL(0 0 1e-4 1.2e1 4e-3 1.2e1)
+* U1 (buckic) on V12 N_28_10 0 N_28_17 V12 N_24_10 PG1: approximate-class model, not exported
+RCI1_ESR V12 CI1_esr 1e-2
+CI1 CI1_esr 0 2.2e-5
+CB1 N_24_10 N_28_10 1e-7
+RL1_DCR L1_dcr V5 3e-2
+L1 N_28_10 L1_dcr 1.5e-5
+RCO1_ESR V5 CO1_esr 1e-2
+CO1 CO1_esr 0 4.7e-5
+RA1 V5 N_28_17 5.23e4
+RB1 N_28_17 0 1e4
+RPG PG1 V5 1e5
+* U2 (buckic) on V5 N_70_10 0 N_70_17 PG1 N_66_10 N_58_18: approximate-class model, not exported
+RCI2_ESR V5 CI2_esr 1e-2
+CI2 CI2_esr 0 2.2e-5
+CB2 N_66_10 N_70_10 1e-7
+RL2_DCR L2_dcr V33 3e-2
+L2 N_70_10 L2_dcr 1e-5
+RCO2_ESR V33 CO2_esr 1e-2
+CO2 CO2_esr 0 4.7e-5
+RA2 V33 N_70_17 3.16e4
+RB2 N_70_17 0 1e4
+RPG2 N_58_18 V33 1e5
+RL1 V5 0 2.5e1
+RL2 V33 0 1.1e1
+*#### switching-converters/sync-buck.bsc
+* Synchronous buck with dead time
+* exported by bs-engine for ngspice
+V1 N_2_2 0 DC 1.2e1
+M1 N_2_2 N_8__1 SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW N_2_2 DBODY_M1
+CM1_GS N_8__1 SW 1.5e-9
+CM1_GD N_8__1 N_2_2 1.5e-10
+VG1 N_8__1 SW DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.3e-6 1e-5)
+M2 SW N_8_6 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 SW DBODY_M2
+CM2_GS N_8_6 0 1.5e-9
+CM2_GD N_8_6 SW 1.5e-10
+VG2 N_8_6 0 DC 0 PULSE(0 1e1 4.4e-6 2e-8 2e-8 5.400000000000001e-6 1e-5)
+RL1_DCR L1_dcr VOUT 3e-2
+L1 SW L1_dcr 4.7e-5
+RC1_ESR VOUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL VOUT 0 5e0
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### switching-converters/tps54202-buck-adjustable.bsc
+* TPS54202 buck with adjustable feedback
+* exported by bs-engine for ngspice
+V_IN VIN 0 DC 1.2e1
+V_REF VREF 0 DC 0 PWL(0 0 2e-3 5.96e-1 1e0 5.96e-1)
+V_RAMP RAMP 0 DC 5e-2 PULSE(5e-2 1.05e0 0 1.98e-6 1e-8 0 2e-6)
+V_5 _5V 0 DC 5e0
+V_HALF VHALF 0 DC 2.5e0
+BS_HS VIN SW I=V(VIN,SW)*6.756756756756758e0*exp((-2.2633808842164434e1)+(2.2633808842164434e1)*min(max((V(PWM,0)-(2e0))/(5e-1),0),1)*min(max((V(PWM,0)-(2e0))/(5e-1),0),1)*(3-2*min(max((V(PWM,0)-(2e0))/(5e-1),0),1)))
+BS_LS SW 0 I=V(SW,0)*1.2820512820512818e1*exp((-2.3274312289238956e1)+(2.3274312289238956e1)*min(max((V(VHALF,PWM)-(0))/(1e0),0),1)*min(max((V(VHALF,PWM)-(0))/(1e0),0),1)*(3-2*min(max((V(VHALF,PWM)-(0))/(1e0),0),1)))
+RL1_DCR L1_dcr VOUT 2.5e-2
+L1 SW L1_dcr 1e-5
+RC_OUT_ESR VOUT C_OUT_esr 4e-3
+C_OUT C_OUT_esr 0 4.4e-5
+R_LOAD VOUT 0 2.5e0
+R_TOP VOUT FB 1e5
+R_MIN FB N_28_14 8.2e3
+RP_ADJA N_28_14 0 5.25e3
+RP_ADJB 0 0 4.525e4
+* U_EA (opamp): behavioural op-amp, gain 1e5 gbw 1e7 slew 1e7 rail 0
+BU_EA_DRV 0 xu_ea_pole I = ((max(1.5915494309189533e4, 1.05*max(abs(V(_5V)), abs(0))))*tanh(1e5*(V(VREF) - V(FB) + 0)/(max(1.5915494309189533e4, 1.05*max(abs(V(_5V)), abs(0))))))
+RU_EA_POLE xu_ea_pole 0 1
+CU_EA_POLE xu_ea_pole 0 1.5915494309189533e-3
+BU_EA_HI xu_ea_hi 0 V = V(_5V) - 0
+BU_EA_LO xu_ea_lo 0 V = 0 + 0
+BU_EA_WND xu_ea_pole 0 I = (max(1.5915494309189533e4, 1.05*max(abs(V(_5V)), abs(0))))/1e-2*(1e-2*(max((V(xu_ea_pole) - (V(xu_ea_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu_ea_pole) - (V(xu_ea_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu_ea_lo) - 0.2) - V(xu_ea_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu_ea_lo) - 0.2) - V(xu_ea_pole))/1e-2)))))
+BU_EA_W xu_ea_w 0 V = min(max(0.5*0, 1e-3), 0.02*max(abs(V(xu_ea_hi) - V(xu_ea_lo)), 0.1))
+BU_EA_VT xu_ea_vt 0 V = (V(xu_ea_hi) - V(xu_ea_lo)) > 0 ? (0.5*((0.5*(V(xu_ea_pole) + V(xu_ea_lo) + sqrt((V(xu_ea_pole) - V(xu_ea_lo))*(V(xu_ea_pole) - V(xu_ea_lo)) + min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))*min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))))) + V(xu_ea_hi) - sqrt(((0.5*(V(xu_ea_pole) + V(xu_ea_lo) + sqrt((V(xu_ea_pole) - V(xu_ea_lo))*(V(xu_ea_pole) - V(xu_ea_lo)) + min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))*min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))))) - V(xu_ea_hi))*((0.5*(V(xu_ea_pole) + V(xu_ea_lo) + sqrt((V(xu_ea_pole) - V(xu_ea_lo))*(V(xu_ea_pole) - V(xu_ea_lo)) + min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))*min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))))) - V(xu_ea_hi)) + min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))*min(V(xu_ea_w), 0.25*(V(xu_ea_hi) - V(xu_ea_lo)))))) : 0.5*(V(xu_ea_lo) + V(xu_ea_hi))
+BU_EA_IO xu_ea_io 0 V = 2e-2*(V(COMP) - V(xu_ea_vt))
+BU_EA_OUT COMP 0 I = V(xu_ea_io)
+BU_EA_VP _5V 0 I = 1e-3*((max(min(V(_5V) - 0 - 0.5, 1), 0))*(max(min(V(_5V) - 0 - 0.5, 1), 0))*(3 - 2*(max(min(V(_5V) - 0 - 0.5, 1), 0)))) + ((-V(xu_ea_io)) > 0 ? ((-V(xu_ea_io)) < 1e-6 ? (-V(xu_ea_io))*(-V(xu_ea_io))/(2*1e-6) : (-V(xu_ea_io)) - 0.5*1e-6) : 0)
+C_COMP COMP FB 3.3e-8
+* U_PWM (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 2e-8 s (rising) and 2e-8 s (falling) behind 1e1 ohm
+BU_PWM_VD au_pwm_vd 0 V = V(COMP) - V(RAMP) + 0
+BU_PWM_SET au_pwm_set 0 V = V(au_pwm_vd) - 0
+BU_PWM_RST au_pwm_rst 0 V = 0 - V(au_pwm_vd)
+AU_PWM_ADS [au_pwm_set] [au_pwm_ds] AU_PWM_ads
+AU_PWM_ADR [au_pwm_rst] [au_pwm_dr] AU_PWM_adr
+AU_PWM_OR [au_pwm_ds au_pwm_dr] au_pwm_en AU_PWM_or
+AU_PWM_BD au_pwm_ds au_pwm_dd AU_PWM_buf
+AU_PWM_LO au_pwm_lo AU_PWM_lo
+AU_PWM_FF au_pwm_dd au_pwm_en au_pwm_lo au_pwm_lo au_pwm_q au_pwm_qb AU_PWM_ff
+AU_PWM_DAC [au_pwm_q] [au_pwm_u] AU_PWM_dac
+BU_PWM_SC xu_pwm_sc 0 V = tanh((V(au_pwm_vd))/1e-3)
+CU_PWM_SC xu_pwm_sc 0 1e-12
+BU_PWM_O au_pwm_oi 0 V = (V(_5V) - 0)*(min(max(V(au_pwm_u),0),1)*min(max(V(au_pwm_u),0),1)*(3-2*min(max(V(au_pwm_u),0),1)))
+RU_PWM_O au_pwm_oi PWM 1e1
+BU_PWM_Q _5V 0 I = 1e-4*(min(max(((V(_5V) - 0) - 0.5)/1,0),1)*min(max(((V(_5V) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(_5V) - 0) - 0.5)/1,0),1))) + ((((V(au_pwm_oi) - V(PWM))/1e1)) > 0 ? ((((V(au_pwm_oi) - V(PWM))/1e1)) < 1e-6 ? (((V(au_pwm_oi) - V(PWM))/1e1))*(((V(au_pwm_oi) - V(PWM))/1e1))/(2*1e-6) : (((V(au_pwm_oi) - V(PWM))/1e1)) - 0.5*1e-6) : 0)
+.model AU_PWM_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AU_PWM_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU_PWM_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AU_PWM_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AU_PWM_lo d_pulldown
+.model AU_PWM_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU_PWM_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=2e-8 t_fall=2e-8)
+*#### switching-converters/two-phase-buck.bsc
+* Two-phase interleaved buck, 12 V to 5 V, 2 A
+* exported by bs-engine for ngspice
+V1 N_2_4 0 DC 1.2e1
+M1 N_2_4 N_8_8 N_8_12 N_8_12 MM_M1 L=1e-4 W=1e-4
+DM1_BODY N_8_12 N_2_4 DBODY_M1
+CM1_GS N_8_8 N_8_12 1.5e-9
+CM1_GD N_8_8 N_2_4 1.5e-10
+VG1 N_8_8 N_8_12 DC 0 PULSE(0 1e1 0 2e-8 2e-8 4.350000000000001e-6 1e-5)
+M2 N_2_4 N_8_24 N_8_28 N_8_28 MM_M2 L=1e-4 W=1e-4
+DM2_BODY N_8_28 N_2_4 DBODY_M2
+CM2_GS N_8_24 N_8_28 1.5e-9
+CM2_GD N_8_24 N_2_4 1.5e-10
+VG2 N_8_24 N_8_28 DC 0 PULSE(0 1e1 5e-6 2e-8 2e-8 4.350000000000001e-6 1e-5)
+D1 0 N_8_12 DM_D1
+D2 0 N_8_28 DM_D2
+RL1_DCR L1_dcr VOUT 3e-2
+L1 N_8_12 L1_dcr 4.7e-5
+RL2_DCR L2_dcr VOUT 3e-2
+L2 N_8_28 L2_dcr 4.7e-5
+RC1_ESR VOUT C1_esr 3e-2
+C1 C1_esr 0 1e-4
+RL VOUT 0 2.5e0
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model DM_D2 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)

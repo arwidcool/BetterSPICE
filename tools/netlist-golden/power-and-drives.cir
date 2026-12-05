@@ -1,0 +1,782 @@
+*#### power-and-drives/adjustable-rail-jumper-board.bsc
+* Adjustable rail board: a solder jumper picks 3.3 V or 5 V
+* exported by bs-engine for ngspice
+V9S V9 0 DC 9e0
+* J1 (conn) on V9 0: approximate-class model, not exported
+* U1 (ldo, adj3): the adjustable variants are not exported
+R1 VOUT ADJ 2e2
+* JP1 (jumper) on N_36_22 N_30_22 ADJ: approximate-class model, not exported
+R2A N_36_22 0 3.3e2
+R2B N_30_22 0 6.04e2
+C1 V9 0 1e-5
+C2 VOUT 0 1e-5
+RL VOUT 0 1e2
+* TP1 (tp) on V9: approximate-class model, not exported
+* TP2 (tp) on ADJ: approximate-class model, not exported
+* TP3 (tp) on VOUT: approximate-class model, not exported
+* MH1 (mhole) on 0: approximate-class model, not exported
+* MH2 (mhole) on 0: approximate-class model, not exported
+* FID1 (fiducial) on 0: approximate-class model, not exported
+* FID2 (fiducial) on 0: approximate-class model, not exported
+* FID3 (fiducial) on 0: approximate-class model, not exported
+*#### power-and-drives/bootstrap-capacitor-droop-on-long-on-time.bsc
+* High-side N-MOSFET bootstrap: a small capacitor droops during a long on-time
+* exported by bs-engine for ngspice
+V12 V12 0 DC 1.2e1
+VB VBUS 0 DC 2.4e1
+VC N_8_16 0 DC 0 PWL(0 0 1e-6 0 1.01e-6 5e0 6e-6 5e0 6.01e-6 0 1.1e-5 0 1.101e-5 5e0 1.6e-5 5e0 1.601e-5 0 2.1e-5 0 2.101e-5 5e0 1e0 5e0)
+VN N_10_45 0 DC 5e0 PWL(0 5e0 1e-6 5e0 1.01e-6 0 6e-6 0 6.01e-6 5e0 1.1e-5 5e0 1.101e-5 0 1.6e-5 0 1.601e-5 5e0 2.1e-5 5e0 2.101e-5 0 1e0 0)
+DB1 V12 BS1 DM_DB1
+CB1 BS1 SW1 1e-6
+RLK1 BS1 SW1 1e5
+BSA1 BS1 GATE1 I=V(BS1,GATE1)*2e-1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(N_8_16,0)-(1.5e0))/(1e0),0),1)*min(max((V(N_8_16,0)-(1.5e0))/(1e0),0),1)*(3-2*min(max((V(N_8_16,0)-(1.5e0))/(1e0),0),1)))
+BSB1 GATE1 SW1 I=V(GATE1,SW1)*2e-1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(N_10_45,0)-(1.5e0))/(1e0),0),1)*min(max((V(N_10_45,0)-(1.5e0))/(1e0),0),1)*(3-2*min(max((V(N_10_45,0)-(1.5e0))/(1e0),0),1)))
+MH1 VBUS GATE1 SW1 SW1 MM_MH1 L=1e-4 W=1e-4
+DMH1_BODY SW1 VBUS DBODY_MH1
+CMH1_GS GATE1 SW1 1.5e-9
+CMH1_GD GATE1 VBUS 1.5e-10
+ML1 SW1 N_10_45 0 0 MM_ML1 L=1e-4 W=1e-4
+DML1_BODY 0 SW1 DBODY_ML1
+CML1_GS N_10_45 0 1.5e-9
+CML1_GD N_10_45 SW1 1.5e-10
+RLD1 SW1 0 1.2e1
+DB2 V12 BS2 DM_DB2
+CB2 BS2 SW2 4.7e-8
+RLK2 BS2 SW2 1e5
+BSA2 BS2 GATE2 I=V(BS2,GATE2)*2e-1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(N_8_16,0)-(1.5e0))/(1e0),0),1)*min(max((V(N_8_16,0)-(1.5e0))/(1e0),0),1)*(3-2*min(max((V(N_8_16,0)-(1.5e0))/(1e0),0),1)))
+BSB2 GATE2 SW2 I=V(GATE2,SW2)*2e-1*exp((-1.911382792451231e1)+(1.911382792451231e1)*min(max((V(N_10_45,0)-(1.5e0))/(1e0),0),1)*min(max((V(N_10_45,0)-(1.5e0))/(1e0),0),1)*(3-2*min(max((V(N_10_45,0)-(1.5e0))/(1e0),0),1)))
+MH2 VBUS GATE2 SW2 SW2 MM_MH2 L=1e-4 W=1e-4
+DMH2_BODY SW2 VBUS DBODY_MH2
+CMH2_GS GATE2 SW2 1.5e-9
+CMH2_GD GATE2 VBUS 1.5e-10
+ML2 SW2 N_10_45 0 0 MM_ML2 L=1e-4 W=1e-4
+DML2_BODY 0 SW2 DBODY_ML2
+CML2_GS N_10_45 0 1.5e-9
+CML2_GD N_10_45 SW2 1.5e-10
+RLD2 SW2 0 1.2e1
+.model DM_DB1 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model MM_MH1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MH1 D(IS=1e-12 N=1)
+.model MM_ML1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_ML1 D(IS=1e-12 N=1)
+.model DM_DB2 D(IS=1e-5 N=1.1e0 RS=5e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=4e1 IBV=1e-3)
+.model MM_MH2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MH2 D(IS=1e-12 N=1)
+.model MM_ML2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_ML2 D(IS=1e-12 N=1)
+*#### power-and-drives/electronic-load.bsc
+* Op-amp electronic load (constant-current sink)
+* exported by bs-engine for ngspice
+VS N_2_2 0 DC 1.2e1
+RINT N_2_2 VSRC 1e0
+M1 VSRC N_13_11 SENSE SENSE MM_M1 L=1e-4 W=1e-4
+DM1_BODY SENSE VSRC DBODY_M1
+CM1_GS N_13_11 SENSE 1.5e-9
+CM1_GD N_13_11 VSRC 1.5e-10
+RS SENSE 0 1e0
+* U1 (opamp): behavioural op-amp, gain 1e5 gbw 1e6 slew 5e5 rail 1e-1
+BU1_DRV 0 xu1_pole I = ((max(7.957747154594767e3, 1.05*max(abs(15), abs(-15))))*tanh(1e5*(V(SET) - V(SENSE) + 0)/(max(7.957747154594767e3, 1.05*max(abs(15), abs(-15))))))
+RU1_POLE xu1_pole 0 1
+CU1_POLE xu1_pole 0 1.5915494309189534e-2
+BU1_HI xu1_hi 0 V = 15 - 1e-1
+BU1_LO xu1_lo 0 V = -15 + 1e-1
+BU1_WND xu1_pole 0 I = (max(7.957747154594767e3, 1.05*max(abs(15), abs(-15))))/1e-2*(1e-2*(max((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2, 0) + ln(1 + exp(-abs((V(xu1_pole) - (V(xu1_hi) + 0.2))/1e-2)))) - 1e-2*(max(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2, 0) + ln(1 + exp(-abs(((V(xu1_lo) - 0.2) - V(xu1_pole))/1e-2)))))
+BU1_W xu1_w 0 V = min(max(0.5*1e-1, 1e-3), 0.02*max(abs(V(xu1_hi) - V(xu1_lo)), 0.1))
+BU1_VT xu1_vt 0 V = (V(xu1_hi) - V(xu1_lo)) > 0 ? (0.5*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) + V(xu1_hi) - sqrt(((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi))*((0.5*(V(xu1_pole) + V(xu1_lo) + sqrt((V(xu1_pole) - V(xu1_lo))*(V(xu1_pole) - V(xu1_lo)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) - V(xu1_hi)) + min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))*min(V(xu1_w), 0.25*(V(xu1_hi) - V(xu1_lo)))))) : 0.5*(V(xu1_lo) + V(xu1_hi))
+BU1_IO xu1_io 0 V = 2e-2*(V(N_13_11) - V(xu1_vt))
+BU1_OUT N_13_11 0 I = V(xu1_io)
+VSET SET 0 DC 2e-1 PULSE(2e-1 5e-1 5e-3 1e-5 1e-5 1e-2 2e-2)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+*#### power-and-drives/h-bridge-motor.bsc
+* Discrete H-bridge reversing a DC motor
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+M1 OUTA N_4_6 N_2_2 N_2_2 MM_M1 L=1e-4 W=1e-4
+DM1_BODY OUTA N_2_2 DBODY_M1
+CM1_GS N_4_6 N_2_2 1e-9
+CM1_GD N_4_6 OUTA 1e-10
+M2 OUTA N_6_14 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 OUTA DBODY_M2
+CM2_GS N_6_14 0 1.5e-9
+CM2_GD N_6_14 OUTA 1.5e-10
+M3 OUTB N_25_6 N_2_2 N_2_2 MM_M3 L=1e-4 W=1e-4
+DM3_BODY OUTB N_2_2 DBODY_M3
+CM3_GS N_25_6 N_2_2 1e-9
+CM3_GD N_25_6 OUTB 1e-10
+M4 OUTB N_25_14 0 0 MM_M4 L=1e-4 W=1e-4
+DM4_BODY 0 OUTB DBODY_M4
+CM4_GS N_25_14 0 1.5e-9
+CM4_GD N_25_14 OUTB 1.5e-10
+RM OUTA N_15_10 2e0
+LM N_15_10 OUTB 1e-3
+VG1 N_4_6 0 DC 1.2e1 PULSE(1.2e1 0 1e-4 1e-6 1e-6 9.8e-3 2e-2)
+VG2 N_6_14 0 DC 0 PULSE(0 1.2e1 1.01e-2 1e-6 1e-6 9.8e-3 2e-2)
+VG3 N_25_6 0 DC 1.2e1 PULSE(1.2e1 0 1.01e-2 1e-6 1e-6 9.8e-3 2e-2)
+VG4 N_25_14 0 DC 0 PULSE(0 1.2e1 1e-4 1e-6 1e-6 9.8e-3 2e-2)
+.model MM_M1 PMOS(LEVEL=1 VTO=-2e0 KP=6e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model MM_M3 PMOS(LEVEL=1 VTO=-2e0 KP=6e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M3 D(IS=1e-12 N=1)
+.model MM_M4 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M4 D(IS=1e-12 N=1)
+*#### power-and-drives/half-bridge-dead-time-shoot-through.bsc
+* Half-bridge dead time: shoot-through current with and without it
+* exported by bs-engine for ngspice
+VB VBUS 0 DC 2.4e1
+RB1 VBUS N_14_9 5e-2
+RGH1 N_12_14 N_20_16 1e1
+RGL1 N_12_32 N_20_32 1e1
+MH1 N_14_9 N_20_16 SW1 SW1 MM_MH1 L=1e-4 W=1e-4
+DMH1_BODY SW1 N_14_9 DBODY_MH1
+CMH1_GS N_20_16 SW1 1.5e-9
+CMH1_GD N_20_16 N_14_9 1.5e-10
+ML1 SW1 N_20_32 0 0 MM_ML1 L=1e-4 W=1e-4
+DML1_BODY 0 SW1 DBODY_ML1
+CML1_GS N_20_32 0 1.5e-9
+CML1_GD N_20_32 SW1 1.5e-10
+VH1 N_12_14 SW1 DC 0 PULSE(0 1.2e1 1e-6 1e-8 1e-8 5e-6 1e-5)
+VL1 N_12_32 0 DC 0 PULSE(0 1.2e1 6e-6 1e-8 1e-8 5e-6 1e-5)
+RLLD1_DCR LLD1_dcr N_28_25 5e-1
+LLD1 SW1 LLD1_dcr 1e-4
+RLD1 N_28_25 N_36_23 4e0
+VM1 N_36_23 0 DC 1.2e1
+RB2 VBUS N_42_9 5e-2
+RGH2 N_40_14 N_48_16 1e1
+RGL2 N_40_32 N_48_32 1e1
+MH2 N_42_9 N_48_16 SW2 SW2 MM_MH2 L=1e-4 W=1e-4
+DMH2_BODY SW2 N_42_9 DBODY_MH2
+CMH2_GS N_48_16 SW2 1.5e-9
+CMH2_GD N_48_16 N_42_9 1.5e-10
+ML2 SW2 N_48_32 0 0 MM_ML2 L=1e-4 W=1e-4
+DML2_BODY 0 SW2 DBODY_ML2
+CML2_GS N_48_32 0 1.5e-9
+CML2_GD N_48_32 SW2 1.5e-10
+VH2 N_40_14 SW2 DC 0 PULSE(0 1.2e1 1e-6 1e-8 1e-8 4.800000000000001e-6 1e-5)
+VL2 N_40_32 0 DC 0 PULSE(0 1.2e1 6e-6 1e-8 1e-8 4.800000000000001e-6 1e-5)
+RLLD2_DCR LLD2_dcr N_56_25 5e-1
+LLD2 SW2 LLD2_dcr 1e-4
+RLD2 N_56_25 N_64_23 4e0
+VM2 N_64_23 0 DC 1.2e1
+.model MM_MH1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MH1 D(IS=1e-12 N=1)
+.model MM_ML1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_ML1 D(IS=1e-12 N=1)
+.model MM_MH2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MH2 D(IS=1e-12 N=1)
+.model MM_ML2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_ML2 D(IS=1e-12 N=1)
+*#### power-and-drives/high-side-pmos-switch-level-shifter.bsc
+* High-side P-MOSFET load switch driven from 3.3 V logic
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 1.2e1
+VL LOGIC 0 DC 0 PULSE(0 3.3e0 0 1e-9 1e-9 4.99999e-4 1e-3)
+R1 LOGIC N_16_31 1e3
+Q1 N_22_19 N_16_31 0 QM_Q1
+R2 N_22_19 GATE 4.7e3
+R3 VCC GATE 1e4
+M1 LOAD GATE VCC VCC MM_M1 L=1e-4 W=1e-4
+DM1_BODY LOAD VCC DBODY_M1
+RL LOAD 0 2.4e1
+.model QM_Q1 NPN(IS=6.734e-15 BF=2e2 NF=1e0 BR=7.371e-1 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=4.5e-12 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=3.6e-12 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=7.4e1)
+.model MM_M1 PMOS(LEVEL=1 VTO=-2e0 KP=5e-1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+*#### power-and-drives/igbt-pwm-chopper-dc-motor-48v.bsc
+* IGBT chopper that controls the speed of a 48 V DC motor with a 5 kHz PWM gate drive
+* exported by bs-engine for ngspice
+V1 V48 0 DC 4.8e1
+* M1 (dcmotor) on V48 COLL: approximate-class model, not exported
+D1 COLL V48 DM_D1
+DQ1_C COLL Q1_ci DC_MQ1
+MQ1 Q1_ci N_12_19 0 0 MM_MQ1 L=1e-4 W=1e-4
+RG GATE N_12_19 1e1
+VG GATE 0 DC 0 PULSE(0 1.5e1 0 1e-9 1e-9 9.9999e-5 2e-4)
+.model DM_D1 D(IS=1e-14 N=1e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model DC_MQ1 D(IS=1e-12 N=1.5111783795972153e0 RS=0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0)
+.model MM_MQ1 NMOS(LEVEL=1 VTO=5e0 KP=2e0 LAMBDA=1e-3 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+*#### power-and-drives/inductive-load-flyback.bsc
+* Relay coil: flyback diode vs diode + zener
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+L1 N_2_2 N_12_6 1e-1
+R1 N_12_6 DRAIN1 1e2
+D1 DRAIN1 N_2_2 DM_D1
+M1 DRAIN1 GATE 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN1 DBODY_M1
+CM1_GS GATE 0 1.5e-9
+CM1_GD GATE DRAIN1 1.5e-10
+L2 N_2_2 N_22_6 1e-1
+R2 N_22_6 DRAIN2 1e2
+D2 DRAIN2 N_18_6 DM_D2
+D3 N_2_2 N_18_6 DM_D3
+M2 DRAIN2 GATE 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 DRAIN2 DBODY_M2
+CM2_GS GATE 0 1.5e-9
+CM2_GD GATE DRAIN2 1.5e-10
+VG GATE 0 DC 0 PULSE(0 5e0 1e-3 1e-6 1e-6 5e-3 1e-2)
+.model DM_D1 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_D2 D(IS=2.52e-9 N=1.752e0 RS=5.68e-1 CJO=4e-12 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e2 IBV=1e-3)
+.model DM_D3 D(IS=1e-14 N=1.5e0 RS=2e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=2.4e1 IBV=5e-3)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### power-and-drives/inductive-load-without-clamp-avalanche-energy.bsc
+* Solenoid switched with and without a clamp: the unclamped MOSFET avalanches
+* exported by bs-engine for ngspice
+V24 V24 0 DC 2.4e1
+VG GATE 0 DC 0 PULSE(0 5e0 2e-3 1e-7 1e-7 1.8e-2 1e0)
+RL1_DCR L1_dcr DRAIN1 4e1
+L1 V24 L1_dcr 2e-1
+M1 DRAIN1 GATE 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN1 DBODY_M1
+CM1_GS GATE 0 1.5e-9
+CM1_GD GATE DRAIN1 1.5e-10
+DAV1 0 DRAIN1 DM_DAV1
+RL2_DCR L2_dcr DRAIN2 4e1
+L2 V24 L2_dcr 2e-1
+M2 DRAIN2 GATE 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 DRAIN2 DBODY_M2
+CM2_GS GATE 0 1.5e-9
+CM2_GD GATE DRAIN2 1.5e-10
+DAV2 0 DRAIN2 DM_DAV2
+DF2 DRAIN2 V24 DM_DF2
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_DAV1 D(IS=1e-14 N=1.5e0 RS=3e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=5e-3)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+.model DM_DAV2 D(IS=1e-14 N=1.5e0 RS=3e-1 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=5e-3)
+.model DM_DF2 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### power-and-drives/isolated-gate-drivers-half-bridge-deadtime-buck.bsc
+* Synchronous buck stage with a dead-time block and two isolated gate drivers
+* exported by bs-engine for ngspice
+V5 VCC 0 DC 5e0
+VI VIN 0 DC 2.4e1
+VL VDL 0 DC 1.2e1
+VP PWM 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 9.999e-6 2e-5)
+* U1 (deadtime): Schmitt input, outA/outB complementary with 3e-7 dead time
+RU1_IN PWM 0 1e9
+VU1_VS xu1_vs 0 DC 1
+SU1_SW xu1_vs xu1_s PWM 0 SW_SU1
+RU1_PD xu1_s 0 1e3
+TU1_DLY xu1_s 0 xu1_sd 0 Z0=1e3 TD=3e-7
+RU1_LD xu1_sd 0 1e3
+BU1_TA xu1_ta 0 V = min(V(xu1_s), V(xu1_sd))
+BU1_EA 0 xu1_ea I = 9.999999999999999e-5*min(max((V(xu1_ta) - V(xu1_ea))/1e-3, -1), 1)
+CU1_EA xu1_ea 0 1e-12
+BU1_OA xu1_oa 0 V = 5e0*min(max(V(xu1_ea),0),1)*min(max(V(xu1_ea),0),1)*(3-2*min(max(V(xu1_ea),0),1))
+RU1_RA HIN xu1_oa 5e1
+BU1_TB xu1_tb 0 V = min(1 - V(xu1_s), 1 - V(xu1_sd))
+BU1_EB 0 xu1_eb I = 9.999999999999999e-5*min(max((V(xu1_tb) - V(xu1_eb))/1e-3, -1), 1)
+CU1_EB xu1_eb 0 1e-12
+BU1_OB xu1_ob 0 V = 5e0*min(max(V(xu1_eb),0),1)*min(max(V(xu1_eb),0),1)*(3-2*min(max(V(xu1_eb),0),1))
+RU1_RB LIN xu1_ob 5e1
+* U2 (gatedrv) on HIN VCC 0 N_43_10 SW VDH: approximate-class model, not exported
+VH VDH SW DC 1.2e1
+* U3 (gatedrv) on LIN VCC 0 N_43_36 0 VDL: approximate-class model, not exported
+M1 VIN HG SW SW MM_M1 L=1e-4 W=1e-4
+DM1_BODY SW VIN DBODY_M1
+CM1_GS HG SW 1.5e-9
+CM1_GD HG VIN 1.5e-10
+M2 SW LG 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 SW DBODY_M2
+CM2_GS LG 0 1.5e-9
+CM2_GD LG SW 1.5e-10
+RG1 N_43_10 HG 4.7e0
+RG2 N_43_36 LG 4.7e0
+RL1_DCR L1_dcr VOUT 2e-2
+L1 SW L1_dcr 1e-4
+RC1_ESR VOUT C1_esr 1e-2
+C1 C1_esr 0 4.7e-5
+RL VOUT 0 6e0
+.model SW_SU1 SW(VT=2.5e0 VH=5e-2 RON=1e-3 ROFF=1e12)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### power-and-drives/kelvin-remote-sense-net-tie.bsc
+* Remote sense: the regulator feedback is taken at the load end of the cable
+* exported by bs-engine for ngspice
+V9 V9 0 DC 9e0
+* U1 (ldo, adj5): the adjustable variants are not exported
+R1 N_23_15 LOAD 3e3
+R2 N_23_15 0 1e3
+RW1_DCR LW1_dcr LOAD 1.7240000000000005e-1
+LW1 VOUT LW1_dcr 9.379278905180856e-6
+* NT1 (net_tie) on LOAD LOAD: approximate-class model, not exported
+RL LOAD RET 1e1
+RW2_DCR LW2_dcr 0 1.7240000000000005e-1
+LW2 RET LW2_dcr 9.379278905180856e-6
+*#### power-and-drives/low-side-mosfet-floating-gate-at-boot.bsc
+* Low-side MOSFET switch: gate resistor and pull-down against a floating gate at boot
+* exported by bs-engine for ngspice
+V12 N_8_9 0 DC 1.2e1
+V33 VCC 0 DC 3.3e0
+VD N_8_27 0 DC 0 PWL(0 0 8e-3 0 8.0001e-3 3.3e0 1.2e-2 3.3e0 1.20001e-2 0 1e0 0)
+VE N_8_36 0 DC 0 PWL(0 0 4e-3 0 4.0001e-3 3.3e0 1e0 3.3e0)
+BSW1 N_8_27 N_16_29 I=V(N_8_27,N_16_29)*2e-2*exp((-1.6811242831518264e1)+(1.6811242831518264e1)*min(max((V(N_8_36,0)-(1e0))/(1e0),0),1)*min(max((V(N_8_36,0)-(1e0))/(1e0),0),1)*(3-2*min(max((V(N_8_36,0)-(1e0))/(1e0),0),1)))
+RUP1 VCC PIN_OK 5e4
+RS1 N_16_29 PIN_OK 1e0
+RG1 PIN_OK GATE_OK 1e2
+M1 N_36_13 GATE_OK 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 N_36_13 DBODY_M1
+CM1_GS GATE_OK 0 1.5e-9
+CM1_GD GATE_OK N_36_13 1.5e-10
+RL1 N_8_9 N_36_13 2.4e1
+BSW2 N_8_27 N_38_29 I=V(N_8_27,N_38_29)*2e-2*exp((-1.6811242831518264e1)+(1.6811242831518264e1)*min(max((V(N_8_36,0)-(1e0))/(1e0),0),1)*min(max((V(N_8_36,0)-(1e0))/(1e0),0),1)*(3-2*min(max((V(N_8_36,0)-(1e0))/(1e0),0),1)))
+RUP2 VCC PIN_FLOATING 5e4
+RS2 N_38_29 PIN_FLOATING 1e0
+RG2 PIN_FLOATING GATE_FLOATING 1e2
+M2 N_58_13 GATE_FLOATING 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 N_58_13 DBODY_M2
+CM2_GS GATE_FLOATING 0 1.5e-9
+CM2_GD GATE_FLOATING N_58_13 1.5e-10
+RL2 N_8_9 N_58_13 2.4e1
+RP1 GATE_OK 0 1e4
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### power-and-drives/mcu-burst-fire-heater-control-zero-cross-ssr.bsc
+* Burst-fire control of a mains heater with a zero-cross AC solid-state relay
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+* U1 (mcu) on VCC 0 SSR: approximate-class model, not exported
+R1 SSR N_28_12 2.7e2
+* K1 (ssr) on N_28_12 0 MAINS HEATV: approximate-class model, not exported
+VM MAINS 0 DC 0 SIN(0 3.25e2 5e1 0 0 0)
+RH HEATV 0 1e2
+*#### power-and-drives/mcu-time-proportional-heater-control-dc-ssr.bsc
+* Time-proportional heater control with a DC solid-state relay
+* exported by bs-engine for ngspice
+V3 VCC 0 DC 3.3e0
+V12 V12 0 DC 1.2e1
+* U1 (mcu) on VCC 0 HEAT: approximate-class model, not exported
+R1 HEAT N_28_12 2.7e2
+* K1 (ssr) on N_28_12 0 V12 HEATV: approximate-class model, not exported
+RH HEATV 0 8e0
+*#### power-and-drives/mosfet-gate-drive-ringing-gate-resistor.bsc
+* MOSFET gate drive: trace inductance and the gate capacitance ring unless there is a gate resistor
+* exported by bs-engine for ngspice
+V24 V24 0 DC 2.4e1
+V1 N_8_18 0 DC 0 PULSE(0 1.2e1 5e-8 3e-9 3e-9 1e-7 4e-7)
+LG1 N_8_18 N_12_18 2e-8
+RG1 N_12_18 GATE_0R5 5e-1
+RLD1 V24 DRAIN_0R5 2.4e1
+M1 DRAIN_0R5 GATE_0R5 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN_0R5 DBODY_M1
+CM1_GS GATE_0R5 0 1.5e-9
+CM1_GD GATE_0R5 DRAIN_0R5 1.5e-10
+LG2 N_8_18 N_28_18 2e-8
+RG2 N_28_18 GATE_10R 1e1
+RLD2 V24 DRAIN_10R 2.4e1
+M2 DRAIN_10R GATE_10R 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 DRAIN_10R DBODY_M2
+CM2_GS GATE_10R 0 1.5e-9
+CM2_GD GATE_10R DRAIN_10R 1.5e-10
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### power-and-drives/mosfet-gate-resistor-switching-speed.bsc
+* Gate resistor and switching speed (Miller plateau)
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 1.2e1
+VGA N_8_11 0 DC 0 PULSE(0 1e1 1e-7 2e-9 2e-9 5e-7 2e-6)
+RGA N_8_11 GATE_RG_10 1e1
+MA DRAIN_RG_10 GATE_RG_10 0 0 MM_MA L=1e-4 W=1e-4
+DMA_BODY 0 DRAIN_RG_10 DBODY_MA
+CMA_GS GATE_RG_10 0 1.5e-9
+CMA_GD GATE_RG_10 DRAIN_RG_10 3e-10
+RLA VCC DRAIN_RG_10 1.2e1
+VGB N_8_37 0 DC 0 PULSE(0 1e1 1e-7 2e-9 2e-9 5e-7 2e-6)
+RGB N_8_37 GATE_RG_220 2.2e2
+MB DRAIN_RG_220 GATE_RG_220 0 0 MM_MB L=1e-4 W=1e-4
+DMB_BODY 0 DRAIN_RG_220 DBODY_MB
+CMB_GS GATE_RG_220 0 1.5e-9
+CMB_GD GATE_RG_220 DRAIN_RG_220 3e-10
+RLB VCC DRAIN_RG_220 1.2e1
+.model MM_MA NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MA D(IS=1e-12 N=1)
+.model MM_MB NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MB D(IS=1e-12 N=1)
+*#### power-and-drives/phase-shift-full-bridge-two-deadtime-blocks.bsc
+* Phase-shift full bridge with a dead-time block for each leg
+* exported by bs-engine for ngspice
+VA PWMA 0 DC 0 PULSE(0 5e0 0 1e-9 1e-9 2.4999000000000002e-5 5e-5)
+VB PWMB 0 DC 0 PULSE(0 5e0 7.5e-6 1e-9 1e-9 2.4999000000000002e-5 5e-5)
+* U1 (deadtime): Schmitt input, outA/outB complementary with 2e-7 dead time
+RU1_IN PWMA 0 1e9
+VU1_VS xu1_vs 0 DC 1
+SU1_SW xu1_vs xu1_s PWMA 0 SW_SU1
+RU1_PD xu1_s 0 1e3
+TU1_DLY xu1_s 0 xu1_sd 0 Z0=1e3 TD=2e-7
+RU1_LD xu1_sd 0 1e3
+BU1_TA xu1_ta 0 V = min(V(xu1_s), V(xu1_sd))
+BU1_EA 0 xu1_ea I = 9.999999999999999e-5*min(max((V(xu1_ta) - V(xu1_ea))/1e-3, -1), 1)
+CU1_EA xu1_ea 0 1e-12
+BU1_OA xu1_oa 0 V = 5e0*min(max(V(xu1_ea),0),1)*min(max(V(xu1_ea),0),1)*(3-2*min(max(V(xu1_ea),0),1))
+RU1_RA HA xu1_oa 5e1
+BU1_TB xu1_tb 0 V = min(1 - V(xu1_s), 1 - V(xu1_sd))
+BU1_EB 0 xu1_eb I = 9.999999999999999e-5*min(max((V(xu1_tb) - V(xu1_eb))/1e-3, -1), 1)
+CU1_EB xu1_eb 0 1e-12
+BU1_OB xu1_ob 0 V = 5e0*min(max(V(xu1_eb),0),1)*min(max(V(xu1_eb),0),1)*(3-2*min(max(V(xu1_eb),0),1))
+RU1_RB LA xu1_ob 5e1
+* U2 (deadtime): Schmitt input, outA/outB complementary with 2e-7 dead time
+RU2_IN PWMB 0 1e9
+VU2_VS xu2_vs 0 DC 1
+SU2_SW xu2_vs xu2_s PWMB 0 SW_SU2
+RU2_PD xu2_s 0 1e3
+TU2_DLY xu2_s 0 xu2_sd 0 Z0=1e3 TD=2e-7
+RU2_LD xu2_sd 0 1e3
+BU2_TA xu2_ta 0 V = min(V(xu2_s), V(xu2_sd))
+BU2_EA 0 xu2_ea I = 9.999999999999999e-5*min(max((V(xu2_ta) - V(xu2_ea))/1e-3, -1), 1)
+CU2_EA xu2_ea 0 1e-12
+BU2_OA xu2_oa 0 V = 5e0*min(max(V(xu2_ea),0),1)*min(max(V(xu2_ea),0),1)*(3-2*min(max(V(xu2_ea),0),1))
+RU2_RA HB xu2_oa 5e1
+BU2_TB xu2_tb 0 V = min(1 - V(xu2_s), 1 - V(xu2_sd))
+BU2_EB 0 xu2_eb I = 9.999999999999999e-5*min(max((V(xu2_tb) - V(xu2_eb))/1e-3, -1), 1)
+CU2_EB xu2_eb 0 1e-12
+BU2_OB xu2_ob 0 V = 5e0*min(max(V(xu2_eb),0),1)*min(max(V(xu2_eb),0),1)*(3-2*min(max(V(xu2_eb),0),1))
+RU2_RB LB xu2_ob 5e1
+M1A N_28_2 N_25_7 SWA SWA MM_M1A L=1e-4 W=1e-4
+DM1A_BODY SWA N_28_2 DBODY_M1A
+CM1A_GS N_25_7 SWA 1.5e-9
+CM1A_GD N_25_7 N_28_2 1.5e-10
+M2A SWA N_25_15 0 0 MM_M2A L=1e-4 W=1e-4
+DM2A_BODY 0 SWA DBODY_M2A
+CM2A_GS N_25_15 0 1.5e-9
+CM2A_GD N_25_15 SWA 1.5e-10
+E1A N_23_7 SWA HA 0 2.4e0
+E2A N_23_15 0 LA 0 2.4e0
+RG1A N_23_7 N_25_7 4.7e0
+RG2A N_23_15 N_25_15 4.7e0
+M1B N_28_2 N_59_7 SWB SWB MM_M1B L=1e-4 W=1e-4
+DM1B_BODY SWB N_28_2 DBODY_M1B
+CM1B_GS N_59_7 SWB 1.5e-9
+CM1B_GD N_59_7 N_28_2 1.5e-10
+M2B SWB N_59_15 0 0 MM_M2B L=1e-4 W=1e-4
+DM2B_BODY 0 SWB DBODY_M2B
+CM2B_GS N_59_15 0 1.5e-9
+CM2B_GD N_59_15 SWB 1.5e-10
+E1B N_61_7 SWB HB 0 2.4e0
+E2B N_61_15 0 LB 0 2.4e0
+RG1B N_61_7 N_59_7 4.7e0
+RG2B N_61_15 N_59_15 4.7e0
+VBUS N_28_2 0 DC 2.4e1
+RL1_DCR L1_dcr N_38_11 2e-2
+L1 SWA L1_dcr 1e-4
+RL N_38_11 SWB 4e0
+.model SW_SU1 SW(VT=2.5e0 VH=5e-2 RON=1e-3 ROFF=1e12)
+.model SW_SU2 SW(VT=2.5e0 VH=5e-2 RON=1e-3 ROFF=1e12)
+.model MM_M1A NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1A D(IS=1e-12 N=1)
+.model MM_M2A NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2A D(IS=1e-12 N=1)
+.model MM_M1B NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1B D(IS=1e-12 N=1)
+.model MM_M2B NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2B D(IS=1e-12 N=1)
+*#### power-and-drives/pmos-reverse-polarity.bsc
+* P-MOSFET reverse-polarity protection
+* exported by bs-engine for ngspice
+V1 SUPPLY 0 DC 0 PWL(0 0 2e-1 1.2e1 1.8e0 1.2e1 2.2e0 -1.2e1 3.8e0 -1.2e1 4e0 0)
+M1 SUPPLY N_8_9 VLOAD VLOAD MM_M1 L=1e-4 W=1e-4
+DM1_BODY SUPPLY VLOAD DBODY_M1
+CM1_GS N_8_9 VLOAD 1e-9
+CM1_GD N_8_9 SUPPLY 1e-10
+RG N_8_9 0 1e5
+DZ N_8_9 VLOAD DM_DZ
+RL VLOAD 0 2.4e1
+.model MM_M1 PMOS(LEVEL=1 VTO=-2e0 KP=6e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model DM_DZ D(IS=1e-14 N=1.5e0 RS=5e0 CJO=0 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1.5e1 IBV=5e-3)
+*#### power-and-drives/push-pull-inverter-12v-to-120v.bsc
+* Push-pull inverter: 12 V DC to a 120 V-class AC square wave
+* exported by bs-engine for ngspice
+V1 N_21_14 0 DC 1.2e1
+* T1 (xfmr_multi) on DRAIN_A N_21_14 DRAIN_B OUT 0: approximate-class model, not exported
+M1 DRAIN_A N_8_22 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN_A DBODY_M1
+CM1_GS N_8_22 0 1.5e-9
+CM1_GD N_8_22 DRAIN_A 1.5e-10
+M2 DRAIN_B N_26_22 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 DRAIN_B DBODY_M2
+CM2_GS N_26_22 0 1.5e-9
+CM2_GD N_26_22 DRAIN_B 1.5e-10
+VGA N_8_22 0 DC 0 PULSE(0 1e1 0 1e-5 1e-5 7.833333333333333e-3 1.6666666666666666e-2)
+VGB N_26_22 0 DC 0 PULSE(0 1e1 8.333333333333333e-3 1e-5 1e-5 7.833333333333333e-3 1.6666666666666666e-2)
+RL OUT 0 1e3
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### power-and-drives/scr-half-wave-phase-control.bsc
+* SCR half-wave phase control
+* exported by bs-engine for ngspice
+V1 LINE 0 DC 0 SIN(0 1.7e2 6e1 0 0 0)
+* Q1 (scr) on LINE LOAD GATE: approximate-class model, not exported
+R1 LINE N_6_7 4.7e5
+D1 N_6_7 GATE DM_D1
+R2 GATE LOAD 2.2e4
+RL LOAD 0 1e2
+.model DM_D1 D(IS=7e-9 N=1.98e0 RS=4.2e-2 CJO=2.6e-11 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=1e3 IBV=1e-3)
+*#### power-and-drives/servo-pwm-sweep.bsc
+* RC servo driven by a 50 Hz PWM
+* exported by bs-engine for ngspice
+VCTRL CTRL 0 DC 2.5e-1 PWL(0 2.5e-1 2e-1 2.5e-1 7e-1 5e-1 1e0 5e-1 1.2e0 2.5e-1 1.6e0 2.5e-1)
+* U1 (pwmgen): sawtooth 0 to 5e0 at 5e1 Hz against the control input
+VU1_SAW xu1_saw 0 DC 0 PULSE(0 5e0 0 1.9999999e-2 1e-9 0 2e-2)
+BU1_LVL xu1_lvl 0 V = min(max(1e0*(V(CTRL) - V(xu1_saw))/4.9999999999999996e-6, 0), 1)
+BU1_E 0 xu1_e I = 1e-6*min(max((V(xu1_lvl) - V(xu1_e))/1e-3, -1), 1)
+CU1_E xu1_e 0 1e-12
+BU1_PWM xu1_int 0 V = 5e0*min(max(V(xu1_e),0),1)*min(max(V(xu1_e),0),1)*(3-2*min(max(V(xu1_e),0),1))
+RU1_OUT SIG xu1_int 1e1
+* M1 (servo) on SIG N_24_2 0: approximate-class model, not exported
+VS N_24_2 0 DC 5e0
+*#### power-and-drives/solenoid-pwm-hold.bsc
+* Solenoid pull-in then PWM hold (OR gate)
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+LS N_2_2 N_22_6 5e-2
+RSOL N_22_6 DRAIN 2.4e1
+D1 DRAIN N_2_2 DM_D1
+M1 DRAIN GATE 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 DRAIN DBODY_M1
+CM1_GS GATE 0 1.5e-9
+CM1_GD GATE DRAIN 1.5e-10
+* U1 (or): XSPICE digital, threshold 5e0 V, outputs 0 / 1e1 V behind 5e1 ohm, edges 1e-8 s after the input over 2e-8 s
+AU1_ADC [N_6_9 N_4_15] [au1_i0 au1_i1] AU1_adc
+BU1_S0 au1_s0 0 V = tanh((V(N_6_9) - 5e0)/1e-1)
+CU1_S0 au1_s0 0 1e-12
+BU1_S1 au1_s1 0 V = tanh((V(N_4_15) - 5e0)/1e-1)
+CU1_S1 au1_s1 0 1e-12
+AU1_G [au1_i0 au1_i1] au1_o0 AU1_g
+AU1_DAC [au1_o0] [au1_u0] AU1_dac
+BU1_O0 au1_v0 0 V = 1e1*(min(max(V(au1_u0), 0), 1))*(min(max(V(au1_u0), 0), 1))*(3 - 2*(min(max(V(au1_u0), 0), 1)))
+RU1_O0 au1_v0 GATE 5e1
+VPULL N_6_9 0 DC 0 PULSE(0 1e1 5e-3 1e-6 1e-6 3e-2 1e-1)
+VPWM N_4_15 0 DC 0 PULSE(0 1e1 0 1e-7 1e-7 1.5e-5 5e-5)
+.model DM_D1 D(IS=3e-5 N=1.1e0 RS=3e-2 CJO=1.1e-10 VJ=1e0 M=5e-1 FC=5e-1 TT=0 BV=6e1 IBV=1e-3)
+.model MM_M1 NMOS(LEVEL=1 VTO=1.5e0 KP=1.14e1 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model AU1_adc adc_bridge(in_low=5e0 in_high=5.000000000005e0 rise_delay=1e-12 fall_delay=1e-12)
+.model AU1_g d_or(rise_delay=9.999e-9 fall_delay=9.999e-9)
+.model AU1_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=2e-8 t_fall=2e-8)
+*#### power-and-drives/spwm-full-bridge-inverter.bsc
+* Sine-PWM full-bridge inverter with LC output filter
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 1.2e1
+VS SINE_REF 0 DC 6e0 SIN(6e0 2.4e0 1e3 0 0 0)
+VT N_0_18 0 DC 3e0 PULSE(3e0 9e0 0 2.5e-6 2.5e-6 0 5e-6)
+VS2 N_6_33 0 DC 6e0 SIN(6e0 2.4e0 1e3 0 0 1.8e2)
+* UA (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 5e-8 s (rising) and 5e-8 s (falling) behind 1e1 ohm
+BUA_VD aua_vd 0 V = V(SINE_REF) - V(N_0_18) + 0
+BUA_SET aua_set 0 V = V(aua_vd) - 0
+BUA_RST aua_rst 0 V = 0 - V(aua_vd)
+AUA_ADS [aua_set] [aua_ds] AUA_ads
+AUA_ADR [aua_rst] [aua_dr] AUA_adr
+AUA_OR [aua_ds aua_dr] aua_en AUA_or
+AUA_BD aua_ds aua_dd AUA_buf
+AUA_LO aua_lo AUA_lo
+AUA_FF aua_dd aua_en aua_lo aua_lo aua_q aua_qb AUA_ff
+AUA_DAC [aua_q] [aua_u] AUA_dac
+BUA_SC xua_sc 0 V = tanh((V(aua_vd))/1e-3)
+CUA_SC xua_sc 0 1e-12
+BUA_O aua_oi 0 V = (V(VCC) - 0)*(min(max(V(aua_u),0),1)*min(max(V(aua_u),0),1)*(3-2*min(max(V(aua_u),0),1)))
+RUA_O aua_oi N_23_6 1e1
+BUA_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(aua_oi) - V(N_23_6))/1e1)) > 0 ? ((((V(aua_oi) - V(N_23_6))/1e1)) < 1e-6 ? (((V(aua_oi) - V(N_23_6))/1e1))*(((V(aua_oi) - V(N_23_6))/1e1))/(2*1e-6) : (((V(aua_oi) - V(N_23_6))/1e1)) - 0.5*1e-6) : 0)
+* UB (comparator): XSPICE hysteresis latch, hysteresis 0 V, offset 0 V, output edges over 5e-8 s (rising) and 5e-8 s (falling) behind 1e1 ohm
+BUB_VD aub_vd 0 V = V(N_6_33) - V(N_0_18) + 0
+BUB_SET aub_set 0 V = V(aub_vd) - 0
+BUB_RST aub_rst 0 V = 0 - V(aub_vd)
+AUB_ADS [aub_set] [aub_ds] AUB_ads
+AUB_ADR [aub_rst] [aub_dr] AUB_adr
+AUB_OR [aub_ds aub_dr] aub_en AUB_or
+AUB_BD aub_ds aub_dd AUB_buf
+AUB_LO aub_lo AUB_lo
+AUB_FF aub_dd aub_en aub_lo aub_lo aub_q aub_qb AUB_ff
+AUB_DAC [aub_q] [aub_u] AUB_dac
+BUB_SC xub_sc 0 V = tanh((V(aub_vd))/1e-3)
+CUB_SC xub_sc 0 1e-12
+BUB_O aub_oi 0 V = (V(VCC) - 0)*(min(max(V(aub_u),0),1)*min(max(V(aub_u),0),1)*(3-2*min(max(V(aub_u),0),1)))
+RUB_O aub_oi N_23_28 1e1
+BUB_Q VCC 0 I = 1e-4*(min(max(((V(VCC) - 0) - 0.5)/1,0),1)*min(max(((V(VCC) - 0) - 0.5)/1,0),1)*(3-2*min(max(((V(VCC) - 0) - 0.5)/1,0),1))) + ((((V(aub_oi) - V(N_23_28))/1e1)) > 0 ? ((((V(aub_oi) - V(N_23_28))/1e1)) < 1e-6 ? (((V(aub_oi) - V(N_23_28))/1e1))*(((V(aub_oi) - V(N_23_28))/1e1))/(2*1e-6) : (((V(aub_oi) - V(N_23_28))/1e1)) - 0.5*1e-6) : 0)
+MP1 LEG_A N_23_6 VCC VCC MM_MP1 L=1e-4 W=1e-4
+DMP1_BODY LEG_A VCC DBODY_MP1
+CMP1_GS N_23_6 VCC 1.5e-9
+CMP1_GD N_23_6 LEG_A 2e-10
+MN1 LEG_A N_23_6 0 0 MM_MN1 L=1e-4 W=1e-4
+DMN1_BODY 0 LEG_A DBODY_MN1
+CMN1_GS N_23_6 0 1.5e-9
+CMN1_GD N_23_6 LEG_A 1.5e-10
+MP2 LEG_B N_23_28 VCC VCC MM_MP2 L=1e-4 W=1e-4
+DMP2_BODY LEG_B VCC DBODY_MP2
+CMP2_GS N_23_28 VCC 1.5e-9
+CMP2_GD N_23_28 LEG_B 2e-10
+MN2 LEG_B N_23_28 0 0 MM_MN2 L=1e-4 W=1e-4
+DMN2_BODY 0 LEG_B DBODY_MN2
+CMN2_GS N_23_28 0 1.5e-9
+CMN2_GD N_23_28 LEG_B 1.5e-10
+L1 LEG_A N_36_10 1e-4
+L2 LEG_B N_36_32 1e-4
+C1 N_36_10 N_36_32 1e-6
+RL N_36_10 N_36_32 1.6e1
+.model AUA_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUA_lo d_pulldown
+.model AUA_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUA_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=5e-8 t_fall=5e-8)
+.model AUB_ads adc_bridge(in_low=0 in_high=1e-15 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_adr adc_bridge(in_low=0 in_high=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_or d_or(rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_buf d_buffer(rise_delay=2e-12 fall_delay=2e-12)
+.model AUB_lo d_pulldown
+.model AUB_ff d_dlatch(data_delay=1e-12 enable_delay=1e-12 set_delay=1e-12 reset_delay=1e-12 ic=0 rise_delay=1e-12 fall_delay=1e-12)
+.model AUB_dac dac_bridge(out_low=0 out_high=1 out_undef=0.5 t_rise=5e-8 t_fall=5e-8)
+.model MM_MP1 PMOS(LEVEL=1 VTO=-6.5e0 KP=6e0 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MP1 D(IS=1e-12 N=1)
+.model MM_MN1 NMOS(LEVEL=1 VTO=6.5e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MN1 D(IS=1e-12 N=1)
+.model MM_MP2 PMOS(LEVEL=1 VTO=-6.5e0 KP=6e0 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MP2 D(IS=1e-12 N=1)
+.model MM_MN2 NMOS(LEVEL=1 VTO=6.5e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MN2 D(IS=1e-12 N=1)
+*#### power-and-drives/stepper-uln2003.bsc
+* Unipolar stepper driven by a ULN2003
+* exported by bs-engine for ngspice
+* U1 (darr) on 0 PB2 PA2 PB1 PA1 0 0 0 V5 OUT7 OUT6 A1 B1 A2 B2 OUT1: approximate-class model, not exported
+* M1 (stepper) on V5 A1 B1 A2 B2: approximate-class model, not exported
+VPA1 PA1 0 DC 0 PULSE(0 5e0 0 1e-6 1e-6 5e-3 2e-2)
+VPB1 PB1 0 DC 0 PULSE(0 5e0 5e-3 1e-6 1e-6 5e-3 2e-2)
+VPA2 PA2 0 DC 0 PULSE(0 5e0 1e-2 1e-6 1e-6 5e-3 2e-2)
+VPB2 PB2 0 DC 0 PULSE(0 5e0 1.5e-2 1e-6 1e-6 5e-3 2e-2)
+VCC V5 0 DC 5e0
+*#### power-and-drives/supply-link-current-test-point.bsc
+* Zero-ohm link in the supply: lift it to measure the board current
+* exported by bs-engine for ngspice
+V12S V12 0 DC 1.2e1
+* J1 (conn) on V12 0: approximate-class model, not exported
+* JP1 (jumper) on V12 VB: approximate-class model, not exported
+C1 VB 0 1e-4
+RL VB 0 1.2e2
+* TP1 (tp) on V12: approximate-class model, not exported
+* TP2 (tp) on VB: approximate-class model, not exported
+* MH1 (mhole) on 0: approximate-class model, not exported
+* FID1 (fiducial) on 0: approximate-class model, not exported
+* FID2 (fiducial) on 0: approximate-class model, not exported
+*#### power-and-drives/switch-node-ring-rc-snubber-sized-from-ring.bsc
+* Switch node ringing: an RC snubber sized from the measured ring
+* exported by bs-engine for ngspice
+V1 N_8_7 0 DC 0 PULSE(0 1.2e1 2e-7 2e-9 2e-9 1e-3 2e-3)
+RLP1_DCR LP1_dcr BARE 1e-1
+LP1 N_8_7 LP1_dcr 1e-6
+CN1 BARE 0 2e-10
+RLP2_DCR LP2_dcr R5 1e-1
+LP2 N_8_7 LP2_dcr 1e-6
+CN2 R5 0 2e-10
+RS2 R5 N_20_14 5e0
+CS2 N_20_14 0 1e-9
+RLP3_DCR LP3_dcr R68 1e-1
+LP3 N_8_7 LP3_dcr 1e-6
+CN3 R68 0 2e-10
+RS3 R68 N_28_14 6.8e1
+CS3 N_28_14 0 1e-9
+RLP4_DCR LP4_dcr R1K 1e-1
+LP4 N_8_7 LP4_dcr 1e-6
+CN4 R1K 0 2e-10
+RS4 R1K N_36_14 1e3
+CS4 N_36_14 0 1e-9
+*#### power-and-drives/three-phase-inverter-six-step.bsc
+* Three-phase inverter, six-step (180° conduction)
+* exported by bs-engine for ngspice
+V1 VCC 0 DC 2.4e1
+VGNA N_4_20 0 DC 0 PULSE(0 2.4e1 0 3e-6 3e-6 4.9e-4 1e-3)
+VGPA N_4_12 0 DC 2.4e1 PULSE(2.4e1 0 5e-4 3e-6 3e-6 4.9e-4 1e-3)
+MPA LEG_A N_4_12 VCC VCC MM_MPA L=1e-4 W=1e-4
+DMPA_BODY LEG_A VCC DBODY_MPA
+CMPA_GS N_4_12 VCC 1.5e-9
+CMPA_GD N_4_12 LEG_A 2e-10
+MNA LEG_A N_4_20 0 0 MM_MNA L=1e-4 W=1e-4
+DMNA_BODY 0 LEG_A DBODY_MNA
+CMNA_GS N_4_20 0 1.5e-9
+CMNA_GD N_4_20 LEG_A 1.5e-10
+LA LEG_A N_22_16 2e-3
+RA N_22_16 STAR 1e1
+VGNB N_4_38 0 DC 0 PULSE(0 2.4e1 3.333333333333333e-4 3e-6 3e-6 4.9e-4 1e-3)
+VGPB N_4_30 0 DC 2.4e1 PULSE(2.4e1 0 8.333333333333333e-4 3e-6 3e-6 4.9e-4 1e-3)
+MPB LEG_B N_4_30 VCC VCC MM_MPB L=1e-4 W=1e-4
+DMPB_BODY LEG_B VCC DBODY_MPB
+CMPB_GS N_4_30 VCC 1.5e-9
+CMPB_GD N_4_30 LEG_B 2e-10
+MNB LEG_B N_4_38 0 0 MM_MNB L=1e-4 W=1e-4
+DMNB_BODY 0 LEG_B DBODY_MNB
+CMNB_GS N_4_38 0 1.5e-9
+CMNB_GD N_4_38 LEG_B 1.5e-10
+LB LEG_B N_22_34 2e-3
+RB N_22_34 STAR 1e1
+VGNC N_4_56 0 DC 0 PULSE(0 2.4e1 6.666666666666666e-4 3e-6 3e-6 4.9e-4 1e-3)
+VGPC N_4_48 0 DC 2.4e1 PULSE(2.4e1 0 1.1666666666666663e-3 3e-6 3e-6 4.9e-4 1e-3)
+MPC N_11_50 N_4_48 VCC VCC MM_MPC L=1e-4 W=1e-4
+DMPC_BODY N_11_50 VCC DBODY_MPC
+CMPC_GS N_4_48 VCC 1.5e-9
+CMPC_GD N_4_48 N_11_50 2e-10
+MNC N_11_50 N_4_56 0 0 MM_MNC L=1e-4 W=1e-4
+DMNC_BODY 0 N_11_50 DBODY_MNC
+CMNC_GS N_4_56 0 1.5e-9
+CMNC_GD N_4_56 N_11_50 1.5e-10
+LC N_11_50 N_22_52 2e-3
+RC N_22_52 STAR 1e1
+RN STAR 0 1e6
+.model MM_MPA PMOS(LEVEL=1 VTO=-3e0 KP=6e0 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MPA D(IS=1e-12 N=1)
+.model MM_MNA NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MNA D(IS=1e-12 N=1)
+.model MM_MPB PMOS(LEVEL=1 VTO=-3e0 KP=6e0 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MPB D(IS=1e-12 N=1)
+.model MM_MNB NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MNB D(IS=1e-12 N=1)
+.model MM_MPC PMOS(LEVEL=1 VTO=-3e0 KP=6e0 LAMBDA=2e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MPC D(IS=1e-12 N=1)
+.model MM_MNC NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_MNC D(IS=1e-12 N=1)
+*#### power-and-drives/totem-pole-gate-driver.bsc
+* Totem-pole gate driver vs resistor drive
+* exported by bs-engine for ngspice
+VCC N_2_2 0 DC 1.2e1
+VIN N_6_10 0 DC 0 PULSE(0 1.2e1 0 5e-8 5e-8 2.5e-5 5e-5)
+RG1 N_6_10 G1 1e3
+M1 D1 G1 0 0 MM_M1 L=1e-4 W=1e-4
+DM1_BODY 0 D1 DBODY_M1
+CM1_GS G1 0 1.5e-9
+CM1_GD G1 D1 1.5e-10
+RL1 N_2_2 D1 1.2e1
+RB N_6_10 N_16_15 1e3
+Q1 N_2_2 N_16_15 N_23_15 QM_Q1
+Q2 0 N_16_15 N_23_15 QM_Q2
+RG2 N_23_15 G2 4.7e0
+M2 D2 G2 0 0 MM_M2 L=1e-4 W=1e-4
+DM2_BODY 0 D2 DBODY_M2
+CM2_GS G2 0 1.5e-9
+CM2_GD G2 D2 1.5e-10
+RL2 N_2_2 D2 1.2e1
+.model MM_M1 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M1 D(IS=1e-12 N=1)
+.model QM_Q1 NPN(IS=1e-12 BF=5e1 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1e2)
+.model QM_Q2 PNP(IS=1e-12 BF=5e1 NF=1e0 BR=1e0 NR=1e0 ISE=0 NE=1.5e0 ISC=0 NC=2e0 RB=0 IRB=0 RE=0 RC=0 CJE=0 VJE=7.5e-1 MJE=3.3e-1 TF=0 XTF=0 ITF=0 PTF=0 CJC=0 VJC=7.5e-1 MJC=3.3e-1 XCJC=1e0 TR=0 CJS=0 VJS=7.5e-1 MJS=0 FC=5e-1 NS=1e0 VAF=1e2)
+.model MM_M2 NMOS(LEVEL=1 VTO=3e0 KP=8e0 LAMBDA=1e-2 IS=1e-14 PB=8e-1 CGSO=0 CGDO=0 CGBO=0 MJ=5e-1 MJSW=5e-1 JS=0 LD=0 FC=5e-1)
+.model DBODY_M2 D(IS=1e-12 N=1)
+*#### power-and-drives/triac-lamp-dimmer.bsc
+* Triac phase-control lamp dimmer
+* exported by bs-engine for ngspice
+V1 LINE 0 DC 0 SIN(0 1.7e2 6e1 0 0 0)
+* Q1 (triac) on LAMP LINE N_17_19: approximate-class model, not exported
+RV LINE CAP 1e5
+C1 CAP LAMP 1e-7
+* D1 (diac) on CAP N_17_19: approximate-class model, not exported
+RLAMP LAMP 0 1.44e2
