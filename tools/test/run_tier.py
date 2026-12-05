@@ -452,7 +452,7 @@ def run_entry(e, ctx, run_dir, tier):
     env.update({'BSPICE_PORT': '1', 'PYTHONIOENCODING': 'utf-8', 'TMP': tmp, 'TEMP': tmp, 'TMPDIR': tmp, 'BS_SKIP_LOG': skiplog,
                 'BS_TEST_RUN_DIR': run_dir, 'BS_TEST_TIER': tier,
                 'BSPICE_BIN': ctx['bspice'], 'BSPICE': ctx['bspice'], 'BSPICE_EXE': ctx['bspice']})  # the fresh binary the preflight checked (D23)
-    env['BS_REQUIRE_ALL'] = os.environ.get('BS_REQUIRE_ALL', '1' if tier in ('prerelease', 'weekly') else '0')  # item 1.2: release tiers turn every skip into a failure
+    env['BS_REQUIRE_ALL'] = os.environ.get('BS_REQUIRE_ALL', '1')  # item 1.2: in every tier a skip is a failure (set BS_REQUIRE_ALL=0 to look at a run with skips)
     env.update({k: subst(v, c) for k, v in e.get('env', {}).items()})
     for k in e.get('unset_env', []):
         env.pop(k, None)

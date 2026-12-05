@@ -11,7 +11,7 @@ The WASM package (ui/src/engine/wasm/pkg, or the folder in BSPICE_LIVE_PKG) is w
 JS engine with. When it is missing this script builds it (scripts/build-wasm.ps1, or build-wasm.sh off Windows). If the
 build is not possible it stops with exit code 2 and says so, because those tests would otherwise skip and the run would
 look green. BS_ALLOW_NO_WASM=1 lets a developer run without the package (the skips are announced); BS_REQUIRE_ALL=1
-(the prerelease and weekly tiers) overrides that and counts any skipped node test as a failure.
+(set by run_tier.py in every tier) overrides that and counts any skipped node test as a failure.
 """
 import fnmatch, json, os, re, shutil, subprocess, sys
 

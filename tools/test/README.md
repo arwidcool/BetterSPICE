@@ -58,7 +58,7 @@ Parsers: `verify` counts SKIP and APPROX rows as skips. `verify-approx` reads it
 
 ## Rules that came from bugs
 
-* `BS_REQUIRE_ALL=1` (item 1.2): every skip is a failure. `run_tier.py` sets it for every entry of the prerelease and weekly tiers (an outer value wins). Rust tests that need ngspice start with `bs_ngspice::require_ngspice!();`, other skips use `bs_ngspice::skip_test!("reason")`. Without the switch they print `SKIPPED (set BS_REQUIRE_ALL=1 ...)` on stderr.
+* `BS_REQUIRE_ALL=1` (item 1.2): every skip is a failure. `run_tier.py` sets it for every entry of every tier (an outer value wins, `BS_REQUIRE_ALL=0` shows a run with skips). Rust tests that need ngspice start with `bs_ngspice::require_ngspice!();`, other skips use `bs_ngspice::skip_test!("reason")`. Without the switch they print `SKIPPED (set BS_REQUIRE_ALL=1 ...)` on stderr.
 
 * D22: a test that returns early prints `<reason>: skipped` and the runner moves it from pass to skip. `#[ignore]` counts as a skip. A step that ran no check is "skipped".
 * D23: the preflight compares `bspice` (version and mtime), the WASM package and the harness exe with the sources. It exports the fresh binary to every child as `BSPICE_BIN`, `BSPICE` and `BSPICE_EXE`, so no test falls back to an old `target/release`.
