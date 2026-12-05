@@ -1051,9 +1051,12 @@ def c_add(D, a):
     bad = [x for x in needs if x not in known and not x.startswith('ext:')]
     if bad:
         raise Refused(f'unknown needs {", ".join(bad)}', 4)
+    parent = norm_item(a.parent) if getattr(a, 'parent', None) else None
+    if parent and not any(x['id'] == parent and not x.get('parent') for x in D['items']):
+        raise Refused(f'parent {parent} is not a top-level item', 4)
     i = {'id': iid, 'phase': a.phase, 'lane': a.lane, 'title': a.title, 'what': a.what,
          'tags': [x.strip() for x in (a.tags or '').split(',') if x.strip()], 'audit': [], 'audit_note': None,
-         'source': a.source, 'parent': None, 'release': a.release, 'plan': [a.wave, a.wave], 'needs': needs, 'runs': '1',
+         'source': a.source, 'parent': parent, 'release': a.release, 'plan': [a.wave, a.wave], 'needs': needs, 'runs': '1',
          'status': 'todo', 'agent': None, 'agents': [], 'runs_used': 0,
          'proof': {'text': a.proof, 'before': 'pending', 'after': 'pending', 'test': None, 'reason': None},
          'commits': [], 'started_at': None, 'done_at': None, 'note': a.note, 'left': None, 'left_by': None, 'left_at': None,
@@ -1391,7 +1394,7 @@ def parser():
     for k in ('--title', '--what', '--phase', '--lane', '--release', '--tier', '--proof'):
         p.add_argument(k, required=True)
     p.add_argument('--wave', type=int, required=True); p.add_argument('--tags'); p.add_argument('--needs')
-    p.add_argument('--source'); p.add_argument('--note')
+    p.add_argument('--source'); p.add_argument('--note'); p.add_argument('--parent', help='a step of this top-level item')
     p = sub('job', c_job, 'what', 'text', help='a scheduled job (lane H nights): add, set its state, remove')
     p.add_argument('--day', type=int); p.add_argument('--lane'); p.add_argument('--state')
     p = sub('req', c_req, 'what', 'id', help='add or edit a requirement'); p.add_argument('--text'); p.add_argument('--why'); p.add_argument('--checks')

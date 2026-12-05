@@ -159,6 +159,14 @@ class TrackerTest(_Base):
         self.assertEqual(self.run_t('wave', 'rename', '1', '--agent', 'L', '--name', 'New name')[0], 0)
         self.assertEqual(next(w for w in self.data()['meta']['waves'] if w['n'] == 1)['name'], 'New name')
 
+    def test_add_step_with_parent(self):
+        base = ['--title', 'step', '--what', 'w', '--phase', '0', '--lane', 'A', '--wave', '3',
+                '--release', '1.2.0', '--tier', 'sonnet', '--proof', 'p', '--agent', 'L']
+        self.assertEqual(self.run_t('add', 'F1', *base, '--parent', '1.1')[0], 0)
+        self.assertEqual(next(i for i in self.data()['items'] if i['id'] == 'F1')['parent'], '1.1')
+        self.assertNotEqual(self.run_t('add', 'F2', *base, '--parent', 'F1')[0], 0)   # a step is not a parent
+        self.assertNotEqual(self.run_t('add', 'F3', *base, '--parent', '9.9')[0], 0)  # unknown parent
+
     def test_decision_rule_lead_plan(self):
         self.assertEqual(self.run_t('decision', 'd1', '--state', 'decided')[0], 2)
         self.assertEqual(self.run_t('decision', 'D1', '--state', 'decided', '--answer', '(a)', '--by', 'owner')[0], 0)
