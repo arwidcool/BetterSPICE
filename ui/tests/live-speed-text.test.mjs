@@ -16,7 +16,7 @@ test('the speed text is the measured rate over the timebase', () => {
   assert.equal(L.speedRatio(ms, ms), '1×');
   assert.equal(L.speedRatio(4.2 * us, ms), '0.0042×');
   assert.equal(L.speedRatio(799 * us, ms), '0.79×', 'behind never rounds up to a better figure');
-  assert.equal(plain(L.runSpeedShort(162 * us, ms)), '162 µs/s, 0.16× the timebase');
+  assert.equal(plain(L.runSpeedShort(162 * us, ms)), '0.16× speed');
   assert.match(plain(L.runSpeedLong(162 * us, ms)), /^162 µs of circuit time per real second, 0\.16× the 1 ms\/s timebase$/);
 });
 test('toolbar, tooltip and banner all read the one function, none builds its own rate text', () => {
@@ -34,20 +34,20 @@ test('edge-bound circuit: the banner does not claim the raised step; it says the
   const f = facts({});
   assert.equal(L.edgeBound(f), true);
   const t = plain(L.stepClause(f, 'Balanced'));
-  assert.match(t, /^still behind: this circuit's switching edges set the step \(about 40 ns\), so Balanced cannot speed it up\. Running at 0\.2× the timebase$/);
-  assert.doesNotMatch(t, /live step|instead of/);
+  assert.equal(t, "switching edges hold the step at 40 ns. Balanced can't go faster");
+  assert.doesNotMatch(t, /50 µs/);
 });
 test('normal Balanced case (steps follow the raised max, or the view keeps up): the raised step is shown', () => {
   for (const f of [facts({ mean: 40 * us }), facts({ mean: 0 }), facts({ behind: false, rate: 200 * us }), facts({ mean: 40 * ns, behind: false, rate: 200 * us })]) {
     assert.equal(L.edgeBound(f), false);
-    assert.equal(plain(L.stepClause(f, 'Balanced')), "live step 50 µs instead of the circuit's 200 ns");
+    assert.equal(plain(L.stepClause(f, 'Balanced')), 'step 50 µs, not 200 ns');
   }
   assert.equal(L.stepClause(facts({ raised: false }), 'Exact'), '');
 });
 test('the banner builds its step text from stepClause, not by itself', () => {
   const src = readFileSync(new URL('../src/shell/LiveQualityBanner.tsx', import.meta.url), 'utf8');
   assert.match(src, /stepClause\(s, /);
-  assert.doesNotMatch(src, /instead of the circuit's/);
+  assert.doesNotMatch(src, /, not \$\{eng/);
 });
 
 test('status bar step: the mean step taken with the max beside it, one formatter', () => {
@@ -58,4 +58,9 @@ test('status bar step: the mean step taken with the max beside it, one formatter
   const src = readFileSync(new URL('../src/shell/StatusBar.tsx', import.meta.url), 'utf8');
   assert.match(src, /statusStep\(/);
   assert.doesNotMatch(src, /Step <b>\{eng\(dt\.value/, 'the status bar still shows only the max step');
+});
+
+test('the banner text holds no JSX left inside a template string', () => {
+  const src = readFileSync(new URL('../src/shell/LiveQualityBanner.tsx', import.meta.url), 'utf8');
+  for (const m of src.matchAll(/`[^`]*`/g)) assert.doesNotMatch(m[0], /[^$]\{hotkeyParen/, 'a {hotkeyParen(...)} inside a template string prints as text');
 });

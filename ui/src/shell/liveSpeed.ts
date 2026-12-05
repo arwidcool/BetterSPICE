@@ -21,9 +21,9 @@ export function runSpeedLong(rate: number, sp: number): string {
   return `${eng(rate, 's', 3)} of circuit time per real second, ${speedRatio(rate, sp)} the ${eng(sp, 's', 3)}/s timebase`;
 }
 
-/** the toolbar form: "162 µs/s, 0.16× the timebase" */
+/** the toolbar and banner form: "0.16× speed" (owner, 5 Dec: short and clear; the long form is the tooltip) */
 export function runSpeedShort(rate: number, sp: number): string {
-  return `${eng(rate, 's', 3)}/s, ${speedRatio(rate, sp)} the timebase`;
+  return `${speedRatio(rate, sp)} speed`;
 }
 
 /** What the banner needs to tell the step story: the raised max step `d`, the circuit's own `b`, the mean step really
@@ -39,8 +39,8 @@ export function edgeBound(s: StepFacts): boolean {
 /** The banner's step clause (no capital, no full stop). Edge-bound: says so with the mean step and the speed; else the
  *  raised step against the circuit's own. '' when the step was not raised. */
 export function stepClause(s: StepFacts, qualityLabel: string): string {
-  if (edgeBound(s)) return `still behind: this circuit's switching edges set the step (about ${eng(s.mean, 's', 2)}), so ${qualityLabel} cannot speed it up. Running at ${speedRatio(s.rate, s.sp)} the timebase`;
-  if (s.raised) return `live step ${eng(s.d, 's', 3)} instead of the circuit's ${eng(s.b, 's', 3)}`;
+  if (edgeBound(s)) return `switching edges hold the step at ${eng(s.mean, 's', 2)}. ${qualityLabel} can't go faster`;
+  if (s.raised) return `step ${eng(s.d, 's', 3)}, not ${eng(s.b, 's', 3)}`;
   return '';
 }
 

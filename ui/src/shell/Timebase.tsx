@@ -135,7 +135,7 @@ function TimebaseNote() {
   if (!running.value) return null;
   const s = liveState();
   if (s.behind) {
-    return <span class="tb-note tb-behind" title={`The live view runs at ${runSpeedLong(s.rate, s.sp)}, not the full timebase: this circuit needs more engine steps per second than this computer can run (fast sources, switching edges or ringing keep each step short).` + (s.q === 'exact' ? ' Live quality Balanced or Fast keeps the timebase with reduced accuracy.' : ' Lower the timebase, or run Simulate (F5) for the full time.')}>runs at {runSpeedShort(s.rate, s.sp)}</span>;
+    return <span class="tb-note tb-behind" title={`The live view runs at ${runSpeedLong(s.rate, s.sp)}, not the full timebase: this circuit needs more engine steps per second than this computer can run (fast sources, switching edges or ringing keep each step short).` + (s.q === 'exact' ? ' Live quality Balanced or Fast keeps the timebase with reduced accuracy.' : ' Lower the timebase, or run Simulate (F5) for the full time.')}>{runSpeedShort(s.rate, s.sp)}</span>;
   }
   if (s.reduced) {
     const parts = [s.raised ? `step ${eng(s.d, 's', 2)}` : '', s.held.list.length ? `${s.held.list.length} averaged` : ''].filter(Boolean).join(' · ');

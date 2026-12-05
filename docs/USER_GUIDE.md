@@ -369,7 +369,7 @@ An agent's run on an empty circuit gets the same answer instead of a missing-gro
 - **Live quality** (the menu after the timebase unit): what the live view may give up to keep the timebase. Simulate
   (F5) never changes with it.
   - **Exact** (the default, every session): the circuit as drawn, at its own step. When this computer cannot run it at
-    the timebase, the view runs slower: the toolbar says *runs at 162 µs/s, 0.16× the timebase* in amber, and a banner over the schematic
+    the timebase, the view runs slower: the toolbar says *0.16× speed* in amber (hover it for the circuit time per second), and a banner over the schematic
     says why, with **Balanced** and **Fast** buttons. A circuit with fast sources or a short `sim.dt` can be far
     slower than the timebase: a 6 MHz sine needs 20 steps a cycle.
   - **Balanced**: keeps the timebase by raising the live step above the circuit's own (at most a 200th of the

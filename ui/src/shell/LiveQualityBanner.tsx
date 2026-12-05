@@ -4,7 +4,7 @@
 import { eng } from './format';
 import { liveState, qualityName } from './Timebase';
 import { setLiveQuality } from '@/state/sim';
-import { edgeBound, runSpeedLong, stepClause } from './liveSpeed';
+import { edgeBound, runSpeedLong, runSpeedShort, stepClause } from './liveSpeed';
 import { hotkeyParen } from './commands';
 
 const hz = (v: number) => eng(v, 'Hz', 3);
@@ -17,14 +17,14 @@ export function LiveQualityBanner() {
     if (sc) what.push(sc);
     if (s.held.list.length) {
       const names = s.held.list.map(x => `${x.id} ${hz(x.freq)}`).join(', ');
-      what.push(`${names} held at ${s.held.list.length === 1 ? 'its' : 'their'} average (sine sources above ${hz(s.held.above)} at ${eng(s.sp, 's', 3)}/s)`);
+      what.push(`${names} held at ${s.held.list.length === 1 ? 'its' : 'their'} average`);
     }
     // edge-bound with nothing held: the live step cannot be coarser than the edges, so nothing is drawn less exactly
     const inexact = !edge || s.held.list.length > 0;
     return (
       <div class="lq-banner" role="status" aria-live="polite" data-testid="live-quality-banner">
-        <b>{edge && !s.held.list.length ? 'Still behind' : 'Reduced accuracy'} · Live quality {qualityName(s.q)}</b>
-        <span>{what.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('. ')}.{inexact ? ` Fast detail in the live view is not exact${s.behind && !edge ? `, and it still runs at ${runSpeedLong(s.rate, s.sp)}` : ''}.` : ''} Simulate{hotkeyParen('sim.simulate')} always runs the full circuit.</span>
+        <b title={`Runs at ${runSpeedLong(s.rate, s.sp)}.${s.held.list.length ? ` Sine sources above ${hz(s.held.above)} are held at their average.` : ''}`}>{edge && !s.held.list.length ? runSpeedShort(s.rate, s.sp) : 'Reduced accuracy'} · {qualityName(s.q)}</b>
+        <span>{what.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('. ')}.{inexact ? ` Edges drawn rougher${s.behind && !edge ? `, ${runSpeedShort(s.rate, s.sp)}` : ''}. Simulate${hotkeyParen('sim.simulate')} is exact.` : ''}</span>
         <button class="mini-btn" onClick={() => setLiveQuality('exact')}>Back to Exact</button>
       </div>
     );
@@ -32,8 +32,8 @@ export function LiveQualityBanner() {
   if (s.behind) {
     return (
       <div class="lq-banner" role="status" aria-live="polite" data-testid="live-quality-banner">
-        <b>Slower than the timebase</b>
-        <span>The live view runs at {runSpeedLong(s.rate, s.sp)}, not the full timebase: this circuit needs more steps a second than this computer can run{s.q === 'exact' ? '' : `, even with Live quality ${qualityName(s.q)}`}.{s.q === 'exact' ? ' To keep the timebase, choose a faster Live quality (reduced accuracy).' : ''}</span>
+        <b title={`Runs at ${runSpeedLong(s.rate, s.sp)}.`}>{runSpeedShort(s.rate, s.sp)}</b>
+        <span>Too many steps for this computer{s.q === 'exact' ? '. Balanced or Fast keep up, less exact.' : `, even on ${qualityName(s.q)}.`}</span>
         {s.q === 'exact' && <><button class="mini-btn" onClick={() => setLiveQuality('balanced')} title="Raise the live step above the circuit's own: edges and ringing drawn coarser">Balanced</button>
           <button class="mini-btn" onClick={() => setLiveQuality('fast')} title="Also hold sine sources too fast for the timebase at their average">Fast</button></>}
       </div>

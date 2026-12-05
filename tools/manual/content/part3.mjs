@@ -42,7 +42,7 @@ ${tbl(['Key', 'Speed preset', 'Good for'], [
 <h3>Live quality</h3>
 <p>The menu after the timebase unit sets what the live view may give up to keep the timebase. <b>Simulate</b> (${k('F5')}) never changes with it.</p>
 ${tbl(['Setting', 'What the live view does'], [
-  ['<b>Exact</b> (the default, every session)', 'Runs the circuit as drawn, at its own step. When this computer cannot run it at the timebase, the view runs slower. The toolbar shows the real speed in amber, for example <i>runs at 162 µs/s</i>, and a banner over the schematic says why, with <b>Balanced</b> and <b>Fast</b> buttons. A circuit with fast sources or a short <code>sim.dt</code> can be far slower than the timebase: a 6 MHz sine needs 20 steps a cycle.'],
+  ['<b>Exact</b> (the default, every session)', 'Runs the circuit as drawn, at its own step. When this computer cannot run it at the timebase, the view runs slower. The toolbar shows the real speed in amber, for example <i>0.16× speed</i> (hover it for the circuit time per second), and a banner over the schematic says why, with <b>Balanced</b> and <b>Fast</b> buttons. A circuit with fast sources or a short <code>sim.dt</code> can be far slower than the timebase: a 6 MHz sine needs 20 steps a cycle.'],
   ['<b>Balanced</b>', 'Keeps the timebase by raising the live step above the circuit\'s own, to at most a 200th of the timebase. Edges, ringing and MHz ripple are drawn coarser.'],
   ['<b>Fast</b>', 'As Balanced, and every sine source faster than 1000 divided by the timebase (1 MHz at 1 ms/s, 1 kHz at 1 s/s) is held at its average. Each one is named in the banner, tagged <i>Averaged in live view</i> on the schematic and listed in Diagnostics.'],
 ])}
