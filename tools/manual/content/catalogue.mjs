@@ -1,15 +1,35 @@
 // The model catalogue: where models come from, how they are checked, the statuses, conversion, PSpice, retired models.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { root, fig, tbl, note, bullets, steps, example, code, ref, esc } from '../lib.mjs';
 
 const CAT = JSON.parse(readFileSync(path.join(root, 'ui', 'public', 'catalog', 'categories.json'), 'utf8'));
 const fmt = n => n == null ? '–' : Number(n).toLocaleString('en-US');
 const S = CAT.status_counts ?? {};
+// Datasheet status of the shipped catalog (1.1.0): models with a datasheet-check record, and models rewritten from their datasheet
+// (source rawfix, file under audit/ or dsfix/, the same rule as ui/src/panels/library/origin.ts). Read here, never typed.
+const DSC = (() => {
+  const dir = path.join(root, 'ui', 'public', 'catalog');
+  const checked = JSON.parse(readFileSync(path.join(dir, 'datasheet-check.json'), 'utf8')).count;
+  let corrected = 0;
+  for (const f of readdirSync(dir).filter(f => /^models-.*\.json$/.test(f))) {
+    for (const m of JSON.parse(readFileSync(path.join(dir, f), 'utf8'))) if (m.source === 'rawfix' && /^(audit|dsfix)\//.test(m.file ?? '')) corrected++;
+  }
+  return { checked, corrected, unverified: CAT.total - checked };
+})();
+export const dscCounts = DSC;
 const BROKEN = (() => { const f = path.join(root, 'library', 'broken', 'catalog', '_summary.json'); try { return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; } catch { return null; } })();
 
 export const catalogue = () => `
-<p class="lead">The catalog holds ${fmt(CAT.total)} vendor models (the 1.0.0 catalog of 28 November 2026). Every one was run before it was listed, and a model that cannot run in any engine isn’t in the app.</p>
+<p class="lead">The catalog holds ${fmt(CAT.total)} vendor models (the catalog of 1.1.0). Every one was run before it was listed, and a model that cannot run in any engine isn’t in the app.</p>
+<h3>Datasheet status of a model</h3>
+<p>Every model in the library shows where it stands against its maker’s datasheet. Of the ${fmt(CAT.total)} models, ${fmt(DSC.checked)} were compared with their datasheet and ${fmt(DSC.unverified)} were not yet.</p>
+${tbl(['Tag', 'Means', 'Where it shows'], [
+  ['<b>Checked</b> mark', 'The model’s key figures were compared with the datasheet. A flagged mark names the figure that differs and the sheet’s value.', 'Library rows, Inspector, Assign model'],
+  ['<b>Unverified</b> (amber)', 'Not yet checked against its datasheet. The model runs, but check its figures before you rely on it.', 'Library rows, the model dialog, the Inspector'],
+  ['<b>Corrected from datasheet</b>', 'The vendor’s file was wrong against its datasheet and was rewritten. Hover the tag to see the vendor file it replaced. The vendor’s original stays as it was; the library lists the corrected copy.', 'Library rows, the model dialog'],
+])}
+<p>${fmt(DSC.corrected)} models carry <b>Corrected from datasheet</b>. The Datasheet checked filter shows only the checked ones.</p>
 <h3>Where the models come from</h3>
 ${tbl(['Source', 'What it is', 'Models'], [
   ['Vendor downloads (<code>library/raw</code>)', 'Model files from manufacturers\' websites (TI, Analog Devices, Infineon, Vishay, Murata, Würth, Rohm, Nexperia, onsemi and many more) and curated community collections, each folder with a SOURCE.md naming where and when it came from.', fmt(CAT.sources?.raw?.count)],

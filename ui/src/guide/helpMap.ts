@@ -159,6 +159,8 @@ export const RULES: Rule[] = [
   { sel: '.dlg.pal, .pal', to: 'menus#Command palette', what: 'Command palette' },
   { sel: '.dlg.rep, .dlg.report', to: 'export#Generate report', what: 'Report' },
   { sel: '.dlg.upd', to: 'install#Install the desktop app', what: 'Update' },
+  { sel: '.dlg.report-problem[aria-label="Suggest a feature"]', to: 'window#Suggest a feature', what: 'Suggest a feature' },
+  { sel: '.dlg.report-problem', to: 'window#Report a problem', what: 'Report a problem' },
   { sel: '#calc-f-divider-vs, #calc-f-divider-r1, #calc-f-divider-r2, #calc-f-divider-vo', to: 'calc-divider#The voltage divider', what: 'Voltage divider calculator' },
   { sel: '.calc-viewsw', to: 'calculators#Simple and Advanced', what: 'the Simple | Advanced switch' },
   { sel: '.calc-fs', to: 'calculators#Full screen', what: 'calculator full screen' },

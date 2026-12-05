@@ -1,6 +1,6 @@
 # BetterSPICE user guide
 
-This guide covers what works in the build of BetterSPICE 1.0.0 (28 November 2026). The sections were checked against the
+This guide covers what works in the build of BetterSPICE 1.1.0 (5 December 2026). The sections were checked against the
 app. When something is known to be broken, the guide names it.
 
 The BetterSPICE website is **https://bspicesim.com**: a simplified live demo that runs in the browser (**Try it**,
@@ -30,7 +30,7 @@ on the welcome card.
 bar from the keyboard, and **Ctrl+F6** / **Ctrl+Shift+F6** move the keyboard between the library, canvas, inspector
 and dock. **Ctrl+B**, **Ctrl+Shift+B** and **Ctrl+J** hide the library, the inspector and the dock. Themes: **View > Theme** has Dark (the default), Graphite (dark gray, softer than Dark), Slate (a cool blue-gray between Graphite and Gray), Gray (light gray with no
 white, softer than Light) and Light. **Ctrl+Shift+L** moves to the next one. Each changes the window, the canvas, the
-scope and the plots, and every text colour stays at 4.5:1 or more. **F1** opens the user guide (the manual, inside the app) at the section about whatever the pointer is over. Help > User manual (PDF) opens the PDF, and Help > What's new lists what the current version brings. That list also opens by itself once, on the first start after an update, and closes with **Close** or **Esc**.
+scope and the plots, and every text colour stays at 4.5:1 or more. **F1** opens the user guide (the manual, inside the app) at the section about whatever the pointer is over. Help > User manual (PDF) opens the PDF, and Help > What's new lists what the current version brings. That list also opens by itself once, on the first start after an update, and closes with **Close** or **Esc**. On the first start of a new computer the welcome card shows first, and What's new opens after it closes.
 In the desktop app, **File > Quit** closes BetterSPICE (tabs with unsaved changes ask Save, Don't save or Cancel first,
 as closing the window does), and **Help > Open log folder** opens the folder that holds the app's log file, for a bug
 report.
@@ -377,7 +377,7 @@ An agent's run on an empty circuit gets the same answer instead of a missing-gro
   (F5) never changes with it.
   - **Exact** (the default, every session): the circuit as drawn, at its own step. When this computer cannot run it at
     the timebase, the view runs slower: the toolbar says *0.16× speed* in amber (hover it for the circuit time per second), and a banner over the schematic
-    says why, with **Balanced** and **Fast** buttons. A circuit with fast sources or a short `sim.dt` can be far
+    says why, with **Balanced** and **Fast** buttons (*0.21× speed · Exact*). A circuit with fast sources or a short `sim.dt` can be far
     slower than the timebase: a 6 MHz sine needs 20 steps a cycle.
   - **Balanced**: keeps the timebase by raising the live step above the circuit's own (at most a 200th of the
     timebase). Edges, ringing and MHz ripple are drawn coarser.
@@ -386,6 +386,7 @@ An agent's run on an empty circuit gets the same answer instead of a missing-gro
     Diagnostics.
   - While Balanced or Fast changes anything, the banner says **Reduced accuracy**, what is changed, and offers
     **Back to Exact**. Switching circuits whose edges set the step (PWM) can still run slower than the timebase in Fast. The banner then names the slower step too.
+  - The texts are short (from 1.1.0) and the longer explanation is in the tooltip. The toolbar reads *0.21× speed*. A banner reads *0.24× speed · Balanced: step 40 ns, set by switching edges* when the circuit's own edges hold the step, or *Reduced accuracy · Balanced: step 50 µs (circuit 200 ns)* when Balanced raised the step. The status bar's **Step** is the mean step really taken with the allowed maximum beside it, for example *39.7 ns (max 50 µs)*.
 - **Probes**: **P** then click a net (voltage) or a part (current), or select a part, then **Add to scope**. On a part with
   three or more pins, a click on a pin's lead (next to the pin, not on its end) probes the current into that pin. Probes
   appear in the Scope tab with their colour and live value.
@@ -951,11 +952,11 @@ closely ([VERIFICATION.md](VERIFICATION.md)).
 library, the Inspector and **Assign model**: checked, or flagged with the figure that differs and the sheet's value. The
 library's **Datasheet checked** chip shows only those. A flag is shown only after a person confirmed it on the sheet's
 page. A part checked against the maker's series datasheet (one sheet for a whole family of inductors or thermistors)
-reads "Checked against the series datasheet" with the series code. A model without a mark runs, but its figures were not compared with a datasheet yet. `bspice models info` and
+reads "Checked against the series datasheet" with the series code. A model without a mark runs, but its figures were not compared with a datasheet yet: from 1.1.0 it carries an amber **Unverified** tag on its library row, in the model dialog and in the Inspector (hover it for the reason). A model that was fixed from its datasheet carries **Corrected from datasheet**; its tooltip names the vendor file it replaced, and that file stays as the vendor wrote it. In the catalog of 1.1.0, 12,116 of the 160,784 models have a datasheet check; the others are Unverified. `bspice models info` and
 the agent tool `model_info` give the same record.
 
 **Not parts.** Helper sub-models, process cards, generic behavioural blocks and test benches that came with the vendor
-libraries are no longer listed, searched or counted as parts (the catalog holds 160,784 vendor models, 1.0.0, 28 November 2026). A saved circuit that
+libraries are no longer listed, searched or counted as parts (the catalog holds 160,784 vendor models, 1.1.0, 5 December 2026). A saved circuit that
 names one still opens and runs as before.
 
 ### How Simulate runs vendor models
@@ -1354,7 +1355,8 @@ edits the same document you see, with the same operations as your own clicks.
 - **Generate report** (Ctrl+Shift+G) writes one self-contained HTML file that prints cleanly to PDF. See
   [Write a report](#write-a-report) below.
 - **Export SPICE netlist** (Ctrl+Alt+N) saves <name>.cir (parts without a SPICE equivalent are listed in a
-  comment). CLI: `bspice export-spice f.bsc -o out.cir`.
+  comment). CLI: `bspice export-spice f.bsc -o out.cir`. From 1.1.0 the file is the deck Simulate runs: a line the run leaves
+  out of model text (a `.control` block, for example) is a `* left out:` comment in it too.
   From 0.7.0 the export also writes comparators, the 555 and 556 timers, regulators of every kind, LDOs, supercapacitors,
   three-terminal capacitors, ferrite beads, crystals, resonators and varistors, with the datasheet fields they carry.
   Each one is checked against ngspice. From 0.8.0 the voltage-controlled switch exports with the engine's own smooth

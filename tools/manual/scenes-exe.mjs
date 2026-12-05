@@ -1,5 +1,6 @@
 // Scenes for capture-exe.mjs: DS = the 0.4.x docs-shots scenes (they replace capture.mjs scenes of the same name), NEW = 0.5.0 / 0.6.0.
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
 export function helpers(h) {
   const { ev: e, wait, sleep, run } = h;
@@ -318,5 +319,42 @@ export function NEW100(h) {
     }) },
     { name: 'gate-duty', steps: [...h.ex(TL494), warm(0.004), pause, wait(400)], clip: around('U1', 10, 7) },
     { name: 'empty-toolbar', steps: [e(() => window.__bsState.C.openDoc({ bsc: 1, name: 'untitled', parts: [], wires: [], labels: [], probes: [] })), wait(1200)], clip: clipSel('div.tool') },
+  ];
+}
+
+// 1.1.0: Help > Suggest a feature with one picture added, and library rows with the Unverified and Corrected from datasheet tags.
+export function NEW110(h) {
+  const { ev: e, wait, sleep, run, pause, clipSel } = h;
+  const PIC = 'docs/manual/img/live-look-new.jpg';
+  // README picture of the curve editor (the 1.0.0 picture was kept because that build drew a false W_PARAM_KEY tag on cbias)
+  const CAPDOC = {
+    bsc: 1, name: 'x7r-bias', sim: { dt: 1e-6, speed: 0.001, vRange: 6 },
+    parts: [
+      { id: 'V1', type: 'vdc', pins: [[10, 8], [10, 12]], p: { v: 5 } }, { id: 'R1', type: 'res', pins: [[16, 8], [20, 8]], p: { r: 1000 } },
+      { id: 'C1', type: 'cap', pins: [[26, 8], [26, 12]], p: { c: 1e-6, cbias: [[0, 1], [2, 0.82], [4, 0.58], [6, 0.4], [10, 0.22]] } },
+      { id: 'GND1', type: 'gnd', pins: [[10, 15]] }, { id: 'GND2', type: 'gnd', pins: [[26, 15]] },
+    ],
+    wires: [[10, 8, 16, 8], [20, 8, 26, 8], [10, 12, 10, 15], [26, 12, 26, 15]],
+    labels: [{ name: 'OUT', at: [23, 8] }], probes: [{ label: 'V OUT', kind: 'v', at: [23, 8] }],
+  };
+  const { select, warm } = h;
+  return [
+    { name: 'curve-editor', steps: [e(d => window.__bs.openDocJson(d, 'x7r.bsc'), CAPDOC), wait(1200), pause, select(['C1']), wait(900),
+      e(() => { const el = [...document.querySelectorAll('aside.side *')].find(x => x.children.length === 0 && x.textContent.includes('Capacitance against DC bias')); if (el) el.scrollIntoView({ block: 'start' }); }), wait(600)] },
+    { name: 'suggest-dialog', steps: [
+      e(() => window.__bs.openExamplePath('basics/rc-charge.bsc')), wait(1200), pause, run('help.suggest'), wait(900),
+      async p => {
+        await p.click('[data-testid="sg-what"]'); await p.keyboard.type('A Smith chart for the S-parameter plot');
+        await p.click('[data-testid="sg-why"]'); await p.keyboard.type('I match antennas and the Bode plot cannot show the impedance as a circle.');
+        const inp = await p.$('[data-testid="sg-file"]');
+        await inp.uploadFile(path.resolve(process.env.BS_REPO ?? '.', PIC));
+        await sleep(2500);
+      },
+    ], clip: p => p.evaluate(() => {
+      // the dialog from its top to the heading of the text that will be sent (the text itself carries the app's own version)
+      const d = document.querySelector('.dlg.report-problem').getBoundingClientRect(), l = document.querySelector('.dlg.report-problem .rp-label').getBoundingClientRect();
+      return { x: d.left, y: d.top, width: d.width, height: l.bottom - d.top + 12 };
+    }) },
+    { name: 'unverified-tags', steps: [pause, wait(300), async p => { await p.click('aside.lib input'); await p.keyboard.type('BAS16'); await sleep(2000); }], clip: clipSel('aside.lib', 0, 600) },
   ];
 }

@@ -11,7 +11,7 @@ These scripts build the printed manual and the in-app guide from one source, the
 | `capture.mjs` | Takes the manual's screenshots headless against a running UI (`vite preview`): 1600x1000 window, writes `docs/manual/img/<scene>.jpg` and `meta.json`. |
 | `guide.mjs` | `emitGuide()`: writes the in-app guide data (`guide.json`, WebP pictures) from the same chapter sources. |
 | `lib.mjs` | Shared helpers: A4 layout and CSS tokens, figures, tables, steps, notes, cross-references (`ref`), index marks and file writing. |
-| `scenes-exe.mjs` | The scene lists (`DS`, `NEW`, `NEW070`, `NEW080`, `NEW081`, `NEW090`, `NEW100`) that `capture-exe.mjs` runs, with their step helpers. |
+| `scenes-exe.mjs` | The scene lists (`DS`, `NEW`, `NEW070`, `NEW080`, `NEW081`, `NEW090`, `NEW100`, `NEW110`) that `capture-exe.mjs` runs, with their step helpers. |
 | `scenes030.mjs` | `makeScenes()`: scenes for tolerance and measurements, reference, energy view, probes, FFT readouts, Fit Y, wizard curves, key figures and the share dialog. |
 
 ## Folders

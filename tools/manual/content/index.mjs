@@ -28,8 +28,8 @@ import { calcDb } from './calc-db.mjs';
 import * as D from './devices.mjs';
 import * as R from './reference.mjs';
 
-export const VERSION = '1.0.0';
-export const DATE = '28 November 2026';
+export const VERSION = '1.1.0';
+export const DATE = '5 December 2026';
 export const FRONT = FRONT_PAGES;
 
 const ref = (key, extra = {}) => ({ kind: 'reference', ...extra, key });

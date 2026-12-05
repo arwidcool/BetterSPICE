@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { makeScenes } from './scenes030.mjs';
 import { connect } from '../qa/real-exe-lib.mjs';
-import { DS, NEW, NEW070, NEW080, NEW081, NEW090, NEW100 } from './scenes-exe.mjs';
+import { DS, NEW, NEW070, NEW080, NEW081, NEW090, NEW100, NEW110 } from './scenes-exe.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -453,9 +453,9 @@ async function main() {
   await sleep(3000);
   BASE = page.url().split('?')[0];
   const H_ = { ev, wait, sleep, ex, pause, run, key, dock, warm, analysis, clipSel, clipBox, HP, RC_DOC, select, outDir, menu, clickText, view, partXY, rightClickPart };
-  const ds = DS(H_), nw = NEW(H_), n7 = NEW070(H_), n8 = NEW080(H_), n81 = NEW081(H_), n90 = NEW090(H_), n100 = NEW100(H_);
+  const ds = DS(H_), nw = NEW(H_), n7 = NEW070(H_), n8 = NEW080(H_), n81 = NEW081(H_), n90 = NEW090(H_), n100 = NEW100(H_), n110 = NEW110(H_);
   const dsNames = new Set(ds.map(s => s.name));
-  const ALL = [...SCENES.filter(s => !dsNames.has(s.name)), ...ds, ...nw, ...n7, ...n8, ...n81, ...n90, ...n100];
+  const ALL = [...SCENES.filter(s => !dsNames.has(s.name)), ...ds, ...nw, ...n7, ...n8, ...n81, ...n90, ...n100, ...n110];
   const meta = { failed: [], taken: {} };
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));

@@ -203,7 +203,7 @@ ${tbl(['Topic', 'Rule'], [
 ${tbl(['Command', 'Options', 'What it does'], [
   ['<code>validate &lt;file|folder&gt;…</code>', '', 'Checks circuits without simulating: ground, floating nets, source loops, pins, parameters. A folder is searched for .bsc files. Exit 1 on any error.'],
   ['<code>op &lt;file&gt;</code>', '--out', 'DC operating point: net names, node voltages, pin currents and power per part.'],
-  ['<code>tran &lt;file&gt;</code>', '--stop, --max-step, --out', 'Transient. Defaults from the file\'s sim.simulate, max step stop/1000.'],
+  ['<code>tran &lt;file&gt;</code>', '--stop, --max-step, --probes, --out', 'Transient. Defaults from the file\'s sim.simulate, max step stop/1000. <code>--probes</code> takes signal names split at the commas outside brackets (<code>"V(OUT),@M1[rpm]"</code>) and keeps only those signals at every step, in a vendor-model (ngspice) run too (from 1.1.0).'],
   ['<code>ac &lt;file&gt;</code>', '--source, --fstart (1), --fstop (1 MHz), --ppd (20), --out', 'AC sweep: magnitude in dB and phase per signal, relative to a 1 V stimulus on the source.'],
   ['<code>dc &lt;file&gt;</code>', '--source, --start, --stop, --step, --out', 'DC sweep of a source.'],
   ['<code>render &lt;file&gt;</code>', '--png (required), --scale (20)', 'A PNG picture of the schematic.'],

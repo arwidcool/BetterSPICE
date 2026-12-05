@@ -2518,6 +2518,13 @@
    "menu": "Help"
   },
   {
+   "id": "help.suggest",
+   "label": "Suggest a feature…",
+   "hotkey": "",
+   "scope": "shell",
+   "menu": "Help"
+  },
+  {
    "id": "help.patch",
    "label": "Install patch file…",
    "hotkey": "",
