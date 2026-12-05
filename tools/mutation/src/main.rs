@@ -736,7 +736,7 @@ fn cmd_run(a: &Args) -> Result<(), String> {
             "{}: {}{} [build {:.0} s, verify {:.0} s{}]",
             row.id,
             row.status,
-            if row.kills.is_empty() { String::new() } else { format!(" by {}", row.kills.iter().take(6).cloned().collect::<Vec<_>>().join(", ")) },
+            if row.kills.is_empty() { String::new() } else { format!(" by {} unit(s): {}", row.kills.len(), row.kills.iter().take(6).map(|k| k.replace('|', " ")).collect::<Vec<_>>().join(", ")) },
             row.build_s,
             row.verify_s,
             if row.tests.is_empty() { String::new() } else { format!(", engine tests {}", row.tests) }
@@ -776,7 +776,9 @@ fn cmd_table_w(w: &Work, set: &[Mutant]) -> Result<(), String> {
         } else {
             invalid += 1;
         }
-        let by = if r.kills.len() > 4 { format!("{} and {} more", r.kills[..4].join(", "), r.kills.len() - 4) } else { r.kills.join(", ") };
+        // a unit is stored as `circuit|analysis`; a `|` would split the Markdown cell
+        let units: Vec<String> = r.kills.iter().map(|k| k.replace('|', " ")).collect();
+        let by = if units.len() > 4 { format!("{} and {} more", units[..4].join(", "), units.len() - 4) } else { units.join(", ") };
         md.push_str(&format!("| {} | {} | {} | {} | {} | {:.0} | {:.0} | {} |\n", r.id, r.class, r.status, by, r.moved, r.build_s, r.verify_s, r.tests));
     }
     md.push_str(&format!(
