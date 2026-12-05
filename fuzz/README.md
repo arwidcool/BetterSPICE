@@ -10,6 +10,8 @@ The night run of all six is `tools/test/fuzz_night.sh` (tier entry `fuzz-night` 
 | File or folder | What it holds |
 |---|---|
 | `Cargo.toml` | The fuzz package: libfuzzer-sys, the three crates under test (bs-engine, bs-import, bs-models) and one `[[bin]]` per target. |
+| `Cargo.lock` | Locked versions of the fuzz package, so a night run builds the same code as the smoke run. |
+| `fuzz_targets/` | The six targets, one `.rs` file each, listed below and in its own README. |
 | `.gitignore` | Keeps `target`, `corpus`, `artifacts` and `coverage` out of git. |
 | `fuzz_targets/model_parse.rs` | Target 1: the model and subckt parser of bs-models (`Library::load_text`, logical lines, model cards, subckt headers, parameters). |
 | `fuzz_targets/spice_netlist.rs` | Target 2: the SPICE netlist importer of bs-import, from the parsed deck to the finished circuit. |
@@ -17,4 +19,4 @@ The night run of all six is `tools/test/fuzz_night.sh` (tier entry `fuzz-night` 
 | `fuzz_targets/ltspice_asc.rs` | Target 4: the LTspice `.asc` importer and the `.asy` symbol reader. |
 | `fuzz_targets/zip_archive.rs` | Target 5: the zip reader (names, entry limit) and the archive importers (`.epro`). |
 | `fuzz_targets/kicad_sch.rs` | Target 6: the KiCad s-expression reader and the `.kicad_sch` importer. |
-| `seeds/<target>/` | Small starting inputs for each target, copied from `examples/`, `tests/compat`, `tests/fixtures/import`, `crates/bs-import/tests/fixtures`, `crates/bs-models/tests/fixtures/bench` and `library/raw-fix`, plus three hand-written netlists. The fuzzer reads them and writes its own finds to the corpus folder, never here. |
+| `seeds/` (one folder per target) | Small starting inputs for each target, copied from `examples/`, `tests/compat`, `tests/fixtures/import`, `crates/bs-import/tests/fixtures`, `crates/bs-models/tests/fixtures/bench` and `library/raw-fix`, plus three hand-written netlists. The fuzzer reads them and writes its own finds to the corpus folder, never here. |
