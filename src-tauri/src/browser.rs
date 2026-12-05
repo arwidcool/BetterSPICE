@@ -96,11 +96,14 @@ fn token() -> &'static str {
 }
 
 /// The token kept in the file `p`, or a new one kept there. Only the user can read the file (on Linux and macOS
-/// `std::fs::write` leaves it readable by every account): whoever has the token runs every app command.
+/// `std::fs::write` leaves it readable by every account): whoever has the token runs every app command. A file others
+/// could read (an older version wrote it so, or another account put it there) is not trusted: its token may be known,
+/// so a new one replaces it.
 fn token_at(p: &std::path::Path) -> String {
-    if let Some(t) = std::fs::read_to_string(p).ok().map(|t| t.trim().to_string()).filter(|t| t.len() >= 32 && t.chars().all(|c| c.is_ascii_hexdigit())) {
-        private_to_user(p); // a file an older version wrote
-        return t;
+    if private_to_user(p) {
+        if let Some(t) = std::fs::read_to_string(p).ok().map(|t| t.trim().to_string()).filter(|t| t.len() >= 32 && t.chars().all(|c| c.is_ascii_hexdigit())) {
+            return t;
+        }
     }
     let t = random_token();
     if let Err(e) = keep_token(p, &t) {
@@ -132,19 +135,16 @@ fn keep_token(p: &std::path::Path, t: &str) -> std::io::Result<()> {
     r
 }
 
-/// Take away the group's and others' access to `p` (Linux, macOS); Windows keeps the user's settings folder private.
-fn private_to_user(p: &std::path::Path) {
+/// Is the file `p` there with no access for the group or others (Linux, macOS)? Windows keeps the user's settings
+/// folder private.
+fn private_to_user(p: &std::path::Path) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        if std::fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) {
-            if let Err(e) = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600)) {
-                log!("BetterSPICE browser mode: cannot make {} private: {e}", p.display());
-            }
-        }
+        std::fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o077 == 0)
     }
     #[cfg(not(unix))]
-    let _ = p;
+    p.is_file()
 }
 
 fn url_for(port: u16) -> String {
@@ -694,7 +694,7 @@ mod tests {
     }
 
     /// Only the user can read the token: whoever has it runs every app command while browser mode runs. A file an
-    /// older version left readable by others is made private when it is read.
+    /// older version left readable by others (or another account put there) is replaced by a new token.
     #[cfg(unix)]
     #[test]
     fn the_token_file_is_private_to_the_user() {
@@ -708,8 +708,12 @@ mod tests {
         assert_eq!(mode(&p), 0o600, "token file");
         assert_eq!(mode(p.parent().unwrap()), 0o700, "token folder");
         assert_eq!(token_at(&p), t, "the token is kept");
+        // a file others could read (an older version wrote it so, or another account put it there): its token may be
+        // known, so a new one replaces it
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
-        assert_eq!(token_at(&p), t);
+        let t2 = token_at(&p);
+        assert_ne!(t2, t, "a token others could read is kept");
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), t2, "the new token is kept");
         assert_eq!(mode(&p), 0o600, "an older readable file");
         let _ = std::fs::remove_dir_all(&d);
     }
