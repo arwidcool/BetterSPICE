@@ -860,7 +860,7 @@ pub fn export_spice(bsc_json: &str) -> Result<String, JsValue> {
 }
 
 /// Faust program of an audio circuit (File -> Export Faust): `opts_json` holds the options of `bspice export-faust`
-/// (`{"method": "dk", "source": ["V1"], "output": ["OUT"], "controls": ["P1"], "sr": [48000], "iters": 8}`, every key
+/// (`{"method": "dk", "source": ["V1"], "outputs": ["OUT"], "controls": ["P1"], "sr": [48000], "iters": 8}`, every key
 /// optional, bs_engine::export_faust::FaustOpts::from_json). Returns `{text, method, notes, controls}`. Throws
 /// EngineError when the circuit does not load or cannot be exported.
 #[cfg(feature = "engine")]

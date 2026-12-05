@@ -11,7 +11,7 @@ notes that say what the circuit does and what to try.
   circuits.
 - `_src/` holds the generators of the examples (see [_src/README.md](_src/README.md)).
 - A `<name>.faust.json` next to a circuit changes what `bspice verify-faust` checks of its Faust export (inputs,
-  outputs, tolerance, or a reason to skip it); see [FAUST_EXPORT.md](../docs/FAUST_EXPORT.md).
+  outputs, tolerance, or a reason to skip it). See [FAUST_EXPORT.md](../docs/FAUST_EXPORT.md).
 
 `tools/validate-examples/build-examples.mjs` checks every circuit and copies the result to `ui/public/examples/`, which
 is the copy the app loads. Edit the circuits here, not there. The tier runner also runs `bspice verify` on the examples

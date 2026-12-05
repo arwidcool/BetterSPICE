@@ -47,8 +47,8 @@ goes to stdout as a JSON line and the command exits with 1. `bspice verify-faust
   sample rates. Its notes show under the program. Export .dsp saves `<name>.dsp` (a download in the browser), Copy
   puts the text on the clipboard. Sheets are flattened first, as for the SPICE netlist. The desktop app and the
   browser both run the export in the WASM engine (`exportFaust`, `faustInterface`).
-- The MCP tool **`export_faust`** takes the options of the command as JSON (`source`, `output` and `controls` as
-  lists, `method`, `sr`, `iters`, `fmax`) and returns `{text, method, notes, controls}`; `out` also writes the file.
+- The MCP tool **`export_faust`** takes the options of the command as JSON (`source`, `outputs` and `controls` as
+  lists (`outputs` is the command's `--output`), `method`, `sr`, `iters`, `fmax`) and returns `{text, method, notes, controls}`; `out` also writes the file.
   `bspice mcp` computes it itself, on the window's document when the app runs (`get_engine_input`), else on the
   headless one. `bspice app export-faust` calls it from a shell.
 

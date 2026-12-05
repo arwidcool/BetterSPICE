@@ -69,7 +69,7 @@ export function ExportFaust() {
   const opts = (): FaustOptions => {
     const o: FaustOptions = { method, sourceName: `${base}.bsc` };
     if (inputs.length) o.source = inputs;
-    if (outputs.length) o.output = outputs;
+    if (outputs.length) o.outputs = outputs;
     if (effective === 'dk') {
       if (!same(live, liveable)) o.controls = live.length ? live : 'none';
       if (rates.length && !same(rates, DEFAULT_RATES.map(String))) o.sr = rates.map(Number).sort((a, b) => a - b);
@@ -129,7 +129,7 @@ export function ExportFaust() {
             {prog && prog.notes.length > 0 && <ul class="fx-notes">{prog.notes.map((d, i) => <li key={i}>{d.message}{d.fix ? ` ${d.fix}` : ''}</li>)}</ul>}
           </div>
         </div>
-        <div class="dlg-f"><span>Sos is the small-signal response; dk keeps diodes, transistors and pots as in the circuit.</span><span class="grow" /><button class="btn2" onClick={closeDialog}>Cancel</button><button class="btn2" disabled={!prog} onClick={copy}>Copy</button><button class="btn2 pri" disabled={!prog} onClick={save}>Export .dsp</button></div>
+        <div class="dlg-f"><span>Sos is the small-signal response. Dk keeps diodes, transistors and pots as in the circuit.</span><span class="grow" /><button class="btn2" onClick={closeDialog}>Cancel</button><button class="btn2" disabled={!prog} onClick={copy}>Copy</button><button class="btn2 pri" disabled={!prog} onClick={save}>Export .dsp</button></div>
       </div>
     </div>
   );

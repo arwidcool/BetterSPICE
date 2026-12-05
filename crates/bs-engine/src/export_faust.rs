@@ -62,7 +62,7 @@ pub struct FaustOpts {
 
 impl FaustOpts {
     /// The options as JSON, the same keys as `bspice export-faust`'s (the WASM `exportFaust`, the MCP `export_faust`):
-    /// `source` and `output` (a list, or a string `"V1,V2"`), `method` (`auto`, `sos`, `dk`), `sr` (a rate or a list),
+    /// `source` and `outputs` (a list, or a string `"V1,V2"`; `output` is taken too, as the command's `--output`), `method` (`auto`, `sos`, `dk`), `sr` (a rate or a list),
     /// `iters`, `controls` (a list of part ids, or `"none"`; absent takes every control the dk program can make live),
     /// `fmax`, `sourceName` (the file name for the header). Unknown keys are refused.
     pub fn from_json(v: &serde_json::Value) -> Result<FaustOpts, Vec<Diag>> {
@@ -73,8 +73,8 @@ impl FaustOpts {
             _ => return Err(err("The Faust export options are not a JSON object.", "Pass an object such as {\"method\": \"dk\"}.")),
         };
         for k in o.keys() {
-            if !["source", "output", "method", "sr", "iters", "controls", "fmax", "sourceName", "out"].contains(&k.as_str()) {
-                return Err(err(format!("`{k}` is not a Faust export option."), "Use source, output, method, sr, iters, controls, fmax."));
+            if !["source", "outputs", "output", "method", "sr", "iters", "controls", "fmax", "sourceName", "out"].contains(&k.as_str()) {
+                return Err(err(format!("`{k}` is not a Faust export option."), "Use source, outputs, method, sr, iters, controls, fmax."));
             }
         }
         let list = |k: &str| -> Result<Vec<String>, Vec<Diag>> {
@@ -120,7 +120,7 @@ impl FaustOpts {
         };
         Ok(FaustOpts {
             inputs: list("source")?,
-            outputs: list("output")?,
+            outputs: if o.contains_key("outputs") { list("outputs")? } else { list("output")? },
             fmax,
             source_name: o.get("sourceName").and_then(|x| x.as_str()).map(|s| s.to_string()),
             method,
@@ -279,7 +279,7 @@ fn split_controls(c: &Circuit, io: &Interface, o: &FaustOpts) -> Result<(Vec<Con
             match io.controls.iter().find(|k| k.part == *n) {
                 None => return Err(err(format!("{n} is not a control of the circuit."), "Name a pot, or a part with a slider range (bspice export-faust --list shows them).")),
                 Some(k) if !live_capable(c, k) => {
-                    return Err(err(format!("{n}.{} cannot be a live control: the dk method makes pot positions and plain resistances live.", k.key), "Leave it out of --controls; it stays at its value in the file."))
+                    return Err(err(format!("{n}.{} cannot be a live control: the dk method makes pot positions and plain resistances live.", k.key), "Leave it out of --controls, and it stays at its value in the file."))
                 }
                 _ => {}
             }
@@ -537,7 +537,7 @@ fn to_faust_dk(c: &Circuit, o: &FaustOpts, inputs: &[String], outputs: &[String]
         notes.push(Diag::warning(
             codes::W_FAUST,
             format!("{} {} set by nonlinear parts only and {} held to ground by 1e-12 S.", m.gmin_nodes.join(", "), plural(m.gmin_nodes.len(), "is", "are"), plural(m.gmin_nodes.len(), "is", "are")),
-            "Add a resistor from that node to ground or to a rail.",
+            "Add a resistor between that node and ground or a rail.",
         ));
     }
     if !frozen.is_empty() {

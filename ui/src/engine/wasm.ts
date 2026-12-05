@@ -562,7 +562,7 @@ export async function exportSpiceNetlist(doc: BscDoc): Promise<{ text: string; l
 export interface FaustPort { name: string; why: string; default: boolean }
 export interface FaustControl { part: string; key: string; value: number; min: number; max: number; log: boolean; kind: string; taper?: string; live: boolean }
 export interface FaustInterface { inputs: FaustPort[]; outputs: FaustPort[]; controls: FaustControl[]; linearized: string[]; ports: string[]; method: 'sos' | 'dk' }
-export interface FaustOptions { source?: string[]; output?: string[]; method?: 'auto' | 'sos' | 'dk'; sr?: number[]; controls?: string[] | 'none'; sourceName?: string }
+export interface FaustOptions { source?: string[]; outputs?: string[]; method?: 'auto' | 'sos' | 'dk'; sr?: number[]; controls?: string[] | 'none'; sourceName?: string }
 export interface FaustProgram { text: string; method: 'sos' | 'dk'; notes: Diag[]; controls: string[] }
 
 function faustModule(m: any, fn: 'exportFaust' | 'faustInterface') {

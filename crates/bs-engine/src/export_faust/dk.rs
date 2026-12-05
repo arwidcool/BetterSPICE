@@ -1647,7 +1647,7 @@ impl DkModel {
         let nr = self.vres.len();
         if nr > 0 {
             let wb = |s: &DkMats| s.wb.clone().expect("Woodbury factors in every set");
-            let _ = writeln!(t, "// live controls (sliders); their default is the value in the circuit file");
+            let _ = writeln!(t, "// live controls (sliders), each starting at its value in the circuit file");
             for (ci, ct) in self.controls.iter().enumerate() {
                 let (step, meta) = if ct.key == "pos" { (0.001, String::new()) } else { ((ct.max - ct.min) / 1000.0, format!(" [unit:ohm]{}", if ct.log && ct.min > 0.0 { " [scale:log]" } else { "" })) };
                 let _ = writeln!(t, "ctl{ci} = hslider(\"{}{meta}\", {}, {}, {}, {});", super::quoted(&ct.part), super::fnum(ct.value), super::fnum(ct.min), super::fnum(ct.max), super::fnum(step));

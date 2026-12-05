@@ -132,7 +132,7 @@ const TOOLS = [
   ['place_part', 'partRef, at, rot, mirror, id, p', 'Places a part from My parts or the library (app only).'], ['symbols_list', 'builtin', 'The symbols, and optionally the built-in ones.'],
   ['list_examples', 'query, category, offset, limit', 'The example circuits.'], ['open_example', 'path or name, newTab', 'Opens an example as an unsaved copy, in a new tab unless the current one is empty.'],
   ['import_file', 'path or name and base64, flat, addSupplies, open', 'Imports a KiCad or EasyEDA Pro file.'],
-  ['get_report', 'out, fftProbe, maxChars', 'Writes the HTML report and returns its text.'], ['verify_circuit', '', 'Compares the engine with ngspice on this circuit.'], ['export_faust', 'method, source, output, controls, sr, out', 'Writes the circuit as a Faust program (.dsp).'],
+  ['get_report', 'out, fftProbe, maxChars', 'Writes the HTML report and returns its text.'], ['verify_circuit', '', 'Compares the engine with ngspice on this circuit.'], ['export_faust', 'method, source, outputs, controls, sr, out', 'Writes the circuit as a Faust program (.dsp).'],
   ['get_events', '', 'Events since the last call: edits, selection, view, simulation state, diagnostics, activity.'],
 ];
 export const agents = () => `
