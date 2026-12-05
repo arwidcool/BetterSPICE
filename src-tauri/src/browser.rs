@@ -92,20 +92,59 @@ fn random_token() -> String {
 /// The token of this install (created on first use).
 fn token() -> &'static str {
     static T: OnceLock<String> = OnceLock::new();
-    T.get_or_init(|| {
-        let p = token_path();
-        if let Some(t) = std::fs::read_to_string(&p).ok().map(|t| t.trim().to_string()).filter(|t| t.len() >= 32 && t.chars().all(|c| c.is_ascii_hexdigit())) {
-            return t;
+    T.get_or_init(|| token_at(&token_path()))
+}
+
+/// The token kept in the file `p`, or a new one kept there. Only the user can read the file (on Linux and macOS
+/// `std::fs::write` leaves it readable by every account): whoever has the token runs every app command.
+fn token_at(p: &std::path::Path) -> String {
+    if let Some(t) = std::fs::read_to_string(p).ok().map(|t| t.trim().to_string()).filter(|t| t.len() >= 32 && t.chars().all(|c| c.is_ascii_hexdigit())) {
+        private_to_user(p); // a file an older version wrote
+        return t;
+    }
+    let t = random_token();
+    if let Err(e) = keep_token(p, &t) {
+        log!("BetterSPICE browser mode: cannot keep the token in {}: {e} (a new one each start)", p.display());
+    }
+    t
+}
+
+/// Write the token to a new file that is private from the start (mode 0600 in a 0700 folder it creates), then move it
+/// over `p`, so there is no moment the token is readable by others.
+fn keep_token(p: &std::path::Path, t: &str) -> std::io::Result<()> {
+    if let Some(d) = p.parent() {
+        let mut b = std::fs::DirBuilder::new();
+        b.recursive(true);
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+        b.create(d)?;
+    }
+    let tmp = p.with_extension(format!("new{}", std::process::id()));
+    let _ = std::fs::remove_file(&tmp);
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    let r = o.open(&tmp).and_then(|mut f| f.write_all(t.as_bytes())).and_then(|()| std::fs::rename(&tmp, p));
+    if r.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    r
+}
+
+/// Take away the group's and others' access to `p` (Linux, macOS); Windows keeps the user's settings folder private.
+fn private_to_user(p: &std::path::Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if std::fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) {
+            if let Err(e) = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o600)) {
+                log!("BetterSPICE browser mode: cannot make {} private: {e}", p.display());
+            }
         }
-        let t = random_token();
-        if let Some(d) = p.parent() {
-            let _ = std::fs::create_dir_all(d);
-        }
-        if let Err(e) = std::fs::write(&p, &t) {
-            log!("BetterSPICE browser mode: cannot keep the token in {}: {e} (a new one each start)", p.display());
-        }
-        t
-    })
+    }
+    #[cfg(not(unix))]
+    let _ = p;
 }
 
 fn url_for(port: u16) -> String {
@@ -652,6 +691,27 @@ mod tests {
         assert_eq!(t.len(), 64);
         assert!(t.chars().all(|c| c.is_ascii_hexdigit()));
         assert_ne!(t, random_token());
+    }
+
+    /// Only the user can read the token: whoever has it runs every app command while browser mode runs. A file an
+    /// older version left readable by others is made private when it is read.
+    #[cfg(unix)]
+    #[test]
+    fn the_token_file_is_private_to_the_user() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = std::env::temp_dir().join(format!("bs-browser-token-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let p = d.join("config").join("browser-token");
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let t = token_at(&p);
+        assert_eq!(t.len(), 64);
+        assert_eq!(mode(&p), 0o600, "token file");
+        assert_eq!(mode(p.parent().unwrap()), 0o700, "token folder");
+        assert_eq!(token_at(&p), t, "the token is kept");
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(token_at(&p), t);
+        assert_eq!(mode(&p), 0o600, "an older readable file");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
