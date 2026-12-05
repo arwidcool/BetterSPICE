@@ -19,7 +19,7 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
   note ITEM|- --agent NAME --note TEXT              a note on an item, or a general note with -
   decision D# --state open|asked|decided [--answer TEXT] [--agent NAME]
   rule RL-x.yy --state adopted|later|rejected|open [--note TEXT] [--agent NAME]
-  release ITEM 1.0.1|1.0.2|later|none [--agent NAME]
+  release ITEM 1.1.0|1.2.0|later|none [--agent NAME]
   lead S-# --state todo|doing|proving|done [--agent NAME]   state of a private lead (one line only, never details)
   plan-start YYYY-MM-DD [--agent NAME]              day 1 of the plan
   status                                            a short summary
@@ -576,8 +576,8 @@ def parser():
 
 def main(argv=None):
     a = parser().parse_args(argv)
-    if getattr(a, '_rel', False) and a.release not in ('1.0.1', '1.0.2', 'later', 'none'):
-        print('tracker.py: release must be 1.0.1, 1.0.2, later or none', file=sys.stderr)
+    if getattr(a, '_rel', False) and a.release not in ('1.1.0', '1.2.0', 'later', 'none'):
+        print('tracker.py: release must be 1.1.0, 1.2.0, later or none (no 1.0.x patch releases unless the owner calls a big bug)', file=sys.stderr)
         return 2
     path = data_file()
     try:
