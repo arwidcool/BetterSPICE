@@ -20,29 +20,10 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 export { waveStats, type WaveStats } from './wave-stats';
 import { waveStats } from './wave-stats';
 import { bypassOf } from '@/editor/bypass';
+import { plotSvg, traceColour } from './plot-svg';
 /** The circuit temperature (sim.temp, °C) when the circuit sets one. */
 const circuitTemp = (): number | null => { const t = (C.root.peek().sim as { temp?: unknown } | undefined)?.temp; const n = typeof t === 'number' ? t : typeof t === 'string' ? parseFloat(t) : NaN; return isFinite(n) ? n : null; };
 
-function plotSvg(t: ArrayLike<number>, s: Series, colour: string): string {
-  const W = 760, H = 180, n = t.length;
-  if (n < 2) return '';
-  let lo = Infinity, hi = -Infinity;
-  for (let i = 0; i < n; i++) { const x = s.values[i]; if (isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } }
-  if (!(hi > lo)) { hi = lo + 1; lo -= 1; }
-  const t0 = t[0], t1 = t[n - 1], step = Math.max(1, Math.floor(n / 1500));
-  const X = (x: number) => 50 + ((x - t0) / (t1 - t0 || 1)) * (W - 60), Y = (y: number) => 10 + (1 - (y - lo) / (hi - lo)) * (H - 34);
-  let d = '', pen = false;
-  // a gap (NaN sample) lifts the pen: "NaN" in a path makes the whole trace invalid
-  for (let i = 0; i < n; i += step) {
-    const y = s.values[i];
-    if (!isFinite(y) || !isFinite(t[i])) { pen = false; continue; }
-    d += (pen ? 'L' : 'M') + X(t[i]).toFixed(1) + ' ' + Y(y).toFixed(1); pen = true;
-  }
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><rect x="50" y="10" width="${W - 60}" height="${H - 34}" fill="none" stroke="#ccc"/>`
-    + `<text x="44" y="16" text-anchor="end">${esc(eng(hi, s.unit))}</text><text x="44" y="${H - 24}" text-anchor="end">${esc(eng(lo, s.unit))}</text>`
-    + `<text x="50" y="${H - 6}">${esc(eng(t0, 's'))}</text><text x="${W - 10}" y="${H - 6}" text-anchor="end">${esc(eng(t1, 's'))}</text>`
-    + `<path d="${d}" fill="none" stroke="${colour}" stroke-width="1.5"/></svg>`;
-}
 
 /** The picture of the top sheet; '' inside a child sheet (the export draws the open sheet, not the whole circuit). */
 function schematicSvg(): string {
@@ -108,7 +89,6 @@ async function makeReport(choice: ReportChoice) {
   const [ro, rt] = await Promise.allSettled([want('parts') ? runAnalysis('op', {}, tran) : none, want('tran') ? runAnalysis('tran', tran, tran) : none]);
   if (ro.status === 'fulfilled') { if (ro.value && ro.value.kind === 'op') op = ro.value.op.rows; } else errors.push(`Operating point: ${(ro.reason as Error).message}`);
   if (rt.status === 'fulfilled') { if (rt.value && rt.value.kind === 'tran') wave = { t: rt.value.waves.t, series: rt.value.waves.series }; } else errors.push(`Transient: ${(rt.reason as Error).message}`);
-  const colours = ['#C9A400', '#15803D', '#BA4E00', '#1D4ED8', '#6D28D9', '#B91C1C'];
   const svg = schematicSvg();
   const partRows = engineDoc().parts.filter(p => p.type !== 'gnd').map(p => {
     const params = Object.entries(p.p ?? {}).filter(([k, v]) => k !== 'code' && typeof v !== 'object').map(([k, v]) => `${k} = ${typeof v === 'number' ? eng(v, '') : String(v)}`).join(', ');
@@ -122,8 +102,7 @@ async function makeReport(choice: ReportChoice) {
     const cells = [['min', st.min], ['max', st.max], ['mean', st.mean], ['RMS', st.rms], ['p-p', st.pp], ['ripple (last 20 %)', st.ripple]].map(([k, v]) => `<td>${k}<br><b>${esc(eng(v as number, s.unit))}</b></td>`).join('')
       + `<td>frequency<br><b>${isFinite(st.freq) ? esc(eng(st.freq, 'Hz')) : '–'}</b></td><td>rise 10–90 %<br><b>${isFinite(st.rise) ? esc(eng(st.rise, 's')) : '–'}</b></td>`;
     // the probe's own name and colour (engine/probeName.ts), in the report's printable shade of that trace colour
-    const tr = /^var\(--tr(\d)\)$/.exec(s.color ?? ''), col = tr ? colours[(+tr[1] - 1) % colours.length] : s.color && !s.color.startsWith('var(') ? s.color : colours[i % colours.length];
-    return `<h3>${esc(shownName(s.name, C.root.peek().probes))}</h3>${plotSvg(wave!.t, s, col)}<table class="m"><tr>${cells}</tr></table>`;
+    return `<h3>${esc(shownName(s.name, C.root.peek().probes))}</h3>${plotSvg(wave!.t, s, traceColour(s, i))}<table class="m"><tr>${cells}</tr></table>`;
   }).join('') || '<p class="muted">No probes in this circuit: place probes (P) to include their waveforms.</p>' : '<p>No transient result.</p>';
   const dg = diags.peek();
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(d.name)} · BetterSPICE report</title>

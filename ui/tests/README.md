@@ -180,6 +180,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `references.test.mjs` | Several kept reference runs in the Analysis view: names, colours and dropping the oldest. |
 | `reopen-identical.test.mjs` | A file reopened and saved again is byte-identical to what was saved, wires included. |
 | `report-options.test.mjs` | File > Generate report: section order, what the session has run, and the options given to the builder. |
+| `report-plot-svg.test.mjs` | The browser report's waveform plot keeps a probe's colour and unit from the file inside their own attribute and text. |
 | `report-problem.test.mjs` | Help > Report a problem and the update-check switch: diagnostics hold no circuit content unless ticked. |
 | `report-send.test.mjs` | Report Send: the body holds only what the dialog shows, optional boxes start off and only Send sends. |
 | `report-stats.test.mjs` | Report waveform statistics: mean and RMS are time-weighted on uneven steps. |
