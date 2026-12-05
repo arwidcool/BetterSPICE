@@ -33,6 +33,7 @@ These scripts build and maintain the model catalog that the library panel reads 
 | `datasheet-figures.json` | The datasheet column of the Key figures section: figures per part with how each row was obtained. |
 | `datasheet-mismatch.json` | Records of models whose figures lie outside the datasheet by the documented threshold. |
 | `datasheet_check.py` | Turns the datasheet check results (one JSON per checked part) into `datasheet-check.json` of the catalog, keyed by model id. |
+| `dsfix_apply.py` | Points each datasheet-corrected part's catalog entry at its copy in `library/raw-fix/dsfix/<vendor>/<MPN>.lib`, keeps the vendor original in `entry.original` and the correction in `entry.dsfix`. Runs after `index.py` and before `datasheet_check.py`. |
 | `datasheet_figures.py` | Builds `datasheet-figures.json` and mirrors it to `ui/src/panels/library/datasheet-figures.json`. |
 | `datasheet_mismatch.py` | Validates `datasheet-mismatch.json` and mirrors it to `ui/src/panels/library/datasheet-mismatch.json`. |
 | `dedupe_apply.py` | Applies a plan that merges catalog entries of the same part under different names, re-verifying every merge, through the alias flow. |
