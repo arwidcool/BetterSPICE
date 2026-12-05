@@ -1149,7 +1149,8 @@ function checkOp(op: Op) {
     case 'label': need(isName(o.name), 'label needs a name', o.name); needPt(o.at, 'label.at'); break;
     case 'power': if (o.net !== undefined) need(isName(o.net), 'power.net must be a net name', o.net); needPt(o.at, 'power.at'); if (o.v !== undefined && o.v !== null) needVolts(o.v, 'power.v'); break;
     case 'global': case 'port': need(isName(o.name), `${op.op} needs a name`, o.name); needPt(o.at, `${op.op}.at`); break;
-    case 'sheet': need(!!o.sheet && isName(o.sheet.name), 'sheet needs a name', o.sheet); needPt(o.sheet.at, 'sheet.at'); if (o.sheet.size !== undefined) needPt(o.sheet.size, 'sheet.size'); break;
+    case 'sheet': need(!!o.sheet && isName(o.sheet.name), 'sheet needs a name', o.sheet); needPt(o.sheet.at, 'sheet.at');
+      need(o.sheet.id === undefined || (typeof o.sheet.id === 'string' && !/[\\/:]/.test(o.sheet.id)), 'sheet.id must be letters and digits (S1), without a slash, colon or backslash', o.sheet.id); if (o.sheet.size !== undefined) needPt(o.sheet.size, 'sheet.size'); break;
     case 'busEntry': needPt(o.at, 'busEntry.at'); needPt(o.to, 'busEntry.to'); break;
     case 'bypass':
       need(Array.isArray(o.ids) && o.ids.length > 0 && o.ids.every((x: unknown) => typeof x === 'string'), 'bypass needs ids: the part ids', o.ids);

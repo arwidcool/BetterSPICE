@@ -65,6 +65,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `file-watch-event.test.mjs` | A late change event of a file watched before is ignored, and file name matching ignores case and slash direction. |
 | `fit.test.mjs` | Vertical fit to the visible time window shared by the Analysis plot and the paused scope. |
 | `flatnames.test.mjs` | Names that look like hierarchy paths stay apart in the flat document and agree with the CLI's flattening. |
+| `flatten-sheet-id.test.mjs` | A sheet id with a slash, colon or backslash is left out of the app's flat circuit, as bs-engine's hier.rs leaves it out, and the sheet op refuses one (else "A/B" and B inside A shared parts and nets). |
 | `fuse-label.test.mjs` | A fuse's value label and its double-click edit the same quantity (rating, opening temperature or trip current). |
 | `fuse-pop.test.mjs` | A blown fuse, tripped breaker or tripped PPTC draws open with its word and a flash, in the editor and the JS engine. |
 | `geometry-big-graphic.test.mjs` | A huge circle, long line or diagonal wire does not slow label placement, and labels still clear big graphics. |

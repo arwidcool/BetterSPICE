@@ -57,7 +57,8 @@ async function exportNetlist() {
   const fl = hasSheets(r) ? flatten(r) : null;
   const d = fl ? fl.doc : withAuxLabels(r);
   // sheets whose contents are not loaded (a file that was never opened) are missing from the netlist: say so
-  const gone = fl?.missing.length ? ` · sheet${fl.missing.length > 1 ? 's' : ''} ${fl.missing.join(', ')} not loaded, left out` : '';
+  const gone = (fl?.missing.length ? ` · sheet${fl.missing.length > 1 ? 's' : ''} ${fl.missing.join(', ')} not loaded, left out` : '')
+    + (fl?.refused.length ? ` · sheet id${fl.refused.length > 1 ? 's' : ''} ${fl.refused.join(', ')} with a slash, colon or backslash, left out` : '');
   const name = (docTitle.value || r.name || 'circuit').replace(/\.bsc$/i, '').replace(/[\\/:*?"<>|]+/g, '_') + '.cir';
   try {
     const { exportSpiceNetlist, notExported } = await import('@/engine/wasm');

@@ -20,7 +20,7 @@ import { nativeBase } from '../engine/live/native';
 import { browserLiveBase } from '@/shell/browserMode';
 import { isDesktop } from '../agent/desktop';
 import { PARK_MAX, type CoreInfo, type FrameMsg, type FromCore, type LiveQuality, type SamplerSpec, type SnapMsg, type SnapsMsg, type ToCore } from '../engine/live/protocol';
-import { doc, root, sheetPath, docDiags, topology, onChange, applyOps, activeDoc, docs, tool, setTool, type Author } from './circuit';
+import { doc, root, sheetPath, docDiags, topology, onChange, applyOps, activeDoc, docs, tool, setTool, pushDocDiag, type Author } from './circuit';
 import { flatten, hasSheets, pathPrefix, withAuxLabels, type FlatResult } from '../editor/flatten';
 import { digitalReset, digitalRow, digitalEdges, digitalPoints, digitalTick, digital, logicNetSpecs, digitalNetEdges, type DigitalState } from '../logic/digital';
 import { pushConsole, showToast, viewMode } from './ui';
@@ -204,10 +204,21 @@ let flatIndex = new Map<string, number>();
 function engineInput(r: BscDoc): BscDoc {
   if (hasSheets(r)) {
     flat = flatten(r);
+    refusedSheets(flat.refused);
     flatIndex = new Map(flat.doc.parts.map((p, i) => [p.id, i]));
     engineDoc = flat.doc;
-  } else { flat = null; engineDoc = withAuxLabels(r); }
+  } else { flat = null; engineDoc = withAuxLabels(r); refusedSheets([]); }
   return engineDoc;
+}
+
+/** A sheet whose id would read as a path is left out of the flat circuit, as bs-engine refuses it (hier.rs): the
+ *  diagnostic says so while it lasts. */
+function refusedSheets(ids: string[]) {
+  const said = (m: string) => m.startsWith('Sheet id "') && m.endsWith('left out of the simulation.');
+  const msgs = ids.map(id => `Sheet id "${id}" holds a slash, colon or backslash: the sheet is left out of the simulation.`);
+  const old = docDiags.peek().filter(d => d.code === 'E_MODEL' && said(d.message));
+  if (old.some(d => !msgs.includes(d.message))) docDiags.value = docDiags.peek().filter(d => !(d.code === 'E_MODEL' && said(d.message) && !msgs.includes(d.message)));
+  for (const message of msgs) if (!old.some(d => d.message === message)) pushDocDiag({ severity: 'error', code: 'E_MODEL', message, fix: 'Give the sheet an id of letters and digits (S1).', parts: [], at: [], time: null, source: 'editor' });
 }
 
 /** Mirror of the engine's latest frame (raw, engine doc order); arrays persist until the topology changes. */

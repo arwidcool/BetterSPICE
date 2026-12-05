@@ -77,6 +77,9 @@ export interface FlatResult {
   offsets: Map<string, Pt>;
   /** sheets without a loaded document (their contents are missing from the flat doc) */
   missing: string[];
+  /** sheets left out because their id holds a slash, colon or backslash (as bs-engine's hier.rs refuses them): the id is
+   *  a path element of every name inside, so "A/B" at the root and B inside A would share parts and nets */
+  refused: string[];
 }
 
 const BLOCK = 4000; // grid units between instance coordinate blocks
@@ -92,7 +95,7 @@ export function flatName(n: string): string { return n.trim().replace(/[\\/:]/g,
 export function flatten(root: BscDoc): FlatResult {
   const out: BscDoc = { ...root, parts: [], wires: [], labels: [], probes: [], power: [], globals: [], graphics: [], sheets: [], ports: [] };
   const offsets = new Map<string, Pt>();
-  const missing: string[] = [];
+  const missing: string[] = [], refused: string[] = [];
   let block = 0;
   const walk = (d: BscDoc, prefix: string, off: Pt, pinNames: string[] = []) => {
     offsets.set(prefix, off);
@@ -132,6 +135,7 @@ export function flatten(root: BscDoc): FlatResult {
     for (const pr of d.probes) out.probes.push({ ...pr, label: prefix + pr.label, ...(pr.at ? { at: P(pr.at) } : {}), ...(pr.ref ? { ref: P(pr.ref) } : {}), ...(pr.part ? { part: prefix + pr.part } : {}) });
     for (const sh of d.sheets || []) {
       const cp = prefix + sh.id + '/';
+      if (/[\\/:]/.test(sh.id)) { refused.push(cp.slice(0, -1)); continue; }
       for (const sp of sh.pins || []) out.labels.push({ name: cp.slice(0, -1) + ':' + flatName(sp.name), at: P(sheetPinAt(sh, sp)) });
       const child = sheetDoc(sh);
       if (!child) { missing.push(cp.slice(0, -1)); continue; }
@@ -140,7 +144,7 @@ export function flatten(root: BscDoc): FlatResult {
     }
   };
   walk(root, '', [0, 0]);
-  return { doc: out, offsets, missing };
+  return { doc: out, offsets, missing, refused };
 }
 
 /** Map a flat frame point key for a point (x, y) of the sheet with prefix. */
