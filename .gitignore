@@ -63,3 +63,6 @@ dist-web/
 
 # local release settings (paths only, no secrets)
 /scripts/release/release.env
+
+# retired-entry journal: full copies kept for restore only, too big for git
+/library/broken/audit/journal/

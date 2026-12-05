@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28T14:38:13Z",
+  "generated": "2026-12-05T05:39:57Z",
   "kinds": {
     "comparator": {
       "counts": {
@@ -19,13 +19,13 @@
       "counts": {
         "broken": 5,
         "class:accurate-only": 6,
-        "class:approx": 1435,
-        "class:exact": 4279,
+        "class:approx": 1434,
+        "class:exact": 4280,
         "converted": 480,
-        "engine:fail": 239,
-        "engine:pass": 4180,
+        "engine:fail": 238,
+        "engine:pass": 4181,
         "exact:fail": 196,
-        "exact:pass": 4083,
+        "exact:pass": 4084,
         "fit": 1295,
         "total": 7248,
         "works": 6763

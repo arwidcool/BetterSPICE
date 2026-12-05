@@ -1,0 +1,71 @@
+{
+ "kind": "schottky",
+ "generated": "2026-11-07T03:10:05Z",
+ "count": 4,
+ "entries": [
+  {
+   "id": "b658651878a95765",
+   "mpn": "DSSCLAMP",
+   "kind": "schottky",
+   "maker": "Texas Instruments",
+   "source": "raw",
+   "file": "ti-pspice/SLUM430/TPS40425_TRANS.lib",
+   "line": 2665,
+   "at": "ti-pspice/SLUM430/TPS40425_TRANS.lib:2665",
+   "status": "audit",
+   "reason": "Vf(1mA) 0.65 V / Vf(10mA) 0.71 V is not a schottky forward voltage (Vf(1mA) <= 0.65 V, Vf(1A) >= 0.1 V)",
+   "tried": "every copy contradicts the part's datasheet values; looked for a running copy that matches the datasheet among all copies of the part number",
+   "agent": "A",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "schottky.json"
+  },
+  {
+   "id": "2aeba3d0de1c5344",
+   "mpn": "DSSCLAMP",
+   "kind": "schottky",
+   "maker": "Texas Instruments",
+   "source": "raw",
+   "file": "ti-pspice/SLUM560/TPS40400_PSPICE_TRANS/TPS40400_TRANS.LIB",
+   "line": 1116,
+   "at": "ti-pspice/SLUM560/TPS40400_PSPICE_TRANS/TPS40400_TRANS.LIB:1116",
+   "status": "audit",
+   "reason": "Vf(1mA) 0.00 V / Vf(10mA) 0.00 V is not a schottky forward voltage (Vf(1mA) <= 0.65 V, Vf(1A) >= 0.1 V)",
+   "tried": "every copy contradicts the part's datasheet values; looked for a running copy that matches the datasheet among all copies of the part number",
+   "agent": "A",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "schottky.json"
+  },
+  {
+   "id": "e1ad40b77a5dd973",
+   "mpn": "SS12,13,14",
+   "kind": "schottky",
+   "maker": null,
+   "source": "raw",
+   "file": "kraus-spice-model-cd/Vendor List/General_Semi/Rectifiers/Schottky/ss1214.lib",
+   "line": 2,
+   "at": "kraus-spice-model-cd/Vendor List/General_Semi/Rectifiers/Schottky/ss1214.lib:2",
+   "status": "audit",
+   "reason": "broken in ngspice: fwd bench: Note: gnd in a subcircuit is not set to 0 automatically | Note: Compatibility modes selected: ps lt a | warning, can't find model 'ss12,' from line |",
+   "tried": "no running copy among the duplicates; looked for a running copy that matches the datasheet among all copies of the part number",
+   "agent": "A",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "schottky.json"
+  },
+  {
+   "id": "53c38c7b5cb704e1",
+   "mpn": "SS15,16",
+   "kind": "schottky",
+   "maker": null,
+   "source": "raw",
+   "file": "kraus-spice-model-cd/Vendor List/General_Semi/Rectifiers/Schottky/ss1516.lib",
+   "line": 2,
+   "at": "kraus-spice-model-cd/Vendor List/General_Semi/Rectifiers/Schottky/ss1516.lib:2",
+   "status": "audit",
+   "reason": "broken in ngspice: fwd bench: Note: gnd in a subcircuit is not set to 0 automatically | Note: Compatibility modes selected: ps lt a | warning, can't find model 'ss15,' from line |",
+   "tried": "no running copy among the duplicates; looked for a running copy that matches the datasheet among all copies of the part number",
+   "agent": "A",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "schottky.json"
+  }
+ ]
+}

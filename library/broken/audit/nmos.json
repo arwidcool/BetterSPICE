@@ -1,0 +1,55 @@
+{
+ "kind": "nmos",
+ "generated": "2026-11-07T03:10:05Z",
+ "count": 3,
+ "entries": [
+  {
+   "id": "b430e6aff33a8b55",
+   "mpn": "???",
+   "kind": "nmos",
+   "maker": "Diodes Incorporated",
+   "source": "raw",
+   "file": "gh-peteut-spice-models/diodes/mosfet/mosfets_complementary-pair-n-p_20v-complementary.txt",
+   "line": 9,
+   "at": "gh-peteut-spice-models/diodes/mosfet/mosfets_complementary-pair-n-p_20v-complementary.txt:9",
+   "status": "audit",
+   "reason": "junk name with no part number (no letter or digit)",
+   "tried": "looked for a part name in the file and its comment: none (anonymous card in a collection file)",
+   "agent": "C",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "nmos.json"
+  },
+  {
+   "id": "d7abd9a478bddae1",
+   "mpn": "???",
+   "kind": "nmos",
+   "maker": "Diodes Incorporated",
+   "source": "raw",
+   "file": "gh-peteut-spice-models/diodes/mosfet/mosfets_n-channel_n-channel-30v.txt",
+   "line": 829,
+   "at": "gh-peteut-spice-models/diodes/mosfet/mosfets_n-channel_n-channel-30v.txt:829",
+   "status": "audit",
+   "reason": "junk name with no part number (no letter or digit)",
+   "tried": "looked for a part name in the file and its comment: none (anonymous card in a collection file)",
+   "agent": "C",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "nmos.json"
+  },
+  {
+   "id": "c121ae1fd490e9f9",
+   "mpn": "IRF740-2",
+   "kind": "nmos",
+   "maker": "International Rectifier",
+   "source": "raw",
+   "file": "ltspice-yahoo-group/messages/psu_/psu_/my_standard.mos",
+   "line": 794,
+   "at": "ltspice-yahoo-group/messages/psu_/psu_/my_standard.mos:794",
+   "status": "audit",
+   "reason": "a forum user's variant of IRF740 (Vto 2 V instead of 3 V, Kp 5.8, no Rd: Rds(on) 0.022 ohm vs the IRF740's 0.55 ohm); its name normalises to IRF7402, a different part",
+   "tried": "IRF740 has correct models (kept: spice_complete POWMOS.LIB, Rds(on) 0.46 ohm, Vth 3.3 V); no datasheet exists for an 'IRF740-2'",
+   "agent": "C",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "nmos.json"
+  }
+ ]
+}

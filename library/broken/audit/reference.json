@@ -1,0 +1,39 @@
+{
+ "kind": "reference",
+ "generated": "2026-11-07T03:10:05Z",
+ "count": 2,
+ "entries": [
+  {
+   "id": "11cbe2f75df01a34",
+   "mpn": "LT1004",
+   "kind": "reference",
+   "maker": null,
+   "source": "raw",
+   "file": "gh-FOSSEE-eSim/library/SubcircuitLibrary/LT1004/LT1004.sub",
+   "line": 2,
+   "at": "gh-FOSSEE-eSim/library/SubcircuitLibrary/LT1004/LT1004.sub:2",
+   "status": "audit",
+   "reason": "LT1004 (gh-FOSSEE-eSim student transistor-level netlist) regulates at 0.713 V at 1 mA; the part is LT1004-1.2 (1.235 V) or LT1004-2.5 (2.5 V), and LTspice's LT1004-1.2 / LT1004-2.5 models stay in the catalog",
+   "tried": "audit_ics_bench.py reference (shunt at 1 mA); a transistor-level netlist has no single parameter to correct",
+   "agent": "D",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "reference.json"
+  },
+  {
+   "id": "594b1b64f205eef3",
+   "mpn": "tl431_sub",
+   "kind": "reference",
+   "maker": null,
+   "source": "raw",
+   "file": "gh-FOSSEE-eSim/library/SubcircuitLibrary/tl431/tl431_sub.sub",
+   "line": 2,
+   "at": "gh-FOSSEE-eSim/library/SubcircuitLibrary/tl431/tl431_sub.sub:2",
+   "status": "audit",
+   "reason": "tl431_sub (eSim student transistor-level netlist, gh-FOSSEE-eSim) regulates at 1.919 V instead of the TL431's 2.495 V (cathode tied to ref, 1 mA); the catalog keeps correct TL431 models (TI TL431 2.496 V)",
+   "tried": "audit_ics_bench.py reference (shunt at 1 mA) and the validation bench (1.920 V); a transistor-level netlist has no single parameter to correct, so no datasheet fix is clear",
+   "agent": "D",
+   "retired": "2026-11-07T03:10:05Z",
+   "decisions": "reference.json"
+  }
+ ]
+}
