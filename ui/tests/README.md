@@ -122,6 +122,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `js-fallback-j6.test.mjs` | Part types the JS engine could not run before, each as a small circuit in both engines. |
 | `js-freq-phase.test.mjs` | The JS fallback keeps a source's phase when its frequency or period is edited while running. |
 | `js-mos-derivs.test.mjs` | The JS MOSFET levels 1 to 3 use the conductances of the Rust engine, which are the derivatives of the drain current. |
+| `js-op-bldc-hall.test.mjs` | The bldc Hall sensors and their supply load the DC point in the JS engine, against the root of the supply equation. |
 | `js-op-source-step.test.mjs` | When gmin stepping fails, the JS operating point steps the sources (then the pseudo-transient continuation), as the WASM engine does: an OTA in its output knee against the root of its equations. |
 | `js-source-freq-range.test.mjs` | The JS engine refuses a source frequency above 1e15 Hz at load, with the WASM engine's wording. |
 | `js-sparse-lu-f18.test.mjs` | The JS fallback's sparse LU gives the same bits as the dense LU over thousands of MNA-like matrices. |

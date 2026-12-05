@@ -108,15 +108,17 @@ class Bldc extends Dev {
       t0 += this.ke * f * i;
       tTh += this.ke * df * this.pp * i;
     }
-    if (locked) return;
-    // the angle's part of the torque (the current's is in the matrix)
-    at(c, rw, rt, -tTh);
-    c.z[rw] += t0 - tTh * th - t0;
-    if (this.tLoad !== 0) {
-      const tt = Math.tanh(om / 0.5), tl = this.tLoad * tt, dtl = this.tLoad * (1 - tt * tt) / 0.5;
-      at(c, rw, rw, dtl);
-      c.z[rw] -= tl - dtl * om;
+    if (!locked) {
+      // the angle's part of the torque (the current's is in the matrix)
+      at(c, rw, rt, -tTh);
+      c.z[rw] += t0 - tTh * th - t0;
+      if (this.tLoad !== 0) {
+        const tt = Math.tanh(om / 0.5), tl = this.tLoad * tt, dtl = this.tLoad * (1 - tt * tt) / 0.5;
+        at(c, rw, rw, dtl);
+        c.z[rw] -= tl - dtl * om;
+      }
     }
+    // motors.rs Bldc::load: the Hall sensors and their supply load the DC point too (only the rotor is held there)
     for (const [k] of this.halls) k.stamp(c);
     if (this.hall) {
       const a = this.n[6], g = this.n[7], v = nv(c, a) - nv(c, g), tt = Math.tanh(v / 0.2), gg = 5e-3 * (1 - tt * tt) / 0.2;

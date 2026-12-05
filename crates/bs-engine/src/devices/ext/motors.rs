@@ -657,15 +657,17 @@ impl Device for Bldc {
             t0 += self.ke * f * i;
             t_th += self.ke * df * self.pp * i;
         }
-        if locked {
-            return;
+        if !locked {
+            // theta dependence of the torque (current part is in the matrix)
+            cx.m[self.hwt] -= t_th;
+            cx.rhs[self.rotor.w] += t0 - t_th * th - t0;
+            let (tl, dtl) = coulomb(self.t_load, om, 0.5);
+            cx.m[self.rotor.hww] += dtl;
+            cx.rhs[self.rotor.w] -= tl - dtl * om;
         }
-        // theta dependence of the torque (current part is in the matrix)
-        cx.m[self.hwt] -= t_th;
-        cx.rhs[self.rotor.w] += t0 - t_th * th - t0;
-        let (tl, dtl) = coulomb(self.t_load, om, 0.5);
-        cx.m[self.rotor.hww] += dtl;
-        cx.rhs[self.rotor.w] -= tl - dtl * om;
+        // The Hall sensors and their supply are electrical: they load the DC point too (only the rotor is held there).
+        // Left out of it, the operating point had no supply current on hvcc (5 mA from a 1 kOhm feed is a 5 V drop) and
+        // open-drain outputs that were off whatever the angle, and the first transient step jumped there and failed.
         for (c, _) in &self.halls {
             c.load(cx);
         }

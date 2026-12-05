@@ -164,6 +164,51 @@ fn bldc_aligns_and_halls_report_sector() {
     assert!(state(&l, "M1").abs() < 1.0, "still turning: {} rpm", state(&l, "M1"));
 }
 
+/// The Hall sensors and their supply load the DC point (only the rotor is held there). The supply draws
+/// 5 mA tanh(V / 0.2 V) (motors.rs Bldc): fed from 5 V through 1 kOhm it sits at the root of
+/// 5 mA tanh(v / 0.2) = (5 - v) / 1 kOhm, and at angle 0 the open-drain outputs a and b are on (50 Ohm against a
+/// 10 kOhm pull-up), c off. Before, the DC point had no supply current (hs at 5 V) and every output off, and the first
+/// transient step had to jump there (with a 1 kOhm feed on both supply pins it failed: E_TIMESTEP at t = 0).
+#[test]
+fn bldc_hall_sensors_load_the_dc_point() {
+    let c = net_var(
+        &[
+            ("V5", "vdc", &["p5", "0"], r#"{"v":5}"#),
+            ("RS", "res", &["p5", "hs"], r#"{"r":1000}"#),
+            ("RA", "res", &["p5", "ha"], r#"{"r":10e3}"#),
+            ("RB", "res", &["p5", "hb"], r#"{"r":10e3}"#),
+            ("RC", "res", &["p5", "hc"], r#"{"r":10e3}"#),
+            ("RU", "res", &["u", "0"], r#"{"r":1000}"#),
+            ("RV", "res", &["vv", "0"], r#"{"r":1000}"#),
+            ("RW", "res", &["w", "0"], r#"{"r":1000}"#),
+            ("M1", "bldc", &["u", "vv", "w", "ha", "hb", "hc", "hs", "0"], "{}"),
+        ],
+        &[("M1", "hall")],
+    );
+    // the supply current i: 5 mA tanh((5 - 1000 i) / 0.2) = i, by bisection
+    let (mut lo, mut hi) = (0.0f64, 5e-3f64);
+    for _ in 0..200 {
+        let i = 0.5 * (lo + hi);
+        if 5e-3 * ((5.0 - 1000.0 * i) / 0.2).tanh() > i {
+            lo = i;
+        } else {
+            hi = i;
+        }
+    }
+    let i = 0.5 * (lo + hi);
+    let op = analysis::op(&c).unwrap();
+    assert!(close(v(&op, "hs"), 5.0 - 1000.0 * i, 1e-6), "hs {} V, want {} V", v(&op, "hs"), 5.0 - 1000.0 * i);
+    // the outputs: 10 kOhm from 5 V into 50 Ohm
+    let on = 5.0 * 50.0 / (10e3 + 50.0);
+    assert!(close(v(&op, "ha"), on, 1e-6) && close(v(&op, "hb"), on, 1e-6), "ha {} hb {} V, want {on} V", v(&op, "ha"), v(&op, "hb"));
+    assert!(v(&op, "hc") > 4.99, "hc {} V", v(&op, "hc"));
+    // the run starts from that point and goes on
+    let mut l = Live::new(&c).unwrap();
+    let r = l.advance(1e-3, 1e9);
+    assert!(r.diags.iter().all(|d| !d.code.starts_with("E_")), "{:?}", r.diags.iter().map(|d| &d.code).collect::<Vec<_>>());
+    assert!(l.frame().t >= 1e-3 * (1.0 - 1e-9), "stopped at {}", l.frame().t);
+}
+
 #[test]
 fn motor_diags() {
     let r = net_unchecked(&[("V1", "vdc", &["p", "0"], r#"{"v":12}"#), ("M1", "dcmotor", &["p", "0"], r#"{"i_noload":2}"#)]);

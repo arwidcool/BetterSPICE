@@ -48,12 +48,145 @@
    ]
   },
   "reg/buck": {
-   "why": "a buck block in its own circuit: 12 V in, a 1 kOhm load on out (the default drove out from a source)",
-   "levels": [
-    12,
-    0,
-    0
-   ]
+   "why": "a buck block in its own circuit: 12 V in through 1 Ohm, the 1 kOhm load on OUT, GND on ground. The levels form this entry had put 1 kOhm on every pin, GND too: the regulator's return floated on 1 kOhm and both engines halted (JS E_NEWTON at 0.79 ms, WASM E_SINGULAR at its internal target node at 0.92 ms), which the open list read as a JS-only halt",
+   "doc": {
+    "bsc": 1,
+    "name": "reg/buck",
+    "sim": {
+     "dt": 1e-06
+    },
+    "parts": [
+     {
+      "id": "X1",
+      "type": "reg",
+      "variant": "buck",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        0,
+        12
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R0",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        20,
+        0
+       ]
+      ],
+      "p": {
+       "r": 1
+      }
+     },
+     {
+      "id": "S0",
+      "type": "vsin",
+      "pins": [
+       [
+        20,
+        0
+       ],
+       [
+        20,
+        3
+       ]
+      ],
+      "p": {
+       "offset": 12,
+       "amp": 0.2,
+       "freq": 1000.0,
+       "phase": 0
+      }
+     },
+     {
+      "id": "G0",
+      "type": "gnd",
+      "pins": [
+       [
+        20,
+        3
+       ]
+      ]
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        0,
+        12
+       ]
+      ]
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        6
+       ],
+       [
+        20,
+        6
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        20,
+        6
+       ]
+      ]
+     }
+    ],
+    "wires": [],
+    "labels": [
+     {
+      "name": "P0",
+      "at": [
+       0,
+       0
+      ]
+     },
+     {
+      "name": "P1",
+      "at": [
+       0,
+       6
+      ]
+     },
+     {
+      "name": "P2",
+      "at": [
+       0,
+       12
+      ]
+     }
+    ],
+    "probes": []
+   }
   },
   "bldc/hall": {
    "why": "Hall outputs are open drain from hvcc/hgnd: 5 V on hvcc and on the Hall pull-ups, hgnd at 0, the phases about 0 V",
@@ -129,22 +262,16 @@
     "op": 0.0001,
     "tran": 0.0001
    }
+  },
+  "offline/flyback": {
+   "why": "round-off of both engines, not a model or Newton difference: the block's integrator node (control, 1 nS leak) winds up to 2.2e7 V at the DC point of this circuit (FB held 1.1 V off its target), so the LU solve carries its round-off into the pins: the source branch currents move in steps of 2^-16 A (15 mV through 1 kOhm) and V(FB), which draws only nA from its 1 kOhm feed, sits up to 1.8 mV (WASM) and 20 mV (JS, first steps) off its source (measured 5 Dec). The two engines round differently, so the difference does not shrink with the step (1.4e-3 V at 1 us, 5.2e-3 V at 0.25 us). An anti-windup on the integrator would remove it; that changes the model's start-up, a model decision left open (report w4f-engine-numerics.md)",
+   "tol": {
+    "op": 1e-06,
+    "tran": 0.002
+   }
   }
  },
  "tol_why": "the engines agree to 1e-9 V on most parts; a planted 5 % beta change in the JS transistor moved a node by 2.8e-4 V, which the old 1e-3 V let through; a device whose WASM and JS results differ inside the stated Newton tolerance or the step error carries its own tol under devices, with the reason",
  "open_why": "Found by item 1.6 (report w3g-parity.md) and not yet fixed (item 1.8 report w4d-parity-divergences.md): each is printed on every run, fails when its difference grows past worst (or a halt appears or goes), and fails when it agrees.",
- "open": {
-  "bldc/hall": {
-   "why": "the JS engine does not converge at the first transient step (E_NEWTON at t = 0) where the WASM engine does; for an Opus follow-up (Newton in the JS engine)",
-   "halts": true
-  },
-  "offline/flyback": {
-   "why": "transient difference with the operating point equal; it does not shrink with the step (1.5e-3 V at 1 us, 5.2e-3 V at 0.25 us) so it is not a step or state-timing error: the two engines follow different paths through the switching of this block. Not analysed beyond that; for an Opus follow-up",
-   "worst": 0.0015
-  },
-  "reg/buck": {
-   "why": "the JS engine stops on Newton at 0.79 ms (12 V in, 1 kOhm load) where the WASM engine runs on",
-   "halts": true
-  }
- }
+ "open": {}
 }
