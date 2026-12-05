@@ -14,5 +14,6 @@ Integration tests that run real ngspice decks. Each skips with a message when th
 | `progress_cancel.rs` | `run_ngspice` reports progress, stops on `cancel()`, and the simulator works again right after. |
 | `run_groups.rs` | Cancelling one job of a group stops the rest of that group, queued or running, and leaves other groups alone. |
 | `spiceinit.rs` | A `.spiceinit` file in the working folder is not run by ngspice. |
+| `spinit_cwd.rs` | A `spinit` file in the working folder is not run by ngspice when the library's own `spinit` is not found. |
 | `stuck_run.rs` | After Cancel on an operating point that never checks the stop flag, the next run goes to a worker process or is refused. |
 | `worker_budget.rs` | A run sent to a worker process keeps the caller's memory budget and point cap. |
