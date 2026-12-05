@@ -34,20 +34,20 @@ test('edge-bound circuit: the banner does not claim the raised step; it says the
   const f = facts({});
   assert.equal(L.edgeBound(f), true);
   const t = plain(L.stepClause(f, 'Balanced'));
-  assert.equal(t, "switching edges hold the step at 40 ns. Balanced can't go faster");
+  assert.equal(t, 'step 40 ns, set by switching edges');
   assert.doesNotMatch(t, /50 µs/);
 });
 test('normal Balanced case (steps follow the raised max, or the view keeps up): the raised step is shown', () => {
   for (const f of [facts({ mean: 40 * us }), facts({ mean: 0 }), facts({ behind: false, rate: 200 * us }), facts({ mean: 40 * ns, behind: false, rate: 200 * us })]) {
     assert.equal(L.edgeBound(f), false);
-    assert.equal(plain(L.stepClause(f, 'Balanced')), 'step 50 µs, not 200 ns');
+    assert.equal(plain(L.stepClause(f, 'Balanced')), 'step 50 µs (circuit 200 ns)');
   }
   assert.equal(L.stepClause(facts({ raised: false }), 'Exact'), '');
 });
 test('the banner builds its step text from stepClause, not by itself', () => {
   const src = readFileSync(new URL('../src/shell/LiveQualityBanner.tsx', import.meta.url), 'utf8');
   assert.match(src, /stepClause\(s, /);
-  assert.doesNotMatch(src, /, not \$\{eng/);
+  assert.doesNotMatch(src, /\(circuit \$\{eng/);
 });
 
 test('status bar step: the mean step taken with the max beside it, one formatter', () => {

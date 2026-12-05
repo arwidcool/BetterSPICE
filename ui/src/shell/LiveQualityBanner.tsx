@@ -17,14 +17,14 @@ export function LiveQualityBanner() {
     if (sc) what.push(sc);
     if (s.held.list.length) {
       const names = s.held.list.map(x => `${x.id} ${hz(x.freq)}`).join(', ');
-      what.push(`${names} held at ${s.held.list.length === 1 ? 'its' : 'their'} average`);
+      what.push(`${names} averaged`);
     }
     // edge-bound with nothing held: the live step cannot be coarser than the edges, so nothing is drawn less exactly
     const inexact = !edge || s.held.list.length > 0;
     return (
       <div class="lq-banner" role="status" aria-live="polite" data-testid="live-quality-banner">
         <b title={`Runs at ${runSpeedLong(s.rate, s.sp)}.${s.held.list.length ? ` Sine sources above ${hz(s.held.above)} are held at their average.` : ''}`}>{edge && !s.held.list.length ? runSpeedShort(s.rate, s.sp) : 'Reduced accuracy'} · {qualityName(s.q)}</b>
-        <span>{what.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('. ')}.{inexact ? ` Edges drawn rougher${s.behind && !edge ? `, ${runSpeedShort(s.rate, s.sp)}` : ''}. Simulate${hotkeyParen('sim.simulate')} is exact.` : ''}</span>
+        <span title={inexact ? `Edges and fast detail are drawn rougher in the live view. Simulate${hotkeyParen('sim.simulate')} always runs the full circuit.` : undefined}>{what.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('. ')}.{inexact && s.behind && !edge ? ` ${runSpeedShort(s.rate, s.sp)}.` : ''}</span>
         <button class="mini-btn" onClick={() => setLiveQuality('exact')}>Back to Exact</button>
       </div>
     );
@@ -32,8 +32,8 @@ export function LiveQualityBanner() {
   if (s.behind) {
     return (
       <div class="lq-banner" role="status" aria-live="polite" data-testid="live-quality-banner">
-        <b title={`Runs at ${runSpeedLong(s.rate, s.sp)}.`}>{runSpeedShort(s.rate, s.sp)}</b>
-        <span>Too many steps for this computer{s.q === 'exact' ? '. Balanced or Fast keep up, less exact.' : `, even on ${qualityName(s.q)}.`}</span>
+        <b title={`Runs at ${runSpeedLong(s.rate, s.sp)}: too many steps a second for this computer.`}>{runSpeedShort(s.rate, s.sp)} · {qualityName(s.q)}</b>
+        <span />
         {s.q === 'exact' && <><button class="mini-btn" onClick={() => setLiveQuality('balanced')} title="Raise the live step above the circuit's own: edges and ringing drawn coarser">Balanced</button>
           <button class="mini-btn" onClick={() => setLiveQuality('fast')} title="Also hold sine sources too fast for the timebase at their average">Fast</button></>}
       </div>
