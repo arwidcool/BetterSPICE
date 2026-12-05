@@ -16,5 +16,6 @@ The circuits and results that check the live engine against ngspice. `bspice ver
 |---|---|
 | `circuits/` | The verification circuits (`.bsc` with `.verify.json`), with subfolders `devices/`, `hier/`, `semi/`, `vendor/` and the generated ones in `gen/`. |
 | `gen/` | The specs that `tools/gen_suite.py` turns into circuits, and `pins.json`, the editor's pin table. |
+| `mutations/` | The mutation set: planted engine bugs the suite should catch, run one at a time by `tools/mutation/` against the unpatched build. |
 | `params/` | Circuits with their `.verify.json` that check part parameters (555 timers, comparators, regulators, ferrites, varistors) against ngspice. Run with `bspice verify verification/params`. |
 | `tools/` | The scripts that generate and run the suite. |

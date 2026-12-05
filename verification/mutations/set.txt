@@ -1,0 +1,172 @@
+# The mutation set of `bspice verify` (audit plan item 1.4, AC-03). Written down before any run.
+#
+# Each block is one planted engine bug. The driver (tools/mutation) turns a block into a patch: in `file`, the text
+# `find` must occur exactly once and is replaced by `replace` (`\n` is a line break, `\\` a backslash). It builds bspice
+# with the patch, runs `bspice verify verification/circuits` and compares every row of the result table with the
+# unpatched build. A mutation is killed when a (circuit, analysis) that passes on the unpatched build fails.
+#
+# Fields: class (the audit's bug class or our history), history (the commit of the real bug it copies, if any), bug
+# (what is wrong), breaks (what it should break), expect (what we think verify does with it, written before the run).
+# Rule for later sets: never edit a block after a run. A new or changed mutation gets a new ID.
+#
+# Written at commit b04d3e08a, 5 Dec 2026, by ID4.
+
+[M01]
+class = stamp sign (audit)
+history = d02af8364 (a negative conductance made ringing grow): a sign in a stamp
+file = crates/bs-engine/src/devices/passive.rs
+find = cx.m[h[9]] -= ag0 * self.m;
+replace = cx.m[h[9]] += ag0 * self.m;
+bug = one of the two mutual-inductance entries of the coupled-inductor stamp (winding 1's branch row, winding 2's current) has the wrong sign
+breaks = transient of a coupled-inductor transformer: secondary voltage and both currents. DC is unaffected (ag0 = 0); AC too, since AC takes C from the same load
+expect = killed by xfmr (tran), gen_xfmr_ratio_k and hg_def_misc
+
+[M02]
+class = temperature law (audit)
+history = 22c91d69b (an IGBT ignored temperature): a temperature law
+file = crates/bs-engine/src/devices/semi/diode.rs
+find = tsat = is * area_m * (tr1 * eg / vte + self.xti / self.n * ln_tr).cr_exp();
+replace = tsat = is * area_m * (tr1 * eg / vte + self.xti * ln_tr).cr_exp();
+bug = the diode saturation current's temperature exponent loses its 1/N: XTI ln(T/Tnom) instead of XTI/N ln(T/Tnom) (TLEV 0 and 1)
+breaks = diodes with N other than 1 away from TNOM (IS off by (T/Tnom)^(XTI (1 - 1/N)))
+expect = killed by hg_temp_125, hg_temp_m40 or hg_temp_m150 if one of them has a diode with N other than 1; equivalent at 27 C and for N = 1
+
+[M03]
+class = dropped gmin (audit)
+history = none (ngspice dioload.c adds gmin across every junction)
+file = crates/bs-engine/src/devices/semi/diode.rs
+find = (cdb + cdsw + gmin * vd, gdb + gdsw + gmin)
+replace = (cdb + cdsw, gdb + gdsw)
+bug = the 1e-12 S gmin across the diode junction is gone (current and conductance)
+breaks = reverse-biased diode currents at the pA level and nodes held only by reverse junctions
+expect = probably survives: verify's current floors (1 nA in op) are far above 1e-12 S times a few volts. A witness needs a node held by a reverse diode alone
+
+[M04]
+class = timestep control error (audit)
+history = 5ea4eb031 (a neon lamp's frequency depended on step size): step control
+file = crates/bs-engine/src/engine.rs
+find = let e = (d3.abs() / 12.0 * if
+replace = let e = (d3.abs() / 120.0 * if
+bug = the trapezoidal truncation error constant is 1/120 instead of 1/12: the error is underestimated ten times and steps grow up to 3.2 times longer
+breaks = transient accuracy wherever the truncation check, not the max step, sets the step
+expect = killed by a transient whose maxStep does not bind (rc_sine, lc_highq, rlc_step); survives where every circuit's maxStep is the binding limit
+
+[M05]
+class = AC phase sign (audit)
+history = none
+file = crates/bs-engine/src/analysis.rs
+find = vals[k] = C64::new(g[k], w * cmat[k]);
+replace = vals[k] = C64::new(g[k], -w * cmat[k]);
+bug = the AC matrix stamps -jwC instead of +jwC (the conjugate admittance)
+breaks = AC phase of every circuit with a capacitor or inductor (the sign flips); magnitude stays the same for plain R, L and C networks
+expect = killed by every AC analysis that compares phase (rc_step, diode_ac, nmos_cs_ac, tline_stub_ac and more)
+
+[M06]
+class = noise scaling (audit)
+history = none
+file = crates/bs-engine/src/noise.rs
+find = white: 4.0 * K_BOLTZ * at_part(temp) * g.abs()
+replace = white: 2.0 * K_BOLTZ * at_part(temp) * g.abs()
+bug = thermal noise of a conductance is 2kTg instead of 4kTg
+breaks = every noise analysis with a resistor: output noise density 3 dB low
+expect = killed by gen_res_noise, gen_opamp_noise and gen_sig_noise_sources if verify compares their noise analyses
+
+[M07]
+class = MOS parameter typo (audit)
+history = none
+file = crates/bs-engine/src/devices/semi/mos.rs
+find = let mut phi = self.phi.unwrap_or(0.6);
+replace = let mut phi = self.phi.unwrap_or(0.66);
+bug = the engine's MOS default PHI is 0.66 V instead of 0.6 V; the ngspice deck leaves PHI out, so ngspice keeps 0.6
+breaks = MOSFETs with GAMMA > 0 and a bulk not tied to the source (threshold moves with the body effect); at Vbs = 0 the threshold does not move
+expect = survives unless a circuit has a MOSFET with GAMMA and Vbs other than 0 (hg_variants, hg_mos_ac, mos_cmos_l2_inverter may have one)
+
+[M08]
+class = emission coefficient (audit)
+history = none
+file = crates/bs-engine/src/devices/semi/diode.rs
+find = let vt = t.vt;\n        let vte = self.n * vt;
+replace = let vt = t.vt;\n        let vte = vt;
+bug = the diode current uses Vt instead of N Vt in its exponential (the junction limiting still uses N Vt)
+breaks = every diode or LED with N other than 1: forward current and voltage
+expect = killed by led_pot, the LED circuits and every diode with N other than 1 (op and tran)
+
+[M09]
+class = stamp sign (history)
+history = 5dc5d88ba (battery resistance stamped +r instead of -r)
+file = crates/bs-engine/src/devices/passive.rs
+find = cx.m[self.h[4]] -= self.dcr + ag0 * self.l;
+replace = cx.m[self.h[4]] -= -self.dcr + ag0 * self.l;
+bug = the inductor's series resistance (dcr) enters its branch equation with the wrong sign (a negative resistance)
+breaks = op, DC and transient of every inductor with dcr
+expect = killed by gen_ind_dcr_tc, rlc_sine_esr and hg_ds_keys
+
+[M10]
+class = N/P sign (history)
+history = b3f979f24 (PMOS gamma missing the N/P sign)
+file = crates/bs-engine/src/devices/semi/mos.rs
+find = let tvbi = delv + vt0 - ty * (gamma * phi.sqrt())
+replace = let tvbi = delv + vt0 - (gamma * phi.sqrt())
+bug = the built-in voltage loses the device type sign on the body-effect term
+breaks = PMOS with GAMMA > 0: the threshold moves by 2 GAMMA sqrt(PHI); NMOS unaffected
+expect = killed by a PMOS circuit with GAMMA (hg_variants, mos_cmos_l2_inverter, gen_pmos_presets if they set it); survives if no PMOS has GAMMA
+
+[M11]
+class = sign error (history)
+history = D1 class of sign errors (5dc5d88ba, b3f979f24, d02af8364)
+file = crates/bs-engine/src/devices/semi/bjt.rs
+find = let q1 = 1.0 / (1.0 - t.tinv_vaf * vbc - t.tinv_var * vbe);
+replace = let q1 = 1.0 / (1.0 + t.tinv_vaf * vbc - t.tinv_var * vbe);
+bug = the Early effect has the wrong sign in the BJT base charge (the derivative is left as it was)
+breaks = collector current of every BJT with VAF in forward active (output conductance negative)
+expect = killed by bjt_ce, bjt_diffpair, the semi/ output curves and hg_def_bjt
+
+[M12]
+class = off-by-one breakpoint (history)
+history = 0db675430 / b77869a45 (edges placed at the step end, not the interpolated crossing)
+file = crates/bs-engine/src/devices/sources.rs
+find = for off in [0.0, *rise, rise + width, rise + width + fall, *period, period + rise] {
+replace = for off in [0.0, *rise, rise + width, *period, period + rise] {
+bug = the end of a pulse's fall is no breakpoint: a step can stride over the corner at the bottom of each falling edge
+breaks = transient waveforms just after each pulse fall wherever the max step is longer than the fall time
+expect = killed by a pulse circuit with a short fall and a long max step (pulse_pwl, rc_step); survives where maxStep is shorter than the fall
+
+[M13]
+class = wrong unit scale (history)
+history = 6d764769a class (a value read in the wrong form): a unit error
+file = crates/bs-engine/src/devices/sources.rs
+find = let s = (2.0 * PI * freq * (t - delay).max(0.0) + phase * PI / 180.0).cr_sin();
+replace = let s = (2.0 * PI * freq * (t - delay).max(0.0) + phase).cr_sin();
+bug = a sine source's phase is taken as radians instead of degrees
+breaks = op and transient of every sine source with a phase other than 0
+expect = killed by rc_sine, hg_sine_0hz, gen_sig_vsin_delay and gen_sig_ac_mag_phase if they set a phase
+
+[M14]
+class = off-by-one time step (history)
+history = 5e1b063bb (floor of a float: micros() = 99 after 100 us), a time off by one step
+file = crates/bs-engine/src/engine.rs
+find = let nr = self.newton(Mode::Tran, tn, h, trap, 1.0, 0.0, maxit, false);
+replace = let nr = self.newton(Mode::Tran, self.t, h, trap, 1.0, 0.0, maxit, false);
+bug = the transient Newton solve loads every device at the last accepted time instead of the new time point: sources lag one step
+breaks = every transient with a time-varying source: an error of about h dV/dt
+expect = killed by most transients (pulse and sine sources); might survive only where the step is tiny against the signal
+
+[M15]
+class = wrong limit (history)
+history = 1c640aada (Newton "converged" on the 2nd iteration after MODEINITJCT)
+file = crates/bs-engine/src/engine.rs
+find = let tol = self.opts.reltol * xn.abs().max(xo.abs()) + if cur { self.opts.abstol } else { self.opts.vntol } + noise;
+replace = let tol = self.opts.reltol * xn.abs().max(xo.abs()) + if cur { self.opts.vntol } else { self.opts.abstol } + noise;
+bug = Newton's convergence test swaps abstol and vntol: branch currents pass with 1 uA of change, node voltages need 1 pV
+breaks = nonlinear circuits whose branch currents are below a few uA (Newton stops early), and runs whose node voltages near 0 V cannot meet 1 pV (more iterations, timestep failures)
+expect = killed by a low-current nonlinear circuit or by a run that fails to converge; may also show up as timed-out
+
+[M16]
+class = dropped stamp term (history)
+history = 3e10889c6 (C = (G+C) - G lost small C, 0.25 dB AC error)
+file = crates/bs-engine/src/devices/semi/diode.rs
+find = (t.ttt * cd + qd + qsw, t.ttt * gd + cdep + csw)
+replace = (t.ttt * cd + qd + qsw, cdep + csw)
+bug = the diode's capacitance loses the diffusion term TT gd, while the charge keeps TT cd
+breaks = AC of forward-biased diodes with TT (the transient stays right: Newton solves the charge, only its Jacobian is off)
+expect = killed by diode_ac and hg_diode_ac (AC with forward bias and TT); the transients survive
