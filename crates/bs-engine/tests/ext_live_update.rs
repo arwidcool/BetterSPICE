@@ -100,6 +100,8 @@ fn non_live_parameter_edits_reach_the_device() {
     assert!(after < before * 0.2, "pot_dual r edit ignored: {before} -> {after}");
 }
 
+const FLOOR_LIVE_EDITS: usize = 3500;
+
 #[test]
 #[ignore = "sweep over every ext type; run with: cargo test --release -p bs-engine --test ext_live_update -- --ignored --nocapture"]
 fn live_set_param_matches_a_fresh_build() {
@@ -110,6 +112,7 @@ fn live_set_param_matches_a_fresh_build() {
     std::panic::set_hook(Box::new(|_| {}));
     let mut panics = Vec::new();
     let mut diffs = Vec::new();
+    let mut compared = 0usize;
     for t in EXT_TYPES {
         if let Ok(only) = std::env::var("BS_EDGE_ONLY") {
             if !only.split(',').any(|o| o == *t) {
@@ -155,6 +158,7 @@ fn live_set_param_matches_a_fresh_build() {
                         let worst = na.iter().zip(&nb).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max);
                         Some(worst)
                     }));
+                    compared += matches!(r, Ok(Some(_))) as usize;
                     match r {
                         Err(e) => panics.push(format!("{t} {v:?} {}={x}: PANIC {}", s.key, e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default())),
                         Ok(Some(w)) if w > 5e-3 => diffs.push(format!("{t} {v:?} {}={x}: node voltages differ by {w:.4} V", s.key)),
@@ -165,6 +169,12 @@ fn live_set_param_matches_a_fresh_build() {
         }
     }
     std::panic::set_hook(hook);
+    eprintln!("{compared} edits compared with a fresh build");
+    // floor: every case that failed to build or refused the edit returned None, so a broken sweep compared nothing
+    assert!(compared > 0, "no live edit was compared with a fresh build");
+    if std::env::var("BS_EDGE_ONLY").is_err() {
+        assert!(compared >= FLOOR_LIVE_EDITS, "only {compared} live edits were compared");
+    }
     for d in &diffs {
         eprintln!("DIFF {d}");
     }

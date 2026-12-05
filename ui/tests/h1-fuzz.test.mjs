@@ -28,6 +28,10 @@ function parts(d) {
   d.parts.forEach(p => (p.pins || []).forEach((q, i) => { const r = f(key(q)); (groups.get(r) ?? groups.set(r, []).get(r)).push(p.id + '.' + i); }));
   return JSON.stringify([...groups.values()].map(g => g.sort().join('|')).sort());
 }
+// floor: the loops below make one test per file, so an empty or missing examples folder made no test and passed
+test('the examples folder gives the turn, mirror and move tests their circuits', () => {
+  assert.ok(files.length >= 500, `${files.length} example circuits found under ${ex}`);
+});
 for (const file of files) {
   const rel = path.relative(ex, file);
   test(`${rel}: rotate/mirror all keeps connections, inverse restores`, () => {

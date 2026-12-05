@@ -25,6 +25,11 @@ let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff
 const shard = /^(\d+)\/(\d+)$/.exec(process.env.H1_SHARD || '');
 const all = walk(ex).filter((_, i) => i % 6 !== 0 && i % 3 === 0);
 const files = shard ? all.filter((_, i) => i % Number(shard[2]) === Number(shard[1]) - 1) : all;
+// floor: the loop below makes one test per file, so an empty or missing examples folder made no test and passed
+test('the examples folder gives the module tests their circuits', () => {
+  assert.ok(all.length >= 100, `${all.length} example circuits selected (the folder is ${ex})`);
+  assert.ok(files.length >= 1, 'this shard has no circuit');
+});
 for (const file of files) {
   const at = all.indexOf(file);
   test(path.relative(ex, file) + ': module from a selection keeps connections', t => {

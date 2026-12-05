@@ -3,7 +3,8 @@ use bs_engine::*;
 
 fn run_live(path: &str, sim_s: f64) {
     let p = format!("{}/../../examples/{}", env!("CARGO_MANIFEST_DIR"), path);
-    let Ok(txt) = std::fs::read_to_string(&p) else { return };
+    // a missing example must fail: returning here made every caller pass without running anything
+    let txt = std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{path}: cannot read {p}: {e}"));
     let c = load(&txt).unwrap_or_else(|d| panic!("{path}: {d:#?}"));
     let mut l = Live::new(&c).unwrap_or_else(|d| panic!("{path}: {d:#?}"));
     // wasm: exact step budget per call

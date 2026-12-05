@@ -225,6 +225,8 @@ fn all_examples_live_equals_simulate_stepwise() {
     }
     walk(std::path::Path::new(&root), std::path::Path::new(&root), &mut files);
     files.sort();
+    // floor: an empty or missing examples folder compared nothing and passed
+    assert!(files.len() >= 500, "only {} examples under {root}: the folder is missing or empty", files.len());
     let (k, n) = std::env::var("LV_SHARD").ok().and_then(|s| s.split_once('/').map(|(a, b)| (a.parse::<usize>().unwrap(), b.parse::<usize>().unwrap()))).unwrap_or((0, 1));
     let (mut same, mut bad, mut skip) = (0, Vec::new(), 0);
     for (i, f) in files.iter().enumerate() {
@@ -261,4 +263,7 @@ fn all_examples_live_equals_simulate_stepwise() {
     }
     eprintln!("SHARD {k}/{n}: {same} identical, {} differ, {skip} not compared", bad.len());
     assert!(bad.is_empty());
+    // floor: at least a tenth of this shard's examples were really compared (a loop that skipped them all passed)
+    let share = files.len() / n;
+    assert!(same >= share / 10 && same > 0, "only {same} of this shard's {share} examples were compared ({skip} skipped)");
 }

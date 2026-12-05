@@ -63,15 +63,24 @@ fn vendor_path_catches_a_wrong_pin_map() {
 fn approximate_closed_form_fixtures_run() {
     // fixtures with a closed-form reference need neither ngspice nor the model library
     // (example-file fixtures are long transients; they run in `bspice verify-approx`)
+    let mut ran = 0usize;
+    let mut metrics = 0usize;
     for f in bs_verify::approx::fixtures().iter().filter(|f| f.file.is_none() && matches!(f.reference, bs_verify::approx::Reference::Analytic(..))) {
         let r = bs_verify::approx::run_fixture(None, f);
+        ran += 1;
+        metrics += r.metrics.len();
         assert!(r.error.is_none(), "{}: {:?}", f.name, r.error);
         for m in &r.metrics {
             assert!(m.error.is_none(), "{} / {}: {:?}", f.name, m.label, m.error);
             assert!(m.err_pct.is_finite(), "{} / {}", f.name, m.label);
         }
     }
+    println!("{ran} closed-form fixtures, {metrics} metrics");
+    // floor: a filter that matched no fixture passed with nothing run
+    assert!(ran >= FLOOR_APPROX_FIXTURES && metrics >= FLOOR_APPROX_METRICS, "only {ran} fixtures with {metrics} metrics ran");
 }
+const FLOOR_APPROX_FIXTURES: usize = 15;
+const FLOOR_APPROX_METRICS: usize = 20;
 
 fn example(rel: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(rel)

@@ -12,6 +12,8 @@ fn walk(d: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+const FLOOR_NAMES: usize = 500;
+
 #[test]
 fn examples_keep_their_element_names() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
@@ -19,13 +21,17 @@ fn examples_keep_their_element_names() {
     walk(&root, &mut files);
     assert!(files.len() > 50, "{root:?}");
     let mut renamed = vec![];
+    let (total, mut checked) = (files.len(), 0usize);
     for f in files {
         let Ok(c) = bs_engine::load_path(&f) else { continue };
+        checked += 1;
         for (id, p) in bs_engine::export::spice_ids(&c).iter().zip(&c.parts) {
             if *id != p.id {
                 renamed.push(format!("{}: {} -> {id}", f.display(), p.id));
             }
         }
     }
+    // floor: most examples must load, or the loop compared nothing
+    assert!(checked >= FLOOR_NAMES, "only {checked} of {total} examples loaded and were checked");
     assert!(renamed.is_empty(), "{}", renamed.join("\n"));
 }

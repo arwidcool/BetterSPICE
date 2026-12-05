@@ -87,6 +87,9 @@ fn run_inner(json: &str) -> Result<(), String> {
     }
 }
 
+const FLOOR_EDGE_TYPES: usize = 50;
+const FLOOR_EDGE_CASES: usize = 4500;
+
 #[test]
 #[ignore = "about 15 minutes in release; run with: cargo test --release -p bs-engine --test ext_param_edges -- --ignored --nocapture (BS_EDGE_ONLY=ldo,relay narrows it)"]
 fn ext_param_edges_do_not_panic() {
@@ -96,6 +99,7 @@ fn ext_param_edges_do_not_panic() {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let mut bad = Vec::new();
+    let (mut types_run, mut cases_run) = (0usize, 0usize);
     for t in EXT_TYPES {
         if let Ok(only) = std::env::var("BS_EDGE_ONLY") {
             if !only.split(',').any(|o| o == *t) {
@@ -113,6 +117,7 @@ fn ext_param_edges_do_not_panic() {
                 cases.push(((v != "*").then(|| v.clone()), names(&spec["names"])));
             }
         }
+        types_run += 1;
         for (v, nm) in cases {
             let sp = specs(t);
             let mut vals: Vec<(String, f64)> = Vec::new();
@@ -136,6 +141,7 @@ fn ext_param_edges_do_not_panic() {
                 }
             }
             eprintln!("== {t} {v:?} ({} cases)", vals.len());
+            cases_run += vals.len();
             for (k, x) in vals {
                 let t0 = std::time::Instant::now();
                 let params = format!(r#"{{"{k}":{x:e}}}"#);
@@ -151,5 +157,11 @@ fn ext_param_edges_do_not_panic() {
         }
     }
     std::panic::set_hook(hook);
+    eprintln!("{types_run} types, {cases_run} parameter edge cases run");
+    // floor: a missing symbols.json entry or an empty spec list ran nothing and passed (BS_EDGE_ONLY narrows the run)
+    assert!(cases_run > 0, "no parameter edge case ran");
+    if std::env::var("BS_EDGE_ONLY").is_err() {
+        assert!(types_run >= FLOOR_EDGE_TYPES && cases_run >= FLOOR_EDGE_CASES, "only {types_run} types and {cases_run} cases ran");
+    }
     assert!(bad.is_empty(), "{} failures:\n{}", bad.len(), bad.join("\n"));
 }

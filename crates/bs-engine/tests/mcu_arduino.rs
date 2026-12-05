@@ -44,6 +44,7 @@ fn same(a: &Waves, b: &Waves, name: &str) -> (f64, f64, f64) {
 
 // ---- (a) blink
 
+const FLOOR_MCU: usize = 20;
 const BLINK_OLD: &str = "pin LED out\nloop\n  LED on\n  wait 5ms\n  LED off\n  wait 5ms\nend\n";
 const BLINK_NEW: &str = "const LED = PA5\nsetup { pinMode(LED, OUTPUT) }\nloop {\n  digitalWrite(LED, HIGH); delay(5ms)\n  digitalWrite(LED, LOW);  delay(5)\n}\n";
 
@@ -286,6 +287,8 @@ fn every_shipped_program_keeps_its_language() {
         }
     }
     println!("{seen} mcu programs checked, {rhai} in Rhai");
+    // floor: with no examples folder the loop checked nothing and passed
+    assert!(seen >= FLOOR_MCU, "only {seen} mcu programs found under examples, projects and library/examples");
 }
 
 #[test]

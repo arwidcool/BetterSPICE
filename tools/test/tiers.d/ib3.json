@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "id": "ignored-live-set-param",
+      "only": ["weekly"],
+      "cmd": ["cargo", "test", "--profile", "quick", "-p", "bs-engine", "--test", "ext_live_update", "--", "--ignored", "--nocapture", "live_set_param_matches_a_fresh_build"],
+      "timeout_s": 2400,
+      "lane": "cargo-ignored",
+      "parse": "cargo",
+      "est_s": 600,
+      "doc": "1.3: the sweep that edits one parameter of every ext device live and compares the result with a fresh build of the edited circuit. It is #[ignore]d for its run time, so cargo-workspace never ran it. A floor inside the test fails it when the sweep compared fewer edits than expected."
+    },
+    {
+      "id": "ignored-ext-param-edges",
+      "only": ["weekly"],
+      "cmd": ["cargo", "test", "--profile", "quick", "-p", "bs-engine", "--test", "ext_param_edges", "--", "--ignored", "--nocapture", "ext_param_edges_do_not_panic"],
+      "timeout_s": 3600,
+      "lane": "cargo-ignored",
+      "parse": "cargo",
+      "est_s": 900,
+      "doc": "1.3: every ext device at the edges of every parameter (min, just above min, max, 1e6 beyond) must not panic. #[ignore]d for its run time (about 15 minutes), so cargo-workspace never ran it. A floor inside the test fails it when fewer types or cases ran than expected."
+    },
+    {
+      "id": "ignored-examples-live-stepwise",
+      "only": ["weekly"],
+      "cmd": ["cargo", "test", "--profile", "quick", "-p", "bs-engine", "--test", "live_sim_identity", "--", "--ignored", "--nocapture", "all_examples_live_equals_simulate_stepwise"],
+      "timeout_s": 3600,
+      "lane": "cargo-ignored",
+      "parse": "cargo",
+      "est_s": 900,
+      "doc": "1.3: every example, live view against Simulate step by step (node voltages and two-pin currents). #[ignore]d for its run time, so cargo-workspace never ran it. Floors inside the test: at least 500 examples found and a tenth of them really compared."
+    }
+  ]
+}

@@ -18,14 +18,20 @@ fn collect(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
     }
 }
 
+const FLOOR_EXPORT: usize = 500;
+
 #[test]
 fn exported_examples_are_well_formed() {
     let mut files = Vec::new();
     collect(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples"), &mut files);
     files.sort();
+    // floor: an empty or missing examples folder compared nothing and passed
+    assert!(files.len() >= 500, "only {} examples found: the folder is missing or empty", files.len());
     let mut bad = Vec::new();
+    let mut checked = 0usize;
     for f in &files {
         let Ok(c) = load_path(f) else { continue };
+        checked += 1;
         let net = export::to_spice_deck(&c, &[".op"]);
         let mut names = HashSet::new();
         let mut models = HashSet::new();
@@ -75,5 +81,6 @@ fn exported_examples_are_well_formed() {
             }
         }
     }
+    assert!(checked >= FLOOR_EXPORT, "only {checked} of {} examples loaded and were checked", files.len());
     assert!(bad.is_empty(), "{} problems:\n{}", bad.len(), bad.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
 }

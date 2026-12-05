@@ -54,11 +54,14 @@ fn kcl_worst(l: &Live) -> (f64, String) {
     worst
 }
 
+const FLOOR_KCL_RUNS: usize = 110;
+
 #[test]
 fn kcl_all_types() {
     let caps = devices::capabilities();
     let ext_kinds: Vec<&str> = devices::ext::capabilities().into_iter().map(|c| c.0).collect();
     let mut bad: Vec<String> = Vec::new();
+    let mut runs = 0usize;
     for (kind, variants) in caps {
         if ext_kinds.contains(&kind) || ["ctrl", "fsm", "subckt", "probe", "label", "gnd"].contains(&kind) {
             continue;
@@ -84,6 +87,7 @@ fn kcl_all_types() {
             for seed in 0..2 {
                 let Ok(c) = build(kind, var, n, seed, prm) else { continue };
                 let Ok(mut l) = Live::new(&c) else { continue };
+                runs += 1;
                 let mut worst = (0.0, String::new());
                 for _ in 0..60 {
                     let r = l.advance(1e-5, 1e5);
@@ -102,5 +106,8 @@ fn kcl_all_types() {
             }
         }
     }
+    println!("{runs} live runs checked for KCL");
+    // floor: devices that fail to build are skipped above; if most of them do, nothing was checked
+    assert!(runs >= FLOOR_KCL_RUNS, "only {runs} live runs were checked");
     assert!(bad.is_empty(), "pin currents violate KCL at the pins: {bad:#?}");
 }
