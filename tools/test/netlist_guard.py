@@ -120,7 +120,7 @@ def main():
         for name in os.listdir(a.golden):
             if name.endswith('.cir'):
                 with open(os.path.join(a.golden, name), encoding='utf-8', newline='') as f:
-                    gold.update(sections(f.read()))
+                    gold.update(sections(f.read().replace('\r\n', '\n')))
     changed, added, removed = [], [], []
     skipped = need
     rels = [r for r in rels if r not in need]
