@@ -20,6 +20,7 @@ The window around the editor. `App.tsx` assembles it: menu bar (`MenuBar.tsx`), 
 | `KeyBindings.tsx` | Help > Keyboard shortcuts: every command with its key, search, edit and reset. |
 | `LiveKickNotice.tsx` | The start-up kick offer over the schematic for circuits that could oscillate. |
 | `LiveQualityBanner.tsx` | Banner shown when the live view does not run exactly at the set timebase. |
+| `liveSpeed.ts` | The one source of the live view's speed and step texts: circuit time per second, the multiple of the timebase, the edge-bound wording and the status-bar step. Used by the toolbar note, its tooltip, the banner and the status bar. |
 | `MenuBar.tsx` | The menu bar and its fly-out submenus (`MENUS`, `MenuItems`). |
 | `Modal.tsx` | Modal behaviour for dialogs: focus, Tab trap, Enter and Esc. |
 | `Palette.tsx` | The command palette (Ctrl+K): search over commands and library models. |

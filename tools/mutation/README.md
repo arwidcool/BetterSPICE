@@ -13,6 +13,12 @@ fails with the bug in. It is Rust with the standard library only, so it builds i
 | `Cargo.lock` | The lock file of the package (no dependencies). |
 | `src/main.rs` | The driver: `prepare` makes the worktree, `patches` writes one patch per mutation, `run` builds and verifies each and writes the kill table, `table` prints it again, `selftest` checks the table parsing and the kill rule on fixed text. |
 
+## Folders
+
+| Folder | What it holds |
+|---|---|
+| `src/` | The source of the driver, one file. |
+
 ## Use
 
 Run from the repository root (ngspice and the model catalog are found from there, and the circuits come from the worktree).

@@ -8,6 +8,9 @@ This folder holds the scripts around the code: test runners, QA scripts that dri
 |---|---|
 | `tracker.py` | The one writer of the local plan tracker: start, progress, proof, commit, done, block and the lead's decisions, with a file lock, an atomic write and an activity log. `check-agent` tells the stop hook whether an agent recorded its work. `check` validates the plan (dangling needs, cycles, wave order, proof text, decisions, overlapping `writes`), `ready` lists what can start, `writes` and `needs` set those item fields, and `decision` refuses to set an owner's decision decided without `--by owner`. `req`, `check-def`, `measure`, `link` and `fail-path` keep the requirements, numeric checks, gates and failure paths of the plan template inside `tracker.json`: `done` also needs every check the item gates on passed, and a threshold changes only with `check-def edit --by owner`. |
 | `tracker_test.py` | Tests of `tracker.py` on a small tracker file of its own (`TRACKER_FILE`), never the real one. |
+| `gen_notices.py` | Writes `THIRD-PARTY-NOTICES.md` from `Cargo.lock` and `ui/package-lock.json`: the licences of the Rust crates and npm packages that ship in BetterSPICE. `--check` exits 1 when the file on disk is out of date. |
+| `gen_notices_test.py` | Tests of `gen_notices.py` on small lock files of its own. |
+| `weaken_gate_test.mjs` | Self-test of the test-weakening stop gate (`.claude/hooks/weaken-gate.mjs`): plants one weakening per commit in a throwaway repository and checks the gate blocks each one and passes clean changes. |
 
 ## Folders
 
@@ -20,6 +23,7 @@ This folder holds the scripts around the code: test runners, QA scripts that dri
 | `manual/` | Build of the PDF manual and the in-app guide from one set of chapter sources. |
 | `model-index/` | The model catalog pipeline: indexing, audits, validation baking, replacements and retirement. |
 | `mutation/` | The mutation driver of `bspice verify`: plants the engine bugs of `verification/mutations/set.txt` one at a time and counts the ones the suite catches. |
+| `release-email/` | Sends the release email to the people who signed up on the website, run by the release workflow. |
 | `param-kinds/` | Generator of the list of numeric part parameters for the command line. |
 | `picker/` | Builders of the library picker data for inductors, op-amps and regulators. |
 | `qa/` | QA scripts that drive the UI in headless Chrome or the real desktop app, plus the live, part battery and UI suites. |
