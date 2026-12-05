@@ -27,6 +27,9 @@ one line to the activity log (time, agent, item, kind, text) and regenerates <fi
   plan-start YYYY-MM-DD [--agent NAME]              date of wave 1 (the plan runs in waves, not calendar days)
   wave open|close N [--agent NAME] [--note TEXT]    the lead opens a wave (a batch of agents run together) and closes it after review
   tier ITEM haiku|sonnet|opus [--agent NAME] [--note TEXT]   the model tier of an item; raising it records the escalation
+  add ITEM --title T --what T --phase P --lane L --wave N --release R --tier T --proof T [--tags a,b] [--needs X,Y]
+        [--source TEXT] [--note TEXT]   a new item (the lead adds work found after the plan was written, e.g. a user
+        report as U1, U2...); refused if the id exists or the phase or lane is unknown
   req add|edit R## [--text T] [--why T] [--checks V01,V02]   a requirement: what the owner must get and the checks that prove it
   check-def add|edit V## [--text T] [--how T] [--kind automated|human_required|mixed] [--pass RULE]
         a check: its command or procedure and a numeric pass rule over named metrics, e.g. "detection_rate >= 0.9 ratio".
@@ -188,7 +191,7 @@ def derive(D):
 
 def norm_item(s):
     s = s.strip()
-    return s.upper() if re.fullmatch(r'[qpbQPB]\d+', s) else s
+    return s.upper() if re.fullmatch(r'[qpbuQPBU]\d+', s) else s
 
 
 def item(D, iid):
@@ -1000,6 +1003,38 @@ def need_owner(a, what):
                       'Agents never move a threshold to make a check pass')
 
 
+def c_add(D, a):
+    who = a.agent or 'lead'
+    iid = norm_item(a.item)
+    if not re.fullmatch(r'(?:\d+\.\d+|[A-Z]\d+)', iid):
+        raise Refused('an item id looks like 2.8 or U1', 2)
+    if any(i['id'] == iid for i in D['items']):
+        raise Refused(f'{iid} exists')
+    find(D['phases'], a.phase, 'phase')
+    find(D['lanes'], a.lane, 'lane')
+    if a.release not in ('1.1.0', '1.2.0', 'later', 'none'):
+        raise Refused('release must be 1.1.0, 1.2.0, later or none', 2)
+    if a.tier not in ('haiku', 'sonnet', 'opus'):
+        raise Refused('tier must be haiku, sonnet or opus', 2)
+    needs = [x.strip() for x in (a.needs or '').split(',') if x.strip()]
+    known = {i['id'] for i in D['items']} | {d['id'] for d in D['decisions']}
+    bad = [x for x in needs if x not in known and not x.startswith('ext:')]
+    if bad:
+        raise Refused(f'unknown needs {", ".join(bad)}', 4)
+    i = {'id': iid, 'phase': a.phase, 'lane': a.lane, 'title': a.title, 'what': a.what,
+         'tags': [x.strip() for x in (a.tags or '').split(',') if x.strip()], 'audit': [], 'audit_note': None,
+         'source': a.source, 'parent': None, 'release': a.release, 'plan': [a.wave, a.wave], 'needs': needs, 'runs': '1',
+         'status': 'todo', 'agent': None, 'agents': [], 'runs_used': 0,
+         'proof': {'text': a.proof, 'before': 'pending', 'after': 'pending', 'test': None, 'reason': None},
+         'commits': [], 'started_at': None, 'done_at': None, 'note': a.note, 'left': None, 'left_by': None, 'left_at': None,
+         'waits': [], 'updated_at': now(), 'tier': a.tier, 'tier_note': None, 'writes': [], 'gates_on': [],
+         'failure_paths': []}
+    D['items'].append(i)
+    log(D, who, iid, 'plan', f'Item {iid} added (wave {a.wave}, {a.release}, {a.tier}): {a.title}' + (f'. Source: {a.source}' if a.source else ''))
+    print(f'{iid} added')
+    return True
+
+
 def c_req(D, a):
     who = a.agent or 'lead'
     D.setdefault('requirements', [])
@@ -1283,6 +1318,11 @@ def parser():
     p.add_argument('n', type=int); p.add_argument('--note')
     p.set_defaults(_wave=True)
     p = sub('tier', c_tier, 'item', 'tier', help='model tier of an item (haiku, sonnet, opus)'); p.add_argument('--note')
+    p = sub('add', c_add, 'item', help='add a new item (work found after the plan was written)')
+    for k in ('--title', '--what', '--phase', '--lane', '--release', '--tier', '--proof'):
+        p.add_argument(k, required=True)
+    p.add_argument('--wave', type=int, required=True); p.add_argument('--tags'); p.add_argument('--needs')
+    p.add_argument('--source'); p.add_argument('--note')
     p = sub('req', c_req, 'what', 'id', help='add or edit a requirement'); p.add_argument('--text'); p.add_argument('--why'); p.add_argument('--checks')
     p = sub('check-def', c_check_def, 'what', 'id', help='add or edit a check (numeric pass rule)')
     p.add_argument('--text'); p.add_argument('--how'); p.add_argument('--kind'); p.add_argument('--pass', dest='pass_rule')

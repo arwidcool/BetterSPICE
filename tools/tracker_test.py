@@ -34,6 +34,8 @@ def fixture():
         'security': [{'id': 'S-1', 'line': 'one line', 'state': 'todo'}],
         'activity': [{'t': '2026-12-05T10:00:00+01:00', 'who': 'test', 'item': None, 'kind': 'created', 'text': 'created'}],
         'notes': [],
+        'phases': [{'id': '0', 'name': 'Now'}, {'id': '1', 'name': 'Trust'}],
+        'lanes': [{'id': 'A', 'name': 'Security'}, {'id': 'C', 'name': 'Accuracy'}],
     }
 
 
@@ -141,6 +143,19 @@ class TrackerTest(_Base):
         D = self.data()
         self.assertEqual((D['decisions'][0]['state'], D['rules'][0]['state'], D['security'][0]['state'], D['meta']['start_date']),
                          ('decided', 'adopted', 'doing', '2026-12-07'))
+
+    def test_add_item(self):
+        base = ['--title', 'Mac ngspice', '--what', 'w', '--phase', '0', '--lane', 'A', '--wave', '3',
+                '--release', '1.1.0', '--tier', 'opus', '--proof', 'p']
+        self.assertEqual(self.run_t('add', 'u1', *base, '--source', 'user report')[0], 0)
+        u = self.it('U1')
+        self.assertEqual((u['status'], u['plan'], u['release'], u['source']), ('todo', [3, 3], '1.1.0', 'user report'))
+        self.assertEqual(self.run_t('add', 'U1', *base)[0], 1)  # exists
+        bad_phase = list(base); bad_phase[bad_phase.index('--phase') + 1] = '9'
+        self.assertEqual(self.run_t('add', 'U2', *bad_phase)[0], 4)
+        self.assertEqual(self.run_t('add', 'U3', *base, '--needs', 'ZZ9')[0], 4)
+        self.assertEqual(self.run_t('add', 'U4', *[x if x != '1.1.0' else '1.0.1' for x in base])[0], 2)
+        self.assertEqual(self.run_t('start', 'u1', '--agent', 'X')[0], 0)
 
     def test_waves_and_tiers(self):
         F = self.file
