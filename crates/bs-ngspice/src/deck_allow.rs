@@ -15,7 +15,9 @@
 //!   [`QUOTED_STOP_WORDS`] in a double-quoted text (ngspice stops on it);
 //! - the dot cards in [`DOT_CARDS`] (exact first word, any case); `.ends` with anything after it; a bare `.lib`;
 //! - in `.model` cards, only the types in [`MODEL_TYPES`]; [`REFUSED_MODEL_TYPES`] are the reviewed refusals
-//!   (XSPICE code models and numerical devices that read or write files, start programs or load libraries);
+//!   (XSPICE code models and numerical devices that read or write files, start programs or load libraries), but a
+//!   `d_state` model passes when its table is one BetterSPICE's deck builder placed in its own state folder
+//!   ([`own_state_file`]) and it has only the d_state parameters;
 //! - in `.options` cards, only the names in [`OPTIONS`].
 //!
 //! A card and its `+` continuation lines are judged as one (ngspice joins them, comment lines between them included),
@@ -206,7 +208,7 @@ fn card_verdict(text: &str) -> Option<String> {
         return Some(format!("the card {first}"));
     }
     match first {
-        ".model" => model_verdict(&low),
+        ".model" => model_verdict(&low, text),
         ".options" | ".option" | ".opt" => options_verdict(&low[first.len()..]),
         _ => None,
     }
@@ -226,8 +228,94 @@ fn quoted_stop_word(text: &str) -> Option<&'static str> {
     })
 }
 
-/// `.model <name> <type>[(...)]`: the type must be on [`MODEL_TYPES`].
-fn model_verdict(low: &str) -> Option<String> {
+/// `.model <name> <type>[(...)]`: the type must be on [`MODEL_TYPES`]. A `state_file` anywhere on the card (an `ako:`
+/// copy of a d_state model too) must name a table in BetterSPICE's own state folder ([`state_verdict`]).
+fn model_verdict(low: &str, text: &str) -> Option<String> {
+    let verdict = model_type_verdict(low);
+    let d_state = verdict.as_deref() == Some(D_STATE_REFUSED);
+    if d_state || low.contains("state_file") {
+        return state_verdict(low, text, d_state).or(if d_state { None } else { verdict });
+    }
+    verdict
+}
+
+/// The reason a d_state model is left out ([`REFUSED_MODEL_TYPES`]).
+const D_STATE_REFUSED: &str = "the model type d_state (reads a file)";
+
+/// The parameters of ngspice's d_state code model; only `state_file` names a file.
+const D_STATE_PARAMS: &[&str] = &["clk_delay", "reset_delay", "state_file", "reset_state", "input_load", "clk_load", "reset_load"];
+
+/// The folder name under which BetterSPICE's deck builder writes d_state tables (`bs_models::deck`).
+pub const STATE_DIR: &str = "bspice-xspice-state";
+
+/// The folders BetterSPICE's deck builder writes d_state tables to, in the order it tries them: the temp folder's
+/// [`STATE_DIR`], and elsewhere than Windows also `~/.bspice`, /tmp and /var/tmp (for a temp folder ngspice cannot take
+/// in a quoted path). The deck builder and this filter both use this list.
+pub fn state_file_dirs() -> Vec<std::path::PathBuf> {
+    let mut dirs = vec![std::env::temp_dir().join(STATE_DIR)];
+    if !cfg!(windows) {
+        if let Some(h) = std::env::var_os("HOME") {
+            dirs.push(std::path::PathBuf::from(h).join(".bspice").join(STATE_DIR));
+        }
+        dirs.push(std::path::Path::new("/tmp").join(STATE_DIR));
+        dirs.push(std::path::Path::new("/var/tmp").join(STATE_DIR));
+    }
+    dirs
+}
+
+/// True when `path` (a d_state `state_file` value) is a plain file name directly inside one of [`state_file_dirs`]:
+/// never `..`, another folder or a relative name (ngspice reads those from its working folder). On Windows the folder
+/// is compared without case, since the deck builder writes some of its words in capitals for ngspice.
+pub fn own_state_file(path: &str) -> bool {
+    let p = path.replace('\\', "/");
+    let Some((dir, name)) = p.rsplit_once('/') else { return false };
+    if name.is_empty() || name == "." || name == ".." || name.contains(':') || p.split('/').any(|s| s == "..") {
+        return false;
+    }
+    state_file_dirs().iter().any(|d| {
+        let d = d.to_string_lossy().replace('\\', "/");
+        let d = d.trim_end_matches('/');
+        if cfg!(windows) { d.eq_ignore_ascii_case(dir) } else { d == dir }
+    })
+}
+
+/// A card with `state_file` on it: every `state_file` must be followed (`=` optional) by a double-quoted
+/// [`own_state_file`], and a d_state card (`d_state`) may have no word outside quotes that is not one of its
+/// [`D_STATE_PARAMS`] or a value. `None` when it may pass.
+fn state_verdict(low: &str, text: &str, d_state: bool) -> Option<String> {
+    let refused = || Some(D_STATE_REFUSED.to_string());
+    let mut found = false;
+    for (k, _) in low.match_indices("state_file") {
+        let rest = text[k + "state_file".len()..].trim_start();
+        let rest = rest.strip_prefix('=').unwrap_or(rest).trim_start();
+        let Some(q) = rest.strip_prefix('"') else { return refused() };
+        let Some(end) = q.find('"') else { return refused() };
+        if !own_state_file(&q[..end]) {
+            return refused();
+        }
+        found = true;
+    }
+    if !d_state {
+        return None;
+    }
+    if !found {
+        return refused(); // ngspice's default table is state.txt in its working folder
+    }
+    // the words outside quotes after the type (`.model <name> [ako:<base>] d_state`): parameter names and values only
+    let outside: String = low.split('"').step_by(2).collect::<Vec<_>>().join(" ");
+    let words: Vec<&str> = outside.split(|c: char| c.is_whitespace() || "=(),".contains(c)).filter(|w| !w.is_empty()).collect();
+    let Some(ty) = words.iter().skip(2).position(|w| *w == "d_state") else { return refused() };
+    for w in &words[ty + 3..] {
+        let value = w.starts_with(|c: char| c.is_ascii_digit() || ".+-".contains(c));
+        if !value && !D_STATE_PARAMS.contains(&w) {
+            return refused();
+        }
+    }
+    None
+}
+
+/// The type verdict of a `.model` card alone.
+fn model_type_verdict(low: &str) -> Option<String> {
     let rest = low[".model".len()..].trim_start();
     let after_name = rest.split_once(char::is_whitespace).map(|(_, r)| r.trim_start()).unwrap_or("");
     let ty = word(after_name);
@@ -374,6 +462,37 @@ mod tests {
         assert!(why.iter().any(|w| w == "the model type filesource (reads a file)"), "{why:?}");
         assert!(why.iter().any(|w| w == "the model type d_state (reads a file)"), "{why:?}");
         assert!(why.iter().any(|w| w.starts_with("the model type numd")), "{why:?}");
+    }
+
+    /// Item 2.10: a d_state table the deck builder placed in BetterSPICE's own state folder passes (vendor counters
+    /// work); one anywhere else (an absolute path, `..`, a relative name, another folder) is still left out, and so
+    /// is an unknown word on a d_state card or a `state_file` on an `ako:` copy that points outside.
+    #[test]
+    fn a_d_state_table_passes_only_from_the_own_state_folder() {
+        let own = std::env::temp_dir().join(STATE_DIR).join("count4.txt").to_string_lossy().replace('\\', "/");
+        let up = std::env::temp_dir().join(STATE_DIR).join("..").join("x.txt").to_string_lossy().replace('\\', "/");
+        let beside = std::env::temp_dir().join("x.txt").to_string_lossy().replace('\\', "/");
+        let ok = |card: &str| kept(&["* t", card]) == [true, true];
+        assert!(ok(&format!(".model cnt4 d_state(state_file=\"{own}\" reset_delay=26n)")));
+        assert!(ok(&format!(".model cnt4 D_STATE (STATE_FILE = \"{own}\" clk_delay=1n reset_state=0)")));
+        assert!(ok(&format!(".model my_d_state ako:base d_state(state_file=\"{own}\")")));
+        for bad in [
+            format!(".model c d_state(state_file=\"{up}\")"),
+            format!(".model c d_state(state_file=\"{beside}\")"),
+            ".model c d_state(state_file=\"C:/Windows/win.ini\")".to_string(),
+            ".model c d_state(state_file=\"/etc/passwd\")".to_string(),
+            ".model c d_state(state_file=\"../../x.txt\")".to_string(),
+            ".model c d_state(state_file=count4.txt)".to_string(),
+            ".model c d_state(reset_delay=1n)".to_string(),
+            format!(".model c d_state(state_file=\"{own}\" state_file=\"/etc/passwd\")"),
+            format!(".model c d_state(state_file=\"{own}\" input_file=\"x\")"),
+            format!(".model c d_state(state_file=\"{own}:x\")"),
+            ".model c ako:b (state_file=\"/etc/passwd\")".to_string(),
+        ] {
+            assert!(!ok(&bad), "{bad}");
+            assert_eq!(filter(&["* t", &bad]).2, ["the model type d_state (reads a file)"], "{bad}");
+        }
+        assert!(own_state_file(&own) && !own_state_file(&up) && !own_state_file(&beside) && !own_state_file("count4.txt"));
     }
 
     #[test]

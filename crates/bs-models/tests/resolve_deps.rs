@@ -127,8 +127,13 @@ fn xspice_state_files_get_an_absolute_path() {
     assert!(line.contains("bspice-xspice-state/count6.txt\""), "{line}");
     let p = line.split('"').nth(1).unwrap();
     assert!(std::fs::read_to_string(p).unwrap().contains("5 0s 1s 1s 0 -> 0"));
+    // the table next to the library is used, as a copy in BetterSPICE's own state folder: the only place the deck
+    // filter lets ngspice read a table from (item 2.10)
     let (_, d) = deck_of(&root.join("dig/l.lib"), "OWN");
-    assert!(d.text().contains("dig/mine.txt\""), "{}", d.text());
+    let t = d.text();
+    let p = t.lines().find(|l| l.contains("d_state")).and_then(|l| l.split('"').nth(1)).unwrap_or_else(|| panic!("{t}"));
+    assert!(bs_ngspice::deck_allow::own_state_file(p) && p.ends_with("-mine.txt"), "{t}");
+    assert_eq!(std::fs::read_to_string(p).unwrap(), "0 0s 0 -> 0\n");
 }
 
 #[test]

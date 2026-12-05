@@ -241,38 +241,27 @@ pub fn ngspice_safe_path(path: &str) -> bool {
     ngspice_path_words(path).is_empty()
 }
 
-/// `path` (with `/`) as ngspice can read it ([`NGSPICE_PATH_WORDS`]). Windows paths are case-insensitive, so the words
-/// are written in capitals there (`D:/BetterSPICE-TEMP/...` names the same file); elsewhere the file's text is copied to
-/// the first folder whose path is safe (the temp folder, `~/.bspice`, /tmp, /var/tmp). None when there is none: the
-/// caller keeps the name as the library gives it, which ngspice refuses with "failed to open state file" instead of
-/// crashing.
-fn ngspice_readable(path: &std::path::Path, name: &str) -> Option<String> {
-    let abs = path.to_string_lossy().replace('\\', "/");
-    if ngspice_safe_path(&abs) {
-        return Some(abs);
-    }
-    if cfg!(windows) {
-        let mut s = abs.clone();
-        for (k, n) in ngspice_path_words(&abs) {
-            s.replace_range(k..k + n, &abs[k..k + n].to_ascii_uppercase());
-        }
-        return Some(s);
-    }
-    let text = std::fs::read(path).ok()?;
-    let mut dirs = vec![std::env::temp_dir()];
-    if let Some(h) = std::env::var_os("HOME") {
-        dirs.push(std::path::PathBuf::from(h).join(".bspice"));
-    }
-    dirs.push("/tmp".into());
-    dirs.push("/var/tmp".into());
-    dirs.into_iter().find_map(|d| {
-        let p = d.join("bspice-xspice-state").join(name.to_ascii_lowercase());
-        let s = p.to_string_lossy().replace('\\', "/");
+/// Put a d_state table in BetterSPICE's own state folder, the only place ngspice may read one from
+/// (`bs_ngspice::deck_allow::own_state_file`), as `name`, and give its path (with `/`) in a form ngspice can read
+/// ([`NGSPICE_PATH_WORDS`]): on Windows (paths without case) the words are written in capitals
+/// (`D:/BetterSPICE-TEMP/...` names the same file); elsewhere the first folder of
+/// `bs_ngspice::deck_allow::state_file_dirs` whose path is safe is used. None when there is none: the caller keeps the
+/// card as the library gives it, which the deck filter leaves out.
+fn place_state_table(name: &str, text: &[u8]) -> Option<String> {
+    bs_ngspice::deck_allow::state_file_dirs().into_iter().find_map(|d| {
+        let p = d.join(name);
+        let mut s = p.to_string_lossy().replace('\\', "/");
         if !ngspice_safe_path(&s) {
-            return None;
+            if !cfg!(windows) {
+                return None;
+            }
+            let abs = s.clone();
+            for (k, n) in ngspice_path_words(&abs) {
+                s.replace_range(k..k + n, &abs[k..k + n].to_ascii_uppercase());
+            }
         }
-        std::fs::create_dir_all(p.parent()?).ok()?;
-        write_shared(&p, &text).then_some(s)
+        std::fs::create_dir_all(&d).ok()?;
+        write_shared(&p, text).then_some(s)
     })
 }
 
@@ -290,10 +279,12 @@ fn write_shared(p: &std::path::Path, text: &[u8]) -> bool {
     ok || std::fs::read(p).ok().as_deref() == Some(text)
 }
 
-/// A `d_state` model card whose `state_file=` is relative: ngspice reads it relative to its working folder, never the
-/// vendor file's, so the card gets the absolute path of the file next to the vendor library, or of BetterSPICE's own
-/// table ([`STATE_FILES`], written to the temp folder), in a form ngspice can load ([`ngspice_readable`]). None when
-/// nothing changes.
+/// A `d_state` model card whose `state_file=` is a plain file name: ngspice reads it relative to its working folder,
+/// never the vendor file's, so the table next to the vendor library (or BetterSPICE's own, [`STATE_FILES`]) is copied
+/// into BetterSPICE's own state folder ([`place_state_table`]; a vendor table under a name with its content's hash, so
+/// two libraries' tables of one name never meet) and the card gets that path. A name with a folder in it, `..`, or an
+/// absolute path is a path the model text chooses: the card is left as it is, and the deck filter leaves it out
+/// (item 2.10). None when nothing changes.
 fn state_file_fixed(lib: &Library, file: usize, card: &str) -> Option<String> {
     let low = card.to_ascii_lowercase();
     if !low.contains("d_state") {
@@ -305,27 +296,22 @@ fn state_file_fixed(lib: &Library, file: usize, card: &str) -> Option<String> {
     let after = rest[eq + 1..].trim_start();
     let val: String = after.chars().take_while(|c| !c.is_whitespace() && *c != ')').collect();
     let name = val.trim_matches('"');
-    if name.is_empty() {
+    let mut parts = std::path::Path::new(name).components();
+    if !matches!((parts.next(), parts.next()), (Some(std::path::Component::Normal(_)), None)) || name.contains(['/', '\\', ':']) {
         return None;
     }
-    let path = if std::path::Path::new(name).is_absolute() {
-        // an absolute path of the vendor text is kept unless ngspice would crash on it
-        if ngspice_safe_path(name) {
-            return None;
+    let next_to = lib.files[file].path.parent().map(|d| d.join(name)).filter(|p| p.is_file());
+    let abs = match next_to {
+        Some(p) => {
+            let text = std::fs::read(p).ok()?;
+            let h = text.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3));
+            place_state_table(&format!("{h:016x}-{}", name.to_ascii_lowercase()), &text)?
         }
-        std::path::PathBuf::from(name)
-    } else {
-        let next_to = lib.files[file].path.parent().map(|d| d.join(name)).filter(|p| p.is_file());
-        next_to.or_else(|| {
+        None => {
             let (_, text) = STATE_FILES.iter().find(|(n, _)| n.eq_ignore_ascii_case(name))?;
-            let dir = std::env::temp_dir().join("bspice-xspice-state");
-            std::fs::create_dir_all(&dir).ok()?;
-            let p = dir.join(name.to_ascii_lowercase());
-            write_shared(&p, text.as_bytes()).then_some(p)
-        })?
+            place_state_table(&name.to_ascii_lowercase(), text.as_bytes())?
+        }
     };
-    let file_name = path.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_else(|| name.to_string());
-    let abs = ngspice_readable(&path, &file_name)?;
     let start = k + eq + 1 + (rest[eq + 1..].len() - after.len());
     Some(format!("{}\"{}\"{}", &card[..start], abs, &card[start + val.len()..]))
 }
@@ -823,12 +809,14 @@ mod tests {
         let p = fixed.split('"').nth(1).unwrap();
         assert!(ngspice_safe_path(p), "{fixed}");
         assert_eq!(std::fs::read_to_string(p).unwrap(), "0 0s 0 -> 0\n", "{fixed}");
-        // an absolute path in the vendor text is changed only when ngspice could not take it
+        // the table is a copy in BetterSPICE's own state folder, the only place the deck filter lets ngspice read one from
+        assert!(bs_ngspice::deck_allow::own_state_file(p), "{fixed}");
+        // an absolute path, a folder or `..` in the vendor text is a path the text chooses: never resolved or copied
+        // (item 2.10), the deck filter leaves the card out
         let abs = dir.join("mine.txt").to_string_lossy().replace('\\', "/");
-        let fixed = state_file_fixed(&lib, f, &format!(".model own d_state(state_file=\"{abs}\")")).expect("rewritten");
-        let p = fixed.split('"').nth(1).unwrap();
-        assert!(ngspice_safe_path(p) && std::fs::read_to_string(p).is_ok(), "{fixed}");
-        assert!(state_file_fixed(&lib, f, ".model own d_state(state_file=\"C:/Users/u/Temp/x.txt\")").is_none());
+        for name in [format!("\"{abs}\""), "\"C:/Users/u/Temp/x.txt\"".into(), "../dig/mine.txt".into(), "dig/mine.txt".into(), "..\\dig\\mine.txt".into()] {
+            assert!(state_file_fixed(&lib, f, &format!(".model own d_state(state_file={name})")).is_none(), "{name}");
+        }
         let _ = std::fs::remove_dir_all(dir.parent().unwrap().parent().unwrap());
     }
 
