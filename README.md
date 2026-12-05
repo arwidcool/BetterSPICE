@@ -28,6 +28,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/sponsors/arwidcool"><img src="docs/readme/brand/sponsor-github.svg" alt="Sponsor on GitHub" height="26"></a>
+  <a href="https://ko-fi.com/betterspice"><img src="docs/readme/brand/sponsor-kofi.svg" alt="One-off gift on Ko-fi" height="26"></a>
+  <br><sub>Free and open source, with or without donations.</sub>
+</p>
+
+<p align="center">
   <b>Website: <a href="https://bspicesim.com">bspicesim.com</a></b> ·
   <a href="https://bspicesim.com/manual/">Online manual</a> ·
   <a href="https://bspicesim.com/calculators.html">Calculators</a>
@@ -446,6 +452,19 @@ The setups are not code-signed yet, so Windows SmartScreen asks once, and on a M
 **Help > Check for updates** looks for new versions on this repository's [releases](https://github.com/arwidcool/BetterSPICE/releases). On Windows, Debian and Arch an update is a signed patch of only the files that changed, about 90 MB. On a Mac it replaces the whole app, and an AppImage is replaced by the new file. If anything fails, the old files go back, and your circuits, settings and model library are not touched. One patch works from any older version it names, and it also runs by itself: double-click it on Windows, or run it with `sudo` on Linux.
 
 A patch only goes forward. To go back to the version you had, the Updates dialog offers **Go back to <version>** and opens that release's page. On Windows, Debian and Arch the releases since 0.6.0 hold patches only: install the 0.5.0 full setup, then the patch of the version you want, for example the 0.9.0 patch (docs/INSTALL.md, Updates).
+
+## Support the project
+
+BetterSPICE is free and open source, and it stays that way. It keeps going whether anyone donates or not: nothing in the app is locked, and nothing will be.
+
+If it saved you time and you want to chip in, you can. A bug report, a circuit that doesn't simulate right, or telling a friend helps just as much.
+
+<p>
+  <a href="https://github.com/sponsors/arwidcool"><img src="docs/readme/brand/sponsor-github.svg" alt="Sponsor on GitHub"></a>
+  <a href="https://ko-fi.com/betterspice"><img src="docs/readme/brand/sponsor-kofi.svg" alt="One-off gift on Ko-fi"></a>
+</p>
+
+Donations pay for my time on BetterSPICE and for running the site and the web app. Thank you. Arwid
 
 ## What's new
 
