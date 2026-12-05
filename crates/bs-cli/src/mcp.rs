@@ -2686,7 +2686,8 @@ mod platform_tests {
         // d (1,-2) g (-2,0) s (1,2) b (2,0) turned one quarter clockwise: (x, y) -> (-y, x)
         assert_eq!(pins("M1"), json!([[2, 1], [0, -2], [-2, 1], [0, 2]]));
         assert_eq!(pins("U1").as_array().unwrap().len(), 5);
-        assert_eq!(pins("SU1"), json!([[57, -3], [57, -1], [57, 1], [57, 3], [63, 0]]));
+        // a subckt is X1, as the editor names it (SPICE's X card)
+        assert_eq!(pins("X1"), json!([[57, -3], [57, -1], [57, 1], [57, 3], [63, 0]]));
         // a type or variant the table does not have still asks for pins, with the reason
         let e = h.call("add_part", &json!({"type": "nosuchpart"})).unwrap_err();
         assert!(e.message.contains("SYMBOLS.md"), "{}", e.message);

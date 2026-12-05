@@ -7,9 +7,9 @@
 //! `{op:'probe', probe}` · `{op:'doc', key, value}`.
 //! Element ids: part ids, wires `w:x1,y1,x2,y2`, labels `l:name@x,y`, probes `p:label`.
 //!
-//! Headless `add` without `pins` places 2-pin parts vertically (`at`, `at + [0, 4]`, rotated by `rot` quarter
-//! turns); any other part with a layout in docs/SYMBOLS.md (fixed symbols, generic IC boxes, a `subckt` from its
-//! `pinout`) gets that layout at `at`, turned by `rot` and `mirror` (`symbols.rs`). Only a type or variant with no
+//! Headless `add` without `pins` places a part as the editor does: its layout in docs/SYMBOLS.md (a two-pin part
+//! centred on `at`, a (-2, 0) and b (2, 0); fixed symbols, generic IC boxes, a `subckt` from its `pinout`) at `at`,
+//! turned by `rot` and `mirror` (`symbols.rs`). Only a type or variant with no
 //! layout there (an IC box whose pins depend on its parameters) needs explicit `pins`.
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -145,6 +145,10 @@ fn set_wires(doc: &mut Value, w: Vec<[i64; 4]>) {
 }
 
 fn prefix_for(kind: &str) -> String {
+    // the editor's prefix from its catalog (add_defaults.json; docops.ts nextId), the table below for a type it lacks
+    if let Some(p) = add_type(kind).and_then(|t| t["prefix"].as_str()).filter(|p| !p.is_empty()) {
+        return p.to_string();
+    }
     let m: &[(&str, &str)] = &[
         ("res", "R"), ("cap", "C"), ("ind", "L"), ("pot", "RV"), ("xfmr", "T"), ("xfmr_wdg", "T"), ("switch", "S"), ("vswitch", "S"), ("fuse", "F"),
         ("vdc", "V"), ("vsin", "V"), ("vpulse", "V"), ("vpwl", "V"), ("idc", "I"), ("isin", "I"), ("vcvs", "E"), ("vccs", "G"), ("ccvs", "H"), ("cccs", "F"),
@@ -157,7 +161,8 @@ fn prefix_for(kind: &str) -> String {
 pub fn next_id(doc: &Value, kind: &str) -> String {
     let pre = prefix_for(kind);
     let mut max = 0u64;
-    for p in doc["parts"].as_array().into_iter().flatten() {
+    // a subcircuit edited as a sheet keeps its id (X1): the next part does not take it again (docops.ts nextId)
+    for p in doc["parts"].as_array().into_iter().flatten().chain(doc["sheets"].as_array().into_iter().flatten()) {
         if let Some(id) = p.get("id").and_then(|v| v.as_str()) {
             if let Some(rest) = id.strip_prefix(&pre) {
                 if let Ok(n) = rest.parse::<u64>() {
@@ -228,7 +233,75 @@ pub fn normalize_wires(doc: &mut Value) {
         }
         push([prev[0], prev[1], w[2], w[3]], &mut out);
     }
+    let out = merge_collinear(doc, out);
     set_wires(doc, out);
+}
+
+/// Join two collinear wires that meet end to end at a point where nothing else connects (no pin, label, power flag,
+/// port, probe or third wire), as the editor's normalizeWires does (docops.ts mergeCollinear): a wire drawn over an
+/// existing one is one wire in the app, and was cut into pieces at the old ends headless.
+fn merge_collinear(doc: &Value, wires: Vec<[i64; 4]>) -> Vec<[i64; 4]> {
+    let mut keep: HashSet<Pt> = HashSet::new();
+    for p in doc["parts"].as_array().into_iter().flatten() {
+        keep.extend(part_pins(p));
+    }
+    for l in doc["labels"].as_array().into_iter().flatten() {
+        if let Some(a) = l.get("at").and_then(pt) {
+            keep.insert(a);
+        }
+    }
+    keep.extend(crate::reroute::conn_points(doc));
+    for pr in doc["probes"].as_array().into_iter().flatten() {
+        for k in ["at", "ref"] {
+            if let Some(a) = pr.get(k).and_then(pt) {
+                keep.insert(a);
+            }
+        }
+    }
+    let mut ws: Vec<Option<[i64; 4]>> = wires.into_iter().map(Some).collect();
+    let mut ends: HashMap<Pt, Vec<usize>> = HashMap::new();
+    for (i, w) in ws.iter().enumerate() {
+        let w = w.unwrap();
+        ends.entry([w[0], w[1]]).or_default().push(i);
+        ends.entry([w[2], w[3]]).or_default().push(i);
+    }
+    let mut queue: Vec<Pt> = ends.keys().copied().collect();
+    queue.sort();
+    while let Some(k) = queue.pop() {
+        let Some(l) = ends.get(&k) else { continue };
+        if l.len() != 2 || keep.contains(&k) {
+            continue;
+        }
+        let (ia, ib) = (l[0], l[1]);
+        let (a, b) = (ws[ia].unwrap(), ws[ib].unwrap());
+        let (ha, hb, va, vb) = (a[1] == a[3], b[1] == b[3], a[0] == a[2], b[0] == b[2]);
+        if !((ha && hb && a[1] == b[1]) || (va && vb && a[0] == b[0])) {
+            continue;
+        }
+        let far = |w: [i64; 4]| if w[0] == k[0] && w[1] == k[1] { [w[2], w[3]] } else { [w[0], w[1]] };
+        let (oa, ob) = (far(a), far(b));
+        // the far ends must lie on opposite sides (no overlap)
+        if (oa[0] - k[0]) * (ob[0] - k[0]) + (oa[1] - k[1]) * (ob[1] - k[1]) >= 0 {
+            continue;
+        }
+        ws[ia] = None;
+        ws[ib] = None;
+        ends.remove(&k);
+        let drop = |ends: &mut HashMap<Pt, Vec<usize>>, p: Pt, i: usize| {
+            if let Some(l) = ends.get_mut(&p) {
+                l.retain(|&x| x != i);
+            }
+        };
+        drop(&mut ends, oa, ia);
+        drop(&mut ends, ob, ib);
+        let j = ws.len();
+        ws.push(Some([oa[0], oa[1], ob[0], ob[1]]));
+        ends.entry(oa).or_default().push(j);
+        ends.entry(ob).or_default().push(j);
+        queue.push(oa);
+        queue.push(ob);
+    }
+    ws.into_iter().flatten().collect()
 }
 
 fn selection_points(doc: &Value, ids: &HashSet<String>) -> Vec<Pt> {
@@ -658,6 +731,9 @@ pub fn apply_op(doc: &mut Value, op: &Value) -> Result<OpOutcome, String> {
             let src = op.get("part").and_then(|v| v.as_object()).ok_or_else(|| e("Op add needs \"part\": {type, id?, pins? | at?, rot?, variant?, p?}."))?;
             let ty = src.get("type").and_then(|v| v.as_str()).ok_or_else(|| e("Op add: part has no \"type\" (see docs/DEVICES.md)."))?.to_string();
             let taken: HashSet<String> = doc["parts"].as_array().into_iter().flatten().filter_map(|p| p["id"].as_str().map(|s| s.to_string())).collect();
+            if let Some(s) = src.get("id").and_then(|v| v.as_str()).filter(|s| bad_part_id(s)) {
+                return Err(format!("Part id \"{s}\": a part id cannot hold spaces, \":\" or \"/\"."));
+            }
             let id = match src.get("id").and_then(|v| v.as_str()) {
                 Some(s) if !s.is_empty() && !taken.contains(s) => s.to_string(),
                 _ => next_id(doc, &ty),
@@ -674,12 +750,11 @@ pub fn apply_op(doc: &mut Value, op: &Value) -> Result<OpOutcome, String> {
                 };
                 if ty == "gnd" {
                     vec![at]
-                } else if two_pin(&ty) || crate::symbols::is_two_pin(&ty) {
-                    let rot = src.get("rot").and_then(|v| v.as_i64()).unwrap_or(0).rem_euclid(4);
-                    let d = [[0, 4], [-4, 0], [0, -4], [4, 0]][rot as usize];
-                    vec![at, [at[0] + d[0], at[1] + d[1]]]
-                } else if let Some(off) = add_layout(&ty, variant.as_deref(), src.get("p").unwrap_or(&Value::Null)) {
-                    // the symbol catalog's layout (docs/SYMBOLS.md; a subckt box from its pinout), turned like the editor does
+                } else if let Some(off) = add_layout(&ty, variant.as_deref(), src.get("p").unwrap_or(&Value::Null))
+                    .or_else(|| (two_pin(&ty) || crate::symbols::is_two_pin(&ty)).then(|| vec![[-2, 0], [2, 0]]))
+                {
+                    // the symbol catalog's layout (docs/SYMBOLS.md; a two-pin part centred on `at`, a subckt box from its
+                    // pinout), turned like the editor does: headless and app give the same circuit (AGENT_API.md)
                     let rot = src.get("rot").and_then(|v| v.as_i64()).unwrap_or(0);
                     let mirror = src.get("mirror").and_then(|v| v.as_bool()).unwrap_or(false);
                     crate::symbols::place(&off, at, rot, mirror)
@@ -773,6 +848,9 @@ pub fn apply_op(doc: &mut Value, op: &Value) -> Result<OpOutcome, String> {
             match key.as_str() {
                 "id" => {
                     let nid = value.as_str().unwrap_or("").to_string();
+                    if bad_part_id(&nid) {
+                        return Err(format!("Cannot rename {id} to \"{nid}\": a part id cannot hold spaces, \":\" or \"/\"."));
+                    }
                     if nid.is_empty() || parts.iter().any(|p| p["id"].as_str() == Some(&nid)) {
                         return Err(format!("Cannot rename {id} to \"{nid}\": the id is empty or already used."));
                     }
@@ -1084,6 +1162,11 @@ fn sheet_at<'a>(doc: &'a mut Value, path: &str) -> Option<&'a mut Value> {
         cur = sh.get_mut("doc")?;
     }
     None
+}
+
+/// A part id with a space, ':' or '/' is refused (docops.ts): '/' joins sheet paths and ':' starts element ids.
+fn bad_part_id(s: &str) -> bool {
+    s.chars().any(|c| c.is_whitespace() || c == ':' || c == '/')
 }
 
 fn two_pin(ty: &str) -> bool {
@@ -1402,8 +1485,9 @@ mod tests {
     fn add_wire_move_delete() {
         let mut d = empty_doc("t");
         apply_ops(&mut d, &[
-            json!({"op": "add", "part": {"type": "res", "at": [0, 0]}}),
-            json!({"op": "add", "part": {"type": "res", "at": [4, 0]}}),
+            // centred on `at` and turned a quarter, as the editor places them: pins (0, 0)-(0, 4) and (4, 0)-(4, 4)
+            json!({"op": "add", "part": {"type": "res", "at": [0, 2], "rot": 1}}),
+            json!({"op": "add", "part": {"type": "res", "at": [4, 2], "rot": 1}}),
             json!({"op": "wire", "a": [0, 4], "b": [4, 4]}),
         ]).unwrap();
         assert_eq!(d["parts"][1]["id"], "R2");
@@ -1426,8 +1510,8 @@ mod tests {
         assert!(d["parts"].as_array().unwrap().is_empty(), "nothing was added");
         // whole numbers spelled as floats (Python's 10.0) are fine, and a missing `at` is still the origin
         apply_ops(&mut d, &[json!({"op": "add", "part": {"type": "res", "at": [10.0, 4.0]}}), json!({"op": "add", "part": {"type": "res"}})]).unwrap();
-        assert_eq!(d["parts"][0]["pins"], json!([[10, 4], [10, 8]]));
-        assert_eq!(d["parts"][1]["pins"], json!([[0, 0], [0, 4]]));
+        assert_eq!(d["parts"][0]["pins"], json!([[8, 4], [12, 4]]));
+        assert_eq!(d["parts"][1]["pins"], json!([[-2, 0], [2, 0]]));
     }
 
     /// Each of these panicked (`unwrap` on a list a doc op had replaced, `attempt to add with overflow`), which ended the
@@ -1435,7 +1519,7 @@ mod tests {
     #[test]
     fn structural_doc_keys_and_huge_numbers_are_errors() {
         let mut d = empty_doc("t");
-        apply_ops(&mut d, &[json!({"op": "add", "part": {"type": "res"}})]).unwrap();
+        apply_ops(&mut d, &[json!({"op": "add", "part": {"type": "res", "at": [0, 2], "rot": 1}})]).unwrap();
         let keep = d.clone();
         for key in ["parts", "wires", "labels", "probes", "bsc"] {
             let e = apply_ops(&mut d, &[json!({"op": "doc", "key": key, "value": 5}), json!({"op": "add", "part": {"type": "res"}})]).unwrap_err();

@@ -1142,6 +1142,8 @@ function checkOp(op: Op) {
       if (o.part.at !== undefined) needPt(o.part.at, 'part.at');
       break;
     case 'wire': case 'bus': needPt(o.a, `${op.op}.a`); needPt(o.b, `${op.op}.b`); break;
+    // the document's own structure is changed by the element ops, never set whole (doc.rs refuses the same keys)
+    case 'doc': need(!['bsc', 'parts', 'wires', 'labels', 'probes'].includes(o.key), `doc cannot set "${o.key}": use the add, wire, label, probe, move and del ops`, o.key); break;
     case 'move': need(Number.isInteger(o.dx ?? 0) && Number.isInteger(o.dy ?? 0), 'move dx and dy must be whole grid units', [o.dx, o.dy]); break;
     case 'set': if (o.key === 'pins') need(Array.isArray(o.value) && o.value.every(isGridPt), 'pins must be [x, y] integer grid points', o.value);
       else if (typeof o.key === 'string' && o.key !== 'pkg' && RATING_KEYS.includes(o.key)) need(o.value === undefined || o.value === null || (typeof o.value === 'number' && o.value > 0 && isFinite(o.value)), `${o.key} is a rating: a number above 0`, o.value);

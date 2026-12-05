@@ -73,6 +73,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `parity-sources.test.mjs` | Audit item 1.6: the JS engine's sources and `engine/sourcewave.ts` give every sample of `tests/fixtures/parity-sources.json`, the file `devices/sources.rs` is checked against too. |
 | `parity-measure.test.mjs` | Audit item 1.6: `panels/measure/measure.ts` (and the scope's `traceStats` for frequency and duty) give every value, unit and verdict of `tests/fixtures/parity-measure.json`, the file `measure.rs` is checked against too. |
 | `parity-hier.test.mjs` | Audit item 1.6: `editor/flatten.ts` and `engine/topology.ts` give the nets of every document in `tests/fixtures/parity-hier.json`, the file `hier.rs` is checked against too. |
+| `parity-docops.test.mjs` | Audit item 1.6: `editor/docops.ts` gives every document of `tests/fixtures/parity-docops.json`, the file `crates/bs-cli/tests/parity_docops.rs` reads for the headless `doc.rs`. |
 | `guide-data.test.mjs` | The in-app guide's text handling: section ids, search over the manual's sections and entities in plain text. |
 | `guide-fresh.test.mjs` | `ui/public/guide/guide.json` equals what the manual sources write now. |
 | `h1-fuzz.test.mjs` | Turn, mirror and move of a whole document keeps what is connected to what, and the inverse restores it. |

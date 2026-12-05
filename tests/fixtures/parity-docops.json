@@ -1,0 +1,2218 @@
+{
+ "about": "Document ops (docs/AGENT_API.md \"Coordinates, ids and ops\", layouts of docs/SYMBOLS.md): each case is a document, a batch of ops and the document they give, compared on parts (id, type, variant, pins, p, bypass), wires (either direction), labels and probes (a pair id only as paired), or a refusal of the whole batch. Ops are the editor's (docs/AGENT_API.md: user and AI edits are the same ops), so a behaviour the table leaves open is the editor's. Read by crates/bs-cli/tests/parity_docops.rs (doc.rs, headless) and ui/tests/parity-docops.test.mjs (editor/docops.ts).",
+ "cases": [
+  {
+   "name": "add with pins and text values",
+   "why": "add with pins: exact pin points; text for a numeric parameter is stored as the number the engine reads (AGENT_API set/add)",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "add",
+     "part": {
+      "type": "res",
+      "id": "R1",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": "10k"
+      }
+     }
+    },
+    {
+     "op": "add",
+     "part": {
+      "type": "cap",
+      "id": "C1",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        4
+       ]
+      ],
+      "p": {
+       "c": "100n"
+      }
+     }
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 10000
+      }
+     },
+     {
+      "id": "C1",
+      "type": "cap",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        4
+       ]
+      ],
+      "p": {
+       "c": 1.0000000000000001e-07
+      },
+      "variant": "ideal"
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "add at with no id",
+   "why": "a missing id gets the next free one after the highest (R4); with at the symbol is placed (SYMBOLS.md: res a (-2, 0), b (2, 0))",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R3",
+      "type": "res",
+      "pins": [
+       [
+        8,
+        0
+       ],
+       [
+        8,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "add",
+     "part": {
+      "type": "res",
+      "at": [
+       20,
+       0
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R3",
+      "type": "res",
+      "pins": [
+       [
+        8,
+        0
+       ],
+       [
+        8,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R4",
+      "type": "res",
+      "pins": [
+       [
+        18,
+        0
+       ],
+       [
+        22,
+        0
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "add at rot 1",
+   "why": "rot in quarter turns, the layout turned about at",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "add",
+     "part": {
+      "type": "res",
+      "id": "R1",
+      "at": [
+       20,
+       0
+      ],
+      "rot": 1
+     }
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        20,
+        -2
+       ],
+       [
+        20,
+        2
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "add npn at",
+   "why": "a fixed layout of SYMBOLS.md placed at `at`, with the catalog's default variant and values",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "add",
+     "part": {
+      "type": "npn",
+      "id": "Q1",
+      "at": [
+       10,
+       10
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "Q1",
+      "type": "npn",
+      "pins": [
+       [
+        11,
+        8
+       ],
+       [
+        8,
+        10
+       ],
+       [
+        11,
+        12
+       ]
+      ],
+      "p": {
+       "bf": 100
+      },
+      "variant": "default"
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "add ids of other types",
+   "why": "id prefixes of the catalog (LED, GND, U, K) and catalog defaults",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "D1",
+      "type": "diode",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "add",
+     "part": {
+      "type": "led",
+      "pins": [
+       [
+        10,
+        0
+       ],
+       [
+        10,
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "part": {
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "part": {
+      "type": "opamp",
+      "variant": "5pin",
+      "pins": [
+       [
+        20,
+        0
+       ],
+       [
+        20,
+        2
+       ],
+       [
+        24,
+        1
+       ],
+       [
+        22,
+        -2
+       ],
+       [
+        22,
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "part": {
+      "type": "relay",
+      "pins": [
+       [
+        30,
+        0
+       ],
+       [
+        30,
+        4
+       ],
+       [
+        34,
+        0
+       ],
+       [
+        34,
+        2
+       ],
+       [
+        34,
+        4
+       ]
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "D1",
+      "type": "diode",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "LED1",
+      "type": "led",
+      "pins": [
+       [
+        10,
+        0
+       ],
+       [
+        10,
+        4
+       ]
+      ],
+      "p": {
+       "color": "red"
+      },
+      "variant": "standard"
+     },
+     {
+      "id": "GND1",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "U1",
+      "type": "opamp",
+      "pins": [
+       [
+        20,
+        0
+       ],
+       [
+        20,
+        2
+       ],
+       [
+        24,
+        1
+       ],
+       [
+        22,
+        -2
+       ],
+       [
+        22,
+        4
+       ]
+      ],
+      "p": {
+       "gain": 100000,
+       "gbw": 1000000
+      },
+      "variant": "5pin"
+     },
+     {
+      "id": "K1",
+      "type": "relay",
+      "pins": [
+       [
+        30,
+        0
+       ],
+       [
+        30,
+        4
+       ],
+       [
+        34,
+        0
+       ],
+       [
+        34,
+        2
+       ],
+       [
+        34,
+        4
+       ]
+      ],
+      "p": {
+       "vcoil": 5,
+       "rcoil": 70,
+       "ron": 0.05,
+       "t_op": 0.005,
+       "t_rel": 0.003
+      },
+      "variant": "spdt"
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "add an id with a slash",
+   "why": "a part id cannot hold spaces, ':' or '/' (it is a path element of flat names)",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "add",
+     "part": {
+      "type": "res",
+      "id": "A/B",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "name": "wire diagonal hv and vh",
+   "why": "a diagonal request becomes two segments, horizontal first unless via vh",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "wire",
+     "a": [
+      0,
+      0
+     ],
+     "b": [
+      4,
+      4
+     ]
+    },
+    {
+     "op": "wire",
+     "a": [
+      10,
+      0
+     ],
+     "b": [
+      14,
+      4
+     ],
+     "via": "vh"
+    }
+   ],
+   "expect": {
+    "parts": [],
+    "wires": [
+     "0,0,4,0",
+     "10,0,10,4",
+     "10,4,14,4",
+     "4,0,4,4"
+    ],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "wire T junction splits",
+   "why": "T-junctions split automatically",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [
+     [
+      0,
+      0,
+      8,
+      0
+     ]
+    ],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "wire",
+     "a": [
+      4,
+      0
+     ],
+     "b": [
+      4,
+      4
+     ]
+    }
+   ],
+   "expect": {
+    "parts": [],
+    "wires": [
+     "0,0,4,0",
+     "4,0,4,4",
+     "4,0,8,0"
+    ],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "wire collinear overlap merges",
+   "why": "overlapping collinear wires become one",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [
+     [
+      0,
+      0,
+      4,
+      0
+     ]
+    ],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "wire",
+     "a": [
+      2,
+      0
+     ],
+     "b": [
+      8,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "parts": [],
+    "wires": [
+     "0,0,8,0"
+    ],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "move a part, wires follow",
+   "why": "move: attached wires follow (a wire end on a moved pin moves, the wire bends with a new segment)",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [
+     [
+      0,
+      4,
+      0,
+      8
+     ],
+     [
+      0,
+      0,
+      -4,
+      0
+     ]
+    ],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "move",
+     "ids": [
+      "R1"
+     ],
+     "dx": 2,
+     "dy": 0
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        2,
+        0
+       ],
+       [
+        2,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [
+     "-4,0,2,0",
+     "0,4,0,8",
+     "0,4,2,4"
+    ],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "move a label and a wire",
+   "why": "elements by id: w:x1,y1,x2,y2 and l:name@x,y",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [
+     [
+      0,
+      0,
+      4,
+      0
+     ]
+    ],
+    "labels": [
+     {
+      "name": "A",
+      "at": [
+       4,
+       0
+      ]
+     }
+    ],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "move",
+     "ids": [
+      "w:0,0,4,0",
+      "l:A@4,0"
+     ],
+     "dx": 0,
+     "dy": 2
+    }
+   ],
+   "expect": {
+    "parts": [],
+    "wires": [
+     "0,2,4,2"
+    ],
+    "labels": [
+     "A@4,2"
+    ],
+    "probes": []
+   }
+  },
+  {
+   "name": "rotate a part",
+   "why": "rotate 90 degrees about the selection centre (dir 1)",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "rotate",
+     "ids": [
+      "R1"
+     ]
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        2,
+        2
+       ],
+       [
+        -2,
+        2
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "rotate back",
+   "why": "dir -1 turns the other way",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "rotate",
+     "ids": [
+      "R1"
+     ],
+     "dir": -1
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        -2,
+        2
+       ],
+       [
+        2,
+        2
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "rotate two parts",
+   "why": "one centre for the whole selection",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        8,
+        0
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "rotate",
+     "ids": [
+      "R1",
+      "R2"
+     ]
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        6,
+        -2
+       ],
+       [
+        2,
+        -2
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        6,
+        2
+       ],
+       [
+        6,
+        6
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "mirror",
+   "why": "mirror horizontally about the selection centre",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        8,
+        0
+       ],
+       [
+        8,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "mirror",
+     "ids": [
+      "R1",
+      "R2"
+     ]
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        8,
+        0
+       ],
+       [
+        4,
+        0
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "set params",
+   "why": "set: text is the number the engine reads (4k7), null clears a key",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "r",
+     "value": "4k7"
+    },
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "tol",
+     "value": 5
+    },
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "tol",
+     "value": null
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 4700
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "set M is milli",
+   "why": "SPICE rules: M is milli",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "r",
+     "value": "1M"
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 0.001
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "set a word",
+   "why": "text that is not a number is refused with <id>.<key> is a number",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "r",
+     "value": "lots"
+    }
+   ],
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "name": "rename",
+   "why": "set id renames the part and the probes that name it",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [
+     {
+      "label": "I R1",
+      "kind": "i",
+      "part": "R1"
+     }
+    ]
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "id",
+     "value": "RLOAD"
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "RLOAD",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [
+     {
+      "label": "I R1",
+      "kind": "i",
+      "part": "RLOAD"
+     }
+    ]
+   }
+  },
+  {
+   "name": "rename to a taken id",
+   "why": "an id in use is refused",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "id",
+     "value": "R2"
+    }
+   ],
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "name": "retype vdc to vsin",
+   "why": "set type switches a source in place, values carried over",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "v": 12
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "V1",
+     "key": "type",
+     "value": "vsin"
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vsin",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "amp": 12,
+       "freq": 50,
+       "offset": 0
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "retype vdc to battery",
+   "why": "a battery gets its chemistry (liion) and r",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "v": 12
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "V1",
+     "key": "type",
+     "value": "battery"
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "V1",
+      "type": "battery",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "v": 12,
+       "r": 0.05
+      },
+      "variant": "liion"
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "del a part, its probe and a wire",
+   "why": "del: probes of deleted parts go too",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [
+     [
+      0,
+      0,
+      4,
+      0
+     ]
+    ],
+    "labels": [
+     {
+      "name": "A",
+      "at": [
+       0,
+       4
+      ]
+     }
+    ],
+    "probes": [
+     {
+      "label": "I R1",
+      "kind": "i",
+      "part": "R1"
+     },
+     {
+      "label": "out",
+      "kind": "v",
+      "at": [
+       4,
+       0
+      ]
+     }
+    ]
+   },
+   "ops": [
+    {
+     "op": "del",
+     "ids": [
+      "R1",
+      "w:0,0,4,0",
+      "l:A@0,4"
+     ]
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        4,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [
+     {
+      "label": "out",
+      "kind": "v",
+      "at": [
+       4,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "bypass",
+   "why": "bypass open and short (two-pin parts only) are kept on the part",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     },
+     {
+      "id": "Q1",
+      "type": "npn",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        6,
+        -2
+       ],
+       [
+        6,
+        2
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "bypass",
+     "ids": [
+      "R1"
+     ],
+     "mode": "short"
+    },
+    {
+     "op": "bypass",
+     "ids": [
+      "Q1"
+     ],
+     "mode": "open"
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      },
+      "bypass": "short"
+     },
+     {
+      "id": "Q1",
+      "type": "npn",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        6,
+        -2
+       ],
+       [
+        6,
+        2
+       ]
+      ],
+      "p": {},
+      "bypass": "open"
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "bypass short on three pins",
+   "why": "short on a part with other than two pins is refused",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "Q1",
+      "type": "npn",
+      "pins": [
+       [
+        4,
+        0
+       ],
+       [
+        6,
+        -2
+       ],
+       [
+        6,
+        2
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "bypass",
+     "ids": [
+      "Q1"
+     ],
+     "mode": "short"
+    }
+   ],
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "name": "label",
+   "why": "a label on a wire splits it at the label (a connection point)",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [
+     [
+      0,
+      0,
+      8,
+      0
+     ]
+    ],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "label",
+     "name": "OUT",
+     "at": [
+      4,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "parts": [],
+    "wires": [
+     "0,0,4,0",
+     "4,0,8,0"
+    ],
+    "labels": [
+     "OUT@4,0"
+    ],
+    "probes": []
+   }
+  },
+  {
+   "name": "probes",
+   "why": "a used label gets ' 2'; a probe without a label is 'probe', kind from what it has; quantity vi makes a voltage and a current probe as one pair",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [
+     {
+      "label": "out",
+      "kind": "v",
+      "at": [
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "ops": [
+    {
+     "op": "probe",
+     "probe": {
+      "label": "out",
+      "at": [
+       0,
+       4
+      ]
+     }
+    },
+    {
+     "op": "probe",
+     "probe": {
+      "part": "R1"
+     }
+    },
+    {
+     "op": "probe",
+     "probe": {
+      "label": "both",
+      "quantity": "vi",
+      "part": "R1"
+     }
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [
+     {
+      "label": "out",
+      "kind": "v",
+      "at": [
+       0,
+       0
+      ]
+     },
+     {
+      "label": "out 2",
+      "kind": "v",
+      "at": [
+       0,
+       4
+      ]
+     },
+     {
+      "label": "probe",
+      "kind": "i",
+      "part": "R1"
+     },
+     {
+      "label": "both",
+      "kind": "v",
+      "at": [
+       0,
+       0
+      ],
+      "paired": true
+     },
+     {
+      "label": "I R1",
+      "kind": "i",
+      "part": "R1",
+      "paired": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "doc keys",
+   "why": "doc sets name and sim.<key>",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "doc",
+     "key": "name",
+     "value": "amp"
+    },
+    {
+     "op": "doc",
+     "key": "sim.temp",
+     "value": 85
+    }
+   ],
+   "expect": {
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "doc parts refused",
+   "why": "the document's own lists (bsc, parts, wires, labels, probes) are not doc keys: an invalid op rejects the batch",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "doc",
+     "key": "parts",
+     "value": "x"
+    }
+   ],
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "name": "unknown op",
+   "why": "an unknown op is refused",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "explode"
+    }
+   ],
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "name": "add on a wire goes in series",
+   "why": "a two-pin part added onto a wire goes in series with it",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [],
+    "wires": [
+     [
+      0,
+      0,
+      0,
+      12
+     ]
+    ],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "add",
+     "part": {
+      "type": "res",
+      "id": "R1",
+      "pins": [
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        8
+       ]
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        4
+       ],
+       [
+        0,
+        8
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [
+     "0,0,0,4",
+     "0,8,0,12"
+    ],
+    "labels": [],
+    "probes": []
+   }
+  },
+  {
+   "name": "rename to an id with a colon",
+   "doc": {
+    "bsc": 1,
+    "name": "t",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {
+       "r": 1000
+      }
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": []
+   },
+   "ops": [
+    {
+     "op": "set",
+     "id": "R1",
+     "key": "id",
+     "value": "R:1"
+    }
+   ],
+   "expect": {
+    "error": true
+   }
+  }
+ ]
+}

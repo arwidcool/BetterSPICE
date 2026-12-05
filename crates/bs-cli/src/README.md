@@ -6,7 +6,7 @@
 
 | File | What it does |
 |---|---|
-| `add_defaults.json` | Generated default variant, parameters and pins per part type, for a part added without them. |
+| `add_defaults.json` | Generated id prefix, default variant, parameters and pins per part type, for a part added without them. |
 | `app_cmd.rs` | `bspice app ...`: drives the running window from a shell, one command per MCP tool. |
 | `diag.rs` | Diagnostics as JSON in the shape of `bs_engine::Diag`. |
 | `doc.rs` | Headless `.bsc` document operations, the same op format as the editor. |
