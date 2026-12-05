@@ -16,6 +16,7 @@
 
 mod pool;
 pub mod crtquiet;
+pub mod testing;
 pub use pool::{fresh_runs, remote_runs, set_parallel, set_worker_command, worker_main};
 
 use libloading::Library;
@@ -1151,10 +1152,11 @@ impl NgSpice {
         let cur_plot: FnCurPlot = sym!(FnCurPlot, "ngSpice_CurPlot");
         let all_vecs: FnAllVecs = sym!(FnAllVecs, "ngSpice_AllVecs");
         let _ = shared();
-        // ngspice_Init runs `.spiceinit` / `spice.rc` from the working folder, and a circuit opened by double click runs
-        // with its own folder as the working folder: a file lying next to it could run any command (`shell`). The
-        // folder changes only when there is such a file, since other threads may be reading relative paths.
-        let back = std::env::current_dir().ok().filter(|d| d.join(".spiceinit").exists() || d.join("spice.rc").exists());
+        // ngspice_Init runs `.spiceinit` / `spice.rc` from the working folder, and `spinit` from there when SPICE_LIB_DIR
+        // has none, and a circuit opened by double click runs with its own folder as the working folder: a file lying
+        // next to it could run any command (`shell`). The folder changes only when there is such a file, since other
+        // threads may be reading relative paths.
+        let back = std::env::current_dir().ok().filter(|d| [".spiceinit", "spice.rc", "spinit"].iter().any(|f| d.join(f).exists()));
         if back.is_some() {
             if let Some(dir) = path.parent() {
                 let _ = std::env::set_current_dir(dir);
@@ -1294,6 +1296,18 @@ static LEFT_OUT: AtomicUsize = AtomicUsize::new(0);
 /// Let the decks of this process run ngspice scripts and `.include` files (the user's own deck on the command line).
 pub fn allow_deck_scripts(on: bool) {
     DECK_SCRIPTS.store(on, Ordering::SeqCst);
+}
+
+/// A deck as Simulate gives it to ngspice: the lines [`Session::load_netlist`] leaves out of circuit and model file
+/// decks are comments. A netlist written for the user (File > Export SPICE netlist, `bspice export-spice`) goes through
+/// this, so it is the deck Simulate runs and nothing more.
+pub fn without_deck_scripts(deck: &str) -> String {
+    let lines: Vec<&str> = deck.lines().collect();
+    let mut out = without_scripts(&lines).0.join("\n");
+    if deck.ends_with('\n') {
+        out.push('\n');
+    }
+    out
 }
 
 /// Does the deck, after its title line, have an element card at the top level? An operating point of a deck without one
@@ -2319,6 +2333,16 @@ mod tests {
         for i in [0, 1, 2, 3, 5, 9, 10] {
             assert_eq!(out[i], deck[i], "{i}");
         }
+    }
+
+    /// A written netlist is the deck as Simulate runs it: the same lines left out, the circuit and the final line
+    /// break kept.
+    #[test]
+    fn a_written_deck_leaves_out_what_the_run_leaves_out() {
+        let deck = "* t\nV1 a 0 1\n.subckt S x\nR1 x 0 1k\n.control\nshell calc\n.endc\n.ends\n.include x.lib\n.end\n";
+        let out = without_deck_scripts(deck);
+        assert_eq!(out, "* t\nV1 a 0 1\n.subckt S x\nR1 x 0 1k\n* left out: .control\n* left out: shell calc\n* left out: .endc\n.ends\n* left out: .include x.lib\n.end\n");
+        assert_eq!(without_deck_scripts("* t\nR1 a 0 1k"), "* t\nR1 a 0 1k");
     }
 
     /// A circuit or model file must not run commands: the marker file stays absent, the circuit still runs and the
