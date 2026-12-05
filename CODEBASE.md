@@ -295,6 +295,7 @@ made ngspice call its exit handler, goes to a separate worker process (`crates/b
 | UI tests | `ui/tests/*.test.mjs`, pure modules loaded in Node | `node --test ui/tests/<name>.test.mjs`, or `python tools/test/ui_tests.py` |
 | Engine against ngspice | `verification/circuits` and the examples | `bspice verify verification/circuits` |
 | The real app | `tools/qa` (scripts that drive the built app), `tools/qa/ui-suite`, `tools/qa/live` | entries in the tiers, each script's header says how to start it |
+| Supply chain (crates with known advisories, licences, sources) | `deny.toml` and `.cargo/audit.toml` at the root, entries `supply-deny` and `supply-audit` in `tools/test/tiers.d/ia5.json` | `cargo deny check` and `cargo audit` (install: `cargo install --locked cargo-deny cargo-audit`). Run in the prerelease and weekly tiers. |
 | Writing and READMEs | `tools/voice`, `tools/codedocs` | `node tools/voice/check.mjs`, `node tools/codedocs/check.mjs` (both run in `ui/tests/voice-lint.test.mjs`) |
 
 ## Building

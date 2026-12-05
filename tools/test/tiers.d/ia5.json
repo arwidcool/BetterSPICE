@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "id": "supply-deny",
+      "tier": "prerelease",
+      "cmd": ["cargo", "deny", "--manifest-path", "{repo}/Cargo.toml", "check", "advisories", "bans", "licenses", "sources"],
+      "cwd": "{repo}",
+      "timeout_s": 300,
+      "lane": "supply-chain",
+      "parse": "exit",
+      "est_s": 20,
+      "doc": "IA5 (audit item 2.6): cargo deny check with deny.toml at the repository root. A crate with a known RustSec advisory, a licence outside the shipped list, a registry other than crates.io or a git source fails the entry. Needs cargo-deny installed (cargo install --locked cargo-deny) and the network for the advisory database."
+    },
+    {
+      "id": "supply-audit",
+      "tier": "prerelease",
+      "cmd": ["cargo", "audit", "--file", "{repo}/Cargo.lock"],
+      "cwd": "{repo}",
+      "timeout_s": 300,
+      "lane": "supply-chain",
+      "parse": "exit",
+      "est_s": 20,
+      "doc": "IA5 (audit item 2.6): cargo audit on Cargo.lock against the RustSec database. Any advisory in the lockfile fails the entry. Needs cargo-audit installed (cargo install --locked cargo-audit) and the network."
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+# cargo-deny policy for the BetterSPICE Rust workspace (audit item 2.6).
+# Run: `cargo deny check` from the repository root. The weekly and prerelease tiers run it
+# (tools/test/tiers.d/ia5.json), next to `cargo audit`.
+#
+# Licences: the list below is the set of licences already named in THIRD-PARTY-NOTICES.md
+# (made by tools/gen_notices.py from `cargo metadata`). It adds no new licence policy.
+# A crate that offers a choice (`MIT OR Apache-2.0 OR LGPL-2.1-or-later`) passes on the
+# permissive part, so LGPL-2.1-or-later is not listed here.
+
+[graph]
+all-features = true
+
+[advisories]
+# A vulnerability or an unsound crate fails the check. Notices (unmaintained, yanked) are
+# warnings, as they are for cargo audit. An exception goes in `ignore` with a dated reason.
+version = 2
+yanked = "warn"
+unmaintained = "workspace"
+ignore = [
+    # Format: { id = "RUSTSEC-YYYY-NNNN", reason = "YYYY-MM-DD: why, and what clears it" }
+    # Dated exceptions, 2026-12-05 (IA5, audit item 2.6). The owner sees each one in the report
+    # .claude/agent-reports/ia5-supply-chain.md. Each clears when the crate moves to the
+    # patched version named here, and the line is then deleted.
+    # zip 2.6.1 is used by bs-unzip and bs-update. The fix is zip 9.0.0 or later (9.0.5 for
+    # 0548), a seven-major jump that changes the reader and writer API in both crates.
+    { id = "RUSTSEC-2026-0367", reason = "2026-12-05: zip 2.6.1 (bs-unzip, bs-update); fixed in zip >= 9.0.0, a major jump" },
+    { id = "RUSTSEC-2026-0368", reason = "2026-12-05: zip 2.6.1 (bs-unzip, bs-update); fixed in zip >= 9.0.0, a major jump" },
+    { id = "RUSTSEC-2026-0369", reason = "2026-12-05: zip 2.6.1 (bs-unzip, bs-update); fixed in zip >= 9.0.0, a major jump" },
+    { id = "RUSTSEC-2026-0429", reason = "2026-12-05: zip 2.6.1 (bs-unzip, bs-update); fixed in zip >= 9.0.0, a major jump" },
+    { id = "RUSTSEC-2026-0545", reason = "2026-12-05: zip 2.6.1 (bs-unzip, bs-update); fixed in zip >= 9.0.0, a major jump" },
+    { id = "RUSTSEC-2026-0548", reason = "2026-12-05: zip 2.6.1 (bs-unzip, bs-update); fixed in zip >= 9.0.5, a major jump" },
+    # curve25519-dalek 4.1.3 comes through ed25519-dalek 2.2.0 (bs-update, update signatures).
+    # The fix is 5.1.0, which ed25519-dalek 2 does not accept.
+    { id = "RUSTSEC-2026-0620", reason = "2026-12-05: curve25519-dalek 4.1.3 via ed25519-dalek 2.2.0 (bs-update); fixed in >= 5.1.0, which needs a new ed25519-dalek" },
+]
+
+[licenses]
+version = 2
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.8
+
+# The workspace crates carry `license-file = "LICENSE"` (the Commons Clause on the GNU Affero
+# General Public License, at the repository root) and no SPDX expression. cargo-deny reads that
+# file as AGPL-3.0-or-later. These exceptions allow that for the workspace crates only, as the
+# file ships today. They decide nothing about the licence: the owner owns that (see the report).
+exceptions = [
+    { crate = "betterspice", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-cli", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-cols", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-engine", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-import", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-live", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-models", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-ngspice", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-parts", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-unzip", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-update", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-verify", allow = ["AGPL-3.0-or-later"] },
+    { crate = "bs-wasm", allow = ["AGPL-3.0-or-later"] },
+]
+
+# Each workspace crate points at the one LICENSE file at the repository root.
+[[licenses.clarify]]
+crate = "betterspice"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-cli"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-cols"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-engine"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-import"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-live"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-models"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-ngspice"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-parts"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-unzip"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-update"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-verify"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[[licenses.clarify]]
+crate = "bs-wasm"
+expression = "AGPL-3.0-or-later"
+license-files = [{ path = "../../LICENSE", hash = 0x00000000 }]
+
+[bans]
+# Two versions of one crate are common in a tree this size and are not an error.
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+# Every crate comes from crates.io, the only source in Cargo.lock today.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
