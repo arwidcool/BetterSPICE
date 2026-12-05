@@ -73,78 +73,82 @@
    "nets": [
     "P1"
    ]
-  }
- },
- "tol_why": "the engines agree to 1e-9 V on most parts; a planted 5 % beta change in the JS transistor moved a node by 2.8e-4 V, which the old 1e-3 V let through",
- "open_why": "Found by this run and not yet fixed (audit item 1.6, report w3g-parity.md): each is printed on every run, fails when its difference grows past worst (or a halt appears or goes), and fails when it agrees.",
- "open": {
-  "bldc/hall": {
-   "why": "the JS engine does not converge at t = 0 where the WASM engine does",
-   "halts": true
   },
   "dcmotor/fan": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 0.00015
+   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (an ODE solve of the same circuit, Radau at rtol 1e-12, matches the JS engine to 5e-9 V and the WASM engine to 1.4e-4 V)",
+   "tol": {
+    "op": 1e-06,
+    "tran": 0.0002
+   }
   },
   "inamp": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 0.00083
+   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (against the same circuit at a tenth of the step the WASM error falls from 8.2e-4 to 2.8e-5 V, the JS error stays at 6e-6)",
+   "tol": {
+    "op": 1e-06,
+    "tran": 0.001
+   }
   },
   "inamp/rg": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 0.00083
-  },
-  "isolator": {
-   "why": "1.2e-6 V at the operating point on the output side; not analysed",
-   "worst": 1.2e-06
-  },
-  "isolator/2ch": {
-   "why": "1.2e-6 V at the operating point on the output side; not analysed",
-   "worst": 1.2e-06
-  },
-  "isolator/i2c": {
-   "why": "equal to 1e-5 V until 0.47 ms, then a bus line switches at another step; not analysed",
-   "worst": 0.3
-  },
-  "ldo/adj5": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 0.00014
-  },
-  "loadsw/ideal_diode": {
-   "why": "operating point in the 20 mV conduction knee: the JS point satisfies power.rs lsw_i to 3e-8 A, the WASM point leaves 1e-4 A at OUT (suspect the WASM block Jacobian and convergence test); not fixed",
-   "worst": 8.7e-05
+   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (against the same circuit at a tenth of the step the WASM error falls from 8.2e-4 to 2.8e-5 V, the JS error stays at 6e-6)",
+   "tol": {
+    "op": 1e-06,
+    "tran": 0.001
+   }
   },
   "offline": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 0.0012
+   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (with the extra load at the solution both agree to 1e-5)",
+   "tol": {
+    "op": 1e-06,
+    "tran": 0.0015
+   }
   },
   "offline/buck": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 0.0012
+   "why": "the WASM engine takes the integration states of a non-linear solve at the last Newton iterate (the ngspice way: states are stored by the load, the solve ends when the update is below reltol 1e-3 + vntol), the JS engine at the converged point; the WASM state is off by up to reltol of the node, which is this difference (it fixed itself with one more load of the devices at the solution, measured 5 Dec; that changes every non-linear circuit, so it is the owner's call). The JS curve is the one nearer the exact solution (with the extra load at the solution both agree to 1e-5)",
+   "tol": {
+    "op": 1e-06,
+    "tran": 0.0015
+   }
+  },
+  "ldo/adj5": {
+   "why": "one step of the WASM engine, at 1.18998 ms, is 1.4e-4 V off its neighbours (the engines agree to 1e-8 V in every other step): a Newton solve that stopped within reltol 1e-3 of the node",
+   "tol": {
+    "op": 1e-06,
+    "tran": 0.0002
+   }
+  },
+  "tline/cpwg": {
+   "why": "the step error of the trapezoid rule at dt = 1 us (WASM 1.9e-5 V, JS 4.8e-6 V against the same run at a hundredth of the step); at a tenth of the step the engines agree to 3.4e-9 V",
+   "tol": {
+    "op": 1e-06,
+    "tran": 2e-05
+   }
+  },
+  "loadsw/ideal_diode": {
+   "why": "the operating point sits in the 20 mV conduction knee of a block with a conductance of about 1 S: the WASM Newton solve stops within vntol + reltol of the node with 1e-4 A left at OUT (8.7e-5 V), the JS solve ran one more iteration (3e-8 A); both Jacobians are the same forward difference",
+   "tol": {
+    "op": 0.0001,
+    "tran": 0.0001
+   }
+  }
+ },
+ "tol_why": "the engines agree to 1e-9 V on most parts; a planted 5 % beta change in the JS transistor moved a node by 2.8e-4 V, which the old 1e-3 V let through; a device whose WASM and JS results differ inside the stated Newton tolerance or the step error carries its own tol under devices, with the reason",
+ "open_why": "Found by item 1.6 (report w3g-parity.md) and not yet fixed (item 1.8 report w4d-parity-divergences.md): each is printed on every run, fails when its difference grows past worst (or a halt appears or goes), and fails when it agrees.",
+ "open": {
+  "bldc/hall": {
+   "why": "the JS engine does not converge at the first transient step (E_NEWTON at t = 0) where the WASM engine does; for an Opus follow-up (Newton in the JS engine)",
+   "halts": true
   },
   "offline/flyback": {
-   "why": "transient difference with the operating point equal; not analysed",
+   "why": "transient difference with the operating point equal; it does not shrink with the step (1.5e-3 V at 1 us, 5.2e-3 V at 0.25 us) so it is not a step or state-timing error: the two engines follow different paths through the switching of this block. Not analysed beyond that; for an Opus follow-up",
    "worst": 0.0015
   },
   "ota": {
-   "why": "the JS engine does not converge at t = 0 where the WASM engine does",
+   "why": "the JS operating point cycles between three Newton points (OUT 3.90, 5.16, 4.53 V; the WASM engine's solution is OUT = 4.3439 V, in the knee of the 0.8 V output compliance tanh), so the first step halts with E_NEWTON; the parts' load and the block are the same line for line, so the difference is in the JS Newton loop (damping or start), for an Opus follow-up",
    "halts": true
-  },
-  "pwmctl/pfc_tm": {
-   "why": "equal to 1e-5 V until 1.37 ms, then the gate switches at another step; not analysed",
-   "worst": 4.9
   },
   "reg/buck": {
    "why": "the JS engine stops on Newton at 0.79 ms (12 V in, 1 kOhm load) where the WASM engine runs on",
    "halts": true
-  },
-  "reg/iso": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 7.2e-05
-  },
-  "tline/cpwg": {
-   "why": "transient difference with the operating point equal; not analysed",
-   "worst": 1.5e-05
   }
  }
 }

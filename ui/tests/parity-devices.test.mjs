@@ -32,8 +32,8 @@ const REF = JSON.parse(fs.readFileSync(new URL('../../tests/fixtures/parity-devi
  *  between pins are crossed both ways (a fixed level per pin left many parts off: a planted beta change went unseen). */
 function level(name) {
   const n = String(name).toUpperCase().replace(/−/g, '-'); // a symbol's minus sign (v−) is a hyphen here
-  if (/^(VCC|VDD|V\+|VS\+?|VIN|IN\+?|VBAT|BAT\+?|VP|PVIN|VBUS|VSUP|VM|VIO|VL|VH|VCCA|VCCB|AVDD|DVDD|VPP|EN|ON|SHDN|RUN)$/.test(n)) return [5, 0.2, 1];
-  if (/^(GND|VSS|V-|VS-|AGND|DGND|PGND|VEE|0|COM|BAT-|SGND|EP)$/.test(n)) return [0, 0.2, 1];
+  if (/^(VCC[12]?|VDD[12]?|V\+|VS\+?|VIN|IN\+?|VBAT|BAT\+?|VP|PVIN|VBUS|VSUP|VM|VIO|VL|VH|VCCA|VCCB|AVDD|DVDD|VPP|EN|ON|SHDN|RUN)$/.test(n)) return [5, 0.2, 1];
+  if (/^(GND[12]?|VSS[12]?|V-|VS-|AGND|DGND|PGND|VEE|0|COM|BAT-|SGND|EP)$/.test(n)) return [0, 0.2, 1];
   return [2.5, 1.5, 1000];
 }
 
