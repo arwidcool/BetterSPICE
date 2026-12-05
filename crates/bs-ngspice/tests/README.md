@@ -22,4 +22,5 @@ Integration tests that run real ngspice decks. Each skips with a message when th
 | `spiceinit.rs` | A `.spiceinit` file in the working folder is not run by ngspice. |
 | `spinit_cwd.rs` | A `spinit` file in the working folder is not run by ngspice when the library's own `spinit` is not found. |
 | `stuck_run.rs` | After Cancel on an operating point that never checks the stop flag, the next run goes to a worker process or is refused. |
+| `vector_names_cmdline.rs` | A result vector name is sent to ngspice's command line (`unlet`, to free the vector once copied) only when the command line takes it as one unchanged word: every printable character is echoed at the start, inside and at the end of a word, and each word the check lets through comes back as sent. |
 | `worker_budget.rs` | A run sent to a worker process keeps the caller's memory budget and point cap. |

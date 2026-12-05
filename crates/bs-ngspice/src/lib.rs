@@ -1796,12 +1796,21 @@ mod moving_tests {
 
 /// Frees one vector of the current plot in ngspice (`unlet name`, measured: each 5-million-point vector gives its 40 MB
 /// back at once; a quoted name is not found) once it is copied out. A name ngspice's command line cannot take as one
-/// word is left for `destroy all`.
+/// word ([`is_command_word`]) is left for `destroy all`.
 fn unlet_vector(s: &Session, raw: &str) {
-    if raw.is_empty() || raw.chars().any(|c| c.is_whitespace() || "\"';`$&|<>".contains(c)) {
+    if !is_command_word(raw) {
         return;
     }
     let _ = s.ng.raw_command(&format!("unlet {raw}"));
+}
+
+/// True when ngspice's command line takes `name` (a result vector's name, from the deck's node names) as one word,
+/// unchanged: printable ASCII only, and none of the characters its command line acts on (measured with `echo`, item
+/// 0.8: `,` splits a word, `{`/`}` expand, a leading `~` becomes a home folder, `;` starts a command, `<`/`>`
+/// redirect, `&` stands alone, `$` and the back quote substitute, quotes join words; `!` stays out as history
+/// substitution would act on it).
+pub fn is_command_word(name: &str) -> bool {
+    !name.is_empty() && name.chars().all(|c| c.is_ascii_graphic() && !"\"';`$&|<>,{}~!".contains(c))
 }
 
 fn normalise_vec_name(raw: &str) -> (String, String) {
