@@ -132,7 +132,7 @@ const TOOLS = [
   ['place_part', 'partRef, at, rot, mirror, id, p', 'Places a part from My parts or the library (app only).'], ['symbols_list', 'builtin', 'The symbols, and optionally the built-in ones.'],
   ['list_examples', 'query, category, offset, limit', 'The example circuits.'], ['open_example', 'path or name, newTab', 'Opens an example as an unsaved copy, in a new tab unless the current one is empty.'],
   ['import_file', 'path or name and base64, flat, addSupplies, open', 'Imports a KiCad or EasyEDA Pro file.'],
-  ['get_report', 'out, fftProbe, maxChars', 'Writes the HTML report and returns its text.'], ['verify_circuit', '', 'Compares the engine with ngspice on this circuit.'], ['export_faust', 'method, source, outputs, controls, sr, out', 'Writes the circuit as a Faust program (.dsp).'],
+  ['get_report', 'out, fftProbe, maxChars', 'Writes the HTML report and returns its text.'], ['verify_circuit', '', 'Compares the engine with ngspice on this circuit.'], ['export_faust', 'method, source, outputs, controls, sr, oversample, opamps, solver, out', 'Writes the circuit as a Faust program (.dsp).'],
   ['get_events', '', 'Events since the last call: edits, selection, view, simulation state, diagnostics, activity.'],
 ];
 export const agents = () => `
@@ -208,7 +208,7 @@ ${tbl(['Command', 'Options', 'What it does'], [
   ['<code>dc &lt;file&gt;</code>', '--source, --start, --stop, --step, --out', 'DC sweep of a source.'],
   ['<code>render &lt;file&gt;</code>', '--png (required), --scale (20)', 'A PNG picture of the schematic.'],
   ['<code>export-spice &lt;file&gt;</code>', '-o', 'An ngspice netlist, every model parameter written out.'],
-  ['<code>export-faust &lt;file&gt;</code>', '--method, --source, --output, --controls, --sr, --iters, --fmax, --list, -o', 'A Faust program (.dsp) of an audio circuit: sos (small-signal) or dk (nonlinear, pots as sliders).'],
+  ['<code>export-faust &lt;file&gt;</code>', '--method, --source, --output, --controls, --sr, --iters, --oversample, --opamps, --solver, --fmax, --list, -o', 'A Faust program (.dsp) of an audio circuit: sos (small-signal), dk (nonlinear, pots as sliders) or wdf (wave digital filter).'],
   ['<code>verify-faust &lt;folder|file&gt;</code>', '', 'Checks each Faust export against the engine (AC, transient, slider positions). Exit 1 on any failure.'],
   ['<code>ngspice &lt;netlist&gt;</code>', '--analysis, --out', 'Runs a netlist in the bundled ngspice.'],
   ['<code>verify &lt;folder|file&gt;</code>', '--html, --json, --failures, --all, --grid union|ngspice', 'Runs circuits in BetterSPICE and ngspice and compares every signal. Exit 1 on any failure.'],

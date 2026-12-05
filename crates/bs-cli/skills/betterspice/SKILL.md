@@ -111,4 +111,6 @@ really must be drawn that way, and the reason is stored in the circuit.
   from), `place_part` (needs the app).
 - `verify_circuit` runs the open circuit in BetterSPICE and in ngspice and compares them; `tolerance` runs Monte Carlo
   or worst case; `get_report` writes an HTML report; `export_faust` writes an audio circuit as a Faust program
-  (`.dsp`): `sos` for the small-signal response, `dk` for the nonlinear circuit with its pots as live sliders.
+  (`.dsp`): `sos` for the small-signal response, `dk` for the nonlinear circuit with its pots as live sliders
+  (`opamps: "rails"` clips the op-amps, `solver` and `oversample` trade speed and aliasing), `wdf` for a
+  `wdmodels.lib` tree of a series-parallel circuit with one diode port.

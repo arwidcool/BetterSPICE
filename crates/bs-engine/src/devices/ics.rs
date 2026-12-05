@@ -38,6 +38,29 @@ struct OpampX {
 /// node (gain, gbw, slew), anti-windup clamp, output clamped smoothly to the
 /// rails minus `rail`, output resistance `rout`, supply current `iq` plus the
 /// load current drawn from the rail that sources it.
+/// An op-amp's macro model as the Faust export's rail-clipping port reads it ([`Opamp::dk`]).
+#[derive(Clone, Debug)]
+pub struct OpampDk {
+    pub gain: f64,
+    /// the output's headroom to each rail (V)
+    pub rail_hi: f64,
+    pub rail_lo: f64,
+    pub rout: f64,
+    /// the pole capacitor on the 1-ohm pole node (F)
+    pub cpole: f64,
+    /// the input stage's current limit (slew times cpole), before it is raised to reach the rails
+    pub ilim: f64,
+    /// the second pole (Hz), when the part has a phase margin
+    pub fp2: Option<f64>,
+    pub cin: f64,
+    /// a 3-pin part, with rails at +-15 V
+    pub rails_internal: bool,
+    /// bias currents, offset current, CMRR, PSRR, output current limit, input range or noise are set
+    pub extras: bool,
+    /// the shutdown variant
+    pub sd: bool,
+}
+
 pub struct Opamp {
     pins: Vec<usize>,
     ni: usize,
@@ -123,6 +146,23 @@ impl Opamp {
             cap2: Cap2::default(),
             cin_p: Cap2::default(),
             cin_n: Cap2::default(),
+        }
+    }
+
+    /// The figures the Faust export's rail-clipping port takes (`export_faust::dk`): the same as [`Opamp::currents`].
+    pub fn dk(&self) -> OpampDk {
+        OpampDk {
+            gain: self.gain,
+            rail_hi: self.rail_hi,
+            rail_lo: self.rail_lo,
+            rout: self.rout,
+            cpole: self.cpole,
+            ilim: self.ilim,
+            fp2: self.two.then_some(self.fp2),
+            cin: self.cin,
+            rails_internal: self.rails_internal,
+            extras: self.x.is_some(),
+            sd: self.sd,
         }
     }
 

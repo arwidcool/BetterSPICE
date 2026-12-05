@@ -5,7 +5,7 @@ Status on 5 December 2026. This is an analysis and a plan. It describes
 `code` are relative to the root of the repository unless they name a file of this
 folder.
 
-**Progress.** Phases 0 to 4 are done on the `faust` branch. The contract is
+**Progress.** Phases 0 to 5 are done on the `faust` branch, except the triode writer. The contract is
 `docs/FAUST_EXPORT.md`.
 
 - Phases 0 and 1: `bspice export-faust` (with `--list`) writes the `sos` method, code in
@@ -26,7 +26,7 @@ folder.
   - the linear network comes from the engine's own linearization of each part
     (`Engine::linearize_device`), not from stamps written again;
   - the op-amp is its linearized macro model (gain and gain-bandwidth, no rails), not the
-    ideal op-amp, so the rail-clipping port of phase 5 is still to come;
+    ideal op-amp; the rail-clipping port came with phase 5;
   - the MOSFET has no port yet and is linearized;
   - the Newton step is limited as ngspice limits a junction voltage, and the states take
     the currents of the last linearization, so too few iterations cost accuracy but
@@ -61,7 +61,31 @@ folder.
   when the app is open. The manual, the user guide, `AGENT_API.md`, the skill and the
   READMEs describe it.
 
-Phase 5 (the extras) is next.
+- Phase 5: four of the five extras, each optional and verified on its own.
+  - Oversampling (`--oversample K`, 1 to 16): K sub-steps per sample between an
+    interpolation and a decimation filter, 24 samples of latency. The overdrive stage
+    comes from 5.3e-3 to 4.0e-4 of the transient at K = 4.
+  - The rail-clipping op-amp port (`--opamps rails`): the engine's own op-amp model,
+    with an anti-windup clamp and a soft output clamp. The non-inverting amplifier
+    driven at 3 V peaks at 13.2 V and follows the transient within 3.7e-3, where the
+    linear model is off by the whole signal.
+  - The `table` and `omega` port solvers (`--solver`), for one port voltage: a table of
+    v(p) per sample rate (at most 1024 points within 1e-3 V) then one Newton step, or
+    the closed form of the Wright omega function for a diode port. Accuracy is that of
+    Newton; the limiter runs 350 (omega) and 2100 (table) times faster than real time
+    against 53.
+  - The `wdf` method (`crates/bs-engine/src/export_faust/wdf.rs`): a `wdmodels.lib`
+    tree for series-parallel circuits with one input source and the diodes at the
+    root, solved by omega. It equals the `dk` model to rounding, and passes
+    `verify-faust` on 9 of the 11 examples it takes (the two others fail the same way
+    with `dk`: the fixed 48 kHz step).
+- Phase 5 differs from the plan in two ways:
+  - there is no triode writer: the engine has no triode model, so there is nothing to
+    export or to verify against. A triode would first need a part of the engine (a
+    Koren model, say);
+  - `wdf` refuses what it cannot write as series and parallel adaptors (no R-type
+    adaptor), and takes no op-amp and no transistor; it is chosen only with
+    `--method wdf`.
 
 Files in this folder:
 

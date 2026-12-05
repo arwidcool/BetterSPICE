@@ -23,6 +23,7 @@ use crate::pz::{PzResult, PzRoot};
 
 pub mod dk;
 pub mod verify;
+pub mod wdf;
 
 /// Voltage sources an export takes as inputs.
 pub const INPUT_KINDS: &[&str] = &["vsin", "vdc", "vpulse", "vpwl", "vfunc", "vsquare", "battery"];
@@ -58,13 +59,43 @@ pub struct FaustOpts {
     /// The controls the `dk` program makes live, by part id; None takes every control it can ([`live_capable`]), an
     /// empty list freezes them all.
     pub controls: Option<Vec<String>>,
+    /// Oversampling of the `dk` program: K sub-steps per sample between an interpolation and a decimation filter
+    /// ([`dk::os_filter`]); 0 or 1 is none.
+    pub oversample: usize,
+    /// The `dk` method keeps the op-amps nonlinear, clipping at their rails (a port each), instead of linearizing them.
+    pub opamp_rails: bool,
+    /// How the `dk` program finds the port voltages each sample.
+    pub solver: PortSolver,
+}
+
+/// The port solver of the `dk` program: Newton from the last sample, or a start that Newton steps refine, read from a
+/// table of the port voltage (one port voltage) or given by the Wright omega function (one diode port).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PortSolver {
+    #[default]
+    Newton,
+    Table,
+    Omega,
+}
+
+impl PortSolver {
+    pub fn parse(s: &str) -> Option<PortSolver> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "newton" => Some(PortSolver::Newton),
+            "table" => Some(PortSolver::Table),
+            "omega" => Some(PortSolver::Omega),
+            _ => None,
+        }
+    }
 }
 
 impl FaustOpts {
     /// The options as JSON, the same keys as `bspice export-faust`'s (the WASM `exportFaust`, the MCP `export_faust`):
     /// `source` and `outputs` (a list, or a string `"V1,V2"`; `output` is taken too, as the command's `--output`), `method` (`auto`, `sos`, `dk`), `sr` (a rate or a list),
     /// `iters`, `controls` (a list of part ids, or `"none"`; absent takes every control the dk program can make live),
-    /// `fmax`, `sourceName` (the file name for the header). Unknown keys are refused.
+    /// `oversample` (K, 1 to 16), `opamps` (`linear` or `rails`), `solver` (`newton`, `table` or `omega`), `fmax`,
+    /// `sourceName` (the file name for the header).
+    /// Unknown keys are refused.
     pub fn from_json(v: &serde_json::Value) -> Result<FaustOpts, Vec<Diag>> {
         use serde_json::Value as V;
         let o = match v {
@@ -73,8 +104,8 @@ impl FaustOpts {
             _ => return Err(err("The Faust export options are not a JSON object.", "Pass an object such as {\"method\": \"dk\"}.")),
         };
         for k in o.keys() {
-            if !["source", "outputs", "output", "method", "sr", "iters", "controls", "fmax", "sourceName", "out"].contains(&k.as_str()) {
-                return Err(err(format!("`{k}` is not a Faust export option."), "Use source, outputs, method, sr, iters, controls, fmax."));
+            if !["source", "outputs", "output", "method", "sr", "iters", "controls", "oversample", "opamps", "solver", "fmax", "sourceName", "out"].contains(&k.as_str()) {
+                return Err(err(format!("`{k}` is not a Faust export option."), "Use source, outputs, method, sr, iters, controls, oversample, opamps, solver, fmax."));
             }
         }
         let list = |k: &str| -> Result<Vec<String>, Vec<Diag>> {
@@ -88,7 +119,7 @@ impl FaustOpts {
         let num = |x: &V| x.as_f64().or_else(|| x.as_str().and_then(crate::params::parse_value));
         let method = match o.get("method") {
             None | Some(V::Null) => Method::Auto,
-            Some(m) => m.as_str().and_then(Method::parse).ok_or_else(|| err(format!("`{m}` is not a method of the Faust export."), "Use auto, sos or dk."))?,
+            Some(m) => m.as_str().and_then(Method::parse).ok_or_else(|| err(format!("`{m}` is not a method of the Faust export."), "Use auto, sos, dk or wdf."))?,
         };
         let srs: Vec<f64> = match o.get("sr") {
             None | Some(V::Null) => Vec::new(),
@@ -102,6 +133,23 @@ impl FaustOpts {
                 Some(n) if (1..=100).contains(&n) => n as usize,
                 _ => return Err(err(format!("`{x}` is not a number of Newton iterations."), "Give a whole number from 1 to 100, or leave it out to let the export choose.")),
             },
+        };
+        let oversample = match o.get("oversample") {
+            None | Some(V::Null) => 1,
+            Some(x) => match x.as_u64().or_else(|| x.as_str().and_then(|s| s.trim().parse().ok())) {
+                Some(n) if (1..=dk::MAX_OVERSAMPLE as u64).contains(&n) => n as usize,
+                _ => return Err(err(format!("`{x}` is not an oversampling factor."), format!("Give a whole number from 1 to {}, such as 2 or 4.", dk::MAX_OVERSAMPLE))),
+            },
+        };
+        let opamp_rails = match o.get("opamps").map(|x| x.as_str().map(|s| s.trim().to_ascii_lowercase())) {
+            None | Some(None) if o.get("opamps").is_none_or(|x| x.is_null()) => false,
+            Some(Some(s)) if s == "linear" => false,
+            Some(Some(s)) if s == "rails" => true,
+            _ => return Err(err(format!("`{}` is not an op-amp model of the Faust export.", o.get("opamps").map(|x| x.to_string()).unwrap_or_default()), "Use linear (the default) or rails.")),
+        };
+        let solver = match o.get("solver") {
+            None | Some(V::Null) => PortSolver::Newton,
+            Some(x) => x.as_str().and_then(PortSolver::parse).ok_or_else(|| err(format!("`{x}` is not a port solver of the Faust export."), "Use newton (the default), table or omega."))?,
         };
         let controls = match o.get("controls") {
             None | Some(V::Null) => None,
@@ -127,6 +175,9 @@ impl FaustOpts {
             srs,
             iters,
             controls,
+            oversample,
+            opamp_rails,
+            solver,
         })
     }
 }
@@ -134,8 +185,14 @@ impl FaustOpts {
 impl FaustExport {
     /// `{text, method, notes, controls}`: what the WASM `exportFaust` and the MCP `export_faust` return (`controls`: the
     /// live ones, the sliders of a `dk` program).
+    /// The parts the program turns into sliders, in slider order (dk or wdf; none for sos).
+    pub fn controls(&self) -> Vec<&str> {
+        let ks = self.dk.as_ref().map(|m| &m.controls).or(self.wdf.as_ref().map(|m| &m.controls));
+        ks.map(|ks| ks.iter().map(|k| k.part.as_str()).collect()).unwrap_or_default()
+    }
+
     pub fn to_json(&self) -> serde_json::Value {
-        let controls: Vec<&str> = self.dk.as_ref().map(|m| m.controls.iter().map(|k| k.part.as_str()).collect()).unwrap_or_default();
+        let controls = self.controls();
         serde_json::json!({"text": self.text, "method": self.method, "notes": self.notes, "controls": controls})
     }
 }
@@ -150,6 +207,8 @@ pub enum Method {
     Sos,
     /// Nodal DK method: the distortion of diodes, BJTs, JFETs and multipliers (phase 2), live controls (phase 3).
     Dk,
+    /// Wave digital filter (`wdmodels.lib`): series-parallel circuits with at most one diode port, at the root.
+    Wdf,
 }
 
 impl Method {
@@ -158,6 +217,7 @@ impl Method {
             "auto" => Some(Method::Auto),
             "sos" => Some(Method::Sos),
             "dk" => Some(Method::Dk),
+            "wdf" => Some(Method::Wdf),
             _ => None,
         }
     }
@@ -175,6 +235,8 @@ pub struct Interface {
     pub linearized: Vec<String>,
     /// The parts the `dk` method keeps nonlinear (its ports).
     pub ports: Vec<String>,
+    /// The op-amps: the `dk` method keeps their small-signal model, or their rail clipping with `opamps: rails`.
+    pub opamps: Vec<String>,
     /// The method the export takes when none is named: `dk` with ports or a live control, else `sos`.
     pub method: String,
 }
@@ -298,6 +360,8 @@ pub struct FaustExport {
     pub sos: Vec<Sos>,
     /// The model of the `dk` method.
     pub dk: Option<dk::DkModel>,
+    /// The model of the `wdf` method.
+    pub wdf: Option<wdf::WdfModel>,
     pub notes: Vec<Diag>,
 }
 
@@ -388,7 +452,8 @@ pub fn interface(c: &Circuit) -> Interface {
         .filter(|p| !crate::devices::part_is_linear(p) && !LINEAR_EXT.contains(&p.kind.as_str()) && !matches!(p.kind.as_str(), "probe" | "label"))
         .map(|p| p.id.clone())
         .collect();
-    Interface { inputs, outputs, controls, linearized, ports, method }
+    let opamps = c.parts.iter().filter(|p| p.kind == "opamp").map(|p| p.id.clone()).collect();
+    Interface { inputs, outputs, controls, linearized, ports, opamps, method }
 }
 
 fn err(m: impl Into<String>, fix: impl Into<String>) -> Vec<Diag> {
@@ -423,8 +488,9 @@ pub fn to_faust(c: &Circuit, o: &FaustOpts) -> Result<FaustExport, Vec<Diag>> {
     let (live, frozen) = split_controls(c, &io, o)?;
     let use_dk = match o.method {
         Method::Dk => true,
+        Method::Wdf => return to_faust_wdf(c, o, &inputs, &outputs, &live, &frozen),
         Method::Sos => false,
-        Method::Auto => c.parts.iter().any(dk_port) || !live.is_empty(),
+        Method::Auto => c.parts.iter().any(dk_port) || !live.is_empty() || o.opamp_rails && c.parts.iter().any(|p| p.kind == "opamp"),
     };
     if use_dk {
         return to_faust_dk(c, o, &inputs, &outputs, &live, &frozen);
@@ -433,6 +499,12 @@ pub fn to_faust(c: &Circuit, o: &FaustOpts) -> Result<FaustExport, Vec<Diag>> {
     let so = SimOptions::for_circuit(c);
     let mut paths: Vec<Option<Sos>> = Vec::new();
     let mut notes = Vec::new();
+    if o.oversample > 1 {
+        notes.push(Diag::warning(codes::W_FAUST, "Oversampling applies to the dk method only: a linear program makes no harmonics to alias.".to_string(), "Leave oversample out with the sos method."));
+    }
+    if o.solver != PortSolver::Newton {
+        notes.push(Diag::warning(codes::W_FAUST, "The port solver applies to the dk method only: a linear program has no ports.".to_string(), "Leave solver out with the sos method."));
+    }
     for out in &outputs {
         for inp in &inputs {
             match crate::pz::pz(c, out, inp, &so) {
@@ -482,7 +554,7 @@ pub fn to_faust(c: &Circuit, o: &FaustOpts) -> Result<FaustExport, Vec<Diag>> {
         }
     }
     let text = write(c, o, &io, &inputs, &outputs, &paths, fmax);
-    Ok(FaustExport { text, method: "sos", sos: paths.into_iter().flatten().collect(), dk: None, notes })
+    Ok(FaustExport { text, method: "sos", sos: paths.into_iter().flatten().collect(), dk: None, wdf: None, notes })
 }
 
 /// A part the dk method keeps nonlinear (a port).
@@ -499,10 +571,20 @@ fn to_faust_dk(c: &Circuit, o: &FaustOpts, inputs: &[String], outputs: &[String]
     if srs.iter().any(|s| !(s.is_finite() && *s >= 1000.0)) {
         return Err(err("A sample rate of the dk method is not a rate in Hz.", "Give rates such as 48000 or 44100,48000,96000."));
     }
-    let mut srs = srs;
+    if o.oversample > dk::MAX_OVERSAMPLE {
+        return Err(err(format!("Oversampling by {} is more than the export takes.", o.oversample), format!("Give a factor from 1 to {}.", dk::MAX_OVERSAMPLE)));
+    }
+    let os = o.oversample.max(1);
+    let mut srs: Vec<f64> = srs.iter().map(|s| s * os as f64).collect();
     srs.sort_by(f64::total_cmp);
     srs.dedup();
-    let mut m = dk::build(c, inputs, outputs, &srs, o.iters.max(1), live)?;
+    let mut m = dk::build(c, inputs, outputs, &srs, o.iters.max(1), live, o.opamp_rails)?;
+    m.os = os;
+    match o.solver {
+        PortSolver::Newton => {}
+        PortSolver::Table => m.use_table(c)?,
+        PortSolver::Omega => m.use_omega()?,
+    }
     if o.iters > 0 {
         m.iters_why = "set by --iters".into();
     } else {
@@ -517,7 +599,11 @@ fn to_faust_dk(c: &Circuit, o: &FaustOpts, inputs: &[String], outputs: &[String]
             Diag::warning(
                 codes::W_FAUST,
                 format!("{} {} kept as {} small-signal model at the operating point (no clipping, no rails).", m.linearized.join(", "), plural(n, "is", "are"), plural(n, "its", "their")),
-                "Keep the signal inside their linear range, or use Simulate to see their limits.",
+                if m.linearized.iter().any(|id| c.part(id).is_some_and(|p| p.kind == "opamp")) {
+                    "Keep the signal inside their linear range, or export with opamps rails (--opamps rails) to make the op-amps clip."
+                } else {
+                    "Keep the signal inside their linear range, or use Simulate to see their limits."
+                },
             )
             .with_parts(m.linearized.clone()),
         );
@@ -552,7 +638,96 @@ fn to_faust_dk(c: &Circuit, o: &FaustOpts, inputs: &[String], outputs: &[String]
         ));
     }
     let text = m.faust(&dk_head(c, o, frozen, &m));
-    Ok(FaustExport { text, method: "dk", sos: Vec::new(), dk: Some(m), notes })
+    Ok(FaustExport { text, method: "dk", sos: Vec::new(), dk: Some(m), wdf: None, notes })
+}
+
+fn to_faust_wdf(c: &Circuit, o: &FaustOpts, inputs: &[String], outputs: &[String], live: &[Control], frozen: &[Control]) -> Result<FaustExport, Vec<Diag>> {
+    let m = wdf::build(c, inputs, outputs, live)?;
+    let mut notes = Vec::new();
+    let only = |what: &str, key: &str| Diag::warning(codes::W_FAUST, format!("{what} applies to the dk method only."), format!("Leave {key} out with the wdf method."));
+    if o.oversample > 1 {
+        notes.push(only("Oversampling", "oversample"));
+    }
+    if o.solver != PortSolver::Newton {
+        notes.push(only("The port solver", "solver"));
+    }
+    if !o.srs.is_empty() || o.iters > 0 {
+        notes.push(Diag::warning(codes::W_FAUST, "The wdf program runs at any sample rate and solves its diodes in closed form: it takes no sample rates and no iterations.".to_string(), "Leave sr and iters out with the wdf method."));
+    }
+    if !m.ignored.is_empty() {
+        notes.push(Diag::warning(codes::W_FAUST, format!("The Faust model leaves out {}.", m.ignored.join("; ")), "Compare with Simulate where it matters."));
+    }
+    if !m.probes.is_empty() {
+        notes.push(Diag::warning(
+            codes::W_FAUST,
+            format!("{} {} read across a probe of 1e12 ohms added to the tree.", m.probes.join(", "), plural(m.probes.len(), "is", "are")),
+            "It loads the node by 1e-12 S, far below the circuit's own parts.",
+        ));
+    }
+    if !frozen.is_empty() {
+        let names: Vec<String> = frozen.iter().map(|k| format!("{}.{}", k.part, k.key)).collect();
+        notes.push(Diag::warning(codes::W_FAUST, format!("{} {} frozen at the value in the file.", names.join(", "), plural(names.len(), "is", "are")), "Change the value in the circuit and export again."));
+    }
+    let text = m.faust(&wdf_head(c, o, frozen, &m));
+    Ok(FaustExport { text, method: "wdf", sos: Vec::new(), dk: None, wdf: Some(m), notes })
+}
+
+fn wdf_head(c: &Circuit, o: &FaustOpts, frozen: &[Control], m: &wdf::WdfModel) -> String {
+    use std::fmt::Write as _;
+    let ct = crate::export::comment_text;
+    let name = if c.file.name.trim().is_empty() { o.source_name.clone().unwrap_or_else(|| "circuit".into()) } else { c.file.name.clone() };
+    let mut t = String::new();
+    let _ = writeln!(t, "// {}", ct(&name));
+    let _ = writeln!(t, "// Faust model written by BetterSPICE {} (bspice export-faust, method wdf).", env!("CARGO_PKG_VERSION"));
+    if let Some(src) = &o.source_name {
+        let _ = writeln!(t, "// Circuit file: {}", ct(src));
+    }
+    let _ = writeln!(t, "//");
+    let _ = writeln!(t, "// The circuit as a wave digital filter (wdmodels.lib, capacitors and inductors by the bilinear transform):");
+    match &m.root {
+        wdf::WRoot::Diode { ids, .. } => {
+            let _ = writeln!(t, "// a tree of series and parallel adaptors under the root {}, solved in closed form by the", ct(ids));
+            let _ = writeln!(t, "// Wright omega function.");
+        }
+        wdf::WRoot::Source { .. } => {
+            let _ = writeln!(t, "// a tree of series and parallel adaptors under the input source.");
+        }
+    }
+    let _ = writeln!(t, "// Signal level: 1.0 is 1 V. The circuit has no DC: the program starts at rest.");
+    for (i, u) in m.inputs.iter().enumerate() {
+        let _ = writeln!(t, "//   input {i}: {}", ct(u));
+    }
+    for (i, y) in m.outputs.iter().enumerate() {
+        let _ = writeln!(t, "//   output {i}: V({})", ct(y));
+    }
+    let _ = writeln!(t, "// Any sample rate (wdmodels.lib reads ma.SR). Compile with -double.");
+    let control_line = |t: &mut String, k: &Control| {
+        let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
+        let _ = writeln!(t, "//   {}.{} = {} ({}{})", ct(&k.part), ct(&k.key), k.value, ct(&k.kind), taper);
+    };
+    if !m.controls.is_empty() {
+        let _ = writeln!(t, "//");
+        let _ = writeln!(t, "// Live controls (sliders, computed at control rate, not smoothed):");
+        for k in &m.controls {
+            control_line(&mut t, k);
+        }
+    }
+    if !frozen.is_empty() {
+        let _ = writeln!(t, "//");
+        let _ = writeln!(t, "// Frozen controls:");
+        for k in frozen {
+            control_line(&mut t, k);
+        }
+    }
+    let _ = writeln!(t);
+    let _ = writeln!(t, "declare name \"{}\";", quoted(&name));
+    let _ = writeln!(t, "declare bspice_version \"{}\";", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(t, "declare bspice_method \"wdf\";");
+    if let Some(src) = &o.source_name {
+        let _ = writeln!(t, "declare bspice_source \"{}\";", quoted(src));
+    }
+    let _ = writeln!(t);
+    t
 }
 
 fn dk_head(c: &Circuit, o: &FaustOpts, frozen: &[Control], m: &dk::DkModel) -> String {
@@ -567,11 +742,15 @@ fn dk_head(c: &Circuit, o: &FaustOpts, frozen: &[Control], m: &dk::DkModel) -> S
     }
     let _ = writeln!(t, "//");
     let _ = writeln!(t, "// The circuit as a state-space system around its nonlinear parts (nodal DK method, trapezoidal");
-    let _ = writeln!(t, "// rule): {} state{}, {} port voltage{} solved by {} Newton iteration{} per sample", m.nx, if m.nx == 1 { "" } else { "s" }, m.nv, if m.nv == 1 { "" } else { "s" }, m.iters, if m.iters == 1 { "" } else { "s" });
+    let _ = writeln!(t, "// rule): {} state{}, {} port voltage{} {}", m.nx, if m.nx == 1 { "" } else { "s" }, m.nv, if m.nv == 1 { "" } else { "s" }, m.solver_text());
     let _ = writeln!(t, "// ({}).", ct(&m.iters_why));
     let ports: Vec<String> = m.ports.iter().map(|p| format!("{} ({})", p.id, p.kind)).collect();
     if !ports.is_empty() {
         let _ = writeln!(t, "// Nonlinear parts: {}", ct(&ports.join(", ")));
+    }
+    let rails = m.ports.iter().any(|p| p.kind == "opamp");
+    if rails {
+        let _ = writeln!(t, "// The op-amps clip at their rails (gain, poles, output resistance and current limit kept, slew rate left out).");
     }
     if !m.linearized.is_empty() {
         let _ = writeln!(t, "// Linearized at the operating point: {}", ct(&m.linearized.join(", ")));
@@ -584,8 +763,13 @@ fn dk_head(c: &Circuit, o: &FaustOpts, frozen: &[Control], m: &dk::DkModel) -> S
     for (i, y) in m.outputs.iter().enumerate() {
         let _ = writeln!(t, "//   output {i}: V({}) (DC {} V)", ct(y), short(m.y_op[i]));
     }
-    let rates: Vec<String> = m.sets.iter().map(|s| format!("{}", s.sr)).collect();
+    let rates: Vec<String> = (0..m.sets.len()).map(|i| format!("{}", m.out_sr(i))).collect();
     let _ = writeln!(t, "// Sample rates: {} Hz (another rate takes the nearest set, and its frequencies scale with it).", rates.join(", "));
+    if m.os > 1 {
+        let _ = writeln!(t, "// Oversampled by {}: {} sub-steps per sample on matrices at {} times the rate, the inputs interpolated and", m.os, m.os, m.os);
+        let _ = writeln!(t, "// the outputs decimated by a {}-tap low-pass (68 dB down from 0.59 of the rate on, flat to 0.41),", dk::OS_TAPS * m.os + 1);
+        let _ = writeln!(t, "// a latency of {} samples.", dk::OS_TAPS);
+    }
     let _ = writeln!(t, "// Compile with -double.");
     let control_line = |t: &mut String, k: &Control| {
         let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
@@ -613,6 +797,21 @@ fn dk_head(c: &Circuit, o: &FaustOpts, frozen: &[Control], m: &dk::DkModel) -> S
         let _ = writeln!(t, "declare bspice_source \"{}\";", quoted(src));
     }
     let _ = writeln!(t, "declare bspice_sr \"{}\";", rates.join(","));
+    if m.os > 1 {
+        let _ = writeln!(t, "declare bspice_oversample \"{}\";", m.os);
+    }
+    if rails {
+        let _ = writeln!(t, "declare bspice_opamps \"rails\";");
+    }
+    match m.solver {
+        dk::Solver::Newton => {}
+        dk::Solver::Table => {
+            let _ = writeln!(t, "declare bspice_solver \"table\";");
+        }
+        dk::Solver::Omega(_) => {
+            let _ = writeln!(t, "declare bspice_solver \"omega\";");
+        }
+    }
     let _ = writeln!(t);
     t
 }

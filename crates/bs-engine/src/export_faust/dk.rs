@@ -51,7 +51,61 @@ pub const ITERS_TOL: f64 = 1e-6;
 /// An exponential's argument above which it continues as a straight line (no overflow while Newton overshoots).
 const XL: f64 = 80.0;
 /// The engine's gmin, in parallel with every junction.
-const GMIN: f64 = 1e-12;
+pub(super) const GMIN: f64 = 1e-12;
+/// Oversampling: taps of the interpolation and decimation filter per phase. The filter has `OS_TAPS * K + 1` taps at
+/// K times the rate, so the program's latency is exactly `OS_TAPS` samples (half in each filter).
+pub const OS_TAPS: usize = 24;
+/// Most oversampling the export takes.
+pub const MAX_OVERSAMPLE: usize = 16;
+/// Kaiser window parameter of the oversampling filter (68 dB of stopband with `OS_TAPS` taps per phase).
+const OS_BETA: f64 = 6.76;
+
+/// The low-pass filter of K-times oversampling, at the high rate: a Kaiser-windowed sinc cut at the output rate's
+/// Nyquist frequency, `OS_TAPS * K + 1` taps, symmetric. Each polyphase branch (the taps m = l K + r) sums to exactly
+/// 1/K, so a constant input gives a constant at every sub-step and the DC gain is 1. At least 68 dB down from 0.59 of
+/// the output rate on, flat within 0.004 dB to 0.41 of it (`tests/export_faust_dk.rs`).
+pub fn os_filter(k: usize) -> Vec<f64> {
+    let n = OS_TAPS * k + 1;
+    let mid = (n - 1) as f64 / 2.0;
+    let fc = 0.5 / k as f64;
+    // the modified Bessel function I0, by its series
+    let i0 = |x: f64| {
+        let (mut s, mut t, mut j) = (1.0, 1.0, 1.0);
+        while t > 1e-17 * s {
+            t *= (x / (2.0 * j)) * (x / (2.0 * j));
+            s += t;
+            j += 1.0;
+        }
+        s
+    };
+    let mut h: Vec<f64> = (0..n)
+        .map(|i| {
+            let t = i as f64 - mid;
+            // the sinc's zeros (every K taps from the middle) are exact zeros: branch 0 is then a plain delay
+            let sinc = if t == 0.0 {
+                2.0 * fc
+            } else if (i as isize - mid as isize) % k as isize == 0 {
+                0.0
+            } else {
+                (2.0 * std::f64::consts::PI * fc * t).cr_sin() / (std::f64::consts::PI * t)
+            };
+            let r = t / mid;
+            sinc * i0(OS_BETA * (1.0 - r * r).max(0.0).sqrt()) / i0(OS_BETA)
+        })
+        .collect();
+    for r in 0..k {
+        let s: f64 = h.iter().skip(r).step_by(k).sum();
+        for x in h.iter_mut().skip(r).step_by(k) {
+            *x /= s * k as f64;
+        }
+    }
+    // branches r and K - r are mirror images and get the same factor; copy each tap to its mirror so the rounding of
+    // the two sums leaves the filter exactly symmetric (linear phase)
+    for i in 0..n / 2 {
+        h[n - 1 - i] = h[i];
+    }
+    h
+}
 
 // ---------------------------------------------------------------- expressions
 
@@ -64,6 +118,8 @@ pub enum Ex {
     Mul(E, E),
     Div(E, E),
     Exp(E),
+    /// natural logarithm
+    Ln(E),
     Sqrt(E),
     Max(E, E),
     /// the second where the first is >= 0, else the third
@@ -71,10 +127,10 @@ pub enum Ex {
 }
 pub type E = Rc<Ex>;
 
-fn k(x: f64) -> E {
+pub(super) fn k(x: f64) -> E {
     Rc::new(Ex::C(x))
 }
-fn var(i: usize) -> E {
+pub(super) fn var(i: usize) -> E {
     Rc::new(Ex::V(i))
 }
 fn cval(e: &E) -> Option<f64> {
@@ -122,6 +178,24 @@ fn exp(a: E) -> E {
 fn sqrt(a: E) -> E {
     Rc::new(Ex::Sqrt(a))
 }
+fn ln(a: E) -> E {
+    Rc::new(Ex::Ln(a))
+}
+/// ln(1 + e^x), as `num::softplus` computes it (x itself above 30, e^x below -30).
+fn softplus(x: E) -> E {
+    sel(sub(x.clone(), k(30.0)), x.clone(), sel(sub(k(-30.0), x.clone()), exp(x.clone()), ln(add(k(1.0), exp(x)))))
+}
+/// The engine's smooth clamp `num::sclamp` of x into [lo, hi] with corner width w (w already at most (hi - lo) / 4).
+fn sclamp(x: E, lo: f64, hi: f64, w: f64) -> E {
+    if hi <= lo {
+        return k(0.5 * (lo + hi));
+    }
+    // smax(x, lo, w), then smin(., hi, w)
+    let a = sub(x.clone(), k(lo));
+    let up = mul(k(0.5), add(add(x, k(lo)), sqrt(add(mul(a.clone(), a), k(w * w)))));
+    let b = sub(up.clone(), k(hi));
+    mul(k(0.5), sub(add(up, k(hi)), sqrt(add(mul(b.clone(), b), k(w * w)))))
+}
 fn max(a: E, b: E) -> E {
     Rc::new(Ex::Max(a, b))
 }
@@ -158,6 +232,7 @@ pub fn eval(e: &Ex, v: &[f64]) -> f64 {
         Ex::Mul(a, b) => eval(a, v) * eval(b, v),
         Ex::Div(a, b) => eval(a, v) / eval(b, v),
         Ex::Exp(a) => eval(a, v).cr_exp(),
+        Ex::Ln(a) => eval(a, v).cr_ln(),
         Ex::Sqrt(a) => eval(a, v).sqrt(),
         Ex::Max(a, b) => eval(a, v).max(eval(b, v)),
         Ex::Sel(c, a, b) => {
@@ -171,6 +246,17 @@ pub fn eval(e: &Ex, v: &[f64]) -> f64 {
 }
 
 /// d e / d V(j).
+/// Whether `e` reads a variable.
+pub fn depends(e: &Ex) -> bool {
+    match e {
+        Ex::C(_) => false,
+        Ex::V(_) => true,
+        Ex::Exp(a) | Ex::Ln(a) | Ex::Sqrt(a) => depends(a),
+        Ex::Add(a, b) | Ex::Mul(a, b) | Ex::Div(a, b) | Ex::Max(a, b) => depends(a) || depends(b),
+        Ex::Sel(c, a, b) => depends(c) || depends(a) || depends(b),
+    }
+}
+
 pub fn der(e: &E, j: usize) -> E {
     match &**e {
         Ex::C(_) => k(0.0),
@@ -186,6 +272,7 @@ pub fn der(e: &E, j: usize) -> E {
             }
         }
         Ex::Exp(a) => mul(e.clone(), der(a, j)),
+        Ex::Ln(a) => div(der(a, j), a.clone()),
         Ex::Sqrt(a) => div(der(a, j), mul(k(2.0), e.clone())),
         Ex::Max(a, b) => sel(sub(a.clone(), b.clone()), der(a, j), der(b, j)),
         Ex::Sel(c, a, b) => sel(c.clone(), der(a, j), der(b, j)),
@@ -194,7 +281,7 @@ pub fn der(e: &E, j: usize) -> E {
 
 /// Faust text of several expressions sharing one scope: the subexpressions used more than once get a name
 /// (`t0`, `t1`, ...) in the returned definitions, the rest is written inline.
-fn faust_scope(exprs: &[E], names: &[String]) -> (Vec<String>, Vec<String>) {
+pub(super) fn faust_scope(exprs: &[E], names: &[String]) -> (Vec<String>, Vec<String>) {
     fn count(e: &E, seen: &mut HashMap<*const Ex, usize>) {
         let p = Rc::as_ptr(e);
         let n = seen.entry(p).or_insert(0);
@@ -208,7 +295,7 @@ fn faust_scope(exprs: &[E], names: &[String]) -> (Vec<String>, Vec<String>) {
                 count(a, seen);
                 count(b, seen);
             }
-            Ex::Exp(a) | Ex::Sqrt(a) => count(a, seen),
+            Ex::Exp(a) | Ex::Ln(a) | Ex::Sqrt(a) => count(a, seen),
             Ex::Sel(c, a, b) => {
                 count(c, seen);
                 count(a, seen);
@@ -250,6 +337,7 @@ fn faust_scope(exprs: &[E], names: &[String]) -> (Vec<String>, Vec<String>) {
                 }
                 Ex::Div(a, b) => format!("({}/{})", self.text(a), self.text(b)),
                 Ex::Exp(a) => format!("exp({})", self.text(a)),
+                Ex::Ln(a) => format!("log({})", self.text(a)),
                 Ex::Sqrt(a) => format!("sqrt({})", self.text(a)),
                 Ex::Max(a, b) => format!("max({}, {})", self.text(a), self.text(b)),
                 Ex::Sel(c, a, b) => {
@@ -347,6 +435,7 @@ enum Src {
     Bjt(Box<Bjt>),
     Jfet(Box<Jfet>),
     Mult,
+    Opamp,
 }
 
 /// One nonlinear part of the circuit and its ports.
@@ -485,6 +574,90 @@ fn build_port(c: &Circuit, idx: usize, branch: &mut usize, lin: &mut Vec<(usize,
     }
 }
 
+/// The unknowns and operating point a rail-clipping op-amp port needs from the engine.
+struct OpampNodes {
+    /// the engine's pole node and second pole node
+    ni: usize,
+    ni2: Option<usize>,
+    /// the rails at the operating point
+    vpos: f64,
+    vneg: f64,
+}
+
+/// An op-amp as a rail-clipping port, the engine's macro model (`devices::ics::Opamp::currents`) with a linear input
+/// stage: the gain stage `gain (v+ - v-)` into the 1-ohm pole node and its capacitor, the second pole and the input
+/// capacitors go into the linear network (`lin`, `linc`); the port voltages are the pole node (and the second pole
+/// node), and its currents the anti-windup clamp at the pole node and the output stage `sclamp(pole) / rout` into the
+/// output pin (whose `1 / rout` to ground is linear).
+fn build_opamp(c: &Circuit, idx: usize, nd: &OpampNodes, lin: &mut Vec<(usize, usize, f64)>, linc: &mut Vec<(usize, usize, f64)>) -> PDev {
+    let p = &c.parts[idx];
+    let m = crate::devices::ics::Opamp::new(p).dk();
+    let (inp, inn, out) = (p.nets[0], p.nets[1], p.nets[2]);
+    let (vpos, vneg) = if m.rails_internal { (15.0, -15.0) } else { (nd.vpos, nd.vneg) };
+    let ilim = m.ilim.max(1.05 * vpos.abs().max(vneg.abs()));
+    let (hi, lo) = (vpos - m.rail_hi, vneg + m.rail_lo);
+    let ni = nd.ni;
+    // pole node: 1 ohm, the pole capacitor, and the gain stage's current gain (v+ - v-) into it
+    lin.push((ni, ni, 1.0));
+    lin.push((ni, inp, -m.gain));
+    lin.push((ni, inn, m.gain));
+    linc.push((ni, ni, m.cpole));
+    let stage = match (m.fp2, nd.ni2) {
+        (Some(fp2), Some(n2)) => {
+            lin.push((n2, n2, 1.0));
+            lin.push((n2, ni, -1.0));
+            linc.push((n2, n2, 1.0 / (2.0 * std::f64::consts::PI * fp2)));
+            Some(n2)
+        }
+        _ => None,
+    };
+    if m.cin > 0.0 {
+        let vn = if m.rails_internal { 0 } else { p.nets[4] };
+        for a in [inp, inn] {
+            for (r, col, s) in [(a, a, 1.0), (vn, vn, 1.0), (a, vn, -1.0), (vn, a, -1.0)] {
+                linc.push((r, col, s * m.cin));
+            }
+        }
+    }
+    let g = 1.0 / m.rout;
+    lin.push((out, out, g));
+    // the clamp: a soft limit 0.2 V beyond the output range, 10 mV knee (leaves the pole node)
+    let s = 0.01;
+    let v0 = var(0);
+    let over = sub(mul(k(s), softplus(div(sub(v0.clone(), k(hi + 0.2)), k(s)))), mul(k(s), softplus(div(sub(k(lo - 0.2), v0.clone()), k(s)))));
+    let clamp = mul(k(ilim / s), over);
+    // the output stage: rounds into the swing limit over half the rail headroom, at most 2 % of the span
+    let w = (0.5 * 0.5 * (m.rail_hi + m.rail_lo)).clamp(1e-3, 0.02 * (hi - lo).abs().max(0.1)).min(0.25 * (hi - lo));
+    let vs = if stage.is_some() { var(1) } else { v0 };
+    let drive = mul(k(g), sclamp(vs, lo, hi, w));
+    let mut vpairs = vec![(ni, 0, 1.0)];
+    if let Some(n2) = stage {
+        vpairs.push((n2, 0, 1.0));
+    }
+    let nv = vpairs.len();
+    let mut ignored = vec!["its slew rate".to_string()];
+    if !m.rails_internal {
+        ignored.push("its supply current (the rails are held at their operating point)".into());
+    }
+    if m.extras {
+        ignored.push("its bias currents, CMRR, PSRR, input range and output current limit".into());
+    }
+    if m.sd {
+        ignored.push("its shutdown pin".into());
+    }
+    PDev {
+        id: p.id.clone(),
+        kind: "opamp",
+        vpairs,
+        q: vec![clamp, drive],
+        qto: vec![vec![(ni, -1.0)], vec![(out, 1.0)]],
+        rs: vec![vec![0.0; 2]; nv],
+        lims: vec![Lim::None; nv],
+        ignored,
+        srcs: vec![(Src::Opamp, 1.0)],
+    }
+}
+
 /// Diodes without series resistance between the same two nodes, either way round, become one port: its current is
 /// the sum of theirs, and the Newton iteration has one unknown where it had several dependent ones.
 fn merge_diodes(devs: Vec<PDev>) -> Vec<PDev> {
@@ -544,6 +717,7 @@ fn scale_var(e: &E, sc: f64, memo: &mut HashMap<*const Ex, E>) -> E {
         Ex::Mul(a, b) => mul(s(a), s(b)),
         Ex::Div(a, b) => div(s(a), s(b)),
         Ex::Exp(a) => exp(s(a)),
+        Ex::Ln(a) => ln(s(a)),
         Ex::Sqrt(a) => sqrt(s(a)),
         Ex::Max(a, b) => max(s(a), s(b)),
         Ex::Sel(c, a, b) => sel(s(c), s(a), s(b)),
@@ -634,7 +808,7 @@ impl PDev {
                 let (cgs, cgd) = t.dk_caps(vj[0], vj[1]);
                 vec![(self.vpairs[0].0, self.vpairs[0].1, cgs), (self.vpairs[1].0, self.vpairs[1].1, cgd)]
             }
-            Src::Mult => Vec::new(),
+            Src::Mult | Src::Opamp => Vec::new(),
         }
     }
 }
@@ -834,6 +1008,8 @@ pub struct DkMats {
     pub g0: Vec<f64>,
     /// the Woodbury factors of the live controls, when there are some
     pub wb: Option<Wb>,
+    /// the port table of the `table` solver
+    pub table: Option<PortTable>,
 }
 
 /// The Woodbury factors of one sample rate. With dR the variable resistances less their value in the file and
@@ -880,7 +1056,138 @@ pub struct DkPort {
     pub kind: &'static str,
     pub nv: usize,
     pub nq: usize,
+    /// the diodes behind a diode port
+    pub diodes: Vec<PortDiode>,
 }
+
+/// A diode behind a diode port, for the `omega` solver: saturation current, N Vt at the device temperature, breakdown
+/// voltage, and its direction along the port (+1 or -1).
+#[derive(Clone, Debug)]
+pub struct PortDiode {
+    pub id: String,
+    pub is: f64,
+    pub vte: f64,
+    pub bv: Option<f64>,
+    pub o: f64,
+}
+
+/// How the program finds the port voltages each sample. The table and the omega function give a start, which
+/// [`DkModel::iters`] Newton steps refine (0: none).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Solver {
+    /// Newton from the last sample's solution
+    #[default]
+    Newton,
+    /// one port voltage read from a table of v(p), one per set ([`DkMats::table`])
+    Table,
+    /// one diode port given by the Wright omega function
+    Omega(OmegaPort),
+}
+
+/// A port voltage tabulated against p = D x + E u + c0 at evenly spaced points: point i is at p0 + i / idp.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PortTable {
+    pub p0: f64,
+    pub idp: f64,
+    pub v: Vec<f64>,
+    /// the largest interpolation error, midway between the points (V)
+    pub err: f64,
+}
+
+impl PortTable {
+    /// Linear interpolation, extrapolated from the end segments; the program's `tv` reads the same.
+    pub fn at(&self, p: f64) -> f64 {
+        let s = (p - self.p0) * self.idp;
+        let i = s.floor().clamp(0.0, (self.v.len() - 2) as f64);
+        let fr = s - i;
+        let i = i as usize;
+        self.v[i] + fr * (self.v[i + 1] - self.v[i])
+    }
+}
+
+/// The diodes of a diode port by direction, for the `omega` solver: (IS summed, N Vt) of the diodes along the port
+/// and, when some face the other way, of those; `gmin` is the conductance across the port (GMIN per diode).
+#[derive(Clone, Debug, PartialEq)]
+pub struct OmegaPort {
+    pub fwd: (f64, f64),
+    pub rev: Option<(f64, f64)>,
+    pub gmin: f64,
+}
+
+impl OmegaPort {
+    /// The port voltage for p = D x + E u + c0 and the port's F entry (minus the resistance the port sees). With
+    /// diodes one way it solves v = p + F q(v) exactly. With diodes both ways it takes the diodes that conduct for
+    /// the sign of p and the saturation current of the others: an error of the order of F IS near 0.
+    pub fn at(&self, p: f64, f: f64) -> f64 {
+        let r = -f;
+        let g = 1.0 + r * self.gmin;
+        let one = |p: f64, (is, a): (f64, f64), other: f64| {
+            let pp = p + r * (is - other);
+            pp / g - a * omega((r * is / (g * a)).cr_ln() + pp / (g * a))
+        };
+        match self.rev {
+            None => one(p, self.fwd, 0.0),
+            Some(rv) => {
+                if p >= 0.0 {
+                    one(p, self.fwd, rv.0)
+                } else {
+                    -one(-p, rv, self.fwd.0)
+                }
+            }
+        }
+    }
+}
+
+/// The coefficients of the cubic start of [`omega`] (D'Angelo, Gabrielli and Turchet, DAFx 2019).
+const OMEGA_C: [f64; 6] = [-3.34145955276862, 8.0, -1.3142931498778e-3, 4.775931364975583e-2, 3.631952663804445e-1, 6.313183464296682e-1];
+
+/// The Wright omega function, the w of w + ln w = x: a piecewise cubic start and one Newton step, then two steps of
+/// order 4 (Fritsch, Shafer and Crowley), as `wdmodels.lib` computes it. The program's `omega` computes the same.
+pub fn omega(x: f64) -> f64 {
+    let [x1, x2, a, b, c, d] = OMEGA_C;
+    let y = if x < x1 {
+        0.0
+    } else if x < x2 {
+        d + x * (c + x * (b + x * a))
+    } else {
+        x - x.max(1e-10).cr_ln()
+    };
+    let w0 = y - (y - (x - y).cr_exp()) / (y + 1.0);
+    if x < -37.0 {
+        return w0;
+    }
+    let refine = |w: f64| {
+        let r = x - w - w.cr_ln();
+        let q = 2.0 * (1.0 + w) * (1.0 + w + 2.0 * r / 3.0);
+        w * (1.0 + r * (q - r) / ((1.0 + w) * (q - 2.0 * r)))
+    };
+    refine(refine(w0))
+}
+
+/// The program's `omega`, the Wright omega function as [`omega`] computes it.
+pub(super) fn write_omega(t: &mut String) {
+    let [x1, x2, a, b, c, d] = OMEGA_C.map(super::fnum);
+    let _ = writeln!(t, "// the Wright omega function, the w of w + log(w) = x: a cubic start and a Newton step, then two steps of");
+    let _ = writeln!(t, "// order 4 (as wdmodels.lib)");
+    let _ = writeln!(t, "omega(x) = select2(x < -37.0, w0 : rf : rf, w0)");
+    let _ = writeln!(t, "with {{");
+    let _ = writeln!(t, "    y = select2(x < {x1}, select2(x < {x2}, x - log(max(x, 1e-10)), {d} + x*({c} + x*({b} - x*{}))), 0.0);", a.trim_start_matches('-'));
+    let _ = writeln!(t, "    w0 = y - (y - exp(x - y))/(y + 1.0);");
+    let _ = writeln!(t, "    rf(w) = w*(1.0 + r*(q - r)/((1.0 + w)*(q - 2.0*r)))");
+    let _ = writeln!(t, "    with {{");
+    let _ = writeln!(t, "        r = x - w - log(w);");
+    let _ = writeln!(t, "        q = 2.0*(1.0 + w)*(1.0 + w + 2.0*r/3.0);");
+    let _ = writeln!(t, "    }};");
+    let _ = writeln!(t, "}};");
+    let _ = writeln!(t);
+}
+
+/// Most points of a port table, and the interpolation error (V) below which fewer will do: close enough for one
+/// Newton step to land within [`ITERS_TOL`] (a step squares the error, in units of N Vt).
+pub const TABLE_MAX: usize = 1024;
+pub const TABLE_TOL: f64 = 1e-3;
+/// A diode alone in its direction whose breakdown is below this (V) is refused by the `omega` solver.
+pub const OMEGA_BV: f64 = 30.0;
 
 /// A circuit in DK form: matrices per sample rate, port currents and their Jacobian, operating point.
 #[derive(Clone, Debug)]
@@ -924,6 +1231,10 @@ pub struct DkModel {
     pub s: Vec<E>,
     /// currents of the variable resistors at the operating point
     pub i_op: Vec<f64>,
+    /// oversampling: the sets' rates are `os` times the program's, and each output sample runs `os` sub-steps between
+    /// the filters of [`os_filter`] (1: none)
+    pub os: usize,
+    pub solver: Solver,
 }
 
 fn bad(m: impl Into<String>, fix: impl Into<String>) -> Vec<Diag> {
@@ -931,7 +1242,8 @@ fn bad(m: impl Into<String>, fix: impl Into<String>) -> Vec<Diag> {
 }
 
 /// Build the DK model of `c` from inputs to outputs (already checked by the caller), at the sample rates `srs`.
-pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], iters: usize, controls: &[super::Control]) -> Result<DkModel, Vec<Diag>> {
+/// With `rails`, the op-amps are rail-clipping ports ([`build_opamp`]) instead of their linearized macro model.
+pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], iters: usize, controls: &[super::Control], rails: bool) -> Result<DkModel, Vec<Diag>> {
     let so = SimOptions::for_circuit(c);
     let mut eng = crate::analysis::engine_for(c, &so)?;
     eng.op().map_err(|d| vec![d])?;
@@ -942,12 +1254,22 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
     // ports
     let mut branch = n + 1;
     let mut extra = Vec::new();
+    let mut extra_c = Vec::new();
     let mut devs = Vec::new();
     let mut is_port = vec![false; c.parts.len()];
     for (i, p) in c.parts.iter().enumerate() {
         if port_kind(p).is_some() {
             is_port[i] = true;
             devs.push(build_port(c, i, &mut branch, &mut extra));
+        } else if rails && p.kind == "opamp" {
+            let node = |what: &str| eng.unk.iter().position(|u| u.name == format!("{} internal node {what}", p.id));
+            let Some(ni) = node("pole") else {
+                return Err(bad(format!("{} has no pole node in the engine.", p.id), "Report it: the op-amp model changed."));
+            };
+            let rail = |j: usize| p.nets.get(j).map_or(0.0, |&nn| x_eng[nn]);
+            let nd = OpampNodes { ni, ni2: node("pole2"), vpos: rail(3), vneg: rail(4) };
+            is_port[i] = true;
+            devs.push(build_opamp(c, i, &nd, &mut extra, &mut extra_c));
         }
     }
     let devs = merge_diodes(devs);
@@ -1004,6 +1326,11 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
     for &(r, col, v) in &extra {
         if r != 0 && col != 0 {
             gm[r][col] += v;
+        }
+    }
+    for &(r, col, v) in &extra_c {
+        if r != 0 && col != 0 {
+            cm[r][col] += v;
         }
     }
     // a variable resistor: its current leaves a and enters b, and V(a) - V(b) - R i = 0
@@ -1099,7 +1426,20 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
         lims.extend(d.lims.iter().copied());
         let mut memo = HashMap::new();
         q.extend(d.q.iter().map(|e| shift(e, ov, &mut memo)));
-        ports.push(DkPort { id: d.id.clone(), kind: d.kind, nv: d.nv(), nq: d.nq() });
+        let ids: Vec<&str> = d.id.split('+').collect();
+        let diodes = d
+            .srcs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (s, o))| match s {
+                Src::Diode(x) => {
+                    let m = x.dk();
+                    Some(PortDiode { id: ids.get(i).unwrap_or(&"").to_string(), is: m.is, vte: m.vte, bv: m.bv, o: *o })
+                }
+                _ => None,
+            })
+            .collect();
+        ports.push(DkPort { id: d.id.clone(), kind: d.kind, nv: d.nv(), nq: d.nq(), diodes });
         ignored.extend(d.ignored.iter().map(|s| format!("{}: {s}", d.id)));
         if has_caps[di] {
             fixed_caps.push(d.id.clone());
@@ -1210,7 +1550,7 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
             let l0 = (0..nr).map(|a| i_op[a] - dot(&lq[a], &q_op)).collect();
             Some(Wb { w, kx: matmul(&r, &mf), kv: matmul(&pv, &mf), ky: matmul(&po, &mf), lx, lu, lq, l0 })
         };
-        sets.push(DkMats { sr, a, b, c: cq, d, e, f, g, h, k: kk, c0, a0: vec![0.0; nx], g0: vec![0.0; ny], wb });
+        sets.push(DkMats { sr, a, b, c: cq, d, e, f, g, h, k: kk, c0, a0: vec![0.0; nx], g0: vec![0.0; ny], wb, table: None });
     }
     // S, with the W entries that are the same at every rate as constants
     let nr = vres.len();
@@ -1243,12 +1583,14 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
         vres,
         s,
         i_op,
+        os: 1,
+        solver: Solver::Newton,
     })
 }
 
 /// The resistances a live control sets, as (node a, node b, R): expressions of the control's value `x`, the same as the
 /// engine's (`devices::passive::pot_split`, `devices::ext::analog::Resistors`, `devices::passive::Res`).
-fn var_resistors(p: &crate::circuit::Part, x: E) -> Vec<(usize, usize, E)> {
+pub(super) fn var_resistors(p: &crate::circuit::Part, x: E) -> Vec<(usize, usize, E)> {
     // (10^(2 x) - 1) / 99
     let log = |x: E| div(sub(exp(mul(k(2.0 * std::f64::consts::LN_10), x)), k(1.0)), k(99.0));
     let n = &p.nets;
@@ -1336,7 +1678,7 @@ pub fn choose_iters(c: &Circuit, m: &DkModel) -> (usize, String) {
     if m.nv == 0 {
         return (1, "no nonlinear port: one pass".into());
     }
-    let mut need = 1;
+    let mut need = if m.solver == Solver::Newton { 1 } else { 0 };
     let mut worst = 0.0f64;
     for (set, s) in m.sets.iter().enumerate() {
         let u = test_input(c, m, s.sr);
@@ -1347,7 +1689,7 @@ pub fn choose_iters(c: &Circuit, m: &DkModel) -> (usize, String) {
         let mut found = false;
         for ni in need..=MAX_ITERS {
             mm.iters = ni;
-            let y = mm.run(set, &u);
+            let y = mm.run_mats(&mm.sets[set], &u);
             let e = y.iter().flatten().zip(yref.iter().flatten()).map(|(a, b)| (a - b) * (a - b)).sum::<f64>().sqrt() / scale;
             if e <= ITERS_TOL || !e.is_finite() && ni == MAX_ITERS {
                 need = ni;
@@ -1386,6 +1728,7 @@ fn shift(e: &E, off: usize, memo: &mut HashMap<*const Ex, E>) -> E {
         Ex::Mul(a, b) => Rc::new(Ex::Mul(s(a), s(b))),
         Ex::Div(a, b) => Rc::new(Ex::Div(s(a), s(b))),
         Ex::Exp(a) => Rc::new(Ex::Exp(s(a))),
+        Ex::Ln(a) => Rc::new(Ex::Ln(s(a))),
         Ex::Sqrt(a) => Rc::new(Ex::Sqrt(s(a))),
         Ex::Max(a, b) => Rc::new(Ex::Max(s(a), s(b))),
         Ex::Sel(c, a, b) => Rc::new(Ex::Sel(s(c), s(a), s(b))),
@@ -1397,13 +1740,41 @@ fn shift(e: &E, off: usize, memo: &mut HashMap<*const Ex, E>) -> E {
 impl DkModel {
     /// The program run in Rust on the matrices of `set`: `u[j][n]` the input deviations, returns `y[o][n]` the output
     /// deviations. Same iterations, same step limit, same elimination as the Faust program.
+    /// With oversampling, `u` and the result are at the program's rate and the run goes through the same filters.
     pub fn run(&self, set: usize, u: &[Vec<f64>]) -> Vec<Vec<f64>> {
-        self.run_mats(&self.sets[set], u)
+        self.run_os(&self.sets[set], u)
+    }
+
+    /// The program's sample rate of `set` (its matrices' rate divided by the oversampling).
+    pub fn out_sr(&self, set: usize) -> f64 {
+        self.sets[set].sr / self.os as f64
     }
 
     /// [`DkModel::run`] with the live controls at `theta` (one value per control, in [`DkModel::controls`] order).
     pub fn run_at(&self, set: usize, theta: &[f64], u: &[Vec<f64>]) -> Vec<Vec<f64>> {
-        self.run_mats(&self.mats_at(set, theta), u)
+        self.run_os(&self.mats_at(set, theta), u)
+    }
+
+    /// [`DkModel::run_mats`] between the oversampling filters, summed in the program's order: each sub-step's input is
+    /// K times a polyphase branch of the filter on the input, and each output the sum of the branches on the sub-step
+    /// outputs, latest first.
+    fn run_os(&self, m: &DkMats, u: &[Vec<f64>]) -> Vec<Vec<f64>> {
+        let k = self.os;
+        if k <= 1 {
+            return self.run_mats(m, u);
+        }
+        let h = os_filter(k);
+        let len = u.first().map_or(0, |x| x.len());
+        // branch r applied at sample n of x: h[r] x[n] + h[K + r] x[n - 1] + ...
+        let branch = |x: &[f64], r: usize, n: usize| -> f64 { (0..).map(|l| l * k + r).take_while(|&i| i < h.len()).enumerate().filter(|&(l, _)| l <= n).fold(0.0, |acc, (l, i)| acc + h[i] * x[n - l]) };
+        let uh: Vec<Vec<f64>> = u.iter().map(|x| (0..len * k).map(|s| k as f64 * branch(x, s % k, s / k)).collect()).collect();
+        let yh = self.run_mats(m, &uh);
+        yh.iter()
+            .map(|y| {
+                let sub: Vec<Vec<f64>> = (0..k).map(|r| (0..len).map(|n| y[n * k + r]).collect()).collect();
+                (0..len).map(|n| (0..k).fold(0.0, |acc, r| acc + branch(&sub[k - 1 - r], r, n))).collect()
+            })
+            .collect()
     }
 
     /// The matrices of `set` with the live controls at `theta`, computed as the program computes them at control rate.
@@ -1436,6 +1807,7 @@ impl DkModel {
             a0: updv(&m0.a0, &wb.kx, &si),
             g0: updv(&m0.g0, &wb.ky, &si),
             wb: m0.wb.clone(),
+            table: m0.table.clone(),
         }
     }
 
@@ -1480,7 +1852,8 @@ impl DkModel {
             let dx = matvec(&m.d, &x);
             let eu = matvec(&m.e, &un);
             let p: Vec<f64> = (0..nv).map(|i| dx[i] + eu[i] + m.c0[i]).collect();
-            let mut ql = Vec::new();
+            self.start(m, &p, &mut v);
+            let mut ql = if self.iters == 0 { self.q.iter().map(|e| eval(e, &v)).collect() } else { Vec::new() };
             for _ in 0..self.iters {
                 ql = self.newton(m, &p, &mut v);
             }
@@ -1497,7 +1870,11 @@ impl DkModel {
     /// Like [`DkModel::run`], but each sample iterates until the Newton step is below `tol` (V), at most `max` times:
     /// returns the outputs and the number of iterations each sample took.
     pub fn run_converged(&self, set: usize, u: &[Vec<f64>], tol: f64, max: usize) -> (Vec<Vec<f64>>, Vec<usize>) {
-        let m = &self.sets[set];
+        self.converge(&self.sets[set], u, tol, max, &mut |_| {})
+    }
+
+    /// [`DkModel::run_converged`] on the matrices `m`, calling `each` with every sample's p = D x + E u + c0.
+    fn converge(&self, m: &DkMats, u: &[Vec<f64>], tol: f64, max: usize, each: &mut dyn FnMut(&[f64])) -> (Vec<Vec<f64>>, Vec<usize>) {
         let len = u.first().map_or(0, |x| x.len());
         let (nx, nv, nq) = (self.nx, self.nv, self.nq);
         let mut x = vec![0.0; nx];
@@ -1512,6 +1889,7 @@ impl DkModel {
             let dx = matvec(&m.d, &x);
             let eu = matvec(&m.e, &un);
             let p: Vec<f64> = (0..nv).map(|i| dx[i] + eu[i] + m.c0[i]).collect();
+            each(&p);
             let mut ql = Vec::new();
             for it in 1..=max {
                 let before = v.clone();
@@ -1528,6 +1906,139 @@ impl DkModel {
             x = (0..nx).map(|i| dot(&m.a[i], &x) + dot(&m.b[i], &un) + dot(&m.c[i], &qt)).collect();
         }
         (y, its)
+    }
+
+    /// The start of the Newton steps: the last sample's port voltages, or the table's or the omega function's.
+    fn start(&self, m: &DkMats, p: &[f64], v: &mut [f64]) {
+        match &self.solver {
+            Solver::Newton => {}
+            Solver::Table => v[0] = m.table.as_ref().expect("a port table in every set").at(p[0]),
+            Solver::Omega(o) => v[0] = o.at(p[0], m.f[0][0]),
+        }
+    }
+
+    /// The port voltage at `p` from `v`, Newton to convergence (one port voltage).
+    fn solve_at(&self, m: &DkMats, p: f64, v: f64) -> f64 {
+        let mut vv = [v];
+        for _ in 0..500 {
+            let before = vv[0];
+            self.newton(m, &[p], &mut vv);
+            if (vv[0] - before).abs() <= 1e-14 * (1.0 + before.abs()) {
+                break;
+            }
+        }
+        vv[0]
+    }
+
+    /// Takes the `table` solver: a table of the port voltage against p in every set, over the range of p the
+    /// circuit's own input reaches, widened by half of it on each side, with the fewest points (a power of two,
+    /// 128 to [`TABLE_MAX`]) that interpolate within [`TABLE_TOL`]. Beyond the range the table is extrapolated and the
+    /// Newton steps do the rest.
+    pub fn use_table(&mut self, c: &Circuit) -> Result<(), Vec<Diag>> {
+        let fix = "Use --solver newton.";
+        if self.nv != 1 {
+            return Err(bad(format!("The table solver needs one port voltage, and this circuit has {}.", self.nv), fix));
+        }
+        let live = self.live_entries();
+        if (0..self.nq).any(|a| live.contains(&('F', 0, a))) {
+            return Err(bad(
+                "The table solver needs a port that the live controls leave alone, and a slider here changes the resistance the port sees.",
+                "Freeze that control (--controls with the others, or none), or use --solver newton.",
+            ));
+        }
+        let mut ranges = Vec::new();
+        for m in &self.sets {
+            let u = test_input(c, self, m.sr);
+            let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+            self.converge(m, &u, 1e-12, 200, &mut |p| {
+                lo = lo.min(p[0]);
+                hi = hi.max(p[0]);
+            });
+            let span = (hi - lo).max(1e-3);
+            ranges.push((lo - span / 2.0, hi + span / 2.0));
+        }
+        let mut n = 128;
+        let tables = loop {
+            let mut tables = Vec::new();
+            for (m, &(lo, hi)) in self.sets.iter().zip(&ranges) {
+                let dp = (hi - lo) / (n - 1) as f64;
+                let mut v = self.solve_at(m, lo, self.v_op[0]);
+                let mut vals = Vec::with_capacity(n);
+                for i in 0..n {
+                    v = self.solve_at(m, lo + i as f64 * dp, v);
+                    vals.push(v);
+                }
+                let mut t = PortTable { p0: lo, idp: 1.0 / dp, v: vals, err: 0.0 };
+                for i in 0..n - 1 {
+                    let p = lo + (i as f64 + 0.5) * dp;
+                    t.err = t.err.max((t.at(p) - self.solve_at(m, p, t.v[i])).abs());
+                }
+                tables.push(t);
+            }
+            if n >= TABLE_MAX || tables.iter().all(|t| t.err <= TABLE_TOL) {
+                break tables;
+            }
+            n *= 2;
+        };
+        for (m, t) in self.sets.iter_mut().zip(tables) {
+            m.table = Some(t);
+        }
+        self.solver = Solver::Table;
+        Ok(())
+    }
+
+    /// Takes the `omega` solver: one diode port (a diode, or diodes between the same two nodes), whose diodes facing
+    /// each way share N and the temperature. Their breakdown is left out, so a diode alone in its direction that
+    /// breaks down below [`OMEGA_BV`] is refused.
+    pub fn use_omega(&mut self) -> Result<(), Vec<Diag>> {
+        let fix = "Use --solver newton or table.";
+        if self.nv != 1 || self.nq != 1 || self.ports.len() != 1 || self.ports[0].kind != "diode" {
+            let what: Vec<String> = self.ports.iter().map(|p| format!("{} ({})", p.id, p.kind)).collect();
+            return Err(bad(format!("The omega solver needs a single diode port (a diode, or diodes between the same two nodes), and this circuit has {}.", what.join(", ")), fix));
+        }
+        let ds = self.ports[0].diodes.clone();
+        let mut dirs = Vec::new();
+        for o in [1.0, -1.0] {
+            let g: Vec<&PortDiode> = ds.iter().filter(|d| d.o == o).collect();
+            let Some(first) = g.first() else { continue };
+            if let Some(d) = g.iter().find(|d| (d.vte - first.vte).abs() > 1e-12 * first.vte) {
+                return Err(bad(format!("The omega solver needs the diodes that face the same way to share N and the temperature, and {} and {} differ.", first.id, d.id), fix));
+            }
+            dirs.push(((g.iter().map(|d| d.is).sum::<f64>(), first.vte), g));
+        }
+        let both = dirs.len() == 2;
+        for d in &ds {
+            match d.bv {
+                Some(bv) if !both && bv < OMEGA_BV => {
+                    return Err(bad(format!("The omega solver leaves out breakdown, and {} breaks down at {} V.", d.id, super::short(bv)), fix));
+                }
+                Some(bv) if !both => self.ignored.push(format!("{}: its breakdown at {} V (omega solver)", d.id, super::short(bv))),
+                _ => {}
+            }
+        }
+        if let Some(m) = self.sets.iter().find(|m| m.f[0][0] >= 0.0) {
+            return Err(bad(format!("The omega solver needs the port to see a resistance, and at {} Hz it sees none.", m.sr), fix));
+        }
+        self.solver = Solver::Omega(OmegaPort { fwd: dirs[0].0, rev: dirs.get(1).map(|d| d.0), gmin: GMIN * ds.len() as f64 });
+        Ok(())
+    }
+
+    /// How the port voltages are found, for the header.
+    pub fn solver_text(&self) -> String {
+        let it = |n: usize| format!("{n} Newton iteration{}", if n == 1 { "" } else { "s" });
+        match &self.solver {
+            Solver::Newton => format!("solved by {} per sample", it(self.iters)),
+            Solver::Table => {
+                let n = self.sets[0].table.as_ref().map_or(0, |t| t.v.len());
+                let err = self.sets.iter().filter_map(|m| m.table.as_ref()).fold(0.0f64, |a, t| a.max(t.err));
+                let then = if self.iters == 0 { String::new() } else { format!(" then {}", it(self.iters)) };
+                format!("read from a table of {n} points per rate (interpolation within {err:.0e} V){then}")
+            }
+            Solver::Omega(_) => {
+                let then = if self.iters == 0 { String::new() } else { format!(" then {}", it(self.iters)) };
+                format!("given by the Wright omega function{then}")
+            }
+        }
     }
 
     /// One Newton step on the port voltages `v`, limited: returns the currents of the model linearized at the old `v`
@@ -1561,7 +2072,7 @@ impl DkModel {
         let _ = writeln!(t, "import(\"stdfaust.lib\");");
         let _ = writeln!(t);
         if multi {
-            let srs: Vec<f64> = self.sets.iter().map(|s| s.sr).collect();
+            let srs: Vec<f64> = self.sets.iter().map(|s| s.sr / self.os as f64).collect();
             let cuts: Vec<String> = srs.windows(2).map(|w| format!("(ma.SR > {})", super::fnum((w[0] + w[1]) / 2.0))).collect();
             let _ = writeln!(t, "// one set of matrices per sample rate ({}): the nearest is taken at init", srs.iter().map(|s| format!("{s}")).collect::<Vec<_>>().join(", "));
             let _ = writeln!(t, "sri = {};", cuts.join(" + "));
@@ -1752,8 +2263,24 @@ impl DkModel {
             let (defs, outs) = faust_scope(&flat, &vs);
             write_fn(&mut t, &format!("fj({})", vs.join(", ")), &defs, &outs);
             let _ = writeln!(t);
-            let _ = writeln!(t, "NI = {}; // Newton iterations per sample", self.iters);
+            let _ = writeln!(t, "NI = {}; // Newton iterations per sample{}", self.iters, if self.solver == Solver::Newton { "" } else { ", after the start" });
             let _ = writeln!(t);
+            if let Solver::Omega(_) = self.solver {
+                write_omega(&mut t);
+            }
+            if self.solver == Solver::Table {
+                let n = self.sets[0].table.as_ref().expect("a port table").v.len();
+                let _ = writeln!(t, "// the port voltage against p, {n} points per sample rate, the rates one after the other");
+                let _ = writeln!(t, "TN = {n};");
+                let vals: Vec<String> = self.sets.iter().flat_map(|m| m.table.as_ref().expect("a port table").v.iter().map(|v| super::fnum(*v))).collect();
+                let _ = writeln!(t, "tw = waveform{{");
+                for (i, ch) in vals.chunks(8).enumerate() {
+                    let _ = writeln!(t, "    {}{}", ch.join(", "), if (i + 1) * 8 < vals.len() { "," } else { "" });
+                }
+                let _ = writeln!(t, "}};");
+                let _ = writeln!(t, "tv(i) = tw, int(i) : rdtable;");
+                let _ = writeln!(t);
+            }
             if self.lims.iter().any(|l| *l != Lim::None) {
                 let _ = writeln!(t, "// junction voltage limiting of a Newton step from vo to vn (ngspice DEVpnjlim)");
                 let _ = writeln!(t, "pnj(vt, vc, vo, vn) = select2(fwd, select2(vn < 0.0, vn, select2(vn < ar, vn, ar)), lim)");
@@ -1861,15 +2388,62 @@ impl DkModel {
                 let _ = writeln!(t, "        d{r} = ({s}) / a{r}_{r}_{r};");
             }
             let _ = writeln!(t, "    }};");
+            // a constant across the sets, as text
+            let ctext = |get: &dyn Fn(&DkMats) -> f64| coef(get, 0.0).map_or("0.0".to_string(), |(neg, cf, _)| if neg { format!("(0.0 - {cf})") } else { cf });
             let mut start: Vec<String> = (0..nv).map(|i| plus(&format!("w{i}"), self.v_op[i])).collect();
-            start.extend((0..nq).map(|_| "0.0".to_string()));
-            let _ = writeln!(t, "    vs = ({}) : seq(i, NI, nwt);", start.join(", "));
-            for i in 0..nv {
-                let _ = writeln!(t, "    v{i} = vs : ba.selector({i}, {});", nv + nq);
+            match &self.solver {
+                Solver::Newton => {}
+                Solver::Table => {
+                    let _ = writeln!(t, "    // the start, read from the table (linear interpolation, extrapolated at the ends)");
+                    let _ = writeln!(t, "    ts = (p0 - {})*{};", ctext(&|m: &DkMats| m.table.as_ref().map_or(0.0, |x| x.p0)), ctext(&|m: &DkMats| m.table.as_ref().map_or(0.0, |x| x.idp)));
+                    let _ = writeln!(t, "    ti = max(0.0, min(TN - 2, floor(ts)));");
+                    let _ = writeln!(t, "    to = {};", if multi { "sri*TN" } else { "0" });
+                    let _ = writeln!(t, "    ta = tv(to + ti);");
+                    let _ = writeln!(t, "    tb = tv(to + ti + 1);");
+                    let _ = writeln!(t, "    vst = ta + (ts - ti)*(tb - ta);");
+                    start[0] = "vst".into();
+                }
+                Solver::Omega(o) => {
+                    let f = if live.contains(&('F', 0, 0)) { "F0_0".to_string() } else { ctext(&|m: &DkMats| m.f[0][0]) };
+                    let _ = writeln!(t, "    // the start, from the Wright omega function: the diodes that conduct for the sign of p");
+                    let _ = writeln!(t, "    rom = 0.0 - {f};");
+                    let _ = writeln!(t, "    gom = 1.0 + rom*{};", super::fnum(o.gmin));
+                    let _ = writeln!(t, "    oms(p, isat, vte, oth) = pp/gom - vte*omega(log(rom*isat/(gom*vte)) + pp/(gom*vte))");
+                    let _ = writeln!(t, "    with {{");
+                    let _ = writeln!(t, "        pp = p + rom*(isat - oth);");
+                    let _ = writeln!(t, "    }};");
+                    let (is1, a1) = (super::fnum(o.fwd.0), super::fnum(o.fwd.1));
+                    match o.rev {
+                        None => {
+                            let _ = writeln!(t, "    vst = oms(p0, {is1}, {a1}, 0.0);");
+                        }
+                        Some((is2, a2)) => {
+                            let (is2, a2) = (super::fnum(is2), super::fnum(a2));
+                            let _ = writeln!(t, "    vst = select2(p0 >= 0.0, 0.0 - oms(0.0 - p0, {is2}, {a2}, {is1}), oms(p0, {is1}, {a1}, {is2}));");
+                        }
+                    }
+                    start[0] = "vst".into();
+                }
             }
-            // the states take the currents of the last linearization: exact once converged, bounded when not
-            for a in 0..nq {
-                let _ = writeln!(t, "    q{a} = {};", plus(&format!("(vs : ba.selector({}, {}))", nv + a, nv + nq), -self.q_op[a]));
+            if self.iters == 0 {
+                // the start as it is: the currents of the port law at it
+                for i in 0..nv {
+                    let _ = writeln!(t, "    v{i} = {};", start[i]);
+                }
+                let _ = writeln!(t, "    qs = fq({});", vs.join(", "));
+                for a in 0..nq {
+                    let _ = writeln!(t, "    q{a} = {};", plus(&format!("(qs : ba.selector({a}, {nq}))"), -self.q_op[a]));
+                }
+            } else {
+                start.extend((0..nq).map(|_| "0.0".to_string()));
+                let _ = writeln!(t, "    vs = ({}) : seq(i, NI, nwt);", start.join(", "));
+                for i in 0..nv {
+                    let _ = writeln!(t, "    v{i} = vs : ba.selector({i}, {});", nv + nq);
+                }
+                // the states take the currents of the last linearization: exact once converged, bounded when not
+                for a in 0..nq {
+                    let _ = writeln!(t, "    q{a} = {};", plus(&format!("(vs : ba.selector({}, {}))", nv + a, nv + nq), -self.q_op[a]));
+                }
             }
             for i in 0..nv {
                 let _ = writeln!(t, "    wn{i} = {};", plus(&format!("v{i}"), -self.v_op[i]));
@@ -1884,12 +2458,66 @@ impl DkModel {
         let _ = writeln!(t, "}};");
         let _ = writeln!(t);
         let nfb = nx + nv;
-        if nfb == 0 {
-            let _ = writeln!(t, "process = dk;");
+        let top = if self.os > 1 {
+            self.write_os(&mut t, nfb, nu, ny);
+            "dkos"
         } else {
-            let _ = writeln!(t, "process = dk ~ si.bus({nfb}) : si.block({nfb}), si.bus({ny});");
+            "dk"
+        };
+        if nfb == 0 {
+            let _ = writeln!(t, "process = {top};");
+        } else {
+            let _ = writeln!(t, "process = {top} ~ si.bus({nfb}) : si.block({nfb}), si.bus({ny});");
         }
         t
+    }
+
+    /// The oversampled sample function `dkos`: K sub-steps of `dk`, the inputs through the polyphase interpolator and
+    /// the outputs through the polyphase decimator of [`os_filter`] (the same branches `ph0` .. `phK-1`).
+    fn write_os(&self, t: &mut String, nfb: usize, nu: usize, ny: usize) {
+        let k = self.os;
+        let h = os_filter(k);
+        let _ = writeln!(t, "// oversampling by {k}: branch r of the low-pass filter at {k} times the rate (taps r, {k} + r, ...),");
+        let _ = writeln!(t, "// {} taps in all, latency {OS_TAPS} samples", h.len());
+        for r in 0..k {
+            let terms: Vec<(bool, String, bool, String)> = (0..)
+                .map(|l| l * k + r)
+                .take_while(|&i| i < h.len())
+                .enumerate()
+                .filter(|&(_, i)| h[i] != 0.0)
+                .map(|(l, i)| (h[i] < 0.0, super::fnum(h[i].abs()), false, if l == 0 { "x".to_string() } else { format!("x@{l}") }))
+                .collect();
+            let _ = writeln!(t, "ph{r}(x) = {};", os_sum(terms));
+        }
+        let _ = writeln!(t);
+        let mut args: Vec<String> = (0..nfb).map(|i| format!("s{i}")).collect();
+        args.extend((0..nu).map(|j| format!("u{j}")));
+        let mut outs = Vec::new();
+        if nfb > 0 {
+            outs.push(format!("(o{} : si.bus({nfb}), si.block({ny}))", k - 1));
+        }
+        outs.extend((0..ny).map(|o| format!("yd{o}")));
+        let _ = writeln!(t, "// {k} sub-steps of dk per sample: inputs interpolated, outputs filtered and decimated");
+        let _ = writeln!(t, "dkos({}) = {}", args.join(", "), outs.join(", "));
+        let _ = writeln!(t, "with {{");
+        for s in 0..k {
+            for j in 0..nu {
+                let _ = writeln!(t, "    ui{s}_{j} = {}*ph{s}(u{j});", super::fnum(k as f64));
+            }
+            let state = if s == 0 { (0..nfb).map(|i| format!("s{i}")).collect::<Vec<_>>().join(", ") } else if nfb > 0 { format!("(o{} : si.bus({nfb}), si.block({ny}))", s - 1) } else { String::new() };
+            let mut ins: Vec<String> = if state.is_empty() { Vec::new() } else { vec![state] };
+            ins.extend((0..nu).map(|j| format!("ui{s}_{j}")));
+            let _ = writeln!(t, "    o{s} = {} : dk;", ins.join(", "));
+            for o in 0..ny {
+                let _ = writeln!(t, "    y{s}_{o} = o{s} : ba.selector({}, {});", nfb + o, nfb + ny);
+            }
+        }
+        for o in 0..ny {
+            let terms: Vec<String> = (0..k).map(|r| format!("ph{r}(y{}_{o})", k - 1 - r)).collect();
+            let _ = writeln!(t, "    yd{o} = {};", terms.join(" + "));
+        }
+        let _ = writeln!(t, "}};");
+        let _ = writeln!(t);
     }
 }
 
@@ -1933,6 +2561,21 @@ impl DkModel {
     }
 }
 
+/// A sum of (negative, coefficient, is 1, factor) terms, as the writer's `sum` writes it.
+fn os_sum(terms: Vec<(bool, String, bool, String)>) -> String {
+    let mut out = String::new();
+    for (i, (neg, cf, _, f)) in terms.iter().enumerate() {
+        let body = format!("{cf}*{f}");
+        out += &match (i, neg) {
+            (0, false) => body,
+            (0, true) => format!("0.0 - {body}"),
+            (_, false) => format!(" + {body}"),
+            (_, true) => format!(" - {body}"),
+        };
+    }
+    if out.is_empty() { "0.0".into() } else { out }
+}
+
 fn lit(v: f64) -> String {
     if v < 0.0 {
         format!("({})", super::fnum(v))
@@ -1956,7 +2599,7 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
-fn write_fn(t: &mut String, head: &str, defs: &[String], outs: &[String]) {
+pub(super) fn write_fn(t: &mut String, head: &str, defs: &[String], outs: &[String]) {
     if defs.is_empty() {
         let _ = writeln!(t, "{head} = {};", outs.join(", "));
         return;

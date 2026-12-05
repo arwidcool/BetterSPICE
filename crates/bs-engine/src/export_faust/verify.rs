@@ -9,8 +9,10 @@
 //!   (largest relative difference from 20 Hz to 20 kHz, tolerance 1e-6).
 //!
 //! A `<name>.faust.json` sidecar next to the circuit changes the defaults:
-//! `{"method": "dk", "source": ["V1"], "output": ["OUT"], "sr": 96000, "stop": 0.02, "tol": 0.005}`, or
-//! `{"skip": "why"}`.
+//! `{"method": "dk", "source": ["V1"], "output": ["OUT"], "sr": 96000, "stop": 0.02, "tol": 0.005, "oversample": 4,
+//! "opamps": "rails"}`, or
+//! `{"skip": "why"}`. With `oversample`, the transient reference is sampled at the high rate and decimated by the
+//! program's own filter, and the program's output is compared with it half the filter's latency later.
 
 use super::{dk, to_faust, FaustOpts, Method, Sos};
 use crate::analysis;
@@ -33,6 +35,12 @@ pub struct Spec {
     pub tol: f64,
     /// the circuit is not checked, and why
     pub skip: Option<String>,
+    /// oversampling of the dk program (0 or 1: none)
+    pub oversample: usize,
+    /// the op-amps clip at their rails (`"opamps": "rails"`)
+    pub opamp_rails: bool,
+    /// the port solver (`"solver": "table"` or `"omega"`)
+    pub solver: super::PortSolver,
 }
 
 impl Spec {
@@ -49,7 +57,7 @@ impl Spec {
         };
         let num = |k: &str| o.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
         for k in o.keys() {
-            if !["method", "source", "output", "sr", "stop", "tol", "skip", "note"].contains(&k.as_str()) {
+            if !["method", "source", "output", "sr", "stop", "tol", "skip", "note", "oversample", "opamps", "solver"].contains(&k.as_str()) {
                 return Err(format!("unknown key `{k}`"));
             }
         }
@@ -65,6 +73,12 @@ impl Spec {
             stop: num("stop"),
             tol: num("tol"),
             skip: o.get("skip").and_then(|x| x.as_str()).map(|s| s.to_string()),
+            oversample: o.get("oversample").and_then(|x| x.as_u64()).unwrap_or(1) as usize,
+            opamp_rails: o.get("opamps").and_then(|x| x.as_str()) == Some("rails"),
+            solver: match o.get("solver").and_then(|x| x.as_str()) {
+                None => super::PortSolver::Newton,
+                Some(s) => super::PortSolver::parse(s).ok_or(format!("unknown solver `{s}`"))?,
+            },
         })
     }
 }
@@ -90,10 +104,15 @@ pub const DK_AC_TOL: f64 = 1e-6;
 
 /// The checks of `c` under `s`.
 pub fn verify(c: &Circuit, s: &Spec) -> Result<Vec<Check>, Vec<Diag>> {
-    let o = FaustOpts { inputs: s.inputs.clone(), outputs: s.outputs.clone(), method: s.method, fmax: 1e15, srs: vec![if s.sr > 0.0 { s.sr } else { 48_000.0 }], ..Default::default() };
+    let o = FaustOpts { inputs: s.inputs.clone(), outputs: s.outputs.clone(), method: s.method, fmax: 1e15, srs: vec![if s.sr > 0.0 { s.sr } else { 48_000.0 }], oversample: s.oversample, opamp_rails: s.opamp_rails, solver: s.solver, ..Default::default() };
     let x = to_faust(c, &o)?;
     let mut out = Vec::new();
-    if let Some(m) = &x.dk {
+    if let Some(m) = &x.wdf {
+        let tol = if s.tol > 0.0 { s.tol } else { DK_TOL };
+        for (what, value, how) in against_tran_wdf(c, m, if s.sr > 0.0 { s.sr } else { 48_000.0 }, s.stop)? {
+            out.push(Check { method: "wdf", what, value, tol, pass: value <= tol, how });
+        }
+    } else if let Some(m) = &x.dk {
         let tol = if s.tol > 0.0 { s.tol } else { DK_TOL };
         for (what, value, how) in against_tran(c, m, 0, s.stop)? {
             out.push(Check { method: "dk", what, value, tol, pass: value <= tol, how });
@@ -235,7 +254,30 @@ fn interp(t: &[f64], v: &[f64], x: f64) -> f64 {
 /// value), against `analysis::tran` with a maximum step of a sixteenth of the sample period: (output, relative RMS
 /// difference, how). `stop` 0 takes the circuit's simulation time, from 10 to 50 ms.
 pub fn against_tran(c: &Circuit, m: &dk::DkModel, set: usize, stop: f64) -> Result<Vec<(String, f64, String)>, Vec<Diag>> {
-    let sr = m.sets[set].sr;
+    let io = Io { inputs: &m.inputs, outputs: &m.outputs, u_op: &m.u_op, y_op: &m.y_op };
+    tran_compare(c, &io, m.out_sr(set), m.os.max(1), stop, &|u| m.run(set, u))
+}
+
+/// [`against_tran`] for the wave digital filter of the `wdf` method, at the rate `sr`.
+pub fn against_tran_wdf(c: &Circuit, m: &super::wdf::WdfModel, sr: f64, stop: f64) -> Result<Vec<(String, f64, String)>, Vec<Diag>> {
+    let io = Io { inputs: &m.inputs, outputs: &m.outputs, u_op: &m.u_op, y_op: &m.y_op };
+    tran_compare(c, &io, sr, 1, stop, &|u| m.run(sr, u))
+}
+
+/// What a model takes and gives, for [`tran_compare`].
+struct Io<'a> {
+    inputs: &'a [String],
+    outputs: &'a [String],
+    u_op: &'a [f64],
+    y_op: &'a [f64],
+}
+
+/// A model run: the input channels in, the output channels out.
+type Runner<'a> = dyn Fn(&[Vec<f64>]) -> Vec<Vec<f64>> + 'a;
+
+/// A model, run by `run` on the circuit's own input sources at `sr` (oversampled by `os`), against the transient
+/// analysis.
+fn tran_compare(c: &Circuit, m: &Io, sr: f64, os: usize, stop: f64, run: &Runner<'_>) -> Result<Vec<(String, f64, String)>, Vec<Diag>> {
     let stop = if stop > 0.0 { stop } else { c.file.sim.simulate.as_ref().and_then(|s| s.stop).unwrap_or(0.01).clamp(0.01, 0.05) };
     let n = (stop * sr) as usize;
     // a source that moves during the comparison must be an input, or the program holds it at its DC value
@@ -267,7 +309,7 @@ pub fn against_tran(c: &Circuit, m: &dk::DkModel, set: usize, stop: f64) -> Resu
             (0..n).map(|k| w.value(k as f64 / sr) - m.u_op[j]).collect()
         })
         .collect();
-    let y = m.run(set, &u);
+    let y = run(&u);
     let w = analysis::tran(c, stop, 1.0 / (sr * 16.0))?;
     let mut out = Vec::new();
     for (o, name) in m.outputs.iter().enumerate() {
@@ -280,11 +322,40 @@ pub fn against_tran(c: &Circuit, m: &dk::DkModel, set: usize, stop: f64) -> Resu
             Some(r) => series(r).ok_or_else(|| vec![Diag::error(codes::E_PARAM, format!("The transient analysis has no V({r})."), "Probe the reference net.")])?,
             None => vec![0.0; a.len()],
         };
-        let refv: Vec<f64> = (0..n).map(|k| interp(&w.t, &a, k as f64 / sr) - interp(&w.t, &b, k as f64 / sr) - m.y_op[o]).collect();
-        let e2: f64 = (0..n).map(|k| (y[o][k] - refv[k]) * (y[o][k] - refv[k])).sum::<f64>();
-        let r2: f64 = refv.iter().map(|v| v * v).sum::<f64>();
+        let at = |tm: f64| interp(&w.t, &a, tm) - interp(&w.t, &b, tm) - m.y_op[o];
+        // with oversampling: the reference at the high rate through the program's decimator, which delays it by half
+        // the program's latency; the first latency's samples (the filters filling) are left out
+        let (refv, lag, from) = if os == 1 {
+            ((0..n).map(|k| at(k as f64 / sr)).collect::<Vec<f64>>(), 0, 0)
+        } else {
+            let hi: Vec<f64> = (0..n * os).map(|s| at(s as f64 / (sr * os as f64))).collect();
+            (os_decimate(&hi, os), dk::OS_TAPS / 2, dk::OS_TAPS)
+        };
+        let ks = from..n - lag;
+        let e2: f64 = ks.clone().map(|k| (y[o][k + lag] - refv[k]) * (y[o][k + lag] - refv[k])).sum::<f64>();
+        let r2: f64 = ks.map(|k| refv[k] * refv[k]).sum::<f64>();
         let rel = if r2 > 0.0 { (e2 / r2).sqrt() } else { e2.sqrt() };
-        out.push((format!("V({name})"), rel, format!("against tran, {} ms at {} Hz, relative RMS difference", (stop * 1e3).round(), sr)));
+        let osd = if os > 1 { format!(", oversampled by {os} (reference decimated by the same filter)") } else { String::new() };
+        out.push((format!("V({name})"), rel, format!("against tran, {} ms at {} Hz{osd}, relative RMS difference", (stop * 1e3).round(), sr)));
     }
     Ok(out)
+}
+
+/// `hi` (at K times the rate) through the decimator of the K-times oversampled program: one sample in K, the sum of
+/// the filter's polyphase branches on the sub-samples, latest first ([`dk::os_filter`]).
+pub fn os_decimate(hi: &[f64], k: usize) -> Vec<f64> {
+    let h = dk::os_filter(k);
+    let len = hi.len() / k;
+    (0..len)
+        .map(|n| {
+            let mut acc = 0.0;
+            for (i, hv) in h.iter().enumerate() {
+                let s = (n * k + k - 1) as isize - i as isize;
+                if s >= 0 {
+                    acc += hv * hi[s as usize];
+                }
+            }
+            acc
+        })
+        .collect()
 }

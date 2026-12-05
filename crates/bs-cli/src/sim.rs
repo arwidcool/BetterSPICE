@@ -251,6 +251,12 @@ pub struct FaustCli {
     pub iters: usize,
     /// None: every control the dk method can make live; Some(empty): all frozen (`--controls none`)
     pub controls: Option<Vec<String>>,
+    /// dk oversampling factor, 1: none
+    pub oversample: usize,
+    /// dk: op-amps clip at their rails (`--opamps rails`)
+    pub opamp_rails: bool,
+    /// dk port solver: newton (or empty), table, omega
+    pub solver: String,
 }
 
 pub fn export_faust_path(path: &std::path::Path, f: FaustCli) -> Result<(String, Vec<DiagJson>), Vec<DiagJson>> {
@@ -267,6 +273,9 @@ pub fn export_faust_path(path: &std::path::Path, f: FaustCli) -> Result<(String,
             srs: f.srs,
             iters: f.iters,
             controls: f.controls,
+            oversample: f.oversample,
+            opamp_rails: f.opamp_rails,
+            solver: bs_engine::export_faust::PortSolver::parse(&f.solver).unwrap_or_default(),
         };
         let x = bs_engine::export_faust::to_faust(&c, &o).map_err(imp::conv)?;
         Ok((x.text, imp::conv(x.notes)))
@@ -292,7 +301,7 @@ pub fn export_faust_doc(json: &str, path: Option<&std::path::Path>, opts: &Value
             o.source_name = path.and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
         }
         let x = to_faust(&c, &o).map_err(imp::conv)?;
-        let controls: Vec<String> = x.dk.as_ref().map(|m| m.controls.iter().map(|k| k.part.clone()).collect()).unwrap_or_default();
+        let controls: Vec<String> = x.controls().into_iter().map(String::from).collect();
         Ok(serde_json::json!({"text": x.text, "method": x.method, "notes": imp::conv(x.notes), "controls": controls}))
     }
     #[cfg(not(feature = "engine"))]

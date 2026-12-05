@@ -561,9 +561,9 @@ export async function exportSpiceNetlist(doc: BscDoc): Promise<{ text: string; l
  *  the nonlinear parts, and the method taken when none is named. */
 export interface FaustPort { name: string; why: string; default: boolean }
 export interface FaustControl { part: string; key: string; value: number; min: number; max: number; log: boolean; kind: string; taper?: string; live: boolean }
-export interface FaustInterface { inputs: FaustPort[]; outputs: FaustPort[]; controls: FaustControl[]; linearized: string[]; ports: string[]; method: 'sos' | 'dk' }
-export interface FaustOptions { source?: string[]; outputs?: string[]; method?: 'auto' | 'sos' | 'dk'; sr?: number[]; controls?: string[] | 'none'; sourceName?: string }
-export interface FaustProgram { text: string; method: 'sos' | 'dk'; notes: Diag[]; controls: string[] }
+export interface FaustInterface { inputs: FaustPort[]; outputs: FaustPort[]; controls: FaustControl[]; linearized: string[]; ports: string[]; opamps: string[]; method: 'sos' | 'dk' }
+export interface FaustOptions { source?: string[]; outputs?: string[]; method?: 'auto' | 'sos' | 'dk' | 'wdf'; sr?: number[]; controls?: string[] | 'none'; oversample?: number; opamps?: 'linear' | 'rails'; solver?: 'newton' | 'table' | 'omega'; sourceName?: string }
+export interface FaustProgram { text: string; method: 'sos' | 'dk' | 'wdf'; notes: Diag[]; controls: string[] }
 
 function faustModule(m: any, fn: 'exportFaust' | 'faustInterface') {
   if (typeof m[fn] !== 'function') throw Object.assign(new Error(`This WASM engine build has no ${fn}. Rebuild ui/src/engine/wasm/pkg (scripts/ensure-wasm.mjs).`), { diags: [] });
