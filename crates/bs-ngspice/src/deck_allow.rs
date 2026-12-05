@@ -8,7 +8,8 @@
 //!
 //! What may pass, after the title line:
 //! - blank lines and comments (`*`, `;`), but not `*#` lines (ngspice runs them as commands);
-//! - element cards: a first character that is an ASCII letter (R, C, Q, X, A ...);
+//! - element cards: a first character that is an ASCII letter (R, C, Q, X, A ...), but not one with a word of
+//!   [`QUOTED_STOP_WORDS`] in a double-quoted text (ngspice stops on it);
 //! - the dot cards in [`DOT_CARDS`] (exact first word, any case); `.ends` with anything after it; a bare `.lib`;
 //! - in `.model` cards, only the types in [`MODEL_TYPES`]; [`REFUSED_MODEL_TYPES`] are the reviewed refusals
 //!   (XSPICE code models and numerical devices that read or write files, start programs or load libraries);
@@ -176,7 +177,11 @@ pub fn filter<S: AsRef<str>>(lines: &[S]) -> (Vec<String>, usize, Vec<String>) {
 fn card_verdict(text: &str) -> Option<String> {
     let Some(c) = text.chars().next() else { return None };
     if c.is_ascii_alphabetic() {
-        return None; // an element card
+        // an element card
+        if let Some(w) = quoted_stop_word(text) {
+            return Some(format!("an element card with {w} in quotes (it stops ngspice)"));
+        }
+        return None;
     }
     if c != '.' {
         return Some("a line that is not a card".into());
@@ -199,6 +204,20 @@ fn card_verdict(text: &str) -> Option<String> {
         ".options" | ".option" | ".opt" => options_verdict(&low[first.len()..]),
         _ => None,
     }
+}
+
+/// Words that ngspice 47's LTspice / PSpice compatibility rewrites inside a double-quoted text on an element card, and
+/// then stops on: the session "cannot recover and awaits to be reset", or the process ends (U, URC and X cards; a
+/// stimulus file in a temp folder, `FILE="C:/Temp/x.stm"`, is enough). Case does not matter.
+pub const QUOTED_STOP_WORDS: &[&str] = &["temp", "temper", "vt"];
+
+/// The first word of [`QUOTED_STOP_WORDS`] that stands as a word of its own (letters, digits and `_` around it end
+/// it) inside a double-quoted text of the card, an unclosed quote running to the end.
+fn quoted_stop_word(text: &str) -> Option<&'static str> {
+    text.split('"').skip(1).step_by(2).find_map(|q| {
+        q.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .find_map(|w| QUOTED_STOP_WORDS.iter().copied().find(|s| w.eq_ignore_ascii_case(s)))
+    })
 }
 
 /// `.model <name> <type>[(...)]`: the type must be on [`MODEL_TYPES`].
@@ -373,6 +392,28 @@ mod tests {
         for w in ["the option sourcepath", "the card .alter", "the card .modelx", "the model type nigbt", "a .model card without a type", "the model type filesource (reads a file)", "a line that is not a card"] {
             assert!(why.iter().any(|x| x == w), "{w}: {why:?}");
         }
+    }
+
+    /// A quoted `temp`, `temper` or `vt` on an element card stops ngspice (tests/deck_quoted_temp.rs): the card is left
+    /// out, a continuation line and an unclosed quote included. The words elsewhere, or inside a longer word, pass.
+    #[test]
+    fn element_cards_with_a_quoted_stop_word_are_left_out() {
+        let deck = [
+            "* t",
+            "U1 FSTIM(1) $G_DPWR $G_DGND out IO_STD FILE=\"C:/Temp/stim.stm\"",
+            "X1 a b SUB F=\"x\"",
+            "+ G=\"(VT)\"",
+            "X2 a b SUB F=\"x+temper",
+            "X3 a b SUB F=\"a_temp_b\" G=\"1temp2\" H=temp",
+            "B1 a 0 V=temp*1m",
+            ".param s=\"x+temp+a\"",
+            ".model lut d_lut(table_values=\"(temp)\")",
+            "U2 in out 0 URCM L=10u",
+        ];
+        assert_eq!(kept(&deck), [true, false, false, false, false, true, true, true, true, true]);
+        let why = filter(&deck).2;
+        assert!(why.iter().any(|w| w == "an element card with temp in quotes (it stops ngspice)"), "{why:?}");
+        assert!(why.iter().any(|w| w == "an element card with vt in quotes (it stops ngspice)"), "{why:?}");
     }
 
     #[test]
