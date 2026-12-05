@@ -469,6 +469,9 @@ fn sim_params(cmd: &str, a: &Args) -> Value {
         // kept as one text: the signal names contain commas (V(N@8,0), V(OUT,REF)), so the run splits it against the
         // circuit's own signal names (sim.rs keep_mask)
         m.insert("probes".into(), json!(v));
+        // asked for by name, so a vendor-model (ngspice) run saves only these at every step, as its help says, not only
+        // when its estimate calls it long (the built-in engine ignores the key: it always keeps what --probes names)
+        m.insert("keepLess".into(), json!(true));
     }
     Value::Object(m)
 }

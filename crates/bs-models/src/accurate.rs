@@ -1168,7 +1168,29 @@ fn ng_result(analysis: &str, netlist: impl serde::Serialize, w: bs_ngspice::NgWa
 
 /// `params.probes`: the probed signals as result names.
 fn probe_names(params: &serde_json::Value) -> Vec<String> {
-    params.get("probes").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default()
+    match params.get("probes") {
+        Some(serde_json::Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect(),
+        // `bspice tran --probes V(OUT),I(L1)` hands the list over as one text: split at the commas outside brackets
+        // (an auto-named net holds one, `V(N@8,0)`), as the built-in engine's list is read
+        Some(serde_json::Value::String(t)) => {
+            let (mut out, mut depth, mut cur) = (vec![], 0i32, String::new());
+            for ch in t.chars() {
+                match ch {
+                    '(' | '[' => depth += 1,
+                    ')' | ']' => depth -= 1,
+                    ',' if depth <= 0 => {
+                        out.push(std::mem::take(&mut cur));
+                        continue;
+                    }
+                    _ => {}
+                }
+                cur.push(ch);
+            }
+            out.push(cur);
+            out.into_iter().map(|w| w.trim().to_string()).filter(|w| !w.is_empty()).collect()
+        }
+        _ => vec![],
+    }
 }
 
 /// Renames the series of each tap's source in a run result (`waves.series`) to the tap's names (a copy per extra
@@ -1286,7 +1308,7 @@ fn simulate_accurate_tapped(json: &str, analysis: &str, params: &serde_json::Val
     let taps = pin_taps(&c, &probe_names(params));
     let (mut deck, mut diags) = prepare_tapped(&c, base_dir, ac.as_deref(), false, &taps)?;
     // a long run saves only the probed signals (params.probes, result names) so the result stays transferable
-    let probes: Vec<String> = params.get("probes").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default();
+    let probes: Vec<String> = probe_names(params);
     let points = estimated_points(&card);
     let full = save_list(&c, &deck, ac.is_some());
     let total = full.len();
@@ -2496,6 +2518,10 @@ R1 vcc vee 10k
             let t = simulate_accurate(&short, "tran", &serde_json::json!({"method": "trap", "uic": "no"}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
             assert!(!t["netlist"].as_str().unwrap().contains(".options method") && !t["netlist"].as_str().unwrap().contains(" uic"));
         }
+        // a `--probes` text splits at the commas outside brackets; an array is read as it is
+        assert_eq!(probe_names(&serde_json::json!({"probes": "V(OUT), I(R2),V(N@8,0)"})), vec!["V(OUT)", "I(R2)", "V(N@8,0)"]);
+        assert_eq!(probe_names(&serde_json::json!({"probes": ["V(OUT)", "I(R2)"]})), vec!["V(OUT)", "I(R2)"]);
+        assert!(probe_names(&serde_json::json!({})).is_empty());
         let full = save_list(&c, &deck, false);
         let probes = vec!["V(out)".to_string(), "I(R2)".to_string(), "V(NOPE)".to_string()];
         assert_eq!(save_for_run(full.clone(), &probes, 10.0), (full.clone(), false));
@@ -2522,6 +2548,10 @@ R1 vcc vee 10k
             assert_eq!(wl.get("V(OUT)").unwrap().values, wa.get("V(OUT)").unwrap().values, "the same values");
             let d = less["diags"].as_array().unwrap().iter().find(|d| d["code"] == "W_SAVE_PROBES").expect("says so");
             assert!(d["message"].as_str().unwrap().starts_with("Keep less: only the 2 probed signals were kept, each at every step"), "{d}");
+            // the command line hands `--probes` over as one text (`bspice tran --probes V(OUT),I(R2)`): the same two signals
+            let text = simulate_accurate(&short, "tran", &serde_json::json!({"probes": "V(OUT),I(R2)", "keepLess": true}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
+            let wt: bs_ngspice::NgWaves = serde_json::from_value(text["waves"].clone()).unwrap();
+            assert_eq!(wt.series.len(), 2, "probes as one text: {:?}", wt.series.iter().map(|s| &s.name).collect::<Vec<_>>());
             // keepAll wins
             let both = simulate_accurate(&short, "tran", &serde_json::json!({"probes": ["V(OUT)"], "keepLess": true, "keepAll": true}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
             let wb: bs_ngspice::NgWaves = serde_json::from_value(both["waves"].clone()).unwrap();
