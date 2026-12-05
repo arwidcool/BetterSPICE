@@ -1,7 +1,8 @@
 import { computed } from '@preact/signals';
 import { badgeDiags, emptySheet } from './CanvasSlot';
-import { dt, usPerStep, nodeCount, fps, engineName, halted, running } from './adapters';
+import { dt, liveMeanDt, usPerStep, nodeCount, fps, engineName, halted, running } from './adapters';
 import { eng } from './format';
+import { statusStep } from './liveSpeed';
 import { runCommand, hotkeyOf, hotkeyParen } from './commands';
 
 /** a command key and what it does, as the user has the key now; nothing when the command has no key */
@@ -66,7 +67,7 @@ export function StatusBar() {
       <span title={accurate.value.tip} class={accurate.value.ok ? undefined : 'warn'}>Accurate <b>{accurate.value.text}</b></span>
       {modelNote.value.generic.length > 0 && <span class="warn" title={`The live view has no fitted values for the vendor model of ${modelNote.value.generic.join(', ')}, so it runs a generic device there; ${isDesktop() ? 'Simulate (F5) runs the vendor model' : 'in the browser Simulate (F5) does too, the desktop app runs the vendor model'}. Open Diagnostics for each part.`}>Live view <b>generic model: {modelNote.value.generic.join(', ')}</b></span>}
       {modelNote.value.retired.length > 0 && <span class="warn" title={`The catalog model of ${modelNote.value.retired.join(', ')} was retired because it does not run, so Simulate cannot load it. Open Diagnostics for the reason.`}>Retired model <b>{modelNote.value.retired.join(', ')}</b></span>}
-      <span class="opt">Step <b>{eng(dt.value, 's')}</b></span><span class="opt">Cost <b>{usPerStep.value && !emptySheet.value ? usPerStep.value.toFixed(1) + ' µs/step' : '–'}</b></span>
+      <span class="opt" title={statusStep(dt.value, running.value ? liveMeanDt.value : 0).title}>Step <b>{statusStep(dt.value, running.value ? liveMeanDt.value : 0).text}</b></span><span class="opt">Cost <b>{usPerStep.value && !emptySheet.value ? usPerStep.value.toFixed(1) + ' µs/step' : '–'}</b></span>
       <span class="opt">Nodes <b>{nodeCount.value}</b></span>
       <span class="opt opt-wide" title={threadsTip()}>
         {lastRunThreads.value != null && <>{threadsLabel(lastRunThreads.value, lastRunKind.value).lead} <b>{threadsLabel(lastRunThreads.value, lastRunKind.value).count}</b> {threadsLabel(lastRunThreads.value, lastRunKind.value).note && `${threadsLabel(lastRunThreads.value, lastRunKind.value).note} `}· </>}

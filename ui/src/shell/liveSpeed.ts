@@ -43,3 +43,13 @@ export function stepClause(s: StepFacts, qualityLabel: string): string {
   if (s.raised) return `live step ${eng(s.d, 's', 3)} instead of the circuit's ${eng(s.b, 's', 3)}`;
   return '';
 }
+
+/** The status bar's step: the mean step really taken (state/sim.ts liveMeanDt) when it is clearly below the max step the
+ *  live view allows, with that max beside it ("40 ns (max 50 µs)"); else the max step alone. `title` names both. */
+export function statusStep(d: number, mean: number): { text: string; title: string } {
+  if (!(d > 0)) return { text: eng(d, 's'), title: '' };
+  if (mean > 0 && mean < 0.8 * d) {
+    return { text: `${eng(mean, 's', 3)} (max ${eng(d, 's', 3)})`, title: `Mean step really taken over the last half second: ${eng(mean, 's', 3)}. The live view's max step is ${eng(d, 's', 3)}; the circuit's edges, sources and error control keep the steps shorter.` };
+  }
+  return { text: eng(d, 's'), title: `The live view's max step ${eng(d, 's', 3)}; the steps taken are about as long.` };
+}

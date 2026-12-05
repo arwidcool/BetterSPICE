@@ -120,6 +120,7 @@ export const speed = S.speed;
 /** Sim time for display: follows the 10 Hz frame, never the per-frame signal. */
 export const simTime = computed(() => S.frameSlow.value?.t ?? 0);
 export const dt = S.dt;
+export const liveMeanDt = S.liveMeanDt;
 export const diags = S.diags;
 /** Status-bar figures sampled twice a second (the engine updates them every frame). */
 export const fps = signal(0);

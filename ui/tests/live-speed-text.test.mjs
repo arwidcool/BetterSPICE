@@ -49,3 +49,13 @@ test('the banner builds its step text from stepClause, not by itself', () => {
   assert.match(src, /stepClause\(s, /);
   assert.doesNotMatch(src, /instead of the circuit's/);
 });
+
+test('status bar step: the mean step taken with the max beside it, one formatter', () => {
+  assert.equal(plain(L.statusStep(50 * us, 40 * ns).text), '40 ns (max 50 µs)');
+  assert.match(plain(L.statusStep(50 * us, 40 * ns).title), /Mean step really taken/);
+  assert.equal(plain(L.statusStep(50 * us, 0).text), '50 µs', 'not measured: the max step alone');
+  assert.equal(plain(L.statusStep(50 * us, 49 * us).text), '50 µs', 'steps as long as the max: the max alone');
+  const src = readFileSync(new URL('../src/shell/StatusBar.tsx', import.meta.url), 'utf8');
+  assert.match(src, /statusStep\(/);
+  assert.doesNotMatch(src, /Step <b>\{eng\(dt\.value/, 'the status bar still shows only the max step');
+});
