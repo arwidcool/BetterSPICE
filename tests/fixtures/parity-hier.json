@@ -1,0 +1,2284 @@
+{
+ "about": "Hierarchical documents and the nets of docs/SYMBOLS.md \"Connectivity rules\" (1-8): each case lists the flat part ids (gnd parts left out), every net as its pins (\"S1/R1.0\" = pin 0 of part R1 in sheet S1) and the pins on the main ground (net 0). Worked out by hand from the rules. Read by crates/bs-engine/tests/parity_hier.rs (hier.rs flatten, then the netlister) and ui/tests/parity-hier.test.mjs (editor/flatten.ts, then engine/topology.ts). Nets of other parts a copy adds (an isolation barrier) are not compared.",
+ "cases": [
+  {
+   "name": "port to sheet pin",
+   "why": "rule 4: child port X and the parent pin X of that sheet are one net; rule 3: every unnamed gnd is net 0",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        10,
+        2
+       ],
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "RL",
+      "type": "res",
+      "pins": [
+       [
+        16,
+        2
+       ],
+       [
+        16,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        16,
+        8
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       10,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "IN",
+        "side": "l",
+        "offset": 2
+       },
+       {
+        "name": "OUT",
+        "side": "r",
+        "offset": 2
+       }
+      ],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R2",
+         "type": "res",
+         "pins": [
+          [
+           4,
+           0
+          ],
+          [
+           4,
+           4
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           4
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [],
+       "probes": [],
+       "ports": [
+        {
+         "name": "IN",
+         "at": [
+          0,
+          0
+         ]
+        },
+        {
+         "name": "OUT",
+         "at": [
+          4,
+          0
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": [
+    "RL",
+    "S1/R1",
+    "S1/R2",
+    "V1"
+   ],
+   "nets": [
+    [
+     "S1/R1.0",
+     "V1.0"
+    ],
+    [
+     "RL.0",
+     "S1/R1.1",
+     "S1/R2.0"
+    ]
+   ],
+   "ground": [
+    "RL.1",
+    "S1/R2.1",
+    "V1.1"
+   ]
+  },
+  {
+   "name": "two instances: locals local, globals global",
+   "why": "rule 4: global labels are one net in every sheet, local labels belong to their sheet instance (root MID is not S1/MID)",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "RX",
+      "type": "res",
+      "pins": [
+       [
+        20,
+        0
+       ],
+       [
+        24,
+        0
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        24,
+        0
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [
+     {
+      "name": "MID",
+      "at": [
+       20,
+       0
+      ]
+     }
+    ],
+    "probes": [],
+    "globals": [
+     {
+      "name": "VCC",
+      "at": [
+       0,
+       0
+      ]
+     }
+    ],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       40,
+       0
+      ],
+      "size": [
+       4,
+       4
+      ],
+      "pins": [],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R2",
+         "type": "res",
+         "pins": [
+          [
+           8,
+           0
+          ],
+          [
+           12,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           12,
+           0
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [
+        {
+         "name": "MID",
+         "at": [
+          4,
+          0
+         ]
+        },
+        {
+         "name": "MID",
+         "at": [
+          8,
+          0
+         ]
+        }
+       ],
+       "probes": [],
+       "globals": [
+        {
+         "name": "VCC",
+         "at": [
+          0,
+          0
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "S2",
+      "name": "S2",
+      "at": [
+       60,
+       0
+      ],
+      "size": [
+       4,
+       4
+      ],
+      "pins": [],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R2",
+         "type": "res",
+         "pins": [
+          [
+           8,
+           0
+          ],
+          [
+           12,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           12,
+           0
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [
+        {
+         "name": "MID",
+         "at": [
+          4,
+          0
+         ]
+        },
+        {
+         "name": "MID",
+         "at": [
+          8,
+          0
+         ]
+        }
+       ],
+       "probes": [],
+       "globals": [
+        {
+         "name": "VCC",
+         "at": [
+          0,
+          0
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": [
+    "RX",
+    "S1/R1",
+    "S1/R2",
+    "S2/R1",
+    "S2/R2",
+    "V1"
+   ],
+   "nets": [
+    [
+     "S1/R1.0",
+     "S2/R1.0",
+     "V1.0"
+    ],
+    [
+     "S1/R1.1",
+     "S1/R2.0"
+    ],
+    [
+     "S2/R1.1",
+     "S2/R2.0"
+    ],
+    [
+     "RX.0"
+    ]
+   ],
+   "ground": [
+    "RX.1",
+    "S1/R2.1",
+    "S2/R2.1",
+    "V1.1"
+   ]
+  },
+  {
+   "name": "power flags",
+   "why": "rule 3: a power flag is ground when its style is gnd or its net is GND or 0; AGND is a named net; rule 4: power names are global",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "RA",
+      "type": "res",
+      "pins": [
+       [
+        10,
+        0
+       ],
+       [
+        10,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "RB",
+      "type": "res",
+      "pins": [
+       [
+        20,
+        0
+       ],
+       [
+        20,
+        4
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [],
+    "power": [
+     {
+      "net": "+5V",
+      "at": [
+       0,
+       0
+      ]
+     },
+     {
+      "net": "AGND",
+      "at": [
+       10,
+       0
+      ]
+     },
+     {
+      "net": "0",
+      "at": [
+       20,
+       4
+      ]
+     }
+    ],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       40,
+       0
+      ],
+      "size": [
+       4,
+       4
+      ],
+      "pins": [],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R2",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           8
+          ],
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R3",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           16
+          ],
+          [
+           4,
+           16
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [],
+       "probes": [],
+       "power": [
+        {
+         "net": "+5V",
+         "at": [
+          0,
+          0
+         ]
+        },
+        {
+         "net": "GND",
+         "at": [
+          4,
+          0
+         ]
+        },
+        {
+         "net": "+5V",
+         "at": [
+          0,
+          8
+         ]
+        },
+        {
+         "net": "AGND",
+         "at": [
+          4,
+          8
+         ]
+        },
+        {
+         "net": "+5V",
+         "at": [
+          0,
+          16
+         ]
+        },
+        {
+         "net": "SGND",
+         "at": [
+          4,
+          16
+         ],
+         "style": "gnd"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": [
+    "RA",
+    "RB",
+    "S1/R1",
+    "S1/R2",
+    "S1/R3",
+    "V1"
+   ],
+   "nets": [
+    [
+     "S1/R1.0",
+     "S1/R2.0",
+     "S1/R3.0",
+     "V1.0"
+    ],
+    [
+     "RA.0",
+     "S1/R2.1"
+    ],
+    [
+     "RB.0"
+    ]
+   ],
+   "ground": [
+    "RA.1",
+    "RB.1",
+    "S1/R1.1",
+    "S1/R3.1",
+    "V1.1"
+   ]
+  },
+  {
+   "name": "one name space per sheet",
+   "why": "rule 2: labels, globals, power flags and ports share one namespace inside a sheet; labels 0 and GND are the main ground",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "RP",
+      "type": "res",
+      "pins": [
+       [
+        10,
+        2
+       ],
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "RV",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [],
+    "globals": [
+     {
+      "name": "VCC",
+      "at": [
+       0,
+       0
+      ]
+     }
+    ],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       10,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "X",
+        "side": "l",
+        "offset": 2
+       }
+      ],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R2",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           8
+          ],
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R3",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           16
+          ],
+          [
+           4,
+           16
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R4",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           24
+          ],
+          [
+           4,
+           24
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R5",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           32
+          ],
+          [
+           4,
+           32
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           32
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [
+        {
+         "name": "X",
+         "at": [
+          0,
+          0
+         ]
+        },
+        {
+         "name": "VCC",
+         "at": [
+          0,
+          16
+         ]
+        },
+        {
+         "name": "gnd",
+         "at": [
+          4,
+          0
+         ]
+        },
+        {
+         "name": "0",
+         "at": [
+          4,
+          8
+         ]
+        },
+        {
+         "name": "Gnd",
+         "at": [
+          4,
+          16
+         ]
+        },
+        {
+         "name": "GND",
+         "at": [
+          4,
+          24
+         ]
+        }
+       ],
+       "probes": [],
+       "globals": [
+        {
+         "name": "VCC",
+         "at": [
+          0,
+          24
+         ]
+        }
+       ],
+       "ports": [
+        {
+         "name": "X",
+         "at": [
+          0,
+          8
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": [
+    "RP",
+    "RV",
+    "S1/R1",
+    "S1/R2",
+    "S1/R3",
+    "S1/R4",
+    "S1/R5"
+   ],
+   "nets": [
+    [
+     "RP.0",
+     "S1/R1.0",
+     "S1/R2.0"
+    ],
+    [
+     "RV.0",
+     "S1/R3.0",
+     "S1/R4.0"
+    ],
+    [
+     "S1/R5.0"
+    ]
+   ],
+   "ground": [
+    "RP.1",
+    "RV.1",
+    "S1/R1.1",
+    "S1/R2.1",
+    "S1/R3.1",
+    "S1/R4.1",
+    "S1/R5.1"
+   ]
+  },
+  {
+   "name": "nested sheets",
+   "why": "rules 4, 5: prefixes S1/ and S1/S2/; a local L in S1 and an L in S1/S2 are two nets",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        10,
+        2
+       ],
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       10,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "Q",
+        "side": "l",
+        "offset": 2
+       }
+      ],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "RA",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           8
+          ],
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [
+        {
+         "name": "L",
+         "at": [
+          0,
+          8
+         ]
+        }
+       ],
+       "probes": [],
+       "ports": [
+        {
+         "name": "Q",
+         "at": [
+          0,
+          2
+         ]
+        }
+       ],
+       "sheets": [
+        {
+         "id": "S2",
+         "name": "S2",
+         "at": [
+          0,
+          0
+         ],
+         "size": [
+          4,
+          4
+         ],
+         "pins": [
+          {
+           "name": "P",
+           "side": "l",
+           "offset": 2
+          }
+         ],
+         "doc": {
+          "bsc": 1,
+          "name": "d",
+          "parts": [
+           {
+            "id": "R1",
+            "type": "res",
+            "pins": [
+             [
+              0,
+              0
+             ],
+             [
+              4,
+              0
+             ]
+            ],
+            "p": {}
+           },
+           {
+            "id": "G1",
+            "type": "gnd",
+            "pins": [
+             [
+              4,
+              0
+             ]
+            ],
+            "p": {}
+           },
+           {
+            "id": "RB",
+            "type": "res",
+            "pins": [
+             [
+              0,
+              8
+             ],
+             [
+              4,
+              8
+             ]
+            ],
+            "p": {}
+           },
+           {
+            "id": "G2",
+            "type": "gnd",
+            "pins": [
+             [
+              4,
+              8
+             ]
+            ],
+            "p": {}
+           }
+          ],
+          "wires": [],
+          "labels": [
+           {
+            "name": "L",
+            "at": [
+             0,
+             8
+            ]
+           }
+          ],
+          "probes": [],
+          "ports": [
+           {
+            "name": "P",
+            "at": [
+             0,
+             0
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": [
+    "S1/RA",
+    "S1/S2/R1",
+    "S1/S2/RB",
+    "V1"
+   ],
+   "nets": [
+    [
+     "S1/S2/R1.0",
+     "V1.0"
+    ],
+    [
+     "S1/RA.0"
+    ],
+    [
+     "S1/S2/RB.0"
+    ]
+   ],
+   "ground": [
+    "S1/RA.1",
+    "S1/S2/R1.1",
+    "S1/S2/RB.1",
+    "V1.1"
+   ]
+  },
+  {
+   "name": "a sheet id with a slash is left out",
+   "why": "a sheet id is a path element of every name inside it, so \"A/B\" is refused; S1 flattens",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        10,
+        2
+       ],
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "V2",
+      "type": "vdc",
+      "pins": [
+       [
+        30,
+        2
+       ],
+       [
+        30,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        30,
+        8
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [],
+    "sheets": [
+     {
+      "id": "A/B",
+      "name": "A/B",
+      "at": [
+       10,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "P",
+        "side": "l",
+        "offset": 2
+       }
+      ],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [],
+       "probes": [],
+       "ports": [
+        {
+         "name": "P",
+         "at": [
+          0,
+          0
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       30,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "P",
+        "side": "l",
+        "offset": 2
+       }
+      ],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [],
+       "probes": [],
+       "ports": [
+        {
+         "name": "P",
+         "at": [
+          0,
+          0
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": [
+    "S1/R1",
+    "V1",
+    "V2"
+   ],
+   "nets": [
+    [
+     "V1.0"
+    ],
+    [
+     "S1/R1.0",
+     "V2.0"
+    ]
+   ],
+   "ground": [
+    "S1/R1.1",
+    "V1.1",
+    "V2.1"
+   ]
+  },
+  {
+   "name": "isolated ground domain",
+   "why": "rule 3a: a gnd with net ISO1 is a named point of the global net ISO1, not net 0",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "R3",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "GI",
+      "type": "gnd",
+      "pins": [
+       [
+        4,
+        0
+       ]
+      ],
+      "p": {
+       "net": "ISO1"
+      }
+     },
+     {
+      "id": "R4",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        8
+       ],
+       [
+        4,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        4,
+        8
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [
+     {
+      "name": "A",
+      "at": [
+       0,
+       0
+      ]
+     },
+     {
+      "name": "A",
+      "at": [
+       0,
+       8
+      ]
+     }
+    ],
+    "probes": [],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       40,
+       0
+      ],
+      "size": [
+       4,
+       4
+      ],
+      "pins": [],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "GI",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {
+          "net": "ISO1"
+         }
+        },
+        {
+         "id": "R2",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           8
+          ],
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [],
+       "probes": []
+      }
+     }
+    ]
+   },
+   "parts": [
+    "R3",
+    "R4",
+    "S1/R1",
+    "S1/R2"
+   ],
+   "nets": [
+    [
+     "R3.1",
+     "S1/R1.1"
+    ],
+    [
+     "R3.0",
+     "R4.0"
+    ],
+    [
+     "S1/R1.0"
+    ],
+    [
+     "S1/R2.0"
+    ]
+   ],
+   "ground": [
+    "R4.1",
+    "S1/R2.1"
+   ]
+  },
+  {
+   "name": "wire ends and bus labels",
+   "why": "rule 1: a point inside a wire does not connect; rule 8: a bus label (D[0..3]) is not a net name",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        10,
+        0
+       ],
+       [
+        14,
+        0
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R3",
+      "type": "res",
+      "pins": [
+       [
+        7,
+        -4
+       ],
+       [
+        7,
+        0
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        14,
+        0
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        7,
+        -4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R4",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        10
+       ],
+       [
+        4,
+        10
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R5",
+      "type": "res",
+      "pins": [
+       [
+        10,
+        10
+       ],
+       [
+        14,
+        10
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G3",
+      "type": "gnd",
+      "pins": [
+       [
+        0,
+        10
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G4",
+      "type": "gnd",
+      "pins": [
+       [
+        14,
+        10
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [
+     [
+      4,
+      0,
+      10,
+      0
+     ]
+    ],
+    "labels": [
+     {
+      "name": "D[0..3]",
+      "at": [
+       4,
+       10
+      ]
+     },
+     {
+      "name": "D[0..3]",
+      "at": [
+       10,
+       10
+      ]
+     }
+    ],
+    "probes": []
+   },
+   "parts": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5"
+   ],
+   "nets": [
+    [
+     "R1.1",
+     "R2.0"
+    ],
+    [
+     "R3.1"
+    ],
+    [
+     "R1.0"
+    ],
+    [
+     "R4.1"
+    ],
+    [
+     "R5.0"
+    ]
+   ],
+   "ground": [
+    "R2.1",
+    "R3.0",
+    "R4.0",
+    "R5.1"
+   ]
+  },
+  {
+   "name": "a port with a global name",
+   "why": "rule 2 inside the child (port VCC and global VCC share the name) and rule 4 across sheets",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "RP",
+      "type": "res",
+      "pins": [
+       [
+        10,
+        2
+       ],
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "RG",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [],
+    "globals": [
+     {
+      "name": "VCC",
+      "at": [
+       0,
+       0
+      ]
+     }
+    ],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       10,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "VCC",
+        "side": "l",
+        "offset": 2
+       }
+      ],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "R1",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "R2",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           8
+          ],
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G2",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           8
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [],
+       "probes": [],
+       "globals": [
+        {
+         "name": "VCC",
+         "at": [
+          0,
+          8
+         ]
+        }
+       ],
+       "ports": [
+        {
+         "name": "VCC",
+         "at": [
+          0,
+          0
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "parts": [
+    "RG",
+    "RP",
+    "S1/R1",
+    "S1/R2"
+   ],
+   "nets": [
+    [
+     "RG.0",
+     "RP.0",
+     "S1/R1.0",
+     "S1/R2.0"
+    ]
+   ],
+   "ground": [
+    "RG.1",
+    "RP.1",
+    "S1/R1.1",
+    "S1/R2.1"
+   ]
+  },
+  {
+   "name": "a pin without a port, a sheet without a document",
+   "why": "rule 4: a pin joins only a port of its name; a sheet with no document adds nothing",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        10,
+        2
+       ],
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G1",
+      "type": "gnd",
+      "pins": [
+       [
+        10,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        30,
+        2
+       ],
+       [
+        30,
+        8
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "G2",
+      "type": "gnd",
+      "pins": [
+       [
+        30,
+        8
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [],
+    "probes": [],
+    "sheets": [
+     {
+      "id": "S1",
+      "name": "S1",
+      "at": [
+       10,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "NC",
+        "side": "l",
+        "offset": 2
+       }
+      ],
+      "doc": {
+       "bsc": 1,
+       "name": "d",
+       "parts": [
+        {
+         "id": "RX",
+         "type": "res",
+         "pins": [
+          [
+           0,
+           0
+          ],
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        },
+        {
+         "id": "G1",
+         "type": "gnd",
+         "pins": [
+          [
+           4,
+           0
+          ]
+         ],
+         "p": {}
+        }
+       ],
+       "wires": [],
+       "labels": [],
+       "probes": []
+      }
+     },
+     {
+      "id": "S2",
+      "name": "S2",
+      "at": [
+       30,
+       0
+      ],
+      "size": [
+       6,
+       6
+      ],
+      "pins": [
+       {
+        "name": "P",
+        "side": "l",
+        "offset": 2
+       }
+      ]
+     }
+    ]
+   },
+   "parts": [
+    "R1",
+    "R2",
+    "S1/RX"
+   ],
+   "nets": [
+    [
+     "R1.0"
+    ],
+    [
+     "R2.0"
+    ],
+    [
+     "S1/RX.0"
+    ]
+   ],
+   "ground": [
+    "R1.1",
+    "R2.1",
+    "S1/RX.1"
+   ]
+  },
+  {
+   "name": "labels 0 and GND are ground in a flat file",
+   "why": "SPICE node 0 / gnd; hier.rs label_keys: a label 0 or GND is the main ground; GNDX is an ordinary name",
+   "doc": {
+    "bsc": 1,
+    "name": "d",
+    "parts": [
+     {
+      "id": "V1",
+      "type": "vdc",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        4
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R1",
+      "type": "res",
+      "pins": [
+       [
+        0,
+        0
+       ],
+       [
+        4,
+        0
+       ]
+      ],
+      "p": {}
+     },
+     {
+      "id": "R2",
+      "type": "res",
+      "pins": [
+       [
+        10,
+        0
+       ],
+       [
+        14,
+        0
+       ]
+      ],
+      "p": {}
+     }
+    ],
+    "wires": [],
+    "labels": [
+     {
+      "name": "0",
+      "at": [
+       0,
+       4
+      ]
+     },
+     {
+      "name": "gnd",
+      "at": [
+       4,
+       0
+      ]
+     },
+     {
+      "name": "Gnd",
+      "at": [
+       14,
+       0
+      ]
+     },
+     {
+      "name": "GNDX",
+      "at": [
+       10,
+       0
+      ]
+     }
+    ],
+    "probes": []
+   },
+   "parts": [
+    "R1",
+    "R2",
+    "V1"
+   ],
+   "nets": [
+    [
+     "R1.0",
+     "V1.0"
+    ],
+    [
+     "R2.0"
+    ]
+   ],
+   "ground": [
+    "R1.1",
+    "R2.1",
+    "V1.1"
+   ]
+  }
+ ]
+}

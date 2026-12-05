@@ -80,6 +80,9 @@ export function buildTopology(doc: BscDoc): Topology {
     const k = pkey(at[0], at[1]); add(k); inc(k);
     const prev = byName.get(name);
     if (prev) uni(prev, k); else byName.set(name, k);
+    // a label, global or port named 0 or GND (any case) is the main ground, as in the engine (hier.rs label_keys,
+    // SPICE's node 0 / gnd): the WASM engine grounded such a net while this one left it floating
+    if (/^(gnd|0)$/i.test(name.trim())) { if (gk) uni(gk, k); else gk = k; }
     return k;
   };
   // vector labels (D[0..7]) name buses, not nets

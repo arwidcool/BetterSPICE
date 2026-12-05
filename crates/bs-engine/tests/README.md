@@ -79,6 +79,7 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | `golden_values.rs` | The engine reader of value text (`parse_value`, `parse_rkm`, `part_value`) reads every text in `tests/fixtures/values.json` to the same number as the UI reader. |
 | `parity_sources.rs` | Audit item 1.6: `devices/sources.rs` `Wave` gives every [time, value] sample of `tests/fixtures/parity-sources.json` (SIN, PULSE, square, function generator, EXP, SFFM, AM, PWL), the file the UI copy is checked against too. |
 | `parity_measure.rs` | Audit item 1.6: `measure.rs` gives the value, unit and verdict of every measurement in `tests/fixtures/parity-measure.json` (closed-form waveforms), the file the UI copy is checked against too. |
+| `parity_hier.rs` | Audit item 1.6: `hier.rs` flattening and the netlister give the nets of every document in `tests/fixtures/parity-hier.json`, the file the editor's flatten and topology are checked against too. |
 | `graphics_entries.rs` | A graphics entry needs a `kind` and an `[x, y]` position, as the app's editor reads it. |
 | `hb_newton_walk.rs` | A transient failure that ngspice does not have: a Darlington pair cut off at once when a switch opens. |
 | `hh_dc_sweep_lowpass.rs` | A DC sweep point of a regulator is its operating point, with the input low-pass in steady state. |
