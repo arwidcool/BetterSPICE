@@ -41,7 +41,7 @@ fn phototransistor_light_current_and_lag() {
     let dt = l.frame().t - t0;
     let ic = (5.0 - node(&l, "c")) / 1000.0;
     let want = 2.0e-3 - 1.0e-3 * (-dt / (15e-6 / 2.2)).exp() + 1e-7;
-    assert!(close(ic, want, 5e-3), "{ic} {want}");
+    assert!(close_rel(ic, want, 5e-3), "{ic} {want}");
 }
 
 #[test]
@@ -86,12 +86,14 @@ fn hall_switch_hysteresis_and_linear() {
 }
 
 /// Optical `link`: a 10 mA LED adds link_gain x I = 1e5 x 10 mA = 1000 lx to the photodiode
-/// (and to a phototransistor), which then conducts s_lux x (lux + 1000).
+/// (and to a phototransistor), which then conducts s_lux x (lux + 1000). An `idc` drives its current out of its + pin
+/// (docs/DEVICES.md), so + sits on the LED anode: with + on ground the LED was reverse biased, dark, and the photodiode
+/// gave only its own 100 lx (5 uA), which the absolute `close` let pass.
 #[test]
 fn optical_link_led_drives_photodiode_and_phototr() {
     let op = analysis::op(&net_var(
         &[
-            ("I1", "idc", &["0", "la"], r#"{"i":0.01}"#),
+            ("I1", "idc", &["la", "0"], r#"{"i":0.01}"#),
             ("D1", "led", &["la", "0"], "{}"),
             ("V1", "vdc", &["v", "0"], r#"{"v":5}"#),
             ("PD", "photodiode", &["0", "k"], r#"{"lux":100,"link":"D1"}"#),
@@ -103,7 +105,7 @@ fn optical_link_led_drives_photodiode_and_phototr() {
     ))
     .unwrap();
     let ipd = (5.0 - v(&op, "k")) / 1000.0;
-    assert!(close(ipd, 5e-8 * 1100.0, 2e-2), "{ipd}");
+    assert!(close_rel(ipd, 5e-8 * 1100.0, 2e-2), "{ipd}");
     let iq = (5.0 - v(&op, "c")) / 1000.0;
-    assert!(close(iq, 1e-6 * 1000.0, 5e-2), "{iq}");
+    assert!(close_rel(iq, 1e-6 * 1000.0, 5e-2), "{iq}");
 }

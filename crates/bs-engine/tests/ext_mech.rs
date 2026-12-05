@@ -79,7 +79,7 @@ fn servo_supply_current_while_moving() {
     let i_move = wave_at(&w, "I(M1.vcc)", 0.05);
     let i_end = wave_at(&w, "I(M1.vcc)", 0.39);
     assert!(close(i_move, 0.806, 1e-2), "{i_move}");
-    assert!(close(i_end, 6e-3, 0.05), "{i_end}");
+    assert!(close_rel(i_end, 6e-3, 0.05), "{i_end}");
 }
 
 #[test]

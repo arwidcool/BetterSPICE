@@ -120,7 +120,7 @@ fn relay_pick_up_drop_out_as_signals() {
     let t_up = 5e-3 - tau_o * (5.0f64 / 1.25).ln();
     assert!((up[0] - (0.625 + tau_o + t_up)).abs() < 2e-4, "operate at {} vs {}", up[0], 0.625 + tau_o + t_up);
     // the NO contact carries the load current while the relay is operated
-    assert!(close(wave_at(&w, "I(RL)", 1.0), 1e-3, 1e-3));
+    assert!(close_rel(wave_at(&w, "I(RL)", 1.0), 1e-3, 1e-3), "{}", wave_at(&w, "I(RL)", 1.0));
     let s = wave(&w, "@K1[state]");
     let down = (1..s.len()).find(|&k| w.t[k] > 1.0 && s[k - 1] > 0.5 && s[k] < 0.5).map(|k| w.t[k]).unwrap();
     // 0.5 V at 2 - 0.5 / 6 s (the current L / R later), and a form A relay opens its NO contact t_rel = 3 ms after

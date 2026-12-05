@@ -77,8 +77,22 @@ pub fn v(op: &OpResult, name: &str) -> f64 {
     op.node_v[i]
 }
 
+/// Volt-scale closeness: `|a - b| <= tol (1 + |b|)`. For |b| well below 1 the bound is about `tol` absolute, so
+/// `close(i, 1e-3, 1e-3)` also accepts 0 A. Check currents, millivolts and other small values with `close_rel`.
 pub fn close(a: f64, b: f64, tol: f64) -> bool {
     (a - b).abs() <= tol * (1.0 + b.abs())
+}
+
+/// Relative closeness: `|a - want| <= rel |want|` (plus 1e-15 so an exact 0 matches 0). Unlike `close`, a 1 mA value
+/// checked at 5 % fails at 0 A. A value that is not finite never matches.
+pub fn close_rel(a: f64, want: f64, rel: f64) -> bool {
+    a.is_finite() && (a - want).abs() <= rel * want.abs() + 1e-15
+}
+
+/// Relative closeness with an absolute floor, for a value near a known noise or leakage floor:
+/// `|a - want| <= rel |want| + abs_floor`.
+pub fn close_rel_floor(a: f64, want: f64, rel: f64, abs_floor: f64) -> bool {
+    a.is_finite() && (a - want).abs() <= rel * want.abs() + abs_floor
 }
 
 pub fn wave<'a>(w: &'a Waves, name: &str) -> &'a [f64] {

@@ -294,7 +294,7 @@ fn audioamp_shutdown_pin() {
     assert!(close(vd, 8.0 / 8.4, 2e-2), "{vd}");
     // class D: VDD supplies iq + the load power / eff (0.85), not the load current
     let want = 4e-3 + vd * vd / 8.0 / (0.85 * 5.0);
-    assert!(close(idd, want, 2e-2), "{idd} {want}");
+    assert!(close_rel(idd, want, 2e-2), "{idd} {want}");
     let (vd, _) = run(Some(3.3));
     assert!(close(vd, 8.0 / 8.4, 2e-2), "{vd}");
     let (vd, idd) = run(Some(0.0));

@@ -77,7 +77,7 @@ fn hc00_truth_table_and_supply_kcl() {
     let k = op.part_ids.iter().position(|p| p == "U1").unwrap();
     let ivcc = op.pin_i[k][13];
     let want = 2e-6 * (5f64 / 0.2).tanh() + 3.0 * vh / 1e5;
-    assert!(close(ivcc, want, 1e-3), "{ivcc} {want}");
+    assert!(close_rel(ivcc, want, 1e-3), "{ivcc} {want}");
     assert!(op.pin_i[k].iter().sum::<f64>().abs() < 1e-12);
 }
 

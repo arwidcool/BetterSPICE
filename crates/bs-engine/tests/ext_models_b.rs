@@ -289,7 +289,7 @@ fn rfamp_s21_p1db_and_supply() {
     let s21 = 2.0 * 10f64.powf(r.get("V(out)").unwrap().mag_db[0] / 20.0);
     assert!(close(s21, 10f64.powf(0.75), 1e-2), "{s21}");
     let op = analysis::op(&parts(1e-3, 5.0)).unwrap();
-    assert!(close(pin_i(&op, "U1", 2), 30e-3, 1e-2), "icc {}", pin_i(&op, "U1", 2));
+    assert!(close_rel(pin_i(&op, "U1", 2), 30e-3, 1e-2), "icc {}", pin_i(&op, "U1", 2));
     // P1dB 15 dBm: drive so the output would be 15 dBm + 1 dB uncompressed; the fundamental is 1 dB low
     let fund = |c: &Circuit, a: f64| {
         let w = analysis::tran(c, 1e-6, 1e-9).unwrap();
@@ -337,10 +337,10 @@ fn mcu_gpio_modes_brownout_and_reset() {
     assert!(!op.diags.iter().any(|d| d.code == "W_NO_MODEL"), "{:?}", op.diags);
     assert!(close(v(&op, "a0"), 3.3 * 1000.0 / 1025.0, 1e-3), "{}", v(&op, "a0"));
     assert!(v(&op, "b0") > 3.29, "{}", v(&op, "b0"));
-    assert!(close(v(&op, "b1"), 3.3 * 25.0 / 10025.0, 2e-2), "{}", v(&op, "b1"));
+    assert!(close_rel(v(&op, "b1"), 3.3 * 25.0 / 10025.0, 2e-2), "{}", v(&op, "b1"));
     // the VDD pin carries idd (10 mA) plus the current PA0 sources
     let ivdd = pin_i(&op, "U1", 0);
-    assert!(close(ivdd, 10e-3 + v(&op, "a0") / 1000.0, 1e-2), "{ivdd}");
+    assert!(close_rel(ivdd, 10e-3 + v(&op, "a0") / 1000.0, 1e-2), "{ivdd}");
     // PWM: average of PA1 over 10 periods = 25 % of 3.3 V
     let w = analysis::tran(&parts(3.3), 10e-3, 2e-6).unwrap();
     let avg = avg_between(&w, "V(a1)", 0.0, 10e-3);
@@ -417,8 +417,10 @@ fn hd44780_shows_text_written_over_a_4_bit_bus() {
     let c = net_var(&parts, &[("U1", "hd44780")]);
     let op = analysis::op(&c).unwrap();
     assert!(!op.diags.iter().any(|d| d.code == "W_NO_MODEL"), "{:?}", op.diags);
-    // supply: 1.5 mA plus the 10 k V0 load (V0 at GND)
-    assert!(close(pin_i(&op, "U1", 1).abs(), 1.5e-3 + 5.0 / 10e3, 3e-2), "{}", pin_i(&op, "U1", 1));
+    // supply: idd 1.5 mA, the 10 k V0 load (V0 at GND) and the pull-up MOS of the six inputs held low at t = 0 (RS, R/W,
+    // DB4-DB7). HD44780U datasheet, DC characteristics at VCC = 5 V: pull-up MOS current -Ip 125 uA typ on DB0-DB7, RS
+    // and R/W, E without one; ICC excludes input and output current. DB0-DB3 are open, so their pull-ups carry nothing.
+    assert!(close_rel(pin_i(&op, "U1", 1).abs(), 1.5e-3 + 5.0 / 10e3 + 6.0 * 125e-6, 3e-2), "{}", pin_i(&op, "U1", 1));
     let mut l = Live::new(&c).unwrap();
     l.set_dt(1e-6);
     let mut diags = l.advance(t_text - 1e-3, 1e9).diags;

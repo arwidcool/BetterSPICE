@@ -26,12 +26,13 @@ fn ic(op: &OpResult, rc: f64) -> f64 {
 
 #[test]
 fn transistor_ctr_and_saturation() {
-    // active region: Ic = ctr * If = 10 mA (bf * photocurrent / bf)
+    // active region: the collector-base photodiode delivers ctr If / bf, which reaches the collector bf + 1 times
+    // (DEVICES_EXT A7): Ic = ctr If (bf + 1) / bf = 10 mA x 301 / 300 at the default bf 300
     let op = analysis::op(&ce("transistor", 10e-3, 100.0, "")).unwrap();
-    assert!(close(ic(&op, 100.0), 10e-3, 1e-3), "{}", ic(&op, 100.0));
+    assert!(close_rel(ic(&op, 100.0), 10e-3 * 301.0 / 300.0, 1e-3), "{}", ic(&op, 100.0));
     assert!(close(v(&op, "a"), 1.2, 1e-3), "vf {}", v(&op, "a"));
     let op = analysis::op(&ce("transistor", 2e-3, 100.0, r#""ctr":0.5"#)).unwrap();
-    assert!(close(ic(&op, 100.0), 1e-3, 1e-3));
+    assert!(close_rel(ic(&op, 100.0), 1e-3 * 301.0 / 300.0, 1e-3), "{}", ic(&op, 100.0));
     // saturation: 10 k cannot carry 10 mA, Vce(sat) about 0.1 V
     let op = analysis::op(&ce("transistor", 10e-3, 10e3, "")).unwrap();
     let vce = v(&op, "c");
@@ -65,17 +66,18 @@ fn transistor_rise_time() {
 
 #[test]
 fn darlington_slot_reflective() {
-    // darlington: Ic = ctr If (bf + 2)/(bf + 1)
+    // darlington: Ic = ctr If (bf + 2)/(bf + 1). 2 %: the 1 nS base-emitter leak of the first transistor takes about
+    // 0.55 V x 1 nS = 0.55 nA of its 55 nA photocurrent, so Ic reads about 1 % low
     let op = analysis::op(&ce("darlington", 1e-3, 100.0, "")).unwrap();
-    assert!(close(ic(&op, 100.0), 5e-3 * 302.0 / 301.0, 2e-3), "{}", ic(&op, 100.0));
-    // slot: ctr 0.2 open, dark when blocked
+    assert!(close_rel(ic(&op, 100.0), 5e-3 * 302.0 / 301.0, 2e-2), "{}", ic(&op, 100.0));
+    // slot: ctr 0.2 open (Ic = ctr If (bf + 1) / bf, as the transistor variant), dark when blocked
     let op = analysis::op(&ce("slot", 10e-3, 100.0, "")).unwrap();
-    assert!(close(ic(&op, 100.0), 2e-3, 2e-3));
+    assert!(close_rel(ic(&op, 100.0), 2e-3 * 301.0 / 300.0, 2e-3), "{}", ic(&op, 100.0));
     let op = analysis::op(&ce("slot", 10e-3, 100.0, r#""blocked":1"#)).unwrap();
     assert!(ic(&op, 100.0) < 2e-8);
     // reflective: ctr 0.05 * reflect
     let op = analysis::op(&ce("reflective", 20e-3, 100.0, r#""reflect":0.5"#)).unwrap();
-    assert!(close(ic(&op, 100.0), 0.5e-3, 2e-3));
+    assert!(close_rel(ic(&op, 100.0), 0.5e-3 * 301.0 / 300.0, 2e-3), "{}", ic(&op, 100.0));
 }
 
 #[test]
@@ -93,7 +95,7 @@ fn transistor_b_base_pin() {
     );
     let op = analysis::op(&c).unwrap();
     let i = (5.0 - v(&op, "c")) / 100.0;
-    assert!(close(i, 10e-3, 2e-2), "{i}");
+    assert!(close_rel(i, 10e-3, 2e-2), "{i}");
     assert!(v(&op, "b") > 0.5 && v(&op, "b") < 0.8);
 }
 
@@ -163,7 +165,8 @@ fn logic_output_6n137() {
     let op = build(10e-3, None);
     assert!(v(&op, "o") > 0.4 && v(&op, "o") < 0.6, "{}", v(&op, "o"));
     // supply current 7 mA + pull-up/load current through the output
-    assert!(close(-op.pin_i[op.part_ids.iter().position(|p| p == "V1").unwrap()][0], 7e-3 + (5.0 - v(&op, "o")) / 350.0, 2e-2));
+    let isup = -op.pin_i[op.part_ids.iter().position(|p| p == "V1").unwrap()][0];
+    assert!(close_rel(isup, 7e-3 + (5.0 - v(&op, "o")) / 350.0, 2e-2), "{isup}");
     // LED below if_th: output released (high)
     let op = build(2e-3, None);
     assert!(v(&op, "o") > 4.99);

@@ -47,7 +47,7 @@ fn mux_1x8_routes_selected_channel() {
     // EN high opens every channel
     let op = mux8(3, 5.0, 5.0);
     // only leakage: 8 x 1 G from an average 1.35 V into 1 M = 10.8 mV
-    assert!(close(v(&op, "z"), 1.35 * 1e6 / (1e6 + 1.25e8), 2e-2), "{}", v(&op, "z"));
+    assert!(close_rel(v(&op, "z"), 1.35 * 1e6 / (1e6 + 1.25e8), 2e-2), "{}", v(&op, "z"));
 }
 
 #[test]

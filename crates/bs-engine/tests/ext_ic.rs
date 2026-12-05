@@ -38,7 +38,7 @@ fn chip_placeholder_draws_idd_and_leaks() {
         &[("U1", "eeprom")],
     );
     let k = op.part_ids.iter().position(|p| p == "U1").unwrap();
-    assert!(close(op.pin_i[k][7], 1e-3, 1e-3), "{}", op.pin_i[k][7]);
+    assert!(close_rel(op.pin_i[k][7], 1e-3, 1e-3), "{}", op.pin_i[k][7]);
     assert!(v(&op, "sda") > 3.29);
     // the eeprom variant has a functional model now (chip_mem.rs): no W_NO_MODEL
     assert!(!op.diags.iter().any(|d| d.code == "W_NO_MODEL"), "{:?}", op.diags);
@@ -53,7 +53,7 @@ fn chip_placeholder_draws_idd_and_leaks() {
     // the generic IC box is documented behaviour (supply load, high-impedance pins), not a missing model
     assert!(!op.diags.iter().any(|d| d.code == "W_NO_MODEL"), "{:?}", op.diags);
     let k = op.part_ids.iter().position(|p| p == "U2").unwrap();
-    assert!(close(op.pin_i[k][0], 1e-3, 1e-3), "{}", op.pin_i[k][0]);
+    assert!(close_rel(op.pin_i[k][0], 1e-3, 1e-3), "{}", op.pin_i[k][0]);
 }
 
 #[test]
@@ -91,7 +91,9 @@ fn csa_small_signal_near_gnd() {
         ],
         &[("U1", "hs")],
     );
-    assert!(close(v(&op, "out"), 5e-3, 2e-3), "{}", v(&op, "out"));
+    // 1 %: the smooth swing limit (corner width rail / 2 = 0.5 mV) still adds (sqrt(4^2 + 0.5^2) - 4) / 2 mV = 15 uV at 4 mV
+    // above the 1 mV limit, 0.8 uV referred to the input, below the INA240's own offset (5 uV typ, 25 uV max)
+    assert!(close_rel(v(&op, "out"), 5e-3, 1e-2), "{}", v(&op, "out"));
 }
 
 #[test]

@@ -55,7 +55,7 @@ fn crd_regulates_current() {
     let op = op_of(&[("V1", "vdc", &["v", "0"], r#"{"v":24}"#), ("D1", "crd", &["v", "k"], "{}"), ("RL", "res", &["k", "0"], r#"{"r":100}"#)], &[]);
     let i = v(&op, "k") / 100.0;
     // ~ ip (1 + v/1000) at v ~ 23 V
-    assert!(close(i, 10e-3 * (1.0 + 23.0 / 1000.0), 1e-2), "{i}");
+    assert!(close_rel(i, 10e-3 * (1.0 + 23.0 / 1000.0), 1e-2), "{i}");
 }
 
 #[test]

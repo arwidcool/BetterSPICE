@@ -1,6 +1,6 @@
 # bs-engine tests (`crates/bs-engine/tests/`)
 
-Integration tests of the engine, one file per topic. Most build a small circuit from a part list with the helpers in `common/mod.rs` (`net`, `v`, `wave`, `close`) and compare the result with a hand calculation, a closed form or a number recorded from ngspice. Files named `ext_*.rs` cover the extension devices of `src/devices/ext`, `live*.rs` the live view, `review_*.rs` regression reviews of the engine core and `mcu_*.rs` the MCU language. A few files are their own test binary on purpose, because cancel and progress state are process-wide. Tests marked `#[ignore]` (benchmarks and the imported boards) run only with `--ignored`. Run all of them with `cargo test -p bs-engine`.
+Integration tests of the engine, one file per topic. Most build a small circuit from a part list with the helpers in `common/mod.rs` (`net`, `v`, `wave`, `close` for volt-scale values, `close_rel` and `close_rel_floor` for currents and other small values) and compare the result with a hand calculation, a closed form or a number recorded from ngspice. Files named `ext_*.rs` cover the extension devices of `src/devices/ext`, `live*.rs` the live view, `review_*.rs` regression reviews of the engine core and `mcu_*.rs` the MCU language. A few files are their own test binary on purpose, because cancel and progress state are process-wide. Tests marked `#[ignore]` (benchmarks and the imported boards) run only with `--ignored`. Run all of them with `cargo test -p bs-engine`.
 
 ## Files
 
@@ -16,6 +16,7 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | `bypass.rs` | A part bypassed open or short gives the same bits as the circuit with the part deleted or replaced by a wire, in operating point, transient, AC and live. |
 | `ccsources.rs` | Current-controlled sources (CCVS, CCCS) against hand calculations and their SPICE export. |
 | `ce_engine.rs` | Regressions from an engine bug hunt: operating point and transient cases that once failed. |
+| `close_rel.rs` | The relative helpers `close_rel` and `close_rel_floor` against `close`: a 10x error on 1 uA and a dead 1 mA supply pass `close` and fail `close_rel`. |
 | `cmc_curve.rs` | The common mode choke from impedance curves: the fit, phase rebuilt from magnitude, refusal of bad tables, and the network in AC and in time. |
 | `cmc_real_parts.rs` | The common mode choke from the typical impedance graphs of three real chokes (`tests/data/cmc_real_parts.json`). |
 | `ctrl_edit.rs` | Live code edits of a `ctrl` block keep its script state and PWM timing. |
@@ -173,5 +174,5 @@ Integration tests of the engine, one file per topic. Most build a small circuit 
 | Folder | What it holds |
 |---|---|
 | `circuits/` | Circuit files the tests load, with `semi/` (ngspice reference circuits and the recorded numbers) and `hier/` (hierarchy cases). |
-| `common/` | Helpers shared by the test files. |
+| `common/` | Helpers shared by the test files: circuit builders, readers and the closeness checks (`close`, `close_rel`, `close_rel_floor`). |
 | `data/` | Reference data the tests read (`cmc_real_parts.json`). |
