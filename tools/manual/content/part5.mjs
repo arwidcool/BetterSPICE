@@ -275,8 +275,8 @@ ${tbl(['', 'BetterSPICE (rescue off)', 'BetterSPICE (default)', 'ngspice', 'LTsp
 <p>The agreement row uses a strict point-by-point rule, stricter than <code>bspice verify</code>, which passes every one of its signals, so 929 of 1,052 is not a contradiction. LTspice differs more because its device models differ from ngspice's. Method, failure messages and limits are in the page.</p>
 <h3>The numbers</h3>
 ${tbl(['What', 'Number'], [
-  ['Models in the library search', `<span class="n">${Number(N.catalog).toLocaleString('en-US').replace(/,/g, ' ')}</span>`],
-  ['Example circuits', `<span class="n">${N.examples}</span> in ${N.exCats} categories`],
+  ['Vendor models in the catalog (1.0.0, 28 November 2026)', `<span class="n">${Number(N.catalog).toLocaleString('en-US').replace(/,/g, ' ')}</span>`],
+  ['Example circuits (1.0.0)', `<span class="n">${N.examples}</span> in ${N.exCats} categories`],
   ['Part Wizard templates', `<span class="n">${N.templates}</span>`],
   ['Engine verification circuits', `<span class="n">${N.verify}</span>`],
 ])}

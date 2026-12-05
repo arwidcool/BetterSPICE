@@ -9,7 +9,7 @@ const S = CAT.status_counts ?? {};
 const BROKEN = (() => { const f = path.join(root, 'library', 'broken', 'catalog', '_summary.json'); try { return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; } catch { return null; } })();
 
 export const catalogue = () => `
-<p class="lead">The library holds ${fmt(CAT.total)} models. Every one was run before it was listed, and a model that cannot run in any engine isn’t in the app.</p>
+<p class="lead">The catalog holds ${fmt(CAT.total)} vendor models (the 1.0.0 catalog of 28 November 2026). Every one was run before it was listed, and a model that cannot run in any engine isn’t in the app.</p>
 <h3>Where the models come from</h3>
 ${tbl(['Source', 'What it is', 'Models'], [
   ['Vendor downloads (<code>library/raw</code>)', 'Model files from manufacturers\' websites (TI, Analog Devices, Infineon, Vishay, Murata, Würth, Rohm, Nexperia, onsemi and many more) and curated community collections, each folder with a SOURCE.md naming where and when it came from.', fmt(CAT.sources?.raw?.count)],

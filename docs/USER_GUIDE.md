@@ -948,7 +948,7 @@ says so. A model without a mark runs, but its figures were not compared with a d
 the agent tool `model_info` give the same record.
 
 **Not parts.** Helper sub-models, process cards, generic behavioural blocks and test benches that came with the vendor
-libraries are no longer listed, searched or counted as parts (the library holds 160,784 models). A saved circuit that
+libraries are no longer listed, searched or counted as parts (the catalog holds 160,784 vendor models, 1.0.0, 28 November 2026). A saved circuit that
 names one still opens and runs as before.
 
 ### How Simulate runs vendor models

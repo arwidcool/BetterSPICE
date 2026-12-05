@@ -15,7 +15,7 @@
   <img src="docs/readme/brand/badge-status.svg" alt="status: 1.0.0">
   <br>
   <img src="docs/readme/brand/badge-ngspice.svg" alt="4,647 of 4,647 signals within tolerance of ngspice">
-  <img src="docs/readme/brand/badge-models.svg" alt="160,807 vendor models">
+  <img src="docs/readme/brand/badge-models.svg" alt="160,784 vendor models">
   <img src="docs/readme/brand/badge-examples.svg" alt="1,000 examples">
 </p>
 
@@ -50,7 +50,7 @@
 <p align="center">
   <a href="#live-from-the-first-wire">Live view</a> ·
   <a href="#checked-against-ngspice-signal-by-signal">Accuracy</a> ·
-  <a href="#160807-vendor-models-ready-to-assign">Vendor models</a> ·
+  <a href="#160784-vendor-models-ready-to-assign">Vendor models</a> ·
   <a href="#microcontrollers-in-the-loop">Microcontrollers</a> ·
   <a href="#get-betterspice">Get it</a>
 </p>
@@ -67,7 +67,7 @@ In BetterSPICE the circuit runs from the moment it has a source and a ground. Wi
 
 | | | |
 |---|---|---|
-| **5,767 of 5,767** signals of 455 test circuits pass, 4,647 of them against ngspice | **160,807** vendor SPICE models from more than 70 manufacturers | **1,000** example circuits that open and run, every part type in at least three |
+| **5,767 of 5,767** signals of 455 test circuits pass, 4,647 of them against ngspice (our own run, rerun with `bspice verify verification/circuits`) | **160,784** vendor SPICE models in the catalog (1.0.0, 28 November 2026) from more than 70 manufacturers | **1,000** example circuits that open and run, every part type in at least three |
 | **144** frames a second on the scope, measured on the Windows app at 1600 x 1000 | **132** part types in the Part Wizard, from a resistor to a stepper driver | **5** systems: Windows, macOS on Apple Silicon, Ubuntu, Arch and NixOS |
 
 **Version 1.0.0**, for Windows, macOS (Apple Silicon), Ubuntu, Arch and the AppImage, with NixOS following shortly (it stays on 0.9.0 until then). 1.0.0 adds Report a problem (desktop and web app), physical quantities as signals (a motor's speed, a relay's armature, a thermistor's temperature), duty cycle in %, nearly 2,000 more vendor models in the live view, recovery after a crash or an update, a daily signed update check and datasheet-checked marks on 9,294 models, after a bug hunt and code review that fixed more than 80 problems. 0.9.0 opened SPICE netlists, Multisim and Altium designs and made the live view equal Simulate to the last digit. **The full app also runs in a browser** at [app.bspicesim.com](https://app.bspicesim.com): the same window, live view and analyses on the built-in engine, nothing to install (see [In your browser](#in-your-browser)). 0.8.2 brought the website, [bspicesim.com](https://bspicesim.com), with the manual online and the calculators, share links that open there, and the installed app in a browser tab. 0.8.1 gave each of the 17 calculators an Advanced view. 0.8.0 was the beta test release: a full test suite of 52 entries checks every release. The accuracy figures were run again on 0.9.0 on 20 November 2026: every one of the 438 test circuits and 74 parameter circuits passes, and the live view equals Simulate on all 1,000 examples.
@@ -246,13 +246,15 @@ Vendor models get the same treatment across systems. A TI TLV9062 follower, with
 
 Three different checks, kept apart (the full statement, with the numbers and the dates, is in [docs/VERIFICATION.md](docs/VERIFICATION.md)):
 
-- **The engine against ngspice**: the table above. 5,767 of 5,767 signals in 455 circuits, re-run with `bspice verify verification/circuits`. A part ngspice cannot simulate is "not comparable", never an ngspice pass and never a failure.
+- **The engine against ngspice**: the table above. 5,767 of 5,767 signals in 455 circuits. This is our own run, rerun with `bspice verify verification/circuits`. A part ngspice cannot simulate is "not comparable", never an ngspice pass and never a failure.
 - **A model against its datasheet**: the datasheet program is running and the number grows. In the 1.0.0 catalog, 9,294 of the 160,784 models (5.8 %) carry a datasheet record: 1,867 pass every figure that could be checked, 7,168 pass the figures that could be checked with others not checkable yet, 259 are flagged after a person confirmed the figure on the sheet. Everything else in the library carries the "works" label only: it simulates and gives plausible values for its kind, which is not "matches the datasheet".
 - **Passives** are checked against the value in their part number, not against tolerance or temperature curves.
 
 Known limits are listed under [Known limits](#known-limits). A bug found by comparing with ngspice or a datasheet is welcome: **Help > Report a problem**.
 
-## 160,807 vendor models, ready to assign
+## 160,784 vendor models, ready to assign
+
+What is counted: vendor SPICE models in the catalog, the total `bspice models stats` reports for the 1.0.0 catalog of 28 November 2026. Library parts (symbols) and examples are counted apart.
 
 <img src="docs/manual/img/model-library.jpg" width="100%" alt="The Assign model dialog listing MOSFET models from the library">
 
@@ -408,7 +410,7 @@ The website, [bspicesim.com](https://bspicesim.com), has the [online manual](htt
 
 | Runs in the browser | Desktop app only |
 |---|---|
-| The editor, live view, scope, logic analyzer and inspector | The full vendor library (160,807 models) and ngspice: the browser app has about 600 open-licensed models |
+| The editor, live view, scope, logic analyzer and inspector | The full vendor library (160,784 models, 1.0.0 catalog) and ngspice: the browser app has about 600 open-licensed models |
 | Simulate on the built-in engine: transient, AC, DC, noise, pole-zero, loop gain, FFT | Save in place to your own folders |
 | Tolerance and Monte Carlo | The full HTML report |
 | Microcontrollers and the MCU debugger | AI agents and the MCP server |
