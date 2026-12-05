@@ -1972,7 +1972,7 @@ counters-and-registers/ripple-divide-by-8-tff.bsc | mirror-parts3 | ok
 counters-and-registers/ripple-divide-by-8-tff.bsc | move-all | ok
 counters-and-registers/ripple-divide-by-8-tff.bsc | move-half | NETS CHANGED
 counters-and-registers/ripple-divide-by-8-tff.bsc | module-rotate-all | ok
-counters-and-registers/ripple-divide-by-8-tff.bsc | module-mirror-all | refused
+counters-and-registers/ripple-divide-by-8-tff.bsc | module-mirror-all | ok
 counters-and-registers/ripple-divide-by-8-tff.bsc | paste-all | ok
 counters-and-registers/serial-adder.bsc | rotate-all | ok
 counters-and-registers/serial-adder.bsc | mirror-all | ok
@@ -4142,7 +4142,8 @@ displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | rotate-parts3 | ok
 displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | mirror-parts3 | ok
 displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | move-all | ok
 displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | move-half | NETS CHANGED
-displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | module | refused
+displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | module-rotate-all | ok
+displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | module-mirror-all | refused
 displays/mcu-spi-oled-text-with-dc-and-reset-pins.bsc | paste-all | ok
 displays/rgb-led-pwm-mixing.bsc | rotate-all | ok
 displays/rgb-led-pwm-mixing.bsc | mirror-all | ok
@@ -5844,7 +5845,8 @@ interface/ir-remote-toggle-lamp-tff.bsc | rotate-parts3 | ok
 interface/ir-remote-toggle-lamp-tff.bsc | mirror-parts3 | ok
 interface/ir-remote-toggle-lamp-tff.bsc | move-all | ok
 interface/ir-remote-toggle-lamp-tff.bsc | move-half | NETS CHANGED
-interface/ir-remote-toggle-lamp-tff.bsc | module | refused
+interface/ir-remote-toggle-lamp-tff.bsc | module-rotate-all | refused
+interface/ir-remote-toggle-lamp-tff.bsc | module-mirror-all | refused
 interface/ir-remote-toggle-lamp-tff.bsc | paste-all | ok
 interface/isolated-grounds-transformer-opto.bsc | rotate-all | ok
 interface/isolated-grounds-transformer-opto.bsc | mirror-all | ok
