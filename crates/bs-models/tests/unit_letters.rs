@@ -12,11 +12,7 @@
 //! engineering-notation atto of Vishay VGSOT05, which stays atto (see ngcompat).
 
 fn find_ng() -> bool {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return false;
-    }
-    true
+    bs_ngspice::testing::ngspice_present("unit_letters")
 }
 
 /// V(OUT) of `vdc V1 -> pin a of subckt <model> (pins a o) -> o -> 1 ohm to ground`, the library text in `lib`.

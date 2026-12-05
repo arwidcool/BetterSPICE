@@ -5,10 +5,7 @@ use std::time::{Duration, Instant};
 
 #[test]
 fn cancel_accurate_run_then_run_again() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not found; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-models-cancel-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("v.lib"), "* vendor\n.subckt BUF in out vcc vee\nE1 out 0 in 0 1\nR1 vcc vee 10k\n.ends\n").unwrap();

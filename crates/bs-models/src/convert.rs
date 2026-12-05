@@ -6419,9 +6419,7 @@ R1 a b RT {rd}
         let t = conv(".model KEEP VDMOS(Vto=0 Kp=800K Rd=1m)
 ", "KEEP").deck.text();
         assert!(t.contains("VDMOS("), "a card with other VDMOS parameters stays a VDMOS: {t}");
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         // LTspice 26, measured: 0 A at Vgs = 0 and Kp/2*Vgs^2 above it (1.6 A at 2 mV)
         let mut lines = vec!["* t".to_string()];
         lines.extend(c.deck.lines.iter().cloned());
@@ -6444,9 +6442,7 @@ R1 a b RT {rd}
         let t = conv(".model DI D(Ron=10 Roff=1G vfwd=0.5 ilimit=1m)
 ", "DI").deck.text();
         assert!(t.contains("ron=10") && !t.contains("rrev"), "{t}");
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let c = conv(".model DBG1 D(Ron=100 Roff=1G vfwd=650m epsilon=400m ilimit=55u)
 ", "DBG1");
         for (v, want) in [(0.8, 7.63e-6), (1.0, 4.154e-5), (1.04, 5.157e-5), (1.2, 5.5e-5)] {
@@ -6481,9 +6477,7 @@ S1 a b c 0 SS
 .ends
 ", "T").deck.text();
         assert!(t.contains("S1 a b c 0 SS"), "{t}");
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         for (vc, want) in [(0.0, 31623.0), (0.04, 325.1), (0.08, 15.7), (-0.08, 6.368e7), (0.3, 10.0)] {
             let mut lines = vec!["* t".to_string()];
             lines.extend(c.deck.lines.iter().cloned());
@@ -6514,9 +6508,7 @@ S1 a b c a OPOS
     #[test]
     fn switch_and_ideal_diode_currents_can_be_read() {
         // LTC3026: `B2 ... I=1m*(I(S1)+I(S4)+I(D1))` reads the current of a switch and of an ideal diode
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let c = conv(
             ".subckt T a c m
 S1 a b c 0 SS
@@ -6642,9 +6634,7 @@ R1 a b 1k
 
     #[test]
     fn ltspice_schmitt_rhigh_rlow_wired_or() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         // LT1964 SHDN window: two SCHMITT outputs on one node, Rhigh=1 Rlow=1K; LTspice 26 reads the node at 1 V when one is high
         let c = conv(
             ".subckt T a b o
@@ -6667,9 +6657,7 @@ A2 b 0 0 0 0 0 o 0 SCHMITT Vt=0.5 Vh=10m Rhigh=1 Rlow=1K
 
     #[test]
     fn ltspice_switch_ilimit_saturates_the_current() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let c = conv(
             ".subckt T a b c
 S1 a b c 0 M
@@ -6693,9 +6681,7 @@ S1 a b c 0 M
 
     #[test]
     fn ltspice_adevices_and_laplace_run_in_ngspice() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let c = conv(
             ".subckt T in out o2 o3 o4 o5 o6
 A1 in 0 0 0 0 0 o2 0 SCHMITT Vt=0.5 Vh=0.1 Vhigh=5 Vlow=0
@@ -6858,9 +6844,7 @@ B1 a b I=V(c,d)*3/{2* (voff-von)}+{von}
     }
     #[test]
     fn cb_ota_asym_limits_match_ltspice() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         // LTspice 26, batch .dc, A in 0 0 0 0 0 out 0 OTA g=1u asym isource=1.9u isink=-1.2u: I(Vo) = +0.9169u at -1 V in, -0.8187u at +1 V in
         let c = conv(".subckt T in o7 o8
 A7 in 0 0 0 0 0 o7 0 OTA G=1m asym isource=1.9m isink=-1.2m Rout=1k Vhigh=10 Vlow=-10

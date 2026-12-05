@@ -2271,10 +2271,7 @@ mod tests {
     /// End to end through ngspice: a power MOSFET subcircuit with Kelvin and thermal pins, a NAND gate and an amplifier.
     #[test]
     fn worker_fits_a_mosfet_a_gate_and_an_amplifier_through_ngspice() {
-        if bs_ngspice::NgSpice::get(None).is_err() {
-            eprintln!("ngspice.dll not found: skipped");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-equiv-multi-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("m.lib");
@@ -2635,10 +2632,7 @@ X3 QDN QC QD QDN MYDFF
 
     #[test]
     fn worker_maps_wide_gates_flip_flops_and_counters_through_ngspice() {
-        if bs_ngspice::NgSpice::get(None).is_err() {
-            eprintln!("ngspice.dll not found: skipped");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-equiv-seq-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("s.lib");
@@ -2789,10 +2783,7 @@ X7 QS RCLK QD M3 MYDFF2
 
     #[test]
     fn worker_maps_decade_up_down_counters_and_shift_registers_through_ngspice() {
-        if bs_ngspice::NgSpice::get(None).is_err() {
-            eprintln!("ngspice.dll not found: skipped");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-equiv-reg-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("r.lib");

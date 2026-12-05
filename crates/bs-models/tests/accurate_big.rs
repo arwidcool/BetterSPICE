@@ -13,17 +13,11 @@ fn repo() -> PathBuf {
 #[test]
 #[ignore]
 fn ref_buffer_demo_saves_only_circuit_nets() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not found; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let text = std::fs::read_to_string(repo().join("local-tests.txt")).unwrap_or_default();
     let file = PathBuf::from(text.lines().filter_map(|l| l.split_once('=')).find(|(k, _)| k.trim() == "vendor_circuit").map(|(_, v)| v.trim()).unwrap_or(""));
     let dir = file.parent().map(PathBuf::from).unwrap_or_default();
-    let Ok(json) = std::fs::read_to_string(&file) else {
-        eprintln!("{} not found; skipped", file.display());
-        return;
-    };
+    let Ok(json) = std::fs::read_to_string(&file) else { bs_ngspice::skip_test!("{} not found", file.display()) };
     let t0 = Instant::now();
     let r = bs_models::accurate::simulate_accurate(&json, "tran", &serde_json::json!({}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
     let ms = t0.elapsed().as_millis();

@@ -2038,10 +2038,7 @@ C1 2 port2 1u
     /// current ramp; L(i) = L0 sech^2(i / 2a), so at i = a the ratio is 0.786 and at i = 2a 0.42. A flat inductor gets none.
     #[test]
     fn a_saturating_inductor_gets_its_lisat_curve() {
-        if bs_ngspice::NgSpice::get(None).is_err() {
-            eprintln!("ngspice.dll not found: skipped");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-equiv-sat-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("sat.sub");
@@ -2077,10 +2074,7 @@ C1 2 port2 1u
     /// End to end through ngspice: a vendor-style subcircuit file, two entries (an RLC capacitor and a diode macro).
     #[test]
     fn worker_fits_vendor_subcircuits_through_ngspice() {
-        if bs_ngspice::NgSpice::get(None).is_err() {
-            eprintln!("ngspice.dll not found: skipped");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-equiv-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("t.lib");
@@ -2130,10 +2124,7 @@ C1 2 port2 1u
     fn a_diode_with_an_nc_pin_is_fitted_as_a_two_terminal_diode() {
         assert!(nc_pin("N.C.") && nc_pin("nc") && nc_pin("NC2") && nc_pin("n/c") && !nc_pin("NCS") && !nc_pin("K") && !nc_pin("IN"));
         assert_eq!(signal_pins(&["A".into(), "N.C.".into(), "K".into()]), vec![0, 2]);
-        if bs_ngspice::NgSpice::get(None).is_err() {
-            eprintln!("ngspice.dll not found: skipped");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-equiv-nc-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("nc.lib");

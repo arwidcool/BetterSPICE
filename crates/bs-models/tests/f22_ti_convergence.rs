@@ -102,10 +102,7 @@ fn converted_switch_holds_roff_and_ron() {
 #[test]
 fn opa2990_stages_get_the_dc_operating_point() {
     bs_ngspice::require_ngspice!();
-    let Some(cat) = model_library() else {
-        eprintln!("Model library (BSPICE_MODELS with the TI files) not here; skipped");
-        return;
-    };
+    let Some(cat) = model_library() else { bs_ngspice::skip_test!("model library (BSPICE_MODELS with the TI files) not here") };
     std::env::set_var("BETTERSPICE_CATALOG", &cat);
     let (r, w) = run(&stages(), "op", serde_json::json!({}));
     let (a, b, fb) = (val(&w, "V(OUTA)", 0), val(&w, "V(OUTB)", 0), val(&w, "V(FB)", 0));
@@ -139,10 +136,7 @@ fn opa2990_stages_get_the_dc_operating_point() {
 #[test]
 fn opa2990_on_a_slow_supply_starts_from_the_dc_operating_point() {
     bs_ngspice::require_ngspice!();
-    let Some(cat) = model_library() else {
-        eprintln!("Model library (BSPICE_MODELS with the TI files) not here; skipped");
-        return;
-    };
+    let Some(cat) = model_library() else { bs_ngspice::skip_test!("model library (BSPICE_MODELS with the TI files) not here") };
     std::env::set_var("BETTERSPICE_CATALOG", &cat);
     let c = circuit(&[
         ("vdc", "VIN", &["SRC", "0"], serde_json::json!({"v": 2.0})),

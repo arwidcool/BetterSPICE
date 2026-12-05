@@ -32,9 +32,7 @@ const TABLE: &str = "0 0s 0s 0 -> 1\n0 0s 0s 1 -> 1\n1 1s 0s 0 -> 2\n1 1s 0s 1 -
 
 #[test]
 fn a_d_state_table_in_a_temp_named_folder_loads_in_ngspice() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-fx4-{}", std::process::id())).join("Suite-temp").join("dig");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("cnt.lib"), LIB).unwrap();
@@ -67,13 +65,8 @@ fn lm2596() -> Option<PathBuf> {
 
 #[test]
 fn a_model_whose_raw_text_stops_ngspice_does_not_take_its_converted_retry_down() {
-    let Some(file) = lm2596() else {
-        eprintln!("skipped: the Model library is not installed (BSPICE_MODELS)");
-        return;
-    };
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    let Some(file) = lm2596() else { bs_ngspice::skip_test!("the Model library is not installed (BSPICE_MODELS)") };
+    bs_ngspice::require_ngspice!();
     use_own_workers();
     // the bench of `bspice models smoke` for an IC box: every pin to ground through 1 Mohm, the first fed from 5 V
     let lib = file.to_string_lossy().replace('\\', "/");

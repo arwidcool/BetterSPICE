@@ -194,10 +194,7 @@ fn followers(vin: f64, second: &str) -> String {
 #[test]
 fn ti_models_side_by_side_and_settled_operating_points() {
     bs_ngspice::require_ngspice!();
-    let Some(cat) = model_library() else {
-        eprintln!("Model library (BSPICE_MODELS with the TI files) not here; skipped");
-        return;
-    };
+    let Some(cat) = model_library() else { bs_ngspice::skip_test!("Model library (BSPICE_MODELS with the TI files) not here") };
     std::env::set_var("BETTERSPICE_CATALOG", &cat);
     let base = std::env::temp_dir();
     // two TI libraries in one deck run: before, "Mismatch: 5 formal but 0 actual params"

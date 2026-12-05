@@ -5,7 +5,9 @@
 
 fn example_with_tlv9001(stop: f64) -> Option<String> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    if !root.join("library/raw/bordodynov/lib/lib/sub/TLV9001.sub").is_file() {
+    // the repo's library folder, or the installed model library the tiers point BSPICE_MODELS at
+    let has = |r: &std::path::Path| r.join("library/raw/bordodynov/lib/lib/sub/TLV9001.sub").is_file();
+    if !has(&root) && !std::env::var_os("BSPICE_MODELS").is_some_and(|m| has(std::path::Path::new(&m))) {
         return None;
     }
     let text = std::fs::read_to_string(root.join("examples/linear-regulators/discrete-pnp-ldo.bsc")).ok()?;
@@ -24,14 +26,8 @@ fn example_with_tlv9001(stop: f64) -> Option<String> {
 
 #[test]
 fn timestep_too_small_reruns_with_aids() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
-    let Some(json) = example_with_tlv9001(0.1) else {
-        eprintln!("model library (library/raw) not here; skipped");
-        return;
-    };
+    bs_ngspice::require_ngspice!();
+    let Some(json) = example_with_tlv9001(0.1) else { bs_ngspice::skip_test!("model library (library/raw) not here") };
     let base = std::env::temp_dir();
     let r = bs_models::accurate::simulate_accurate(&json, "tran", &serde_json::json!({"probes": ["V(OUT)", "V(IN)"]}), &base).unwrap_or_else(|e| panic!("{e:?}"));
     let aid = r["diags"].as_array().unwrap().iter().find(|d| d["code"] == bs_models::accurate::W_CONVERGENCE_AIDS).unwrap_or_else(|| panic!("no aids warning: {}", r["diags"]));
@@ -56,10 +52,8 @@ fn timestep_too_small_reruns_with_aids() {
 
 #[test]
 fn a_circuit_that_runs_takes_no_retry() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
-    let Some(json) = example_with_tlv9001(0.1) else { return };
+    bs_ngspice::require_ngspice!();
+    let Some(json) = example_with_tlv9001(0.1) else { bs_ngspice::skip_test!("model library (library/raw) not here") };
     // the aids' own setup from the start: the first run succeeds, so there is no second run and no warning
     let r = bs_models::accurate::simulate_accurate(&json, "tran", &serde_json::json!({"maxStep": "20u", "method": "gear"}), &std::env::temp_dir()).unwrap_or_else(|e| panic!("{e:?}"));
     assert!(!r["diags"].to_string().contains("W_CONVERGENCE_AIDS"), "{}", r["diags"]);

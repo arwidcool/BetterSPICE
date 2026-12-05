@@ -2266,7 +2266,7 @@ R1 a b 4k
         u.dedup();
         assert_eq!(u.len(), names.len(), "{deck}");
         assert!(deck.lines().any(|l| l.starts_with("XU1_2 ")) && deck.lines().any(|l| l.starts_with("DD1_2 ")), "{deck}");
-        if bs_ngspice::find_library().is_some() {
+        if bs_ngspice::testing::ngspice_present("bs-models accurate.rs test") {
             let r = simulate_accurate(&doc, "op", &serde_json::json!({}), &dir).unwrap_or_else(|d| panic!("{d:?}"));
             let w: bs_ngspice::NgWaves = serde_json::from_value(r["waves"].clone()).unwrap();
             assert!((w.get("V(OUT)").unwrap().values[0] - 7.5).abs() < 1e-6, "{:?}", w.get("V(OUT)"));
@@ -2404,7 +2404,7 @@ R1 vcc vee 10k
         let saves = save_list(&c, &deck, false);
         assert!(!saves.iter().any(|s| s == "@c1[i]"), "{saves:?}");
         assert!(saves.iter().any(|s| s == "@r2[i]") && saves.iter().any(|s| s == "@r3[i]"), "{saves:?}");
-        if bs_ngspice::find_library().is_some() {
+        if bs_ngspice::testing::ngspice_present("bs-models accurate.rs test") {
             let r = simulate_accurate(json, "tran", &serde_json::json!({}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
             let w: bs_ngspice::NgWaves = serde_json::from_value(r["waves"].clone()).unwrap();
             let out = w.get("V(OUT)").expect("V(OUT)");
@@ -2437,7 +2437,7 @@ R1 vcc vee 10k
         assert!(deck.contains(".model DV D(IS=1n N=1.5)"), "{deck}");
         assert!(deck.contains("XU1 ") && deck.contains(" BUF\n") && deck.contains(".subckt BUF"), "{deck}");
         assert!(!deck.contains("DM_D1"), "{deck}");
-        if bs_ngspice::find_library().is_some() {
+        if bs_ngspice::testing::ngspice_present("bs-models accurate.rs test") {
             let w = bs_ngspice::run_ngspice(&deck, None).unwrap_or_else(|e| panic!("{e}\n{deck}"));
             // U1 buffers V1 (1 V) into R2
             let v = w.get("V(OUT)").unwrap_or_else(|| panic!("no V(OUT) in {deck}")).values[0];
@@ -2456,7 +2456,7 @@ R1 vcc vee 10k
         assert!(saves2.contains(&"@c2[i]".to_string()) && saves2.contains(&"i(l3)".to_string()) && saves2.contains(&"@dd1[id]".to_string()) && saves2.contains(&"i(v1)".to_string()), "{saves2:?}");
         assert!(!saves2.iter().any(|x| x.contains("_esr") || x.contains("_dcr")), "{saves2:?}");
         assert!(save_cards(&c, &deck, true).find('@').is_none(), "AC run saves no device currents");
-        if bs_ngspice::find_library().is_some() {
+        if bs_ngspice::testing::ngspice_present("bs-models accurate.rs test") {
             let json_t = json.replacen("\"name\":\"acc\"", "\"name\":\"acc\",\"sim\":{\"simulate\":{\"stop\":1e-3,\"maxStep\":1e-5}}", 1);
             let r = simulate_accurate(&json_t, "tran", &serde_json::json!({}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
             let w: bs_ngspice::NgWaves = serde_json::from_value(r["waves"].clone()).unwrap();
@@ -2483,7 +2483,7 @@ R1 vcc vee 10k
         assert!((estimated_points(".dc V1 0 5 0.5") - 11.0).abs() < 1e-9);
         assert!((estimated_points(".ac dec 20 1e0 1e6") - 121.0).abs() < 1e-9);
         assert!((estimated_points(".options method=gear\n.tran 1e-6 1e0 0 1e-6 uic") - 1.5e6).abs() < 1.0);
-        if bs_ngspice::find_library().is_some() {
+        if bs_ngspice::testing::ngspice_present("bs-models accurate.rs test") {
             // the setup's integration method and "start from initial conditions" reach the deck
             let short = json.replacen("\"name\":\"acc\"", "\"name\":\"acc\",\"sim\":{\"simulate\":{\"stop\":1e-3,\"maxStep\":1e-5}}", 1);
             let g = simulate_accurate(&short, "tran", &serde_json::json!({"method": "gear", "uic": "yes"}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
@@ -2502,7 +2502,7 @@ R1 vcc vee 10k
         let (k, narrowed) = save_for_run(full.clone(), &probes, 1e7);
         assert!(narrowed && k == vec!["v(OUT)".to_string(), "@r2[i]".to_string()], "{k:?}");
         assert_eq!(save_for_run(full.clone(), &[], 1e7), (full, false), "no probes: keep everything");
-        if bs_ngspice::find_library().is_some() {
+        if bs_ngspice::testing::ngspice_present("bs-models accurate.rs test") {
             let long = json.replacen("\"name\":\"acc\"", "\"name\":\"acc\",\"sim\":{\"simulate\":{\"stop\":1,\"maxStep\":1e-6}}", 1);
             let r = simulate_accurate(&long, "tran", &serde_json::json!({"probes": ["V(OUT)", "I(R2)"]}), &dir).unwrap_or_else(|e| panic!("{e:?}"));
             let w: bs_ngspice::NgWaves = serde_json::from_value(r["waves"].clone()).unwrap();

@@ -18,10 +18,7 @@ fn job(file: &str, mpn: &str, kind: &str) -> Job {
 
 #[test]
 fn benches_fit_the_part() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not found; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let mut w = Worker::new(vec![]);
 
     // power MOSFET: Tcase held at 25 C, drain fed through 10 ohm, zero divisor repaired

@@ -4404,9 +4404,7 @@ mod tests {
 
     #[test]
     fn opamp_bench_and_fit_on_a_one_pole_macromodel() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         // A0 = 1e5, pole 10 Hz -> GBW 1 MHz; output 50 Ω; supply current 1 mA
         let dir = std::env::temp_dir().join(format!("bs-models-op-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -4445,7 +4443,7 @@ IQ 3 4 1m
 
     /// A one-subcircuit library in a temp folder, validated as a regulator.
     fn regulator_outcome(tag: &str, lib: &str, name: &str) -> Option<Outcome> {
-        if bs_ngspice::find_library().is_none() {
+        if !bs_ngspice::testing::ngspice_present("bs-models ic.rs regulator_outcome") {
             return None;
         }
         let dir = std::env::temp_dir().join(format!("bs-models-reg-{tag}-{}", std::process::id()));
@@ -5014,9 +5012,7 @@ PINATTR SpiceOrder 2
     /// The gain scan finds the pins of a scrambled op-amp macromodel (`gnd` unused, supplies on 3 and 4, output on 5, inverting input on 1).
     #[test]
     fn gain_scan_finds_the_pins_of_a_numbered_model_with_a_ground_pin() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-models-scan-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("scan.lib");

@@ -1024,10 +1024,7 @@ BY Y 0 V = V(S) > 2.5 ? V(B) : V(A)
 
     #[test]
     fn worker_maps_jk_latch_and_register_through_ngspice() {
-        if bs_ngspice::NgSpice::get(None).is_err() {
-            eprintln!("ngspice.dll not found: skipped");
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-equiv-jk-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("j.lib");

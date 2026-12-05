@@ -3,10 +3,7 @@
 
 #[test]
 fn converted_models_run_in_simulate() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-acc-conv-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     // Murata / TDK style LTspice inductor: `Rser=` on L inside a subcircuit, which ngspice rejects as written
@@ -29,9 +26,7 @@ fn converted_models_run_in_simulate() {
 /// unmapped Tcase pin must sit at 25 °C (25 V), not float on 1 GΩ (the models diverged to 1e10 V).
 #[test]
 fn unmapped_case_pin_is_held_at_25c() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-acc-tc-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("t.lib"), ".subckt TM a b Tj Tcase\nB1 a b I=V(Tcase)*0.1m\nR1 Tj Tcase 1k\n.ends TM\n").unwrap();
@@ -51,9 +46,7 @@ fn unmapped_case_pin_is_held_at_25c() {
 /// A file that defines the same name twice (2,873 catalog entries): `modelLine` picks the one the user placed.
 #[test]
 fn model_line_picks_the_placed_definition() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-acc-line-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("d.lib"), "* two versions\n.subckt DUP a b\nR1 a b 1k\n.ends\n.subckt DUP a b\nR1 a b 3k\n.ends\n").unwrap();
@@ -76,11 +69,11 @@ fn model_line_picks_the_placed_definition() {
 /// (OUT INP INN REF1 REF2 VCC GND, identity order). Simulate must give the datasheet gain: 20 V/V around REF.
 #[test]
 fn ina240a1_ic_box_has_gain_20() {
-    let Some(dir) = bs_models::catalog::Catalog::find_default() else { return };
-    let Ok(cat) = bs_models::catalog::Catalog::open(&dir) else { return };
-    if bs_ngspice::find_library().is_none() || !cat.roots.get("raw").map(|r| r.join("ti-pspice/SBOMBE4/ina240a1.lib").is_file()).unwrap_or(false) {
-        eprintln!("library/raw or ngspice missing; skipped");
-        return;
+    bs_ngspice::require_ngspice!();
+    let Some(dir) = bs_models::catalog::Catalog::find_default() else { bs_ngspice::skip_test!("no model catalog found") };
+    let Ok(cat) = bs_models::catalog::Catalog::open(&dir) else { bs_ngspice::skip_test!("model catalog does not open") };
+    if !cat.roots.get("raw").map(|r| r.join("ti-pspice/SBOMBE4/ina240a1.lib").is_file()).unwrap_or(false) {
+        bs_ngspice::skip_test!("library/raw/ti-pspice/SBOMBE4/ina240a1.lib is missing");
     }
     let json = r#"{"bsc":1,"name":"ina240","parts":[
       {"id":"VCC","type":"vdc","pins":[[4,0],[0,0]],"p":{"v":5}},
@@ -102,9 +95,7 @@ fn ina240a1_ic_box_has_gain_20() {
 /// 430 kohm, Ic = 100 Ib through 1 kohm.
 #[test]
 fn a_model_named_like_a_number_runs_converted() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let dir = std::env::temp_dir().join(format!("bs-acc-num-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("q.lib"), "* numeric name\n.model 13003 NPN(IS=1e-14 BF=100)\n").unwrap();

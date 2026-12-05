@@ -25,10 +25,7 @@ fn v_out(lib: &str, model: &str, vin: f64) -> (f64, String) {
 
 #[test]
 fn two_point_table_is_exact() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not installed; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // G drives 1 A per volt of table output into the 1 ohm load: V(OUT) = table(2 * V(a)), with a subcircuit parameter
     let lib = ".subckt TBL2 a o params: k=2\nG1 0 o TABLE {V(a)*k} (0,0) (10,10)\n.ends\n";
     let (v, diags) = v_out(lib, "TBL2", 0.01);
@@ -41,9 +38,7 @@ fn two_point_table_is_exact() {
 
 #[test]
 fn three_point_table_is_exact() {
-    if bs_ngspice::find_library().is_none() {
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     // three collinear points are smoothed the same way (0.1352 instead of 0.02) and are rewritten; a curved table
     // ((-1,0) (0,0) (10,10): 0.036 instead of 0.02) keeps ngspice's rounding, which curved vendor tables need to converge
     let lib = ".subckt TBL3 a o\nE1 o 0 TABLE {V(a)*2} = ((0,0) (5,5) (10,10))\n.ends\n.subckt TBLK a o\nE1 o 0 TABLE {V(a)*2} (-1,0) (0,0) (10,10)\n.ends\n";

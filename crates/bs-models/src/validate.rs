@@ -1481,9 +1481,7 @@ mod tests {
     /// pin and a `VTEMP` pin of the header are held at 25 °C.
     #[test]
     fn mosfet_subcircuit_passes_as_a_transient_ramp() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-models-ramp-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("m.lib");
@@ -1507,9 +1505,7 @@ RDS d s 10Meg
 
     #[test]
     fn diode_card_is_exact_and_matches_ngspice() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-models-d-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("d.lib");
@@ -1530,9 +1526,7 @@ RDS d s 10Meg
     /// missed the 1e-6 test by the dropped RD / RS alone.
     #[test]
     fn jfet_cards_with_full_parameters_match_ngspice() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-models-j-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("j.lib");
@@ -1566,9 +1560,7 @@ RDS d s 10Meg
     /// validation takes the converted text as the model, so engine and ngspice agree.
     #[test]
     fn rkm_jfet_card_matches_ngspice() {
-        if bs_ngspice::find_library().is_none() {
-            return;
-        }
+        bs_ngspice::require_ngspice!();
         let dir = std::env::temp_dir().join(format!("bs-models-jrkm-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("j.lib");

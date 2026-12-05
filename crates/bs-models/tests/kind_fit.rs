@@ -19,10 +19,7 @@ fn passes(o: &bs_models::validate::Outcome) -> bool {
 
 #[test]
 fn parts_the_benches_used_to_reject() {
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not found; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let mut w = Worker::new(vec![]);
 
     // dual op-amp with numbered pins in no conventional order: the supplies are found from the quiescent current,

@@ -4,10 +4,7 @@ use bs_engine::{analysis, export};
 #[test]
 fn a_5v_flag_exports_a_source_and_matches_ngspice() {
     // D59: without libngspice (a Linux box with no ngspice package) the comparison cannot run: a skip, not NG_DLL_MISSING
-    if bs_ngspice::find_library().is_none() {
-        eprintln!("ngspice not found; skipped");
-        return;
-    }
+    bs_ngspice::require_ngspice!();
     let json = r#"{"bsc":1,"name":"t","power":[{"net":"VCC","at":[0,0],"v":5}],"parts":[
       {"id":"R1","type":"res","pins":[[0,0],[4,0]],"p":{"r":1000}},
       {"id":"R2","type":"res","pins":[[4,0],[8,0]],"p":{"r":1000}},
