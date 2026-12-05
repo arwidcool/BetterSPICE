@@ -16,6 +16,19 @@ export function windowIdx(x: ArrayLike<number>, r: [number, number] | null): [nu
   return [i0, i1];
 }
 
+/** The time of [x0, x1] inside [a, b] where the straight line from y0 to y1 is at or above `mid`. A step that crosses the
+ *  middle counts from the crossing (counting the whole step by its first sample read a sampled sine's duty one sample per
+ *  period high). Used by traceStats and measure.ts freqDuty; twin of `high_time` in crates/bs-engine/src/measure.rs. */
+export function highTime(x0: number, x1: number, y0: number, y1: number, mid: number, a: number, b: number): number {
+  const lo = Math.max(x0, a), hi = Math.min(x1, b);
+  if (!(hi > lo)) return 0;
+  const up0 = y0 >= mid, up1 = y1 >= mid;
+  if (up0 && up1) return hi - lo;
+  if (!up0 && !up1) return 0;
+  const tc = x0 + (x1 - x0) * (mid - y0) / (y1 - y0);
+  return up0 ? Math.max(0, Math.min(hi, tc) - lo) : Math.max(0, hi - Math.max(lo, tc));
+}
+
 export interface TraceStats { min: number; max: number; avg: number; rms: number; pp: number; freq: number; duty: number }
 
 /** Statistics of v[i0..i1) sampled at times x. Average and RMS are time-weighted (trapezoids between samples: the
@@ -58,7 +71,7 @@ export function traceStats(x: ArrayLike<number>, v: ArrayLike<number>, i0 = 0, i
     for (let k = i0; k < i1; k++) {
       const y = v[k], t = Number(x[k]);
       if (!isFinite(y)) continue;
-      if (isFinite(pv) && t > rises[0] && pt < rises[rises.length - 1] && pv >= mid) hi += Math.min(t, rises[rises.length - 1]) - Math.max(pt, rises[0]);
+      if (isFinite(pv)) hi += highTime(pt, t, pv, y, mid, rises[0], rises[rises.length - 1]);
       pv = y; pt = t;
     }
     duty = span > 0 ? hi / span : NaN;

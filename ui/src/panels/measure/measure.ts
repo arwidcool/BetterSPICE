@@ -2,6 +2,7 @@
 // (the headless MCP tools and the tests there): both follow docs/USER_GUIDE.md "Measurements" and are tested on the same
 // synthetic waveforms, so a number means the same in the window and in the CLI.
 import { eng } from '../../shell/format';
+import { highTime } from '../scope/trace-stats';
 
 /** One measurement as saved in the circuit (`measurements` in the .bsc). */
 export interface MeasureDef {
@@ -274,7 +275,7 @@ export function freqDuty(x: number[], y: number[]): [number, number] {
   if (rises.length < 2) return [NaN, NaN];
   const span = rises[rises.length - 1] - rises[0];
   let hi = 0;
-  for (let k = 1; k < y.length; k++) if (x[k] > rises[0] && x[k - 1] < rises[rises.length - 1] && y[k - 1] >= mid) hi += Math.min(x[k], rises[rises.length - 1]) - Math.max(x[k - 1], rises[0]);
+  for (let k = 1; k < y.length; k++) hi += highTime(x[k - 1], x[k], y[k - 1], y[k], mid, rises[0], rises[rises.length - 1]);
   return [(rises.length - 1) / span, span > 0 ? hi / span : NaN];
 }
 

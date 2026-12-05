@@ -503,13 +503,27 @@ pub fn freq_duty(x: &[f64], y: &[f64]) -> (f64, f64) {
         return (f64::NAN, f64::NAN);
     }
     let span = rises[rises.len() - 1] - rises[0];
-    let mut hi = 0.0;
-    for k in 1..y.len() {
-        if x[k] > rises[0] && x[k - 1] < rises[rises.len() - 1] && y[k - 1] >= mid {
-            hi += x[k].min(rises[rises.len() - 1]) - x[k - 1].max(rises[0]);
+    let (r0, r1) = (rises[0], rises[rises.len() - 1]);
+    let hi: f64 = (1..y.len()).map(|k| high_time(x[k - 1], x[k], y[k - 1], y[k], mid, r0, r1)).sum();
+    ((rises.len() - 1) as f64 / span, if span > 0.0 { hi / span } else { f64::NAN })
+}
+
+/// The time of `[x0, x1]` inside `[a, b]` where the straight line from `y0` to `y1` is at or above `mid`. A step that
+/// crosses the middle counts from the crossing (counting the whole step by its first sample read a sampled sine's duty
+/// one sample per period high). Twin of `highTime` in ui/src/panels/scope/trace-stats.ts (the measurements and the scope).
+pub fn high_time(x0: f64, x1: f64, y0: f64, y1: f64, mid: f64, a: f64, b: f64) -> f64 {
+    let (lo, hi) = (x0.max(a), x1.min(b));
+    if !(hi > lo) {
+        return 0.0;
+    }
+    match (y0 >= mid, y1 >= mid) {
+        (true, true) => hi - lo,
+        (false, false) => 0.0,
+        (up0, _) => {
+            let tc = x0 + (x1 - x0) * (mid - y0) / (y1 - y0);
+            if up0 { (hi.min(tc) - lo).max(0.0) } else { (hi - lo.max(tc)).max(0.0) }
         }
     }
-    ((rises.len() - 1) as f64 / span, if span > 0.0 { hi / span } else { f64::NAN })
 }
 
 // ------------------------------------------------------------------------------------------------ AC
