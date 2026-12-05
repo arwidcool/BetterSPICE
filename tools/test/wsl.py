@@ -50,7 +50,8 @@ def sync():
     files = [f.decode() for f in files if f and os.path.exists(os.path.join(REPO, f.decode()))]
     # the copy has no .git: tools/codedocs/check.mjs reads this list (the git file list, without the built WASM package) instead of `git ls-files`
     gitlist = os.path.join(os.environ.get('TMP', '.'), 'wsl-gitfiles.txt')
-    open(gitlist, 'w', encoding='utf-8', newline='\n').write('\n'.join(dict.fromkeys(files)) + '\n')
+    tracked = subprocess.run(['git', '-C', REPO, 'ls-files', '-z'], capture_output=True).stdout.split(b'\0')  # what git ls-files gives on Windows
+    open(gitlist, 'w', encoding='utf-8', newline='\n').write('\n'.join(f.decode() for f in tracked if f) + '\n')
     pkg = 'ui/src/engine/wasm/pkg'
     for f in os.listdir(os.path.join(REPO, pkg)):
         files.append(f'{pkg}/{f}')
@@ -63,6 +64,11 @@ def sync():
     rc = p2.wait()
     with open(gitlist, 'rb') as g:
         rc = rc or subprocess.run(['wsl.exe', '-d', DISTRO, '--cd', '/root', '-e', 'bash', '-c', f'cat > {SRC}/.bs-git-files'], stdin=g).returncode
+    # the README check also needs the public mirror's rules (BS_MIRROR_RULES or git config bspice.mirrorRules); the copy has no git config
+    rules = os.environ.get('BS_MIRROR_RULES') or subprocess.run(['git', '-C', REPO, 'config', '--get', 'bspice.mirrorRules'], capture_output=True, text=True).stdout.strip()
+    if rc == 0 and rules and os.path.isfile(os.path.join(rules, 'public-exclude.txt')):
+        with open(os.path.join(rules, 'public-exclude.txt'), 'rb') as g:
+            rc = subprocess.run(['wsl.exe', '-d', DISTRO, '--cd', '/root', '-e', 'bash', '-c', f'mkdir -p {SRC}/.bs-mirror-rules && cat > {SRC}/.bs-mirror-rules/public-exclude.txt'], stdin=g).returncode
     return rc
 
 
@@ -84,7 +90,7 @@ def main():
         return wsl(['bash', '-lc', f'export PATH={PATHADD}:$PATH; cd {SRC} && export CARGO_BUILD_JOBS={JOBS} CARGO_TARGET_DIR=/root/target && cargo test --profile quick --workspace --exclude betterspice --lib --bins --tests --no-fail-fast -- --nocapture 2>&1']).returncode
     if cmd == 'ui':
         tests = ' '.join(shlex.quote(t) for t in sys.argv[2:]) or 'tests/*.test.mjs'
-        return wsl(['bash', '-lc', f'export PATH={PATHADD}:$PATH; cd {SRC}/ui && ([ -d node_modules ] || cp -a /root/src/ui/node_modules . 2>/dev/null || cp -a /root/bs/ui/node_modules . 2>/dev/null || npm ci --no-audit --no-fund >/tmp/npm.log 2>&1 || {{ tail -20 /tmp/npm.log; exit 3; }}) && '
+        return wsl(['bash', '-lc', f'export PATH={PATHADD}:$PATH BS_MIRROR_RULES={SRC}/.bs-mirror-rules; cd {SRC}/ui && ([ -d node_modules ] || cp -a /root/src/ui/node_modules . 2>/dev/null || cp -a /root/bs/ui/node_modules . 2>/dev/null || npm ci --no-audit --no-fund >/tmp/npm.log 2>&1 || {{ tail -20 /tmp/npm.log; exit 3; }}) && '
                     f'BSPICE_BIN= node --test --test-concurrency=4 {tests} 2>&1']).returncode
     print('usage: wsl.py setup | cargo | ui | destroy')
     return 2
