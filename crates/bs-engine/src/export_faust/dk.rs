@@ -27,6 +27,11 @@
 //! are evaluated where they are): the program starts at the operating point, with no start-up transient, its inputs are
 //! the source voltages less their DC value, and its outputs have their DC value removed. The matrices depend on T, so
 //! the program holds one set per sample rate and picks the nearest at init.
+//!
+//! The live controls (phase 3) are resistances: each pot is two branches `v = R i` with R from its taper, a resistor
+//! with a slider one. Moving them changes the system matrix by a rank-r update, so by the Woodbury identity every matrix
+//! is `X + K S L` with `S = dR (I - W dR)^-1` ([`Wb`]); the program computes S and the entries it reaches from the
+//! sliders, at control rate, and [`DkModel::mats_at`] does the same arithmetic in Rust.
 
 use crate::analysis::SimOptions;
 use crate::circuit::Circuit;
@@ -775,6 +780,34 @@ fn matmul(a: &Mat, b: &Mat) -> Mat {
     c
 }
 
+/// A complex linear system, by Gaussian elimination with partial pivoting.
+fn csolve(mut a: Vec<Vec<crate::num::C64>>, mut b: Vec<crate::num::C64>) -> Vec<crate::num::C64> {
+    let n = b.len();
+    for c in 0..n {
+        let p = (c..n).max_by(|&i, &j| a[i][c].norm().total_cmp(&a[j][c].norm())).unwrap_or(c);
+        a.swap(c, p);
+        b.swap(c, p);
+        for r in c + 1..n {
+            let f = a[r][c] / a[c][c];
+            for j in c..n {
+                let t = a[c][j];
+                a[r][j] -= f * t;
+            }
+            let t = b[c];
+            b[r] -= f * t;
+        }
+    }
+    let mut x = b.clone();
+    for r in (0..n).rev() {
+        let mut s = b[r];
+        for c in r + 1..n {
+            s -= a[r][c] * x[c];
+        }
+        x[r] = s / a[r][r];
+    }
+    x
+}
+
 fn matvec(a: &Mat, x: &[f64]) -> Vec<f64> {
     a.iter().map(|r| r.iter().zip(x).map(|(p, q)| p * q).sum()).collect()
 }
@@ -796,6 +829,48 @@ pub struct DkMats {
     pub k: Mat,
     /// v = D x + E u + c0 + F q
     pub c0: Vec<f64>,
+    /// constant terms of x' and y: 0 at the controls' values in the file, set by [`DkModel::mats_at`] elsewhere
+    pub a0: Vec<f64>,
+    pub g0: Vec<f64>,
+    /// the Woodbury factors of the live controls, when there are some
+    pub wb: Option<Wb>,
+}
+
+/// The Woodbury factors of one sample rate. With dR the variable resistances less their value in the file and
+/// S = dR (I - W dR)^-1 (r x r), the matrices at other control values are A + Kx S Lx, B + Kx S Lu, C + Kx S Lq,
+/// D + Kv S Lx, E + Kv S Lu, F + Kv S Lq, G + Ky S Lx, H + Ky S Lu, K + Ky S Lq, and the constants c0 + Kv S l0,
+/// a0 = Kx S i_op, g0 = Ky S i_op (i_op: the currents of the variable resistors at the operating point).
+#[derive(Clone, Debug)]
+pub struct Wb {
+    /// the variable resistors' rows and columns of M^-1 (M = G + 2C/T with the resistors at their value in the file)
+    pub w: Mat,
+    /// R, Pv and Po times their columns of M^-1
+    pub kx: Mat,
+    pub kv: Mat,
+    pub ky: Mat,
+    /// their rows of M^-1 [4/T L | Bu | N]
+    pub lx: Mat,
+    pub lu: Mat,
+    pub lq: Mat,
+    /// i_op - Lq q_op
+    pub l0: Vec<f64>,
+}
+
+/// A resistance a live control sets (two per pot, four per dual pot, one per resistor with a slider): a branch of
+/// the network with v = R i, so a change of R is a rank-one change of the system matrix.
+#[derive(Clone, Debug)]
+pub struct VarRes {
+    pub part: String,
+    /// index into [`DkModel::controls`]
+    pub control: usize,
+    /// R less its value in the file, an expression of the control values `V(i)`
+    pub dr: E,
+    /// R at the control's value in the file (Ω)
+    pub r0: f64,
+    /// the nodes it joins and its branch unknown
+    a: usize,
+    b: usize,
+    branch: usize,
 }
 
 /// One port part as the model lists it.
@@ -841,6 +916,14 @@ pub struct DkModel {
     pub fixed_caps: Vec<String>,
     /// nodes only ports touch, held by gmin to ground
     pub gmin_nodes: Vec<String>,
+    /// the live controls, sliders of the program
+    pub controls: Vec<super::Control>,
+    /// the resistances they set
+    pub vres: Vec<VarRes>,
+    /// S = dR (I - W dR)^-1, row by row, in V(a) = dR_a and V(r + a r + b) = W_ab
+    pub s: Vec<E>,
+    /// currents of the variable resistors at the operating point
+    pub i_op: Vec<f64>,
 }
 
 fn bad(m: impl Into<String>, fix: impl Into<String>) -> Vec<Diag> {
@@ -848,7 +931,7 @@ fn bad(m: impl Into<String>, fix: impl Into<String>) -> Vec<Diag> {
 }
 
 /// Build the DK model of `c` from inputs to outputs (already checked by the caller), at the sample rates `srs`.
-pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], iters: usize) -> Result<DkModel, Vec<Diag>> {
+pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], iters: usize, controls: &[super::Control]) -> Result<DkModel, Vec<Diag>> {
     let so = SimOptions::for_circuit(c);
     let mut eng = crate::analysis::engine_for(c, &so)?;
     eng.op().map_err(|d| vec![d])?;
@@ -868,6 +951,19 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
         }
     }
     let devs = merge_diodes(devs);
+    // the resistances of the live controls: a branch each, at their value in the file
+    let mut vres = Vec::new();
+    let mut is_var = vec![false; c.parts.len()];
+    let cvals: Vec<f64> = controls.iter().map(|ct| ct.value).collect();
+    for (ci, ct) in controls.iter().enumerate() {
+        let pi = c.part_index(&ct.part).ok_or_else(|| bad(format!("There is no part {} in the circuit.", ct.part), "Name a control by its part id."))?;
+        is_var[pi] = true;
+        for (a, b, e) in var_resistors(&c.parts[pi], var(ci)) {
+            let r0 = eval(&e, &cvals);
+            vres.push(VarRes { part: ct.part.clone(), control: ci, dr: sub(e, k(r0)), r0, a, b, branch });
+            branch += 1;
+        }
+    }
     let nt = branch - 1;
     let mut x_op = x_eng.clone();
     x_op.resize(nt + 1, 0.0);
@@ -892,7 +988,7 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
     let mut cm = zeros(nt + 1, nt + 1);
     let mut linearized = Vec::new();
     for (i, p) in c.parts.iter().enumerate() {
-        if is_port[i] {
+        if is_port[i] || is_var[i] {
             continue;
         }
         if !crate::devices::part_is_linear(p) && !matches!(p.kind.as_str(), "probe" | "label") && !super::LINEAR_EXT.contains(&p.kind.as_str()) {
@@ -910,6 +1006,17 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
             gm[r][col] += v;
         }
     }
+    // a variable resistor: its current leaves a and enters b, and V(a) - V(b) - R i = 0
+    for v in &vres {
+        for (node, s) in [(v.a, 1.0), (v.b, -1.0)] {
+            if node != 0 {
+                gm[node][v.branch] += s;
+                gm[v.branch][node] += s;
+            }
+        }
+        gm[v.branch][v.branch] -= v.r0;
+    }
+    let i_op: Vec<f64> = vres.iter().map(|v| (x_op[v.a] - x_op[v.b]) / v.r0).collect();
     for &(a, b, cv) in &caps {
         if cv != 0.0 {
             for (r, col, s) in [(a, a, 1.0), (b, b, 1.0), (a, b, -1.0), (b, a, -1.0)] {
@@ -1083,8 +1190,34 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
         let (g, h, kk) = split(&matmul(&po, &z));
         let fq = matvec(&f, &q_op);
         let c0 = (0..nv).map(|i| v_op[i] - fq[i]).collect();
-        sets.push(DkMats { sr, a, b, c: cq, d, e, f, g, h, k: kk, c0 });
+        let wb = if vres.is_empty() {
+            None
+        } else {
+            // M^-1 F: the columns of the variable resistors' branches
+            let nr = vres.len();
+            let cols: Vec<Vec<f64>> = vres
+                .iter()
+                .map(|v| {
+                    let mut e = vec![0.0; nt];
+                    e[v.branch - 1] = 1.0;
+                    lu_solve(&m, &perm, &e)
+                })
+                .collect();
+            let mf: Mat = (0..nt).map(|i| (0..nr).map(|a| cols[a][i]).collect()).collect();
+            let w: Mat = (0..nr).map(|a| (0..nr).map(|b| cols[b][vres[a].branch - 1]).collect()).collect();
+            let rows: Mat = vres.iter().map(|v| z[v.branch - 1].clone()).collect();
+            let (lx, lu, lq) = split(&rows);
+            let l0 = (0..nr).map(|a| i_op[a] - dot(&lq[a], &q_op)).collect();
+            Some(Wb { w, kx: matmul(&r, &mf), kv: matmul(&pv, &mf), ky: matmul(&po, &mf), lx, lu, lq, l0 })
+        };
+        sets.push(DkMats { sr, a, b, c: cq, d, e, f, g, h, k: kk, c0, a0: vec![0.0; nx], g0: vec![0.0; ny], wb });
     }
+    // S, with the W entries that are the same at every rate as constants
+    let nr = vres.len();
+    let s = s_exprs(nr, &|a, b| {
+        let w0 = sets[0].wb.as_ref().map_or(0.0, |w| w.w[a][b]);
+        sets.iter().all(|st| st.wb.as_ref().is_some_and(|w| w.w[a][b] == w0)).then_some(w0)
+    });
     Ok(DkModel {
         gmin_nodes,
         inputs: inputs.to_vec(),
@@ -1106,7 +1239,74 @@ pub fn build(c: &Circuit, inputs: &[String], outputs: &[String], srs: &[f64], it
         linearized,
         ignored,
         fixed_caps,
+        controls: controls.to_vec(),
+        vres,
+        s,
+        i_op,
     })
+}
+
+/// The resistances a live control sets, as (node a, node b, R): expressions of the control's value `x`, the same as the
+/// engine's (`devices::passive::pot_split`, `devices::ext::analog::Resistors`, `devices::passive::Res`).
+fn var_resistors(p: &crate::circuit::Part, x: E) -> Vec<(usize, usize, E)> {
+    // (10^(2 x) - 1) / 99
+    let log = |x: E| div(sub(exp(mul(k(2.0 * std::f64::consts::LN_10), x)), k(1.0)), k(99.0));
+    let n = &p.nets;
+    match p.kind.as_str() {
+        "pot" => {
+            let r = p.num("r", 1e4);
+            let r_end = p.num("r_end", 0.005 * r).max(0.0);
+            let f = match p.variant.as_deref() {
+                Some("log") => log(x),
+                Some("rlog") => sub(k(1.0), log(sub(k(1.0), x))),
+                _ => x,
+            };
+            vec![(n[0], n[2], max(add(mul(k(r), f.clone()), k(r_end)), k(1e-3))), (n[2], n[1], max(add(mul(k(r), sub(k(1.0), f)), k(r_end)), k(1e-3)))]
+        }
+        "pot_dual" => {
+            let r = p.num("r", 10e3);
+            let r_end = p.num("r_end", 0.005 * r);
+            let f = if p.variant.as_deref() == Some("log") { log(x) } else { x };
+            let ra = add(mul(k(r), f.clone()), k(r_end));
+            let rb = add(mul(k(r), sub(k(1.0), f)), k(r_end));
+            vec![(n[0], n[2], ra.clone()), (n[2], n[1], rb.clone()), (n[3], n[5], ra), (n[5], n[4], rb)]
+        }
+        "res" => vec![(n[0], n[1], max(x, k(1e-9)))],
+        _ => Vec::new(),
+    }
+}
+
+/// S = dR (I - W dR)^-1 by Gauss-Jordan elimination without pivoting, in V(a) = dR_a and V(r + a r + b) = W_ab (`wc`
+/// gives the W entries that are constants). A pivot is the determinant of the circuit with some of the resistors moved
+/// over its determinant with them at their value in the file, so none is 0 while every setting of the controls has a
+/// solution.
+fn s_exprs(r: usize, wc: &dyn Fn(usize, usize) -> Option<f64>) -> Vec<E> {
+    let w = |a: usize, b: usize| wc(a, b).map(k).unwrap_or_else(|| var(r + a * r + b));
+    let id = |a: usize, b: usize| k(if a == b { 1.0 } else { 0.0 });
+    let mut m: Vec<Vec<E>> = (0..r).map(|a| (0..r).map(|b| sub(id(a, b), mul(w(a, b), var(b)))).collect()).collect();
+    let mut inv: Vec<Vec<E>> = (0..r).map(|a| (0..r).map(|b| id(a, b)).collect()).collect();
+    for c in 0..r {
+        let p = m[c][c].clone();
+        for j in c + 1..r {
+            m[c][j] = div(m[c][j].clone(), p.clone());
+        }
+        for j in 0..r {
+            inv[c][j] = div(inv[c][j].clone(), p.clone());
+        }
+        for row in 0..r {
+            let f = m[row][c].clone();
+            if row == c || cval(&f) == Some(0.0) {
+                continue;
+            }
+            for j in c + 1..r {
+                m[row][j] = sub(m[row][j].clone(), mul(f.clone(), m[c][j].clone()));
+            }
+            for j in 0..r {
+                inv[row][j] = sub(inv[row][j].clone(), mul(f.clone(), inv[c][j].clone()));
+            }
+        }
+    }
+    (0..r * r).map(|i| mul(var(i / r), inv[i / r][i % r].clone())).collect()
 }
 
 /// The test input [`choose_iters`] runs: each input source's own waveform over the circuit's simulation time (at
@@ -1198,7 +1398,75 @@ impl DkModel {
     /// The program run in Rust on the matrices of `set`: `u[j][n]` the input deviations, returns `y[o][n]` the output
     /// deviations. Same iterations, same step limit, same elimination as the Faust program.
     pub fn run(&self, set: usize, u: &[Vec<f64>]) -> Vec<Vec<f64>> {
-        let m = &self.sets[set];
+        self.run_mats(&self.sets[set], u)
+    }
+
+    /// [`DkModel::run`] with the live controls at `theta` (one value per control, in [`DkModel::controls`] order).
+    pub fn run_at(&self, set: usize, theta: &[f64], u: &[Vec<f64>]) -> Vec<Vec<f64>> {
+        self.run_mats(&self.mats_at(set, theta), u)
+    }
+
+    /// The matrices of `set` with the live controls at `theta`, computed as the program computes them at control rate.
+    pub fn mats_at(&self, set: usize, theta: &[f64]) -> DkMats {
+        let m0 = &self.sets[set];
+        let Some(wb) = &m0.wb else { return m0.clone() };
+        let r = self.vres.len();
+        let mut vals: Vec<f64> = self.vres.iter().map(|v| eval(&v.dr, theta)).collect();
+        vals.extend(wb.w.iter().flatten());
+        let s: Mat = (0..r).map(|a| (0..r).map(|b| eval(&self.s[a * r + b], &vals)).collect()).collect();
+        // S L, then X + K (S L), summed in the program's order
+        let sl = |l: &Mat| -> Mat { (0..r).map(|a| (0..l[0].len()).map(|j| (0..r).fold(0.0, |acc, b| acc + s[a][b] * l[b][j])).collect()).collect() };
+        let sv = |l: &[f64]| -> Vec<f64> { (0..r).map(|a| (0..r).fold(0.0, |acc, b| acc + s[a][b] * l[b])).collect() };
+        let upd = |x: &Mat, kk: &Mat, y: &Mat| -> Mat { x.iter().enumerate().map(|(i, row)| row.iter().enumerate().map(|(j, &x0)| (0..r).fold(x0, |acc, a| acc + kk[i][a] * y[a][j])).collect()).collect() };
+        let updv = |x: &[f64], kk: &Mat, y: &[f64]| -> Vec<f64> { x.iter().enumerate().map(|(i, &x0)| (0..r).fold(x0, |acc, a| acc + kk[i][a] * y[a])).collect() };
+        let (sx, su, sq) = (sl(&wb.lx), sl(&wb.lu), sl(&wb.lq));
+        let (s0, si) = (sv(&wb.l0), sv(&self.i_op));
+        DkMats {
+            sr: m0.sr,
+            a: upd(&m0.a, &wb.kx, &sx),
+            b: upd(&m0.b, &wb.kx, &su),
+            c: upd(&m0.c, &wb.kx, &sq),
+            d: upd(&m0.d, &wb.kv, &sx),
+            e: upd(&m0.e, &wb.kv, &su),
+            f: upd(&m0.f, &wb.kv, &sq),
+            g: upd(&m0.g, &wb.ky, &sx),
+            h: upd(&m0.h, &wb.ky, &su),
+            k: upd(&m0.k, &wb.ky, &sq),
+            c0: updv(&m0.c0, &wb.kv, &s0),
+            a0: updv(&m0.a0, &wb.kx, &si),
+            g0: updv(&m0.g0, &wb.ky, &si),
+            wb: m0.wb.clone(),
+        }
+    }
+
+    /// The response of a model without ports (nq = 0) from each input to each output, `[output][input]`, at the analog
+    /// frequency `f` (Hz): the trapezoidal rule is the bilinear transform, so z = (1 + s T/2) / (1 - s T/2) with
+    /// s = j 2π f, and the result is the circuit's AC response wherever the model is exact. None when there are ports.
+    pub fn response(&self, m: &DkMats, f: f64) -> Option<Vec<Vec<crate::num::C64>>> {
+        use crate::num::C64;
+        if self.nq > 0 {
+            return None;
+        }
+        let nx = self.nx;
+        let wt = std::f64::consts::PI * f / m.sr;
+        let z = C64::new(1.0, wt) / C64::new(1.0, -wt);
+        let mut out = vec![vec![C64::new(0.0, 0.0); self.inputs.len()]; self.outputs.len()];
+        for j in 0..self.inputs.len() {
+            let a: Vec<Vec<C64>> = (0..nx).map(|i| (0..nx).map(|c| C64::new(if i == c { 1.0 } else { 0.0 }, 0.0) * z - C64::new(m.a[i][c], 0.0)).collect()).collect();
+            let b: Vec<C64> = (0..nx).map(|i| C64::new(m.b[i][j], 0.0)).collect();
+            let x = csolve(a, b);
+            for (o, row) in out.iter_mut().enumerate() {
+                let mut y = C64::new(m.h[o][j], 0.0);
+                for i in 0..nx {
+                    y += C64::new(m.g[o][i], 0.0) * x[i];
+                }
+                row[j] = y;
+            }
+        }
+        Some(out)
+    }
+
+    fn run_mats(&self, m: &DkMats, u: &[Vec<f64>]) -> Vec<Vec<f64>> {
         let len = u.first().map_or(0, |x| x.len());
         let (nx, nv, nq) = (self.nx, self.nv, self.nq);
         let mut x = vec![0.0; nx];
@@ -1218,9 +1486,9 @@ impl DkModel {
             }
             let qt: Vec<f64> = (0..nq).map(|a| ql.get(a).copied().unwrap_or(0.0) - self.q_op[a]).collect();
             for o in 0..y.len() {
-                y[o][n] = dot(&m.g[o], &x) + dot(&m.h[o], &un) + dot(&m.k[o], &qt);
+                y[o][n] = dot(&m.g[o], &x) + dot(&m.h[o], &un) + dot(&m.k[o], &qt) + m.g0[o];
             }
-            let xn: Vec<f64> = (0..nx).map(|i| dot(&m.a[i], &x) + dot(&m.b[i], &un) + dot(&m.c[i], &qt)).collect();
+            let xn: Vec<f64> = (0..nx).map(|i| dot(&m.a[i], &x) + dot(&m.b[i], &un) + dot(&m.c[i], &qt) + m.a0[i]).collect();
             x = xn;
         }
         y
@@ -1331,12 +1599,14 @@ impl DkModel {
                 out
             }
         };
-        // one row: blocks of (matrix getter, variable names)
+        let live = self.live_entries();
+        // one row: blocks of (matrix getter, variable names, matrix letter); a live entry or constant is a name defined
+        // at control rate
         type Get<'a> = Box<dyn Fn(&DkMats, usize, usize) -> f64 + 'a>;
-        let row = |blocks: &[(&Get, &[String])], i: usize, constant: Option<&dyn Fn(&DkMats) -> f64>| -> String {
+        let row = |blocks: &[(&Get, &[String], char)], i: usize, constant: Option<&dyn Fn(&DkMats) -> f64>, lc: Option<String>| -> String {
             let mut rowmax = 0.0f64;
             for s in &self.sets {
-                for (g, names) in blocks {
+                for (g, names, _) in blocks {
                     for j in 0..names.len() {
                         rowmax = rowmax.max(g(s, i, j).abs());
                     }
@@ -1344,14 +1614,18 @@ impl DkModel {
             }
             let thr = rowmax * 1e-14;
             let mut terms = Vec::new();
-            for (g, names) in blocks {
+            for (g, names, letter) in blocks {
                 for (j, nm) in names.iter().enumerate() {
-                    if let Some((neg, cf, one)) = coef(&|s: &DkMats| g(s, i, j), thr) {
+                    if live.contains(&(*letter, i, j)) {
+                        terms.push((false, format!("{letter}{i}_{j}"), false, nm.clone()));
+                    } else if let Some((neg, cf, one)) = coef(&|s: &DkMats| g(s, i, j), thr) {
                         terms.push((neg, cf, one, nm.clone()));
                     }
                 }
             }
-            if let Some((neg, cf, one)) = constant.and_then(|f| coef(f, 0.0)) {
+            if let Some(n) = lc {
+                terms.push((false, n, false, String::new()));
+            } else if let Some((neg, cf, one)) = constant.and_then(|f| coef(f, 0.0)) {
                 terms.push((neg, cf, one, String::new()));
             }
             sum(terms)
@@ -1369,6 +1643,106 @@ impl DkModel {
         let gg: Get = Box::new(|s: &DkMats, i, j| s.g[i][j]);
         let gh: Get = Box::new(|s: &DkMats, i, j| s.h[i][j]);
         let gk: Get = Box::new(|s: &DkMats, i, j| s.k[i][j]);
+
+        let nr = self.vres.len();
+        if nr > 0 {
+            let wb = |s: &DkMats| s.wb.clone().expect("Woodbury factors in every set");
+            let _ = writeln!(t, "// live controls (sliders); their default is the value in the circuit file");
+            for (ci, ct) in self.controls.iter().enumerate() {
+                let (step, meta) = if ct.key == "pos" { (0.001, String::new()) } else { ((ct.max - ct.min) / 1000.0, format!(" [unit:ohm]{}", if ct.log && ct.min > 0.0 { " [scale:log]" } else { "" })) };
+                let _ = writeln!(t, "ctl{ci} = hslider(\"{}{meta}\", {}, {}, {}, {});", super::quoted(&ct.part), super::fnum(ct.value), super::fnum(ct.min), super::fnum(ct.max), super::fnum(step));
+            }
+            let _ = writeln!(t);
+            let _ = writeln!(t, "// the resistances they set, less their value in the file (ohms)");
+            let ctls: Vec<String> = (0..self.controls.len()).map(|i| format!("ctl{i}")).collect();
+            for (a, v) in self.vres.iter().enumerate() {
+                let (defs, outs) = faust_scope(std::slice::from_ref(&v.dr), &ctls);
+                write_fn(&mut t, &format!("dr{a}"), &defs, &outs);
+            }
+            let _ = writeln!(t);
+            let _ = writeln!(t, "// Woodbury update at control rate: S = dR (I - W dR)^-1, then each live matrix entry X + K S L");
+            for a in 0..nr {
+                for b in 0..nr {
+                    let txt = coef(&|s: &DkMats| wb(s).w[a][b], 0.0).map_or("0.0".to_string(), |(neg, cf, _)| if neg { format!("(0.0 - {cf})") } else { cf });
+                    let _ = writeln!(t, "wb{a}_{b} = {txt};");
+                }
+            }
+            let mut names: Vec<String> = (0..nr).map(|a| format!("dr{a}")).collect();
+            names.extend((0..nr * nr).map(|i| format!("wb{}_{}", i / nr, i % nr)));
+            let (defs, outs) = faust_scope(&self.s, &names);
+            write_fn(&mut t, "smat", &defs, &outs);
+            for i in 0..nr * nr {
+                let _ = writeln!(t, "s{}_{} = smat : ba.selector({i}, {});", i / nr, i % nr, nr * nr);
+            }
+            // S L: one name per row of S and column of L that a live entry uses
+            type LGet = Box<dyn Fn(&Wb, usize, usize) -> f64>;
+            let groups: [(&str, usize, LGet, &str); 3] = [
+                ("lx", nx, Box::new(|w: &Wb, b: usize, j: usize| w.lx[b][j]), "ADG"),
+                ("lu", nu, Box::new(|w: &Wb, b: usize, j: usize| w.lu[b][j]), "BEH"),
+                ("lq", nq, Box::new(|w: &Wb, b: usize, j: usize| w.lq[b][j]), "CFK"),
+            ];
+            for (name, n, get, letters) in &groups {
+                for j in 0..*n {
+                    if !live.iter().any(|&(l, _, jj)| jj == j && letters.contains(l)) {
+                        continue;
+                    }
+                    for a in 0..nr {
+                        let terms: Vec<(bool, String, bool, String)> = (0..nr).filter_map(|b| coef(&|s: &DkMats| get(&wb(s), b, j), 0.0).map(|(neg, cf, one)| (neg, cf, one, format!("s{a}_{b}")))).collect();
+                        let _ = writeln!(t, "{name}{a}_{j} = {};", sum(terms));
+                    }
+                }
+            }
+            // S l0 (port voltages) and S i_op (states and outputs)
+            for (name, letters) in [("lo", "p"), ("li", "xy")] {
+                if !live.iter().any(|&(l, _, _)| letters.contains(l)) {
+                    continue;
+                }
+                for a in 0..nr {
+                    let terms: Vec<(bool, String, bool, String)> = (0..nr)
+                        .filter_map(|b| {
+                            let c = if name == "lo" { coef(&|s: &DkMats| wb(s).l0[b], 0.0) } else { coef(&|_: &DkMats| self.i_op[b], 0.0) };
+                            c.map(|(neg, cf, one)| (neg, cf, one, format!("s{a}_{b}")))
+                        })
+                        .collect();
+                    let _ = writeln!(t, "{name}{a} = {};", sum(terms));
+                }
+            }
+            // the live entries
+            let mut entries: Vec<&(char, usize, usize)> = live.iter().collect();
+            entries.sort();
+            for &&(letter, i, j) in &entries {
+                type Pick = (Box<dyn Fn(&DkMats) -> f64>, Box<dyn Fn(&Wb, usize) -> f64>, String);
+                let (x0, kk, lname): Pick = match letter {
+                    'A' => (Box::new(move |s: &DkMats| s.a[i][j]), Box::new(move |w: &Wb, a: usize| w.kx[i][a]), "lx".into()),
+                    'B' => (Box::new(move |s: &DkMats| s.b[i][j]), Box::new(move |w: &Wb, a: usize| w.kx[i][a]), "lu".into()),
+                    'C' => (Box::new(move |s: &DkMats| s.c[i][j]), Box::new(move |w: &Wb, a: usize| w.kx[i][a]), "lq".into()),
+                    'D' => (Box::new(move |s: &DkMats| s.d[i][j]), Box::new(move |w: &Wb, a: usize| w.kv[i][a]), "lx".into()),
+                    'E' => (Box::new(move |s: &DkMats| s.e[i][j]), Box::new(move |w: &Wb, a: usize| w.kv[i][a]), "lu".into()),
+                    'F' => (Box::new(move |s: &DkMats| s.f[i][j]), Box::new(move |w: &Wb, a: usize| w.kv[i][a]), "lq".into()),
+                    'G' => (Box::new(move |s: &DkMats| s.g[i][j]), Box::new(move |w: &Wb, a: usize| w.ky[i][a]), "lx".into()),
+                    'H' => (Box::new(move |s: &DkMats| s.h[i][j]), Box::new(move |w: &Wb, a: usize| w.ky[i][a]), "lu".into()),
+                    'K' => (Box::new(move |s: &DkMats| s.k[i][j]), Box::new(move |w: &Wb, a: usize| w.ky[i][a]), "lq".into()),
+                    // constants: x' (Kx S i_op), p (c0 + Kv S l0), y (Ky S i_op)
+                    'x' => (Box::new(|_: &DkMats| 0.0), Box::new(move |w: &Wb, a: usize| w.kx[i][a]), "li".into()),
+                    'p' => (Box::new(move |s: &DkMats| s.c0[i]), Box::new(move |w: &Wb, a: usize| w.kv[i][a]), "lo".into()),
+                    _ => (Box::new(|_: &DkMats| 0.0), Box::new(move |w: &Wb, a: usize| w.ky[i][a]), "li".into()),
+                };
+                let mut terms = Vec::new();
+                if let Some((neg, cf, one)) = coef(&|s: &DkMats| x0(s), 0.0) {
+                    terms.push((neg, cf, one, String::new()));
+                }
+                let constant = letter.is_lowercase();
+                for a in 0..nr {
+                    if let Some((neg, cf, one)) = coef(&|s: &DkMats| kk(&wb(s), a), 0.0) {
+                        terms.push((neg, cf, one, if constant { format!("{lname}{a}") } else { format!("{lname}{a}_{j}") }));
+                    }
+                }
+                let name = if constant { format!("{letter}c{i}") } else { format!("{letter}{i}_{j}") };
+                let _ = writeln!(t, "{name} = {};", sum(terms));
+            }
+            let _ = writeln!(t);
+        }
+        let lc = |letter: char, i: usize| live.contains(&(letter, i, usize::MAX)).then(|| format!("{letter}c{i}"));
 
         if nv > 0 {
             let _ = writeln!(t, "// port currents q(v) and their Jacobian dq/dv");
@@ -1418,7 +1792,7 @@ impl DkModel {
         if nv > 0 {
             for i in 0..nv {
                 let c0 = |s: &DkMats| s.c0[i];
-                let _ = writeln!(t, "    p{i} = {};", row(&[(&gd, &xs), (&ge, &us)], i, Some(&c0)));
+                let _ = writeln!(t, "    p{i} = {};", row(&[(&gd, &xs, 'D'), (&ge, &us, 'E')], i, Some(&c0), lc('p', i)));
             }
             // Newton on the absolute port voltages
             let upd: Vec<String> = (0..nv)
@@ -1456,7 +1830,9 @@ impl DkModel {
             for i in 0..nv {
                 // g = v - p - F q(v), J = 1 - F dq/dv
                 let fterms = |f: &dyn Fn(usize) -> String| -> Vec<(bool, String, bool, String)> {
-                    (0..nq).filter_map(|a| coef(&|s: &DkMats| s.f[i][a], 0.0).map(|(neg, c, one)| (!neg, c, one, f(a)))).collect()
+                    (0..nq)
+                        .filter_map(|a| if live.contains(&('F', i, a)) { Some((true, format!("F{i}_{a}"), false, f(a))) } else { coef(&|s: &DkMats| s.f[i][a], 0.0).map(|(neg, c, one)| (!neg, c, one, f(a))) })
+                        .collect()
                 };
                 let mut g = vec![(false, String::new(), true, format!("v{i}")), (true, String::new(), true, format!("p{i}"))];
                 g.extend(fterms(&|a| format!("f{a}")));
@@ -1500,10 +1876,10 @@ impl DkModel {
             }
         }
         for i in 0..nx {
-            let _ = writeln!(t, "    xn{i} = {};", row(&[(&ga, &xs), (&gb, &us), (&gc, &qs)], i, None));
+            let _ = writeln!(t, "    xn{i} = {};", row(&[(&ga, &xs, 'A'), (&gb, &us, 'B'), (&gc, &qs, 'C')], i, None, lc('x', i)));
         }
         for o in 0..ny {
-            let _ = writeln!(t, "    y{o} = {};", row(&[(&gg, &xs), (&gh, &us), (&gk, &qs)], o, None));
+            let _ = writeln!(t, "    y{o} = {};", row(&[(&gg, &xs, 'G'), (&gh, &us, 'H'), (&gk, &qs, 'K')], o, None, lc('y', o)));
         }
         let _ = writeln!(t, "}};");
         let _ = writeln!(t);
@@ -1514,6 +1890,46 @@ impl DkModel {
             let _ = writeln!(t, "process = dk ~ si.bus({nfb}) : si.block({nfb}), si.bus({ny});");
         }
         t
+    }
+}
+
+impl DkModel {
+    /// The matrix entries and constants the live controls change, as (letter, row, column): the column is `usize::MAX`
+    /// for the constants `x` (of x'), `p` (of the port voltages) and `y` (of the outputs). An entry is live when its row
+    /// of K and its column of L both have an entry above 1e-14 of the largest.
+    fn live_entries(&self) -> std::collections::HashSet<(char, usize, usize)> {
+        let mut out = std::collections::HashSet::new();
+        let wbs: Vec<&Wb> = self.sets.iter().filter_map(|s| s.wb.as_ref()).collect();
+        if wbs.is_empty() {
+            return out;
+        }
+        let nr = self.vres.len();
+        let big = |get: &dyn Fn(&Wb) -> &Mat| wbs.iter().flat_map(|w| get(w).iter().flatten()).fold(0.0f64, |m, x| m.max(x.abs())) * 1e-14;
+        let rows = |get: &dyn Fn(&Wb) -> &Mat| -> Vec<bool> {
+            let thr = big(get);
+            (0..get(wbs[0]).len()).map(|i| wbs.iter().any(|w| get(w)[i].iter().any(|x| x.abs() > thr))).collect()
+        };
+        let cols = |get: &dyn Fn(&Wb) -> &Mat, n: usize| -> Vec<bool> {
+            let thr = big(get);
+            (0..n).map(|j| wbs.iter().any(|w| (0..nr).any(|b| get(w)[b][j].abs() > thr))).collect()
+        };
+        let (kx, kv, ky) = (rows(&|w| &w.kx), rows(&|w| &w.kv), rows(&|w| &w.ky));
+        let (lx, lu, lq) = (cols(&|w| &w.lx, self.nx), cols(&|w| &w.lu, self.inputs.len()), cols(&|w| &w.lq, self.nq));
+        for (letter, kr, lc) in [('A', &kx, &lx), ('B', &kx, &lu), ('C', &kx, &lq), ('D', &kv, &lx), ('E', &kv, &lu), ('F', &kv, &lq), ('G', &ky, &lx), ('H', &ky, &lu), ('K', &ky, &lq)] {
+            for i in (0..kr.len()).filter(|&i| kr[i]) {
+                for j in (0..lc.len()).filter(|&j| lc[j]) {
+                    out.insert((letter, i, j));
+                }
+            }
+        }
+        let io = self.i_op.iter().any(|x| *x != 0.0);
+        let l0 = wbs.iter().any(|w| w.l0.iter().any(|x| *x != 0.0));
+        for (letter, kr, on) in [('x', &kx, io), ('p', &kv, l0), ('y', &ky, io)] {
+            for i in (0..kr.len()).filter(|&i| kr[i] && on) {
+                out.insert((letter, i, usize::MAX));
+            }
+        }
+        out
     }
 }
 

@@ -16,7 +16,7 @@
 | `engine.rs` | The MNA core: unknowns, Newton iteration, the operating point (gmin and source stepping) and the adaptive transient with LTE control, breakpoints and event location. |
 | `export.rs` | ngspice netlist export (`to_spice`) with every parameter written explicitly, used by verification. |
 | `export_faust.rs` | Faust export of an audio circuit (`to_faust`, `bspice export-faust`): the inputs, outputs and controls it takes, the choice of method, and the `sos` method (the small-signal transfer from each input to each output as second-order sections), contract in `docs/FAUST_EXPORT.md`. |
-| `export_faust/` | The `dk` method of the Faust export (the circuit with its distortion) and `bspice verify-faust`. |
+| `export_faust/` | The `dk` method of the Faust export (the circuit with its distortion, live pots and resistors) and `bspice verify-faust`. |
 | `export_ext.rs` | ngspice export of the extension parts that are plain networks: supercapacitor, feed-through capacitor, ferrite bead, crystals and resonators, varistor. |
 | `export_ics.rs` | ngspice export of the comparator, the 555 and 556 timers and the `reg` power block. |
 | `export_logic.rs` | ngspice export of the behavioural logic parts as XSPICE digital primitives between bridges. |

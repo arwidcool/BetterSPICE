@@ -40,14 +40,16 @@ USAGE
   bspice render <file.bsc> --png <out.png> [--scale 20]
   bspice export-spice <file.bsc> [-o out.cir]   ngspice netlist of the circuit
   bspice export-faust <file.bsc> [--method auto|sos|dk] [--source V1,V2] [--output VOUT] [--fmax 20k]
-                   [--sr 44100,48000] [--iters 8] [--list] [-o out.dsp]
+                   [--sr 44100,48000] [--iters 8] [--controls P1,P2|none] [--list] [-o out.dsp]
   bspice verify-faust <file.bsc|folder>...   (each Faust export against the engine: sos against AC, dk against tran)
                                              Faust program of an audio circuit: the small-signal transfer from
                                              each input source to each output at the operating point, as
                                              second-order sections (inputs: Setup's AC source, else the sine
                                              sources; outputs: the voltage probes). --fmax: poles and zeros
                                              above it become a constant factor (default 20 kHz). --list: the
-                                             inputs, outputs and controls the export can take
+                                             inputs, outputs and controls the export can take. --controls: the
+                                             pots and resistors the dk program makes sliders (default: all it can;
+                                             none freezes them)
   bspice ngspice <netlist.cir> [--analysis \".tran 1u 1m\"] [--out csv|json|<path>] [--timeout 600]
                                              --timeout: seconds before ngspice is stopped (default 600, 0 = none),
                                              or with min / h (10min, 2h)
@@ -134,7 +136,7 @@ fn known_options(cmd: &str, a: &Args) -> Option<&'static [&'static str]> {
         "loopgain" => &["reltol", "rescue", "at", "break", "fstart", "f-start", "fstop", "f-stop", "ppd", "pts-per-dec", "points", "out", "o"],
         "render" => &["png", "o", "out", "scale"],
         "export-spice" => &["o", "out"],
-        "export-faust" => &["source", "src", "output", "node", "fmax", "method", "sr", "iters", "list", "o", "out"],
+        "export-faust" => &["source", "src", "output", "node", "fmax", "method", "sr", "iters", "controls", "list", "o", "out"],
         "verify-faust" => &[],
         "ngspice" => &["analysis", "a", "out", "o", "timeout"],
         "verify" => &["all", "grid", "failures", "html", "json", "no-cache", "cache"],
@@ -886,7 +888,12 @@ fn cmd_export_faust(args: &Args) -> ExitCode {
             _ => return usage_err(&format!("--iters needs a number of Newton iterations from 1 to 100, not `{v}`")),
         },
     };
-    let f = bs_cli::sim::FaustCli { inputs: names(&["source", "src"]), outputs: names(&["output", "node"]), fmax, method, srs, iters };
+    let controls = match args.opt(&["controls"]) {
+        None => None,
+        Some(v) if v.trim().eq_ignore_ascii_case("none") => Some(Vec::new()),
+        Some(_) => Some(names(&["controls"])),
+    };
+    let f = bs_cli::sim::FaustCli { inputs: names(&["source", "src"]), outputs: names(&["output", "node"]), fmax, method, srs, iters, controls };
     match bs_cli::sim::export_faust_path(Path::new(file), f) {
         Ok((text, notes)) => {
             for n in &notes {

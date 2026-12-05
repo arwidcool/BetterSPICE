@@ -10,7 +10,9 @@
 //! each section's natural frequency, so one file runs at any sample rate. A pole or zero above `fmax` would land near
 //! Nyquist and bend the top of the audio band (the bilinear transform squeezes every analog frequency below Nyquist), so
 //! each one is replaced by its low-frequency value, a constant factor, and the export says what that changes at `fmax`.
-//! The controls are frozen at their value in the file: the DK method of the plan (phase 2) will make them live.
+//! The `sos` method freezes the controls at their value in the file. The `dk` method ([`dk`], phases 2 and 3) keeps
+//! the distortion of the nonlinear parts and makes the pots and the resistors with a `sliders` range live: sliders of
+//! the program, whose matrices follow them at control rate (a Woodbury update, see [`dk::Wb`]).
 
 use crate::analysis::SimOptions;
 use crate::circuit::{point_key, Circuit};
@@ -46,23 +48,27 @@ pub struct FaustOpts {
     pub fmax: f64,
     /// The circuit file's name, written in the header.
     pub source_name: Option<String>,
-    /// The method: `sos`, `dk`, or the default (`dk` when the circuit has a diode, transistor or multiplier, else `sos`).
+    /// The method: `sos`, `dk`, or the default (`dk` when the circuit has a diode, transistor or multiplier or a control
+    /// the dk program makes live, else `sos`).
     pub method: Method,
     /// Sample rates of the `dk` program (it holds one set of matrices per rate); empty takes [`dk::DEFAULT_SRS`].
     pub srs: Vec<f64>,
     /// Newton iterations per sample of the `dk` program; 0 chooses them ([`dk::choose_iters`]).
     pub iters: usize,
+    /// The controls the `dk` program makes live, by part id; None takes every control it can ([`live_capable`]), an
+    /// empty list freezes them all.
+    pub controls: Option<Vec<String>>,
 }
 
 /// How the export models the circuit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Method {
-    /// `dk` when the circuit has a part the dk method keeps nonlinear, else `sos`.
+    /// `dk` when the circuit has a part the dk method keeps nonlinear or a live control, else `sos`.
     #[default]
     Auto,
     /// Small-signal transfer as second-order sections (phase 1).
     Sos,
-    /// Nodal DK method: the distortion of diodes, BJTs, JFETs and multipliers (phase 2).
+    /// Nodal DK method: the distortion of diodes, BJTs, JFETs and multipliers (phase 2), live controls (phase 3).
     Dk,
 }
 
@@ -168,6 +174,32 @@ impl Section {
         let poly = |c: &[f64; 3]| C64::new(c[2], 0.0) + C64::new(c[1], 0.0) * s + C64::new(c[0], 0.0) * s * s;
         poly(&self.num) / poly(&self.den)
     }
+}
+
+/// Can the `dk` program make this control live? The position of a pot or dual pot, and the resistance of a plain
+/// resistor (no temperature coefficient, parasitic or voltage coefficient): each sets resistances only.
+pub fn live_capable(c: &Circuit, k: &Control) -> bool {
+    match (k.kind.as_str(), k.key.as_str()) {
+        ("pot" | "pot_dual", "pos") => true,
+        ("res", "r") => c.part(&k.part).is_some_and(|p| !crate::devices::passive_x::res_wants(p) && crate::devices::part_is_linear(p)),
+        _ => false,
+    }
+}
+
+/// The controls `o` makes live, and the others.
+fn split_controls(c: &Circuit, io: &Interface, o: &FaustOpts) -> Result<(Vec<Control>, Vec<Control>), Vec<Diag>> {
+    if let Some(names) = &o.controls {
+        for n in names {
+            match io.controls.iter().find(|k| k.part == *n) {
+                None => return Err(err(format!("{n} is not a control of the circuit."), "Name a pot, or a part with a slider range (bspice export-faust --list shows them).")),
+                Some(k) if !live_capable(c, k) => {
+                    return Err(err(format!("{n}.{} cannot be a live control: the dk method makes pot positions and plain resistances live.", k.key), "Leave it out of --controls; it stays at its value in the file."))
+                }
+                _ => {}
+            }
+        }
+    }
+    Ok(io.controls.iter().cloned().partition(|k| live_capable(c, k) && o.controls.as_ref().is_none_or(|n| n.contains(&k.part))))
 }
 
 /// The written program, its cascades and the notes to show with it.
@@ -296,13 +328,14 @@ pub fn to_faust(c: &Circuit, o: &FaustOpts) -> Result<FaustExport, Vec<Diag>> {
             _ => {}
         }
     }
+    let (live, frozen) = split_controls(c, &io, o)?;
     let use_dk = match o.method {
         Method::Dk => true,
         Method::Sos => false,
-        Method::Auto => c.parts.iter().any(|p| dk_port(p)),
+        Method::Auto => c.parts.iter().any(dk_port) || !live.is_empty(),
     };
     if use_dk {
-        return to_faust_dk(c, o, &io, &inputs, &outputs);
+        return to_faust_dk(c, o, &inputs, &outputs, &live, &frozen);
     }
     let fmax = if o.fmax > 0.0 { o.fmax } else { DEFAULT_FMAX };
     let so = SimOptions::for_circuit(c);
@@ -336,7 +369,8 @@ pub fn to_faust(c: &Circuit, o: &FaustOpts) -> Result<FaustExport, Vec<Diag>> {
     }
     if !io.controls.is_empty() {
         let names: Vec<String> = io.controls.iter().map(|k| format!("{}.{}", k.part, k.key)).collect();
-        notes.push(Diag::warning(codes::W_FAUST, format!("{} {} frozen at the value in the file.", names.join(", "), if names.len() == 1 { "is" } else { "are" }), "Change the value in the circuit and export again."));
+        let fix = if o.controls.is_none() && io.controls.iter().any(|k| live_capable(c, k)) { "The dk method (--method dk) makes the pots and resistors live." } else { "Change the value in the circuit and export again." };
+        notes.push(Diag::warning(codes::W_FAUST, format!("{} {} frozen at the value in the file.", names.join(", "), if names.len() == 1 { "is" } else { "are" }), fix));
     }
     for s in paths.iter().flatten() {
         if s.dropped_poles + s.dropped_zeros > 0 {
@@ -368,7 +402,7 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     if n == 1 { one.to_string() } else { many.to_string() }
 }
 
-fn to_faust_dk(c: &Circuit, o: &FaustOpts, io: &Interface, inputs: &[String], outputs: &[String]) -> Result<FaustExport, Vec<Diag>> {
+fn to_faust_dk(c: &Circuit, o: &FaustOpts, inputs: &[String], outputs: &[String], live: &[Control], frozen: &[Control]) -> Result<FaustExport, Vec<Diag>> {
     let srs: Vec<f64> = if o.srs.is_empty() { dk::DEFAULT_SRS.to_vec() } else { o.srs.clone() };
     if srs.iter().any(|s| !(s.is_finite() && *s >= 1000.0)) {
         return Err(err("A sample rate of the dk method is not a rate in Hz.", "Give rates such as 48000 or 44100,48000,96000."));
@@ -376,7 +410,7 @@ fn to_faust_dk(c: &Circuit, o: &FaustOpts, io: &Interface, inputs: &[String], ou
     let mut srs = srs;
     srs.sort_by(f64::total_cmp);
     srs.dedup();
-    let mut m = dk::build(c, inputs, outputs, &srs, o.iters.max(1))?;
+    let mut m = dk::build(c, inputs, outputs, &srs, o.iters.max(1), live)?;
     if o.iters > 0 {
         m.iters_why = "set by --iters".into();
     } else {
@@ -414,15 +448,22 @@ fn to_faust_dk(c: &Circuit, o: &FaustOpts, io: &Interface, inputs: &[String], ou
             "Add a resistor from that node to ground or to a rail.",
         ));
     }
-    if !io.controls.is_empty() {
-        let names: Vec<String> = io.controls.iter().map(|k| format!("{}.{}", k.part, k.key)).collect();
+    if !frozen.is_empty() {
+        let names: Vec<String> = frozen.iter().map(|k| format!("{}.{}", k.part, k.key)).collect();
         notes.push(Diag::warning(codes::W_FAUST, format!("{} {} frozen at the value in the file.", names.join(", "), plural(names.len(), "is", "are")), "Change the value in the circuit and export again."));
     }
-    let text = m.faust(&dk_head(c, o, io, &m));
+    if !live.is_empty() && m.nq > 0 {
+        notes.push(Diag::warning(
+            codes::W_FAUST,
+            "The operating point of the nonlinear parts is the one at the controls' values in the file: the program removes that DC from its outputs, so moving a control that changes the bias can shift the outputs' DC.".to_string(),
+            "Put the bias network out of the controls' reach, or block the output's DC.",
+        ));
+    }
+    let text = m.faust(&dk_head(c, o, frozen, &m));
     Ok(FaustExport { text, method: "dk", sos: Vec::new(), dk: Some(m), notes })
 }
 
-fn dk_head(c: &Circuit, o: &FaustOpts, io: &Interface, m: &dk::DkModel) -> String {
+fn dk_head(c: &Circuit, o: &FaustOpts, frozen: &[Control], m: &dk::DkModel) -> String {
     use std::fmt::Write as _;
     let ct = crate::export::comment_text;
     let name = if c.file.name.trim().is_empty() { o.source_name.clone().unwrap_or_else(|| "circuit".into()) } else { c.file.name.clone() };
@@ -454,12 +495,22 @@ fn dk_head(c: &Circuit, o: &FaustOpts, io: &Interface, m: &dk::DkModel) -> Strin
     let rates: Vec<String> = m.sets.iter().map(|s| format!("{}", s.sr)).collect();
     let _ = writeln!(t, "// Sample rates: {} Hz (another rate takes the nearest set, and its frequencies scale with it).", rates.join(", "));
     let _ = writeln!(t, "// Compile with -double.");
-    if !io.controls.is_empty() {
+    let control_line = |t: &mut String, k: &Control| {
+        let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
+        let _ = writeln!(t, "//   {}.{} = {} ({}{})", ct(&k.part), ct(&k.key), k.value, ct(&k.kind), taper);
+    };
+    if !m.controls.is_empty() {
+        let _ = writeln!(t, "//");
+        let _ = writeln!(t, "// Live controls (sliders, computed at control rate, not smoothed), {} variable resistance{}:", m.vres.len(), if m.vres.len() == 1 { "" } else { "s" });
+        for k in &m.controls {
+            control_line(&mut t, k);
+        }
+    }
+    if !frozen.is_empty() {
         let _ = writeln!(t, "//");
         let _ = writeln!(t, "// Frozen controls:");
-        for k in &io.controls {
-            let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
-            let _ = writeln!(t, "//   {}.{} = {} ({}{})", ct(&k.part), ct(&k.key), k.value, ct(&k.kind), taper);
+        for k in frozen {
+            control_line(&mut t, k);
         }
     }
     let _ = writeln!(t);

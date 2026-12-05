@@ -2,7 +2,7 @@
 
 `bspice export-faust` writes a [Faust](https://faust.grame.fr) program of an audio circuit: a `.dsp` file that
 compiles to a plugin, a web page, a microcontroller or any other Faust target. This page is the contract of the
-export as it stands. The plan it belongs to, with the later phases (live controls, the product), is in
+export as it stands. The plan it belongs to, with the later phases (the product, the extras), is in
 [proposals/faust-export/PROPOSAL.md](../proposals/faust-export/PROPOSAL.md).
 
 The export has two methods:
@@ -13,13 +13,15 @@ The export has two methods:
 - `dk`: the circuit with its distortion, by the nodal DK method: a state-space system around the diodes, transistors
   and multipliers, solved by Newton's method at each sample.
 
-By default a circuit with a diode, LED, BJT, JFET or analog multiplier takes `dk`, any other `sos`.
+The `dk` program also makes the pots and the resistors with a slider live: sliders of the program. By default a
+circuit with a diode, LED, BJT, JFET or analog multiplier, or with a control `dk` can make live, takes `dk`, any other
+`sos`.
 
 ## Command
 
 ```
 bspice export-faust <file.bsc> [--method auto|sos|dk] [--source V1,V2] [--output VOUT] [--fmax 20k]
-                   [--sr 44100,48000] [--iters 8] [--list] [-o out.dsp]
+                   [--sr 44100,48000] [--iters 8] [--controls P1,P2|none] [--list] [-o out.dsp]
 bspice verify-faust <file.bsc|folder>...
 ```
 
@@ -31,6 +33,7 @@ bspice verify-faust <file.bsc|folder>...
 | `--fmax` | `sos`: poles and zeros above this frequency become a constant factor. Default 20 kHz. |
 | `--sr` | `dk`: the sample rates the program holds matrices for. Default 44.1, 48, 88.2 and 96 kHz. |
 | `--iters` | `dk`: Newton iterations per sample. Default: chosen for the circuit, below. |
+| `--controls` | `dk`: the controls the program makes live, by part id. Default: every one it can (below); `none` freezes them all. |
 | `--list` | Prints the inputs, outputs and controls the export can take, the default method and the parts it keeps nonlinear, and writes nothing. |
 | `-o`, `--out` | The file to write. Without it the program goes to stdout. |
 
@@ -44,8 +47,10 @@ goes to stdout as a JSON line and the command exits with 1. `bspice verify-faust
   `battery`). A current source is refused.
 - **Outputs**: every voltage probe, except a probe on a source's own node (it would only show the input). When the
   circuit has no voltage probe, the labels whose name holds `OUT`.
-- **Controls**: every pot and dual pot (`pos`), and every parameter with a `sliders` range in the file. Both methods
-  freeze them at their value in the file and list them in the program's header.
+- **Controls**: every pot and dual pot (`pos`), and every parameter with a `sliders` range in the file. `dk` makes the
+  pot positions and the resistances of plain resistors live (`--list` marks them with `*`); `sos` freezes every
+  control at its value in the file, and so does `dk` for the others (a capacitor, a source). The program's header lists
+  the live and the frozen ones.
 
 ## Method `sos`
 
@@ -128,6 +133,35 @@ x' = A x + B u + C q~     y = G x + H u + K q~
   rate.
 - **Precision**: compile with `faust -double`.
 
+### Live controls
+
+The pots and dual pots (their position) and the resistors with a `sliders` range on `r` become sliders of the program
+(`hslider`, labelled with the part id; a resistor's slider has the unit `ohm`, and a log scale when its range is log).
+Each slider's default is the value in the file. `--controls P1,P2` keeps only those, and `--controls none` freezes them
+all.
+
+Each pot is two resistors (a dual pot four), each a branch of the network with `v = R i`, `R` from the engine's own
+taper: `(10^(2 pos) - 1)/99` for `log`, its mirror for `rlog`, plus the end resistance `r_end`, at least 1 mΩ. With
+`dR` the resistances less their value in the file, the Woodbury identity gives every matrix as
+
+```
+X(θ) = X + K S L,     S = dR (I - W dR)^-1
+```
+
+where `X`, `K`, `L` and `W` (the variable resistors' block of `M^-1`, `M = G + 2C/T`) are constants of each sample
+rate. Only `S` (r×r, r the number of variable resistors) depends on the sliders. The program inverts `I - W dR` by
+Gauss-Jordan elimination without pivoting: each pivot is the determinant of the circuit with some of the resistors
+moved, over its determinant with them at their value in the file, so none is 0 in a circuit that has a solution at
+every position. It then forms each matrix entry the controls reach (`A0_1 = …`). All of this depends only on the sliders
+and the sample rate, so Faust computes it once per block, outside the sample loop: the sample loop costs the same as
+with fixed matrices. The sliders are not smoothed, since `si.smoo` would move the whole update into the sample loop. A
+fast turn of a pot is a step of the matrices.
+
+The constants follow the pots too. When a pot carries DC, the states and outputs get `Kx S i_op` and `Ky S i_op`
+(`i_op`: the variable resistors' currents at the operating point) and the port voltages `c0 + Kv S l0`, so the
+program's DC follows the circuit's. The outputs still have the DC of the file's positions removed, so a pot that moves
+a bias shifts the outputs' DC, and a note says so when the circuit has nonlinear ports.
+
 The header declares `name`, `bspice_version`, `bspice_method "dk"`, `bspice_source` and `bspice_sr`.
 
 ## How close it is
@@ -169,11 +203,26 @@ circuit's own sources, relative RMS difference of each output. Speed is `faustpr
 | `p-channel-jfet-voltage-controlled-attenuator-volume` (inputs VIN and VC) | J1 (op-amp linearized) | 1 | 2 | 6.0e-5 | |
 
 - The Faust programs compute what the Rust model computes: within 3e-14 relative RMS, rendered by
-  `faustprobe --double` from the same input (`crates/bs-engine/tests/export_faust_dk.rs`).
+  `faustprobe --double` from the same input (`crates/bs-engine/tests/export_faust_dk.rs`), and within 4e-16 for the
+  programs with live controls, with the controls moved (`faustprobe --set`).
 - Most of the difference with the engine is the fixed-step trapezoidal rule at 48 kHz against the engine's adaptive
   steps. At 192 kHz the overdrive stage comes to 1.6e-3 and the envelope to 1.4e-4.
 - The rest is the model: the multiplier's 1 MHz bandwidth, which the program leaves out, is a delay of 0.16 µs, the
   floor of 1e-3 to 2e-3 of the multiplier circuits at every rate.
+
+Live controls, on 5 December 2026: the model with each control at 0, 1/4, 1/2, 3/4 and 1 of its range against the AC
+analysis of the circuit with the control moved, 20 Hz to 20 kHz, largest relative difference (`verify-faust`, 48 kHz).
+For a linear circuit the trapezoidal rule is the bilinear transform, so the model is exact to rounding.
+
+| Circuit | Controls | Variable resistors | Against AC | Against tran (file positions) |
+|---|---|---|---|---|
+| `baxandall-bass-treble-tone-control-op-amp` | P1, P2 (op-amp linearized) | 4 | 1.3e-14, 5.9e-15 | 3.6e-4 |
+| `guitar-pickup-volume-tone-controls-resonance-sweep` | RT, VR | 4 | 3.8e-14, 2.2e-14 | 1.4e-3 |
+| `pot-dual-log-stereo-volume-control` | P1 (dual, log) | 4 | 1.6e-15 | 1.5e-5 |
+| `pot-dual-pan-control-mono-to-stereo` | P1 (dual) | 4 | 6.9e-15 | 6.8e-6 |
+
+The Baxandall follows the AC analysis within 1e-9 at all 25 pairs of positions of its two pots. A diode biased through
+a live pot, moved from 0.5 to 0.25, matches the circuit exported at 0.25 within 2e-9, its DC included.
 
 ## `bspice verify-faust`
 
@@ -185,6 +234,11 @@ check fails or a circuit errs. A folder stands for its `.bsc` files.
 - `dk`: the model against `analysis::tran` (maximum step a sixteenth of the sample period) on the circuit's own input
   sources, over its simulation time (10 to 50 ms), at 48 kHz; relative RMS difference, tolerance 1e-2. A source that
   moves during the comparison and is not an input is an error: the program would hold it at its DC value.
+- `dk` with live controls and no nonlinear port: the model with each control at 0, 1/4, 1/2, 3/4 and 1 of its range
+  (geometric steps for a log range), the others at their value in the file, against the AC analysis of the circuit with
+  that value, from every input to every output, 20 Hz to 20 kHz; largest relative difference to the largest response,
+  tolerance 1e-6. With nonlinear ports the small-signal response would need the operating point at each position, so
+  only the transient check runs.
 
 A `<name>.faust.json` file next to the circuit changes the defaults:
 
@@ -193,12 +247,13 @@ A `<name>.faust.json` file next to the circuit changes the defaults:
 ```
 
 or `{"skip": "why"}`. Two audio examples have one: the JFET attenuator, whose control voltage `VC` ramps and is a
-second input, and the beeper driver, skipped. On 5 December 2026 `bspice verify-faust examples/audio` passes 27
+second input, and the beeper driver, skipped. On 5 December 2026 `bspice verify-faust examples/audio` passes 26
 circuits and skips 1.
 
 ## Limits
 
-- Frozen controls: change a pot in the circuit and export again (live controls are phase 3 of the plan).
+- Live controls are resistances only: a capacitor's or a source's slider stays frozen. They are not smoothed, and the
+  operating point of the nonlinear parts stays the one at the file's positions (see Live controls).
 - Voltage sources only as inputs (ideal ones for `dk`: a battery with an internal resistance is refused), voltage
   probes only as outputs.
 - `sos`: no distortion; stable circuits only (an oscillator or an integrator without DC feedback is refused); at most
@@ -212,11 +267,11 @@ circuits and skips 1.
 
 | File | What it holds |
 |---|---|
-| `crates/bs-engine/src/export_faust.rs` | `interface` (inputs, outputs, controls), `to_faust` and the `Method` choice, `sos_of` (the cascade), `fnum` (Faust number literals), the `dk` header |
-| `crates/bs-engine/src/export_faust/dk.rs` | The `dk` method: port expressions (`Ex`, `eval`, `der`), `build` (the matrices), `DkModel::run`, `choose_iters`, `DkModel::faust` |
-| `crates/bs-engine/src/export_faust/verify.rs` | `verify`, `against_ac`, `against_tran` and the `.faust.json` `Spec` of `bspice verify-faust` |
+| `crates/bs-engine/src/export_faust.rs` | `interface` (inputs, outputs, controls), `live_capable`, `to_faust` and the `Method` choice, `sos_of` (the cascade), `fnum` (Faust number literals), the `dk` header |
+| `crates/bs-engine/src/export_faust/dk.rs` | The `dk` method: port expressions (`Ex`, `eval`, `der`), `build` (the matrices, the variable resistors and the Woodbury factors `Wb`), `s_exprs` (S), `DkModel::run`, `run_at`, `mats_at`, `response`, `choose_iters`, `DkModel::faust` |
+| `crates/bs-engine/src/export_faust/verify.rs` | `verify`, `against_ac`, `against_tran`, `against_ac_controls` and the `.faust.json` `Spec` of `bspice verify-faust` |
 | `crates/bs-engine/src/devices/semi/{diode,bjt,jfet}.rs` | `dk`, `dk_cap`, `dk_caps`: each device's parameters at its temperature, and its capacitances at a bias |
 | `crates/bs-engine/tests/export_faust.rs` | The `sos` tests of the table above, and a compile of every program (either method) when `faust` is on the PATH |
-| `crates/bs-engine/tests/export_faust_dk.rs` | `verify-faust` on the audio examples, the Faust programs against the Rust model with `faustprobe`, and small cases |
+| `crates/bs-engine/tests/export_faust_dk.rs` | `verify-faust` on the audio examples, the Faust programs against the Rust model with `faustprobe` (controls moved too), the Baxandall at 25 pairs of pot positions, resistor sliders, `controls`, and small cases |
 | `crates/bs-cli/src/main.rs`, `crates/bs-cli/src/sim.rs` | `bspice export-faust`, `--list` and `bspice verify-faust` |
 | `tools/faust/verify.py` | The `sos` faustprobe rows of the table above: each program rendered and compared with its coefficients and with the analog cascade |

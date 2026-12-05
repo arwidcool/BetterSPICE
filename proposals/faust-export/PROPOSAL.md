@@ -5,7 +5,7 @@ Status on 5 December 2026. This is an analysis and a plan. It describes
 `code` are relative to the root of the repository unless they name a file of this
 folder.
 
-**Progress.** Phases 0, 1 and 2 are done on the `faust` branch. The contract is
+**Progress.** Phases 0 to 3 are done on the `faust` branch. The contract is
 `docs/FAUST_EXPORT.md`.
 
 - Phases 0 and 1: `bspice export-faust` (with `--list`) writes the `sos` method, code in
@@ -35,7 +35,25 @@ folder.
   - the matrices are held for 44.1, 48, 88.2 and 96 kHz, and the nearest set is picked at
     init.
 
-Phase 3 (live controls) is next.
+- Phase 3: the pots, dual pots and resistors with a `sliders` range are sliders of the
+  `dk` program (`--controls` picks them; a circuit with one takes `dk` by default). Each
+  pot is two branches `v = R i` and every matrix is `X + K S L` with
+  `S = dR (I - W dR)^-1`, computed at control rate by Gauss-Jordan elimination without
+  pivoting. The generated C++ keeps the whole update outside the sample loop. The
+  Baxandall follows `analysis::ac` within 1e-9 at the 25 pairs of positions of its two
+  pots, and `verify-faust` checks each control of the four examples with pots at 5
+  positions (all within 4e-14). The Faust programs with the controls moved compute what
+  the Rust model computes within 4e-16.
+- Phase 3 differs from the plan in three ways:
+  - the Woodbury form is `X + K S L` around the file's values (base resistances R0), not
+    `X0 − X1 (R(θ) + W)⁻¹ X2` around zero resistance: every pivot of the elimination is
+    then the determinant of a circuit that exists, so it never vanishes;
+  - when a pot carries DC the constant terms follow it too (`Kx S i_op`, `Ky S i_op`,
+    `c0 + Kv S l0`), so the program's DC follows the circuit's; the outputs keep the DC
+    of the file's positions removed;
+  - capacitor sliders stay frozen, and so do the other `sliders` parameters.
+
+Phase 4 (in the product) is next.
 
 Files in this folder:
 

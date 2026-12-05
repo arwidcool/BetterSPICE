@@ -249,6 +249,8 @@ pub struct FaustCli {
     pub srs: Vec<f64>,
     /// 0: the default
     pub iters: usize,
+    /// None: every control the dk method can make live; Some(empty): all frozen (`--controls none`)
+    pub controls: Option<Vec<String>>,
 }
 
 pub fn export_faust_path(path: &std::path::Path, f: FaustCli) -> Result<(String, Vec<DiagJson>), Vec<DiagJson>> {
@@ -264,6 +266,7 @@ pub fn export_faust_path(path: &std::path::Path, f: FaustCli) -> Result<(String,
             method: Method::parse(&f.method).unwrap_or_default(),
             srs: f.srs,
             iters: f.iters,
+            controls: f.controls,
         };
         let x = bs_engine::export_faust::to_faust(&c, &o).map_err(imp::conv)?;
         Ok((x.text, imp::conv(x.notes)))
@@ -324,17 +327,20 @@ pub fn faust_interface_path(path: &std::path::Path) -> Result<String, Vec<DiagJs
         for p in &io.outputs {
             let _ = writeln!(t, "  {} {}  ({})", mark(p.default), p.name, p.why);
         }
-        let _ = writeln!(t, "controls (frozen at their value in the file):");
+        let _ = writeln!(t, "controls (* live in the dk program, the others frozen at their value in the file):");
         if io.controls.is_empty() {
             let _ = writeln!(t, "    none");
         }
+        let mut live = 0;
         for k in &io.controls {
             let taper = k.taper.as_deref().map(|x| format!(", {x} taper")).unwrap_or_default();
             let log = if k.log { ", log" } else { "" };
-            let _ = writeln!(t, "    {}.{} = {}  ({}{}, {} to {}{})", k.part, k.key, k.value, k.kind, taper, k.min, k.max, log);
+            let on = bs_engine::export_faust::live_capable(&c, k);
+            live += on as usize;
+            let _ = writeln!(t, "  {} {}.{} = {}  ({}{}, {} to {}{})", mark(on), k.part, k.key, k.value, k.kind, taper, k.min, k.max, log);
         }
         let ports: Vec<&str> = c.parts.iter().filter(|p| bs_engine::export_faust::dk_port(p)).map(|p| p.id.as_str()).collect();
-        let method = if ports.is_empty() { "sos" } else { "dk" };
+        let method = if ports.is_empty() && live == 0 { "sos" } else { "dk" };
         let _ = writeln!(t, "method (default): {method}");
         if !ports.is_empty() {
             let _ = writeln!(t, "kept nonlinear by the dk method: {}", ports.join(", "));

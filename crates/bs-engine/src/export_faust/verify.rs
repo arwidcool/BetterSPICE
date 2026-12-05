@@ -4,7 +4,9 @@
 //!   difference, default tolerance 1e-5);
 //! - method `dk`: the DK model run in Rust (the same arithmetic as the Faust program, `tests/export_faust_dk.rs`
 //!   checks that with `faustprobe`) against `analysis::tran` on the circuit's own sources, at one sample rate (relative
-//!   RMS difference of each output, default tolerance 1e-2 at 48 kHz).
+//!   RMS difference of each output, default tolerance 1e-2 at 48 kHz); and, for a model without nonlinear ports that has
+//!   live controls, its response with each control at 5 values against the AC analysis of the circuit with that value
+//!   (largest relative difference from 20 Hz to 20 kHz, tolerance 1e-6).
 //!
 //! A `<name>.faust.json` sidecar next to the circuit changes the defaults:
 //! `{"method": "dk", "source": ["V1"], "output": ["OUT"], "sr": 96000, "stop": 0.02, "tol": 0.005}`, or
@@ -83,6 +85,8 @@ pub struct Check {
 /// The default tolerances.
 pub const SOS_TOL: f64 = 1e-5;
 pub const DK_TOL: f64 = 1e-2;
+/// Tolerance of the live controls' check against AC: the model is the bilinear transform of the circuit, exact.
+pub const DK_AC_TOL: f64 = 1e-6;
 
 /// The checks of `c` under `s`.
 pub fn verify(c: &Circuit, s: &Spec) -> Result<Vec<Check>, Vec<Diag>> {
@@ -93,6 +97,9 @@ pub fn verify(c: &Circuit, s: &Spec) -> Result<Vec<Check>, Vec<Diag>> {
         let tol = if s.tol > 0.0 { s.tol } else { DK_TOL };
         for (what, value, how) in against_tran(c, m, 0, s.stop)? {
             out.push(Check { method: "dk", what, value, tol, pass: value <= tol, how });
+        }
+        for (what, value, how) in against_ac_controls(c, m, 0)? {
+            out.push(Check { method: "dk", what, value, tol: DK_AC_TOL, pass: value <= DK_AC_TOL, how });
         }
     } else {
         let tol = if s.tol > 0.0 { s.tol } else { SOS_TOL };
@@ -128,6 +135,88 @@ pub fn against_ac(c: &Circuit, s: &Sos) -> Result<f64, Vec<Diag>> {
             (e - *x).norm() / x.norm().max(1e-6 * peak)
         })
         .fold(0.0, f64::max))
+}
+
+/// The values a control is checked at: 0, 1/4, 1/2, 3/4 and 1 of its range, spaced geometrically for a log range.
+pub fn control_values(k: &super::Control) -> Vec<f64> {
+    (0..5)
+        .map(|i| {
+            let t = i as f64 / 4.0;
+            if k.log && k.min > 0.0 && k.max > 0.0 {
+                k.min * (k.max / k.min).cr_powf(t)
+            } else {
+                k.min + (k.max - k.min) * t
+            }
+        })
+        .collect()
+}
+
+/// The response of a DK model without nonlinear ports with each live control at [`control_values`] (the others at
+/// their value in the file) against the AC analysis of the circuit with the same value, from each input to each output,
+/// 20 Hz to 20 kHz, 10 points per decade: (control, largest relative difference, how). Empty when the model has no live
+/// control or has ports (its small-signal response would need the operating point at each value).
+pub fn against_ac_controls(c: &Circuit, m: &dk::DkModel, set: usize) -> Result<Vec<(String, f64, String)>, Vec<Diag>> {
+    let mut out = Vec::new();
+    if m.controls.is_empty() || m.nq > 0 {
+        return Ok(out);
+    }
+    let theta0: Vec<f64> = m.controls.iter().map(|k| k.value).collect();
+    for (ci, k) in m.controls.iter().enumerate() {
+        let vals = control_values(k);
+        let mut worst = 0.0f64;
+        for &val in &vals {
+            let mut theta = theta0.clone();
+            theta[ci] = val;
+            let mats = m.mats_at(set, &theta);
+            let mut c2 = c.clone();
+            let pi = c2.part_index(&k.part).ok_or_else(|| vec![Diag::error(codes::E_PARAM, format!("There is no part {}.", k.part), "Name a control by its part id.")])?;
+            c2.parts[pi].p.insert(k.key.clone(), serde_json::json!(val));
+            // every transfer at this value, then the differences relative to the largest of them (a channel that does
+            // not reach an output is 0 there, and its rounding noise is no reference)
+            let mut paths: Vec<(usize, usize, Vec<f64>, Vec<C64>)> = Vec::new();
+            for (j, input) in m.inputs.iter().enumerate() {
+                let r = analysis::ac(&c2, input, 20.0, 20_000.0, 10)?;
+                for (o, name) in m.outputs.iter().enumerate() {
+                    let (on, oref) = crate::noise::split_output_in(c, name);
+                    let series = |net: &str| -> Result<Vec<C64>, Vec<Diag>> {
+                        let n = format!("V({net})");
+                        let s = r.series.iter().find(|x| x.name == n).ok_or_else(|| vec![Diag::error(codes::E_PARAM, format!("The AC analysis has no {n}."), "Name an output net the AC analysis shows.")])?;
+                        Ok(s.mag_db
+                            .iter()
+                            .zip(&s.phase_deg)
+                            .map(|(&mg, &ph)| {
+                                // the AC analysis floors magnitudes at -300 dB: that is a 0
+                                let a = if mg <= -300.0 { 0.0 } else { 10f64.cr_powf(mg / 20.0) };
+                                let t = ph.to_radians();
+                                C64::new(a * t.cr_cos(), a * t.cr_sin())
+                            })
+                            .collect())
+                    };
+                    let mut h = series(&on)?;
+                    if let Some(rn) = &oref {
+                        for (x, y) in h.iter_mut().zip(series(rn)?) {
+                            *x -= y;
+                        }
+                    }
+                    paths.push((o, j, r.f.clone(), h));
+                }
+            }
+            let peak = paths.iter().flat_map(|p| p.3.iter().map(|x| x.norm())).fold(0.0, f64::max);
+            for (o, j, fs, h) in &paths {
+                for (fi, &f) in fs.iter().enumerate() {
+                    let e = mats_resp(m, &mats, f, *o, *j);
+                    worst = worst.max((e - h[fi]).norm() / h[fi].norm().max(1e-6 * peak));
+                }
+            }
+        }
+        let shown: Vec<String> = vals.iter().map(|v| super::short(*v)).collect();
+        out.push((format!("{}.{}", k.part, k.key), worst, format!("against AC with {}.{} at {}, 20 Hz to 20 kHz at {} Hz, largest relative difference", k.part, k.key, shown.join(", "), m.sets[set].sr)));
+    }
+    Ok(out)
+}
+
+fn mats_resp(m: &dk::DkModel, mats: &dk::DkMats, f: f64, o: usize, j: usize) -> C64 {
+    m.response(mats, f).map_or(C64::new(f64::NAN, 0.0), |h| h[o][j])
 }
 
 /// Linear interpolation of (t, v) at time `x`.
