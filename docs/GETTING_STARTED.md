@@ -23,11 +23,11 @@ cd ui; npm install
 
 ## 2. Open the project in VS Code
 
-Open `BetterSPICE.code-workspace` (File → Open Workspace from File…). It has tasks (Terminal → Run Task…):
+Open `BetterSPICE.code-workspace` (File > Open Workspace from File…). It has tasks (Terminal > Run Task…):
 
 | Task | What it does |
 |---|---|
-| **UI: dev server (browser)** | `npm run dev` in `ui/` → http://localhost:5173 |
+| **UI: dev server (browser)** | `npm run dev` in `ui/`, then http://localhost:5173 |
 | **App: run desktop (tauri dev)** | the desktop app with hot reload |
 | App: build desktop installer (tauri build) | release installer (`target/release/bundle/nsis/BetterSPICE_<version>_x64-setup.exe`) |
 | App: build desktop debug exe | debug exe without an installer |
@@ -91,7 +91,7 @@ found automatically from the repo, or set `BSPICE_NGSPICE` to the DLL or its fol
 root) builds `target/release/bundle/nsis/BetterSPICE_<version>_x64-setup.exe` with ngspice (`vendor/ngspice/bin`, run
 `scripts/fetch-ngspice.ps1` first) and `bspice.exe` next to `betterspice.exe`; `scripts/prepare-bundle.mjs` builds
 bspice and stops when ngspice is missing. Vendor model files (`library/raw`) are not bundled: catalog models whose
-file is not installed say so when simulated.
+file is not installed report the missing model library when simulated.
 
 ## 6. The `bspice` command line
 

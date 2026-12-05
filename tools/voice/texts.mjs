@@ -3,6 +3,9 @@
 //   pageTexts()   the HTML pages the build and the web worker generate (ui/vite*.ts, web/*.js): their template text
 //   rustTexts()   the string literals of the Rust sources outside tests (errors, diagnostics, CLI output, dialogs)
 //   docFiles()    README.md, docs/USER_GUIDE.md, the manual's content files and the built in-app guide
+//   agentTexts() / agentDocFiles()   the MCP tool list (web/mcp-tools.json) and the skill the app ships to agents
+//   installerTexts() / installerDocFiles()   the setup texts of every platform (NSIS, Linux package, desktop entry, Tauri bundle) and the installer READMEs
+//   userDocFiles() / refDocFiles()   the other user documents of docs/ (all rules) and the reference documents of docs/ (vague tails only)
 // Each piece: { at: 'file:line', kind, s, line } (line = the source line, for the code-line filters and the allow marker).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -213,4 +216,69 @@ export function looksProse(s) {
   if (/^(https?:|data:|#[0-9a-f]{3,8}$)/i.test(t)) return false;
   if (/^[.#]?[a-z][\w-]*([ >.#:[\]=~+*"'-]+[a-z][\w-]*)*$/.test(t) && !/[A-Z]/.test(t) && !/\b(the|a|an|is|to|of|and|or|in|on|no|not)\b/.test(t)) return false; // class lists, selectors
   return true;
+}
+
+/* ---------------------------------------------------------------- agent texts, installers, shipped pages (W4E) */
+
+const readTracked = rels => rels.map(r => path.join(root, r)).filter(f => fs.existsSync(f));
+
+/** What an AI agent reads: the MCP tool list (web/mcp-tools.json: names, descriptions, argument notes) as pieces, and the skill
+ *  the app ships to agents (crates/bs-cli/skills/betterspice, SKILL.md and its references) as Markdown files. */
+export function agentTexts() { return readTracked(['web/mcp-tools.json']).flatMap(jsTexts); }
+export function agentDocFiles() {
+  return walkFiles(path.join(root, 'crates', 'bs-cli', 'skills'), p => p.endsWith('.md'));
+}
+
+/** Quoted strings of a script or an installer source, one piece each: NSIS (installer-hooks.nsh, model-library.nsi) and shell
+ *  scripts (the install and uninstall steps of the Linux package, the model library installer). Comment lines are left out. */
+function quotedTexts(file) {
+  const lines = fs.readFileSync(file, 'utf8').split('\n'), out = [], r = rel(file);
+  const nsis = /\.ns[ih]$/.test(file);
+  lines.forEach((line, i) => {
+    const t = line.trim();
+    if (!t || t.startsWith(';') || t.startsWith('#')) return;
+    for (const m of line.matchAll(/"([^"\n]*)"|'([^'\n]*)'/g)) {
+      let s = m[1] ?? m[2];
+      if (nsis) s = s.replace(/\$\\[rnt]/g, ' ');
+      else if (/^\s*(echo|printf|read|log|say|warn|die|fail)\b/.test(t) === false) continue; // a shell script: only what it prints
+      out.push({ at: `${r}:${i + 1}`, kind: 'string', s: s.replace(/\s+/g, ' ').trim(), line });
+    }
+  });
+  return out;
+}
+/** The setup texts every platform shows: the Windows NSIS setup and its hooks, the Model library setup, the Linux package scripts,
+ *  the desktop entry and the package description, and the Tauri bundle settings (names, descriptions, installer texts). */
+export function installerTexts() {
+  const out = [];
+  for (const f of readTracked(['src-tauri/installer/installer-hooks.nsh', 'scripts/installer/model-library.nsi',
+    'scripts/installer/install-model-library.sh', 'scripts/installer/run-betterspice-nixos.sh',
+    'src-tauri/installer/linux/postinst.sh', 'src-tauri/installer/linux/postrm.sh'])) out.push(...quotedTexts(f));
+  for (const f of readTracked(['src-tauri/installer/linux/betterspice.desktop'])) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { const m = /^(Name|GenericName|Comment|Keywords)(\[[^\]]+\])?=(.+)$/.exec(line); if (m) out.push({ at: `${rel(f)}:${i + 1}`, kind: 'string', s: m[3], line }); });
+  }
+  for (const f of readTracked(['src-tauri/installer/linux/betterspice-mime.xml'])) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { const m = /<comment[^>]*>([^<]+)<\/comment>/.exec(line); if (m) out.push({ at: `${rel(f)}:${i + 1}`, kind: 'string', s: m[1], line }); });
+  }
+  for (const f of readTracked(['scripts/installer/arch/PKGBUILD'])) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { const m = /^pkgdesc=["'](.+)["']\s*$/.exec(line); if (m) out.push({ at: `${rel(f)}:${i + 1}`, kind: 'string', s: m[1], line }); });
+  }
+  for (const f of readTracked(fs.readdirSync(path.join(root, 'src-tauri')).filter(n => /^tauri.*\.json$/.test(n)).map(n => `src-tauri/${n}`))) out.push(...jsTexts(f));
+  return out;
+}
+/** The installer folders' Markdown that people read: the installer guide shown in the setup, the Arch and Linux package notes. */
+export function installerDocFiles() {
+  return readTracked(['scripts/installer/README.md', 'scripts/installer/guide/README.md', 'scripts/installer/arch/README.md', 'src-tauri/installer/linux/README.md']);
+}
+
+// Not read, on purpose: ui/public/catalog (vendor data, catalog-generated), ui/public/guide (built from the manual's sources, which the
+// `manual` area reads), ui/public/examples (copies of examples/, read as `examples`), fonts and the brand banner (no prose).
+
+/** The user documents of docs/ besides the user guide: installation, getting started, hotkeys, privacy, importing and the agent API. All rules apply. */
+export const USER_DOCS = ['INSTALL', 'GETTING_STARTED', 'QUICK_START', 'HOTKEYS', 'PRIVACY', 'COMPATIBILITY', 'AGENT_API', 'IMPORT', 'REPORTS'];
+export function userDocFiles() { return readTracked(USER_DOCS.map(n => `docs/${n}.md`)); }
+/** Every other docs/*.md (the file contracts, the model pipeline notes, the reference tables). They hold notation the prose rules do not fit
+ *  (mappings written a -> b, ranges, generated tables), so only the vague tails (LT63) are checked there. */
+export function refDocFiles() {
+  const user = new Set(USER_DOCS.map(n => `${n}.md`));
+  return walkFiles(path.join(root, 'docs'), p => p.endsWith('.md') && path.dirname(p) === path.join(root, 'docs') && !user.has(path.basename(p)));
 }

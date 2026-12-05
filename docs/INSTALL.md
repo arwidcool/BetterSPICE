@@ -29,7 +29,7 @@ checksum in `SHA256SUMS.txt` on the release: `certutil -hashfile <file> SHA256` 
    anyway**. It asks once per downloaded file. The file's checksum (above) tells you it is the one on the release.
 3. If your browser or antivirus holds the file, mark it as safe from the downloads list; the file is the one on the release page.
 4. Start BetterSPICE from the Start menu. PSpice-encrypted TI models need PSpice for TI (Full setup offers it; its licence needs one TI
-   sign-in per PC); without it BetterSPICE uses fitted models and says so.
+   sign-in per PC); without it BetterSPICE uses fitted models and the run's warnings name them.
 
 ## macOS
 

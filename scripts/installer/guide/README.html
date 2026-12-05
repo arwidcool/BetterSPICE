@@ -134,7 +134,7 @@ footer { border-top: 1px solid var(--rule); margin-top: 40px; padding: 22px 0 40
   <h3>Known limits of this beta</h3>
   <ul>
     <li>The Mac builds are made on Apple Silicon Macs by hand for each release. The Full installer puts the whole library in place, but it is little used on real Macs and the in-app update has not been tried there. Its ngspice runs on one thread.</li>
-    <li>PSpice-encrypted TI models need PSpice for TI, on Windows or under Wine on Linux. Without it they use fitted models, and BetterSPICE says so.</li>
+    <li>PSpice-encrypted TI models need PSpice for TI, on Windows or under Wine on Linux. Without it they use fitted models, and the run's warnings name them.</li>
     <li>The Linux packages are built and tested on Ubuntu 24.04 and current Arch, on a virtual display. Other distributions, a real GPU and Wayland are not tested.</li>
     <li>The Auto maximum step never asks for more than 50,000 steps over the stop time, so a ring too fast for that is left alone, and an oscillator timed by a threshold, such as a neon lamp, reads about 1 % slow: type a smaller step for those.</li>
     <li>After a patch on Arch, installing a newer package may need <code>--overwrite /usr/lib/BetterSPICE/update.json</code>.</li>
@@ -161,7 +161,7 @@ footer { border-top: 1px solid var(--rule); margin-top: 40px; padding: 22px 0 40
 
 <section id="folder">
   <h2>This folder</h2>
-  <p class="lead">Only installers, the optional Model library packages, prerequisites and the manuals. Everything the app uses (examples, parts, symbols, icons, the manual, ngspice, bspice) is inside every installer. <code>CHECKSUMS.txt</code> has the SHA-256 of every file; <code>VERSION.txt</code> the version, build date and source commit.</p>
+  <p class="lead">Only installers, the optional Model library packages, prerequisites and the manuals. Everything the app uses (examples, parts, symbols, icons, the manual, ngspice, bspice) is inside every installer. <code>CHECKSUMS.txt</code> has the SHA-256 of every file. <code>VERSION.txt</code> has the version, build date and source commit.</p>
 <div class="tree" id="tree"><!--TREE--></div>
 </section>
 
@@ -199,7 +199,7 @@ BetterSPICE-{{I}}-Model-Library-Setup.exe /S                       :: models for
 
 <section id="linux">
   <h2>Linux (x86-64)</h2>
-  <p class="lead">BetterSPICE runs natively on Linux: the app (WebKitGTK), the Rust / WebAssembly engine, the <code>bspice</code> CLI and ngspice 47 (<code>libngspice.so</code>, bundled) are all Linux builds. Wine is <b>not</b> needed and not used, except optionally to run PSpice for TI for Cadence-encrypted models. Without Wine the packages work fully; PSpice then reports unavailable.</p>
+  <p class="lead">BetterSPICE runs natively on Linux: the app (WebKitGTK), the Rust / WebAssembly engine, the <code>bspice</code> CLI and ngspice 47 (<code>libngspice.so</code>, bundled) are all Linux builds. Wine is <b>not</b> needed and not used, except optionally to run PSpice for TI for Cadence-encrypted models. Without Wine the packages work fully. PSpice then reports unavailable.</p>
   <p>Built on Ubuntu 24.04. Runs on distributions with glibc 2.39 or newer and WebKitGTK 4.1: Ubuntu 24.04+, Debian 13, Fedora 40+, Linux Mint 22+. Arch Linux has its own packages (<a href="#arch">Arch</a>), NixOS has the Nix package (<a href="#nixos">NixOS</a>).</p>
   <ol class="steps">
     <li><b>Full .deb (Ubuntu, Debian, Mint): everything in one package</b>
@@ -219,13 +219,13 @@ sudo apt install ./BetterSPICE-{{I}}-Linux-Full-amd64.deb</code></pre>
 sudo ./install-model-library.sh --system   # /usr/share/betterspice/models</code></pre>
       <code>install-model-library.sh</code> unpacks <code>Model-Library/BetterSPICE-{{I}}-Model-Library.zip</code> (needs <code>unzip</code>). BetterSPICE finds the library the next time it starts.
     </li>
-    <li><b>Optional: PSpice for TI under Wine</b> (Cadence-encrypted models only; manual step)
+    <li><b>Optional: PSpice for TI under Wine</b> (Cadence-encrypted models only, manual step)
 <pre><code>sudo apt install wine winetricks
 winetricks -q vcrun2022                   # PSpice needs the VC++ / MFC runtime (mfc140.dll) in the prefix
 wine "../Windows/Prerequisites/PSpice for TI/PSpice-For-TI_setup.exe"   # TI's installer: keep C:\Cadence\PSpiceTI, sign in
 # PSpice in another prefix or folder:
 export BSPICE_WINE=/usr/bin/wine BSPICE_PSPICE="$HOME/.wine/drive_c/Cadence/PSpiceTI/tools/bin/pspice.exe"</code></pre>
-      BetterSPICE looks for <code>wine</code> (or <code>BSPICE_WINE</code>) and for <code>pspice.exe</code> in <code>$WINEPREFIX</code> or <code>~/.wine</code>, and runs the same batch mode as on Windows (<code>wine pspice.exe -r</code>). <!--WINE--> Without it, the parts that need PSpice use their fitted behavioural models (approximate), and BetterSPICE says so in the run note, the library badge, Diagnostics and the status bar.
+      BetterSPICE looks for <code>wine</code> (or <code>BSPICE_WINE</code>) and for <code>pspice.exe</code> in <code>$WINEPREFIX</code> or <code>~/.wine</code>, and runs the same batch mode as on Windows (<code>wine pspice.exe -r</code>). <!--WINE--> Without it, the parts that need PSpice use their fitted behavioural models (approximate), and BetterSPICE names them in the run note, the library badge, Diagnostics and the status bar.
     </li>
   </ol>
 </section>
@@ -239,7 +239,7 @@ export BSPICE_WINE=/usr/bin/wine BSPICE_PSPICE="$HOME/.wine/drive_c/Cadence/PSpi
 nix-store --add-fixed sha256 /path/to/Model-Library/BetterSPICE-{{I}}-Model-Library.zip   # once, for -full
 nix run .#betterspice-full                 # try it
 nix profile install .#betterspice-full     # install for your user</code></pre>
-      <code>betterspice-full</code> = app + <code>bspice</code> + model library; <code>betterspice</code> = without the model library; <code>betterspice-models</code> = the library alone. Without flakes: <code>nix-build -A betterspice-full</code>.
+      <code>betterspice-full</code> = app + <code>bspice</code> + model library, <code>betterspice</code> = without the model library, <code>betterspice-models</code> = the library alone. Without flakes: <code>nix-build -A betterspice-full</code>.
     </li>
     <li><b>Or import the prebuilt closure (nothing to build)</b>
 <pre><code>zstd -dc betterspice-full-closure-x86_64-linux.nar.zst | sudo nix-store --import
@@ -255,30 +255,30 @@ hardware.graphics.enable = true;</code></pre>
     </li>
     <li><b>Fallback: the Full AppImage</b>
 <pre><code>./run-betterspice-nixos.sh     # appimage-run with WEBKIT_DISABLE_DMABUF_RENDERER=1</code></pre>
-      Needs <code>appimage-run</code> (<code>programs.appimage.enable = true;</code> or <code>environment.systemPackages = [ pkgs.appimage-run ];</code>); otherwise the script uses <code>nix run nixpkgs#appimage-run</code>.
+      Needs <code>appimage-run</code> (<code>programs.appimage.enable = true;</code> or <code>environment.systemPackages = [ pkgs.appimage-run ];</code>). Otherwise the script uses <code>nix run nixpkgs#appimage-run</code>.
     </li>
   </ol>
-  <p>If the window stays blank or an <b>EGL_NOT_INITIALIZED</b> error appears: BetterSPICE starts with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code> unless the variable is set; try <code>=1</code> and <code>=0</code> in front of the command, and check <code>hardware.graphics.enable = true;</code> (NVIDIA: also <code>hardware.nvidia.modesetting.enable = true;</code>).</p>
+  <p>If the window stays blank or an <b>EGL_NOT_INITIALIZED</b> error appears: BetterSPICE starts with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code> unless the variable is set. Try <code>=1</code> and <code>=0</code> in front of the command, and check <code>hardware.graphics.enable = true;</code> (NVIDIA: also <code>hardware.nvidia.modesetting.enable = true;</code>).</p>
 </section>
 
 <section id="arch">
   <h2>Arch Linux</h2>
-  <p class="lead">On Arch Linux and its derivatives (Manjaro, EndeavourOS, CachyOS, Garuda) use the <b>pacman packages</b> in <code>Linux\Arch</code>. They are built from source on Arch itself, so the app runs on Arch's own WebKitGTK 4.1, GTK 3 and <b>ngspice 47</b> (<code>libngspice.so</code> from the <code>ngspice</code> package); nothing is bundled that Arch already ships. <code>Linux\Arch\README.md</code> has the details.</p>
+  <p class="lead">On Arch Linux and its derivatives (Manjaro, EndeavourOS, CachyOS, Garuda) use the <b>pacman packages</b> in <code>Linux\Arch</code>. They are built from source on Arch itself, so the app runs on Arch's own WebKitGTK 4.1, GTK 3 and <b>ngspice 47</b> (<code>libngspice.so</code> from the <code>ngspice</code> package). Nothing is bundled that Arch already ships. <code>Linux\Arch\README.md</code> has the details.</p>
   <ol class="steps">
     <li><b>Install (everything)</b>
 <pre><code>cd "BetterSpice Installer/Linux/Arch"
 sudo pacman -U ./betterspice-full-{{I}}-1-x86_64.pkg.tar.zst ./betterspice-{{I}}-1-x86_64.pkg.tar.zst ./betterspice-models-{{I}}-1-x86_64.pkg.tar.zst</code></pre>
-      <code>betterspice-full</code> only depends on the other two; pacman fetches <code>webkit2gtk-4.1</code>, <code>gtk3</code>, <code>libsoup3</code>, <code>ngspice</code> and the rest from the official repositories. App only (no vendor models): install just <code>betterspice-{{I}}-1-x86_64.pkg.tar.zst</code>.
+      <code>betterspice-full</code> only depends on the other two, and pacman fetches <code>webkit2gtk-4.1</code>, <code>gtk3</code>, <code>libsoup3</code>, <code>ngspice</code> and the rest from the official repositories. App only (no vendor models): install just <code>betterspice-{{I}}-1-x86_64.pkg.tar.zst</code>.
     </li>
     <li><b>Or build the packages yourself</b>
 <pre><code>cd Arch
 cp ../../Model-Library/BetterSPICE-{{I}}-Model-Library.zip .
 makepkg -s                 # PKGBUILD + BetterSPICE-{{I}}-src.tar.gz; about 25 minutes, needs internet</code></pre>
     </li>
-    <li><b>AppImage as a fallback</b>: the Full AppImage runs on Arch too (<code>sudo pacman -S fuse2</code>, or <code>--appimage-extract-and-run</code>). It carries Ubuntu's WebKitGTK; the native package is better for GPU drivers.</li>
+    <li><b>AppImage as a fallback</b>: the Full AppImage runs on Arch too (<code>sudo pacman -S fuse2</code>, or <code>--appimage-extract-and-run</code>). It carries Ubuntu's WebKitGTK, and the native package is better for GPU drivers.</li>
     <li><b>PSpice for TI</b> (Cadence-encrypted models only): <code>sudo pacman -S wine</code>, then as in the Linux section.</li>
   </ol>
-  <p>Remove: <code>sudo pacman -Rns betterspice-full betterspice betterspice-models</code>. As on every Linux package, BetterSPICE starts with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code> unless the variable is set (blank window or EGL / GBM errors); <code>WEBKIT_DISABLE_DMABUF_RENDERER=0 betterspice</code> tries the DMA-BUF renderer.</p>
+  <p>Remove: <code>sudo pacman -Rns betterspice-full betterspice betterspice-models</code>. As on every Linux package, BetterSPICE starts with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code> unless the variable is set (blank window or EGL / GBM errors). <code>WEBKIT_DISABLE_DMABUF_RENDERER=0 betterspice</code> tries the DMA-BUF renderer.</p>
 </section>
 
 <section id="macos">
@@ -297,8 +297,8 @@ makepkg -s                 # PKGBUILD + BetterSPICE-{{I}}-src.tar.gz; about 25 m
   <table>
     <tr><th>Part</th><th>Without it</th><th>With it</th></tr>
     <tr><td>App-only installer</td><td>-</td><td>Editor, live simulation, Simulate with ngspice, examples, parts library, manual, bspice CLI and AI control (MCP) server.</td></tr>
-    <tr><td>Model library (in Full; separate package for App-only)</td><td>Parts placed from the vendor model catalog can't run in Simulate: BetterSPICE says the Model library isn't installed. Built-in parts work fully.</td><td>Simulate runs the makers' own SPICE models (op-amps, regulators, MOSFETs, diodes, references, timers) from 150+ libraries.</td></tr>
-    <tr><td>PSpice for TI (optional)</td><td>Models encrypted by Cadence (badge <b>Needs PSpice · not found</b>) use their fitted behavioural models: approximate. The run's note and Diagnostics name the parts and give the steps.</td><td>Those models run in PSpice itself (Windows; Linux under Wine). BetterSPICE never decrypts them.</td></tr>
+    <tr><td>Model library (in Full, separate package for App-only)</td><td>Parts placed from the vendor model catalog can't run in Simulate: BetterSPICE says the Model library isn't installed. Built-in parts work fully.</td><td>Simulate runs the makers' own SPICE models (op-amps, regulators, MOSFETs, diodes, references, timers) from 150+ libraries.</td></tr>
+    <tr><td>PSpice for TI (optional)</td><td>Models encrypted by Cadence (badge <b>Needs PSpice · not found</b>) use their fitted behavioural models: approximate. The run's note and Diagnostics name the parts and give the steps.</td><td>Those models run in PSpice itself (Windows, or Linux under Wine). BetterSPICE never decrypts them.</td></tr>
   </table>
 </section>
 
@@ -330,11 +330,11 @@ makepkg -s                 # PKGBUILD + BetterSPICE-{{I}}-src.tar.gz; about 25 m
   <table>
     <tr><th>What you see</th><th>Why</th><th>What to do</th></tr>
     <tr><td>"Windows protected your PC"</td><td>The setup isn't code-signed.</td><td><b>More info</b> &gt; <b>Run anyway</b>.</td></tr>
-    <tr><td>Status bar: <b>ngspice not found</b></td><td>ngspice isn't next to the app.</td><td>Reinstall; or set <code>BSPICE_NGSPICE</code> to the folder with <code>ngspice.dll</code> / <code>libngspice.so</code>.</td></tr>
+    <tr><td>Status bar: <b>ngspice not found</b></td><td>ngspice isn't next to the app.</td><td>Reinstall, or set <code>BSPICE_NGSPICE</code> to the folder with <code>ngspice.dll</code> / <code>libngspice.so</code>.</td></tr>
     <tr><td>"comes from the BetterSPICE Model library, which is not installed"</td><td>A vendor part, and no Model library.</td><td>Run the Model library setup (Windows) or <code>install-model-library.sh</code> (Linux), restart BetterSPICE.</td></tr>
     <tr><td><b>Needs PSpice · not found</b> badge, or a note that fitted models were used</td><td>The model is encrypted by Cadence and PSpice isn't on this computer.</td><td>Windows: PSpice for TI. Linux: Wine + PSpice for TI. macOS: not available. The fitted model is approximate.</td></tr>
-    <tr><td>Status bar: <b>no PSpice</b></td><td>PSpice (Linux: Wine or PSpice in its prefix) not found.</td><td>Hover it for the steps; restart after installing.</td></tr>
-    <tr><td>Linux: the window stays blank, or "Could not create GBM EGL display: EGL_NOT_INITIALIZED"</td><td>WebKitGTK's DMA-BUF renderer and some GPU drivers (NixOS with the AppImage, NVIDIA, VMs).</td><td>BetterSPICE starts with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code> unless the variable is set; try <code>WEBKIT_DISABLE_DMABUF_RENDERER=0 betterspice</code> too. NixOS: use the Nix package (<a href="#nixos">NixOS</a>), or <code>run-betterspice-nixos.sh</code> for the AppImage.</td></tr>
+    <tr><td>Status bar: <b>no PSpice</b></td><td>PSpice (Linux: Wine or PSpice in its prefix) not found.</td><td>Hover it for the steps and restart after installing.</td></tr>
+    <tr><td>Linux: the window stays blank, or "Could not create GBM EGL display: EGL_NOT_INITIALIZED"</td><td>WebKitGTK's DMA-BUF renderer and some GPU drivers (NixOS with the AppImage, NVIDIA, VMs).</td><td>BetterSPICE starts with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code> unless the variable is set. Try <code>WEBKIT_DISABLE_DMABUF_RENDERER=0 betterspice</code> too. NixOS: use the Nix package (<a href="#nixos">NixOS</a>), or <code>run-betterspice-nixos.sh</code> for the AppImage.</td></tr>
     <tr><td>Linux AppImage: "dlopen(): error loading libfuse.so.2"</td><td>FUSE 2 missing.</td><td><code>sudo apt install libfuse2t64</code>, or <code>--appimage-extract-and-run</code>.</td></tr>
     <tr><td>Windows 10 offline: setup stops at WebView2</td><td>No WebView2 and no internet.</td><td>Run <code>Prerequisites\MicrosoftEdgeWebView2RuntimeInstallerX64.exe</code>, then the setup again.</td></tr>
   </table>

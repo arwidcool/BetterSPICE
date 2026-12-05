@@ -1,14 +1,14 @@
 // The voice lint over each body of BetterSPICE text, with what is allowed and why (tools/voice/lint.mjs has the rules,
 // tools/voice/texts.mjs finds the text). Used by ui/tests/voice-lint.test.mjs and tools/manual/build.mjs. The bar is
 // zero hits: each function returns the hits left, as one line each.
-//   node tools/voice/check.mjs [ui|pages|rust|docs|manual|examples|website|whatsnew|codedocs]...   prints the hits, exit code 1 when there are any
+//   node tools/voice/check.mjs [ui|pages|rust|docs|manual|examples|website|whatsnew|codedocs|agent|installer|userdocs|refdocs]...   prints the hits, exit code 1 when there are any
 // The examples, website, whatsnew and codedocs areas also hold prose to VOICE.md P3, no semicolon (rule id P3).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintText, lintMarkdown, proseOf } from './lint.mjs';
 import { checkReadmes } from '../codedocs/check.mjs';
-import { uiTexts, pageTexts, rustTexts, docFiles, jsTexts, looksProse, root, exampleTexts, websiteFiles, whatsNewTexts } from './texts.mjs';
+import { uiTexts, pageTexts, rustTexts, docFiles, jsTexts, looksProse, root, exampleTexts, websiteFiles, whatsNewTexts, agentTexts, agentDocFiles, installerTexts, installerDocFiles, userDocFiles, refDocFiles } from './texts.mjs';
 
 /** Code and data whose hits are not prose: [where (regex on file:line), rule ids or null for all, why] */
 export const ALLOW = [
@@ -152,10 +152,18 @@ export const uiHits = () => codeHits(uiTexts());
 export const pageHits = () => codeHits(pageTexts());
 export const rustHits = () => codeHits(rustTexts());
 export const manualHits = () => docHits(manualFiles());
+/** The MCP tool list and the agent skill the app ships (W4E). */
+export const agentHits = () => [...codeHits(agentTexts()), ...docHits(agentDocFiles())];
+/** The setup texts of every platform and the installer READMEs. */
+export const installerHits = () => [...codeHits(installerTexts()), ...docHits(installerDocFiles()), ...websiteHits([path.join(root, 'scripts', 'installer', 'guide', 'README.html')])];
+/** The user documents of docs/ besides the user guide: all rules. */
+export const userDocHits = () => docHits(userDocFiles());
+/** The reference documents of docs/ (file contracts, model pipeline, generated tables): only the vague tails (LT63), because they hold notation the other prose rules do not fit. */
+export const refDocHits = () => docHits(refDocFiles()).filter(h => / LT63 /.test(h));
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const what = process.argv.slice(2).length ? process.argv.slice(2) : ['ui', 'pages', 'rust', 'docs'];
-  const run = { ui: uiHits, pages: pageHits, rust: rustHits, docs: () => docHits(), manual: manualHits, examples: () => exampleHits(), website: () => websiteHits(), whatsnew: () => whatsNewHits(), codedocs: () => codeDocHits() };
+  const what = process.argv.slice(2).length ? process.argv.slice(2) : ['ui', 'pages', 'rust', 'docs', 'manual', 'examples', 'website', 'whatsnew', 'codedocs', 'agent', 'installer', 'userdocs', 'refdocs'];
+  const run = { ui: uiHits, pages: pageHits, rust: rustHits, docs: () => docHits(), manual: manualHits, examples: () => exampleHits(), website: () => websiteHits(), whatsnew: () => whatsNewHits(), codedocs: () => codeDocHits(), agent: agentHits, installer: installerHits, userdocs: userDocHits, refdocs: refDocHits };
   let n = 0;
   for (const w of what) { const h = run[w](); n += h.length; for (const l of h) console.log(l); console.log(`${w}: ${h.length} hit(s)`); }
   process.exit(n ? 1 : 0);

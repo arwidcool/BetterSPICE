@@ -103,3 +103,45 @@ test('CODEBASE.md and the folder READMEs: zero lint hits and no semicolon in the
   assert.ok(f.length > 150, `${f.length} files`);
   assert.deepEqual(codeDocHits(f), []);
 });
+
+// W4E (1.1.0): every other body of text a person or an agent reads, each at zero hits: the MCP tool list and the skill the app
+// ships to agents, the setup texts of every platform (Windows NSIS, Model library setup, Linux package scripts, desktop entry,
+// Tauri bundle, installer guide), the user documents of docs/ (all rules) and the reference documents of docs/ (the vague
+// tails of rule LT63 only). The guard texts below show each rule reads: a vague tail is caught.
+import { agentTexts, agentDocFiles, installerTexts, installerDocFiles, userDocFiles, refDocFiles } from '../../tools/voice/texts.mjs';
+import { agentHits, installerHits, userDocHits, refDocHits } from '../../tools/voice/check.mjs';
+
+test('vague tails ("says so", "does so", "doing so") are a lint hit (rule LT63)', () => {
+  const ids = s => lintText(s).map(h => h.id);
+  for (const s of ['The run says so.', 'Models say so in the library.', 'It does so at once.', 'Drop it, doing so.', 'It warned so.', 'Tell the user and say so.']) assert.deepEqual(ids(s), ['LT63'], s);
+  // not a hit: "so" that is a real word after one of the verbs
+  assert.deepEqual(ids('It runs so far, and the step shows so many points that it says so much.'), []);
+});
+
+test('the MCP tool list and the agent skill: zero lint hits', () => {
+  const t = agentTexts();
+  assert.ok(t.length > 300 && t.some(x => /^open_circuit$/.test(x.s)), `${t.length} texts of the tool list`);
+  assert.ok(agentDocFiles().some(f => /SKILL\.md$/.test(f)), 'the skill is read');
+  assert.deepEqual(agentHits(), []);
+  assert.equal(codeHits([{ at: 'web/mcp-tools.json', kind: 'json', s: 'Opens the circuit and says so.', line: '' }]).length, 1);
+});
+
+test('the setup texts of every platform and the installer guide: zero lint hits', () => {
+  const t = installerTexts();
+  assert.ok(t.length > 300, `${t.length} setup texts`);
+  assert.ok(t.some(x => /installer-hooks\.nsh/.test(x.at) && /Welcome to BetterSPICE/.test(x.s)), 'the Windows setup text is read');
+  assert.ok(t.some(x => /model-library\.nsi/.test(x.at)), 'the Model library setup is read');
+  assert.ok(t.some(x => /betterspice\.desktop/.test(x.at)), 'the desktop entry is read');
+  assert.ok(t.some(x => /tauri\.conf\.json/.test(x.at)), 'the Tauri bundle text is read');
+  assert.ok(installerDocFiles().length >= 3, 'the installer READMEs are read');
+  assert.deepEqual(installerHits(), []);
+});
+
+test('the user documents of docs/ (all rules) and its reference documents (vague tails): zero hits', () => {
+  const u = userDocFiles(), r = refDocFiles();
+  assert.ok(u.length >= 8, `${u.length} user documents`);
+  assert.ok(r.length >= 10, `${r.length} reference documents`);
+  assert.ok(!r.some(f => /INSTALL\.md$|AGENT_API\.md$/.test(f)), 'a document is in one list only');
+  assert.deepEqual(userDocHits(), []);
+  assert.deepEqual(refDocHits(), []);
+});

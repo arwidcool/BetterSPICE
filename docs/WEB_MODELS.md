@@ -18,7 +18,7 @@ Wording rule: in the browser app every part runs on its generic model, and vendo
 - An encrypted model is placed with the existing message (`W_WEB_ENCRYPTED`, desktop app only).
 
 ## What travels with a circuit
-The part carries one string, `p.userModel = "<card|sub|enc>|<file name>|<name>"`. The model text is never written into the .bsc or a share link. For a plain card the numeric parameters are on the part, because that is how it simulates, so they travel and the reader's copy runs the same. The share dialog says so in one line ("N parts came from your own model files ... The model files themselves are not in the link").
+The part carries one string, `p.userModel = "<card|sub|enc>|<file name>|<name>"`. The model text is never written into the .bsc or a share link. For a plain card the numeric parameters are on the part, because that is how it simulates, so they travel and the reader's copy runs the same. The share dialog gives one line for it ("N parts came from your own model files ... The model files themselves are not in the link").
 
 Opening a circuit that names a model file the reader does not have never adds anything to the reader's store. A subcircuit part says its file is not in this browser. The reader adds the file under My models if they have it.
 

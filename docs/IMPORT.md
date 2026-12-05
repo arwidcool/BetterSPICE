@@ -31,7 +31,7 @@ A netlist has no drawing, so `spice.rs` maps every element to a part and `layout
   sin, cos, tan, atan, sinh, cosh, tanh, floor, ceil, int, round, sgn, pow, min, max, pi).
 - `.include`, `.inc` and `.lib file [section]` read files next to the netlist (or in the imported `.zip`: a `.zip` that holds a
   netlist, or a Multisim design, and its model files imports the netlist). A path that leaves the netlist's folder
-  (absolute, a drive, `..`) is never read: only its file name is looked up next to the netlist, and the report says so.
+  (absolute, a drive, `..`) is never read: only its file name is looked up next to the netlist, and the import report names the file.
 - `.model` cards and `.subckt` definitions travel with the parts that use them (`p.modelText`).
 - `.tran`, `.ac` (dec / oct / lin), `.dc` (the first source) and `.op` fill the circuit's analysis setup (`sim.simulate`;
   `sim.ac` with the source that has an `ac` value; `sim.dc`; `sim.op`; `sim.analysis` is the first one). `.control`
@@ -166,7 +166,7 @@ in the files (see the agent report for the table); two of them are in `tests/fix
   graphical parts without pins are skipped.
 - **Not imported yet:**
   - Signal harnesses (Altium 14+ `Additional` stream records 215-218) are drawn as lines; the nets they carry between
-    sheets are not joined (a warning says so).
+    sheets are not joined (a warning names them).
   - Repeated sheet symbols (`Repeat(...)`, multi-channel) are imported once, with a warning.
   - `.SchLib` / `.IntLib` libraries and the project's annotation file (physical designators) are not read.
 - **Checked against the boards.** `altium_oracle` and `cargo test -p bs-import --test altium` compare every pin's net
@@ -238,7 +238,7 @@ in the files (see the agent report for the table); two of them are in `tests/fix
 | CLI | `bspice import <file.kicad_sch\|.kicad_pro\|.asc\|.SchDoc\|.PrjPcb\|.zip\|.epro\|.epro2\|.eprj\|.eprj2\|.ms11 to .ms14\|.cir\|.net\|.sp> [--out x.bsc] [--report r.json] [--no-supplies] [--flat] [--schematic <name>]` (`--schematic` picks one schematic of an EasyEDA project that holds several, by name or id) prints the summary, unmatched parts and errors, then writes the `.bsc`. Exit code is 1 when the import check found an error. |
 | Desktop app | Tauri command `import_file({ path })` or `import_file({ name, bytes })`, with optional `options: { flat, addSupplies }`. It resolves to `{ doc, report, diags }` (`src-tauri/src/import.rs`). |
 | Browser / WASM | `importFile(bytes, name, optionsJson?)` from `crates/bs-wasm`. It returns `{ doc, report, diags }` and throws `ImportError` with `.diags`. For multi-sheet KiCad projects, pass a `.zip` of the folder. |
-| UI | `ui/src/import/index.ts`: `importFile(file \| {name, bytes, path?}, options?)` returns `{ doc, name, report, diags }`. It calls the Tauri command in the desktop app and WASM in a plain browser. File → Import (AG3) calls it. |
+| UI | `ui/src/import/index.ts`: `importFile(file \| {name, bytes, path?}, options?)` returns `{ doc, name, report, diags }`. It calls the Tauri command in the desktop app and WASM in a plain browser. File > Import (AG3) calls it. |
 | Rust | `bs_import::import(name, bytes, &files, &Options)`. `files` is a `DirFiles { root }` or a `MemFiles` and is used to find sub-sheets. |
 
 ## Pipeline
@@ -299,7 +299,7 @@ reader (KiCad S-expressions | EasyEDA JSON lines | V3 log replay)
   (symbol type 19) and power ports (type 18) are global by name. "Short" symbols (type 22) join their two nets.
   A visible `NET` attribute becomes a label on the nearest point of the wire.
 
-## Matching (symbol → device)
+## Matching (symbol to device)
 
 Components are grouped by reference across all placed units (and sheets). Rules are tried in order:
 
@@ -310,10 +310,10 @@ Components are grouped by reference across all placed units (and sheets). Rules 
      `dc=5`, `ampl=1 f=1k`, `pulse(0 5 0 1n 1n 5u 10u)` or `dc 12`.
    - `R`, `C` and `L` take their values. D, NPN/PNP, NMOS/PMOS/VDMOS and JFETs map with `Sim.Pins`
      (symbol pin = model pin).
-   - `SUBCKT` / `SPICE` parts become `subckt` with `p.model`, `p.lib` and `p.pinmap` (our pin index → subcircuit
+   - `SUBCKT` / `SPICE` parts become `subckt` with `p.model`, `p.lib` and `p.pinmap` (our pin index to subcircuit
      node order). A library model on a primitive (for example a diode) is kept in `p.model` / `p.lib`.
 2. **Package tables** from `ui/public/catalog/pinouts.json` (AG7; docs/PINOUTS.md).
-   - Rows match by symbol, value / MPN / LCSC name, footprint and unit count, and give pin number → our pin.
+   - Rows match by symbol, value / MPN / LCSC name, footprint and unit count, and give pin number to our pin.
    - Per-unit roles (`A:out`) are supported for dual and quad parts. `$k` takes the k-th letter of the symbol
      name (`Device:Q_NPN_BCE`). `pin k = <type> pin k` maps package order to our order.
    - Rows marked `verify` are used only when the pin names do not decide. A row is rejected when a pin's name

@@ -27,7 +27,7 @@ Pin order is fixed per type. Pin currents are reported **into** the part. Defaul
 | `isin` | +, − | `amp` (1e-3), `freq` (50), `offset` (0), `phase` (0), `delay` (0) | as `vsin`; current leaves the + pin |
 | `vcvs` | +, −, c+, c− | `gain` (1) | E |
 | `vccs` | +, −, c+, c− | `gm` (1e-3) | G |
-| `ccvs` | +, −, s+, s− | `rt` (1000, Ω) | H: V(+, −) = rt · I(sense). The sense port s+ → s− is a 0 V branch (an ideal ammeter): wire it in series with the branch to sense; the current into s+ is positive. Readout `i_sense`. SPICE export: `V<id>_SENSE s+ s− 0` plus `H<id> + − V<id>_SENSE rt` |
+| `ccvs` | +, −, s+, s− | `rt` (1000, Ω) | H: V(+, −) = rt · I(sense). The sense port s+ to s− is a 0 V branch (an ideal ammeter): wire it in series with the branch to sense; the current into s+ is positive. Readout `i_sense`. SPICE export: `V<id>_SENSE s+ s− 0` plus `H<id> + − V<id>_SENSE rt` |
 | `cccs` | +, −, s+, s− | `gain` (1) | F: gain · I(sense) flows into + and out of − through the source (as `vccs`); sense port as `ccvs`. Readout `i_sense`. SPICE export: `V<id>_SENSE` plus `F<id> + − V<id>_SENSE gain` |
 | `gnd` | a | `net` (""), `r_iso` (1e9), `c_iso` (1e-11) | no name (or `GND` / `0`): joins net 0. A name (`ISO1`) makes an isolated ground domain, tied to net 0 only through `r_iso` ∥ `c_iso` (SYMBOLS.md rule 3a); variant `iso` is the library's isolated-ground symbol |
 | `battery` | +, − | `v` (3.7), `r` (0.05), `capacity_ah` (2); with a chemistry variant also `soc` (0.8), `cells` (1; 3 for `lipo_pack`), `r1` (0.02), `c1` (2000 F) | variant `liion` \| `lifepo4` \| `nimh` \| `alkaline` \| `coin` \| `leadacid` \| `lipo_pack`: open-circuit voltage = cells × the chemistry's curve at `soc`, `soc` falls with the charge drawn (`capacity_ah`), polarisation `r1` ∥ `c1` in series with `r` (coin `r` 15 Ω). Setting `v` pins the voltage (no discharge). No variant: a fixed `v` behind `r` |
@@ -161,7 +161,7 @@ agent's level-1 power MOSFET simulates as before, and for a variant change of a 
 
 The inspector shows one quiet line under the model of a generic MOSFET or IGBT ("Capacitances typical of a 55 V, 47 A
 part. Larger parts have more. Draw package inductance (LG, LS, LD) as inductors, or assign a vendor model." with a link to
-the manual). A part without gate capacitance (saved before) says so instead. Not shown for a part with a vendor model.
+the manual). A part without gate capacitance (saved before) shows that it has none instead. Not shown for a part with a vendor model.
 
 On an N-channel MOSFET the same line ends in a quiet **Set from rating** menu: it fills the VDMOS values of a real part of
 the class chosen (one undo step; the symbol variant follows, and the keys of another class are cleared), and the line
@@ -410,7 +410,7 @@ All digital outputs are sources with finite edge time; digital buses and states 
 
 | type | pins | params | physics |
 |---|---|---|---|
-| `subckt` | from `pinout` ("name:side name:side …", sides l/r/t/b), drawn as the generic IC box. This is the one generic IC of the library (tile "Generic IC", hotkey X): edit the pin count, names and sides in the Pins field of the Inspector, the title in Title, move the pins with Move pins, attach a vendor `.subckt` with Assign model. The older chip box (`chip`, variant `generic`, "Generic (pinout)") is no longer in the library; circuits that hold one open and run as before, and the importers still create it | `title`, `model` (vendor `.subckt` name), `lib` (file), `pinmap` (our pin index → subckt node order), `pinout` | with a vendor model: runs in ngspice (accurate mode; the live view uses the behavioural equivalent if one exists for the model's kind, otherwise shows "accurate-only" and is excluded from live with a clear Diag `E_MODEL` naming the part). Without a model: no physics, pins left open, warning Diag "X3 has no model: assign one". Importers use it for unrecognised symbols. |
+| `subckt` | from `pinout` ("name:side name:side …", sides l/r/t/b), drawn as the generic IC box. This is the one generic IC of the library (tile "Generic IC", hotkey X): edit the pin count, names and sides in the Pins field of the Inspector, the title in Title, move the pins with Move pins, attach a vendor `.subckt` with Assign model. The older chip box (`chip`, variant `generic`, "Generic (pinout)") is no longer in the library; circuits that hold one open and run as before, and the importers still create it | `title`, `model` (vendor `.subckt` name), `lib` (file), `pinmap` (our pin index to subckt node order), `pinout` | with a vendor model: runs in ngspice (accurate mode; the live view uses the behavioural equivalent if one exists for the model's kind, otherwise shows "accurate-only" and is excluded from live with a clear Diag `E_MODEL` naming the part). Without a model: no physics, pins left open, warning Diag "X3 has no model: assign one". Importers use it for unrecognised symbols. |
 
 ## Measurement (no physics)
 

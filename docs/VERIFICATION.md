@@ -42,7 +42,7 @@ The comparison covers what a datasheet states as limits (offset voltage, quiesce
 mark says which datasheet and which figures it rests on.
 
 **3. What is not checked.** About 94 % of the library has no datasheet comparison yet. Parts the vendor encrypted (PSpice-encrypted TI
-models) need PSpice for TI and otherwise use fitted models, and the app says so. A model can be accurate for the vendor's test conditions
+models) need PSpice for TI and otherwise use fitted models, and the run's warnings name them. A model can be accurate for the vendor's test conditions
 and wrong outside them. Passive components are checked against the value in their part number (27,879 of them), which is a check of the
 naming, not of tolerance or temperature behaviour. 70 of the 125 part types used in the shipped examples have no direct outside check beyond
 ngspice. The microcontroller and behavioural parts are checked against closed forms or datasheet windows, not against another simulator.
@@ -178,7 +178,7 @@ parts are listed as SKIP with the parts named.
   `.noise` (relative tolerance `noiseTol`, default 1e-3).
 - `bug`: a known bug the circuit exposes; it stays failing and every failing row names the id.
 - A default signal whose net has no element in the reference deck (the open null pins of an 8-pin op-amp) is not compared
-  and the analysis note says so (D25). A circuit with a part the exporter leaves out is SKIP with the part named (D19).
+  and the analysis note names it (D25). A circuit with a part the exporter leaves out is SKIP with the part named (D19).
 - A folder run reports a `.bsc` without a sidecar as an error (D18); sheets used by another circuit of the folder are
   not, and vendor circuits are SKIP (they are compared by `--all`).
 - Threads: Auto is at most 6, and any count is lowered to what the free memory holds (512 MB plus 256 MB per thread);

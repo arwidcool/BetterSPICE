@@ -195,7 +195,7 @@ End-to-end check: `node scripts/mcp-e2e.mjs [--port 47800] [--headless]` creates
 Exit codes of the plain commands: 0 ok, 1 diagnostics with errors (or any `verify` FAIL), 2 usage error. `bspice app`: 0 ok, 1 the tool failed (a refused drawing too), 2 bad arguments, 3 the window is needed but cannot be reached, 4 an edit refused because the app runs but its window cannot be reached.
 
 **Several agents, one file (0.8.0).** Every `bspice app --file` command that edits holds an edit lock on the file (a file in
-the temp folder named after the circuit's full path) from the open to the save and waits up to 120 s for another run, so
+the temp folder named after the circuit's full path) for as long as it runs. It waits up to 120 s for another run, so
 parallel runs on one file keep every edit. An MCP session remembers the text it last read or wrote and refuses to save over
 a file another session changed (`E_FILE`, naming `open_circuit` as the way on); `apply` keeps its rollback. An output that
 is the circuit file itself (`export-spice x.bsc -o x.bsc`, `tran --out x.bsc`, `render --png x.bsc`, `report --html x.bsc`, `bspice app --file x.bsc ... -o x.bsc`)
@@ -310,7 +310,7 @@ Definition fields: `name`, `kind`, `signal`, `signal2`, `from`, `to`, `at`, `ban
 | `gain`, `phase` | AC gain in dB or unwrapped phase in degrees at a frequency | `at` (Hz) |
 | `bw3db` | frequency where the gain falls 3 dB below the first point | `level` (reference in dB) |
 | `ugf` | frequency where the gain first crosses 0 dB downward | |
-| `phase_margin`, `gain_margin` | for a loop gain. 180 degrees plus the phase at `ugf`, and minus the gain where the phase reaches minus 180 degrees (where it does so several times, the point nearest 0 dB, as MATLAB and python-control margin(); the loop-gain analysis and the report use the same rule) | |
+| `phase_margin`, `gain_margin` | for a loop gain. 180 degrees plus the phase at `ugf`, and minus the gain where the phase reaches minus 180 degrees (where it reaches that several times, the point nearest 0 dB, as MATLAB and python-control margin(); the loop-gain analysis and the report use the same rule) | |
 
 Efficiency expressions use `+ - * /`, brackets, numbers, `V(name)`, `I(name)` and `"quoted series name"`. Time measurements need a transient, DC or operating-point result and AC kinds need an AC result. Otherwise `value` is null and `note` says why.
 
@@ -376,7 +376,7 @@ error (`isError: true`) comes inside one data marker:
   written `\u003c`. In a JSON result that is the same character once parsed, so the text inside cannot end the marker.
 - A JSON result is the text between the first line and the last line; parse that.
 - Length caps: one result holds at most 200 000 bytes of JSON text (a longer list keeps the whole items that fit and
-  says so; anything else comes back as `{truncated, bytes, note, partial}`), and an error at most 1 000 characters per
+  notes the cut; anything else comes back as `{truncated, bytes, note, partial}`), and an error at most 1 000 characters per
   text.
 - Server notes (the list cut note, "this ran headless"), the screenshot's caption and JSON-RPC errors of the protocol
   itself stay outside the marker: they hold no file text. A screenshot is pixels, and text drawn in it is not marked.

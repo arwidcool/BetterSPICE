@@ -172,7 +172,7 @@ Enter takes one, Esc closes the list). After `analogRead(` only analog pins are 
 and so on. Pointing at a pin name shows what it is and its value now ("VOUT_SENSE (PA0): analog input. 2.31 V, 2865
 counts"), and pointing at a word of the language shows its form. A mistake is underlined at its column and carries a
 plain sentence, with "Did you mean" where a near name exists. A click on the sentence below the editor jumps to the line.
-When a program does not compile it does not start at all, and the sentence says so. The built-in reference card has the
+When a program does not compile it does not start at all, and the sentence gives the reason. The built-in reference card has the
 Arduino, MicroPython and BetterSPICE forms side by side.
 
 **Export.** The Export box in the Code tab turns a program in the Arduino style into `sketch.ino` or an STM32 HAL
