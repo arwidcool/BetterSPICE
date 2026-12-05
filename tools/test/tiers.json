@@ -89,7 +89,7 @@
     "wasm"
    ],
    "parse": "node",
-   "est_s": 23,
+   "est_s": 360,
    "doc": "the heavy UI test files (calc-*, h1-fuzz, examples-text)"
   },
   {
