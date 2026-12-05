@@ -39,7 +39,7 @@ export function edgeBound(s: StepFacts): boolean {
 /** The banner's step clause (no capital, no full stop). Edge-bound: says so with the mean step and the speed; else the
  *  raised step against the circuit's own. '' when the step was not raised. */
 export function stepClause(s: StepFacts, qualityLabel: string): string {
-  if (edgeBound(s)) return `step ${eng(s.mean, 's', 2)}, set by switching edges`;
+  if (edgeBound(s)) return `step ${eng(s.mean, 's', 2)}`;
   if (s.raised) return `step ${eng(s.d, 's', 3)} (circuit ${eng(s.b, 's', 3)})`;
   return '';
 }

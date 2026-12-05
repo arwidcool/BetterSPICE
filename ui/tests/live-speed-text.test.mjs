@@ -34,7 +34,7 @@ test('edge-bound circuit: the banner does not claim the raised step; it says the
   const f = facts({});
   assert.equal(L.edgeBound(f), true);
   const t = plain(L.stepClause(f, 'Balanced'));
-  assert.equal(t, 'step 40 ns, set by switching edges');
+  assert.equal(t, 'step 40 ns');
   assert.doesNotMatch(t, /50 µs/);
 });
 test('normal Balanced case (steps follow the raised max, or the view keeps up): the raised step is shown', () => {
