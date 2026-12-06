@@ -173,7 +173,7 @@ ${tbl(['Setting', 'Key', 'What changes'], [
 ${fig('t1-duplicate-toast', 'A message at the top right of the canvas: probing a net twice adds nothing.', '', { width: 120, crop: false })}
 <h3>What's new</h3>
 <p>A short panel lists what a version brings. It opens by itself once, on the first start after the app's version changed. On the very first start of a computer the welcome card (see the guided tours) comes first and What's new opens after it closes; any other open dialog is waited for too. Close it with <b>Close</b> or ${k('Esc')}. ${m('Help', 'What\'s new')} opens it at any time. A patch release without notes shows nothing.</p>
-${fig('whatsnew', 'The What\'s new panel for version 1.0.0.', 'narrow', { crop: false })}
+${fig('whatsnew', 'The What\'s new panel for version 1.1.0.', 'narrow', { crop: false })}
 <h3>Pop-out windows</h3>
 <p>The whole dock, any scope, all scopes together and the Analysis view can each move into their own window, which you can put on a second monitor. They show the same live data, with no copying. Close the window or press <b>Dock back</b> to return it. Keys pressed in a pop-out, such as Ctrl+R, reach the main window. Pop-outs close when the app closes.</p>
 <h3>Start where you left off</h3>
@@ -197,7 +197,7 @@ ${tbl(['Box (each starts off)', 'What it adds'], [
 <p>Nothing leaves the computer until you press Send. The result line then says the report was sent, with its number, or why it was not. <b>Copy the report</b> copies the text and <b>Open the issue page</b> opens a GitHub issue with the text filled in: neither sends anything. The report goes to report.bspicesim.com, is read only by the developer and is deleted from the service once it is on the developer's PC.</p>
 <h3>Suggest a feature</h3>
 <p>${m('Help', 'Suggest a feature')} (under Report a problem) sends a wish to the developer, from the desktop app and the web app. Write what you would like in the first line, and under it what it would help you do. The box <b>This is what will be sent</b> shows every field and picture that <b>Send</b> sends: your text, the version, the build and the system. No diagnostics and no log go with a suggestion.</p>
-${fig('suggest-dialog', 'The Suggest a feature dialog with one picture added: the two text boxes, the three tick boxes and the picture with its Remove button. The text that will be sent follows below.', '', { width: 105 })}
+${fig('suggest-dialog', 'The Suggest a feature dialog with one picture added: the two text boxes, the three tick boxes, the picture with its Remove button and the text that will be sent.', '', { width: 105 })}
 ${tbl(['Control', 'What it does'], [
   ['What would you like?', 'One line, up to 200 characters, for example <i>a Smith chart for the S-parameter plot</i>. Send stays off until it holds text.'],
   ['What would it help you do?', 'What you are trying to build or measure, and what is hard today.'],

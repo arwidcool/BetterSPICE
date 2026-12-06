@@ -350,11 +350,7 @@ export function NEW110(h) {
         await inp.uploadFile(path.resolve(process.env.BS_REPO ?? '.', PIC));
         await sleep(2500);
       },
-    ], clip: p => p.evaluate(() => {
-      // the dialog from its top to the heading of the text that will be sent (the text itself carries the app's own version)
-      const d = document.querySelector('.dlg.report-problem').getBoundingClientRect(), l = document.querySelector('.dlg.report-problem .rp-label').getBoundingClientRect();
-      return { x: d.left, y: d.top, width: d.width, height: l.bottom - d.top + 12 };
-    }) },
+    ], clip: clipSel('.dlg.report-problem', 0) },
     { name: 'unverified-tags', steps: [pause, wait(300), async p => { await p.click('aside.lib input'); await p.keyboard.type('BAS16'); await sleep(2000); }], clip: clipSel('aside.lib', 0, 600) },
   ];
 }
