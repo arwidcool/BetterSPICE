@@ -1,6 +1,6 @@
 # BetterSPICE Việt hóa
 
-Bản Anh–Việt dựa trên [BetterSPICE của Arwid Vasilev](https://github.com/arwidcool/BetterSPICE).
+
 
 [Tải bộ cài BetterSPICE Việt hóa cho Windows x64](https://github.com/hdann/BetterSPICE-Viet-Hoa/releases/tag/v1.0.0-vi.1).
 
