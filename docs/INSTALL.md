@@ -16,7 +16,7 @@ checksum in `SHA256SUMS.txt` on the release: `certutil -hashfile <file> SHA256` 
 | macOS | macOS 11 or later, Apple Silicon (M1 or newer). No Intel Mac build |
 | Linux | 64-bit (x86-64). Built and tested on Ubuntu 24.04 and current Arch Linux; needs WebKitGTK 4.1 (the packages name it). Other distributions, Wayland and a real GPU are not tested |
 | NixOS | the flake and the prebuilt closure of the release |
-| Disk | App only: the download is about 70 to 90 MB per system. Full: the download is 0.8 to 1.1 GB, and the library, 207,849 files, takes several GB once unpacked (the NixOS closure is 916 MB packed and 4.0 GB unpacked, and holds the library and everything the app needs). Allow 6 GB free for a Full install |
+| Disk | App only: the download is about 70 to 90 MB per system. Full: the download is 0.8 to 1.1 GB, and the library, 207,849 files, takes several GB once unpacked (the NixOS closure is 924 MB packed and 4.4 GB unpacked, and holds the library and everything the app needs). Allow 6 GB free for a Full install |
 | RAM | no minimum has been measured on small machines. Circuit size drives memory: a small circuit is light, a board with thousands of parts and long runs needs much more. With 8 GB or more you are well inside what the app has been used on; with less, close other programs and use the Fast live quality |
 | Graphics | a graphics card is not required: plots use the card (WebGL2) when the system offers it and the processor otherwise (View > Plot drawing) |
 | Internet | not needed to use the app. Needed for downloads and for update checks (once a day; they can be switched off) |
