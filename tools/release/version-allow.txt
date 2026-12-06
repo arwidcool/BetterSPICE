@@ -52,7 +52,7 @@ scripts/release/catalog_snapshot.py ||| catalog-{V} ||| the usage text's example
 *.html ||| (Checked|Written) on \d{1,2} [A-Z][a-z]+ 20\d\d.{0,20}BetterSPICE {V} ||| an article stays dated with the version it was checked against
 *.html ||| [Vv]ersion {V} came out on \d ||| release history
 # ---- the sweep's own data ------------------------------------------------------------------------------------
-tools/release/version_sweep.py ||| put\(|dependency version ||| the sweep's selftest data
+tools/release/version_sweep.py ||| put\(|dependency version|frm='{V}' ||| the sweep's selftest data
 tools/release/facts.json ||| "about"|"{V}": ||| stored figures of earlier releases
 tools/release/version-allow.txt ||| . ||| the allow list's own reasons
 site-tools/** ||| ^\s*# ||| script comment in the website build tools
