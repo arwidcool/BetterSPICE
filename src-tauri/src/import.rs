@@ -18,9 +18,11 @@ pub async fn pick_import_file<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Re
     let d = app
         .dialog()
         .file()
-        .set_title("Import schematic")
-        .add_filter("KiCad / EasyEDA Pro / LTspice / Altium / Multisim schematic, SPICE netlist", &bs_import::IMPORT_EXTS)
-        .add_filter("All files", &["*"]);
+        .set_title(crate::desktop::local_label(&app, "Import schematic", "Nhập sơ đồ mạch"))
+        .add_filter(crate::desktop::local_label(&app,
+            "KiCad / EasyEDA Pro / LTspice / Altium / Multisim schematic, SPICE netlist",
+            "Sơ đồ KiCad / EasyEDA Pro / LTspice / Altium / Multisim, netlist SPICE"), &bs_import::IMPORT_EXTS)
+        .add_filter(crate::desktop::local_label(&app, "All files", "Tất cả tệp"), &["*"]);
     let Some(fp) = d.blocking_pick_file() else { return Ok(None) };
     let p = fp.into_path().map_err(|e| format!("The chosen file is not a local path ({e}). Pick a file on a local or mapped drive."))?;
     Ok(Some(p.to_string_lossy().into_owned()))

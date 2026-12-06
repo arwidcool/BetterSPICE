@@ -1,7 +1,11 @@
+import { tr } from '@/locales/language';
 // BetterSPICE UI entry. The shell (ui/src/shell) owns layout; the editor (ui/src/editor) owns the canvas.
 // first: in browser mode the page reaches the app through the local server (before any module asks isDesktop())
 import './shell/browserMode';
 import { render } from 'preact';
+import { effect } from '@preact/signals';
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import { language } from './locales/language';
 import './styles/tokens.css';
 import { App } from './shell/App';
 import { PanelBoundary } from './shell/ErrorBoundary';
@@ -20,9 +24,12 @@ document.addEventListener('contextmenu', e => {
   e.preventDefault();
 }, true);
 
+if (isTauri()) effect(() => {
+  void invoke('set_ui_locale', { language: language.value }).catch(console.warn);
+});
 startOverstress();
 // the whole window in an error boundary too (shell/ErrorBoundary.tsx): a throw outside every panel's own boundary
-render(<PanelBoundary name="window" label="The window" class="panel-error-window"><App /></PanelBoundary>, document.getElementById('app')!);
+render(<PanelBoundary name="window" label={tr("The window")} class="panel-error-window"><App /></PanelBoundary>, document.getElementById('app')!);
 // the startup splash (index.html) fades once the first frame of the UI is drawn
 requestAnimationFrame(() => requestAnimationFrame(() => {
   const sp = document.getElementById('splash');

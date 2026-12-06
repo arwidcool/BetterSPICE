@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Simulation setup dialog: tabs per analysis, each field with a one-line plain-English explanation.
 import { useEffect, useState } from 'preact/hooks';
 import { root, applyOps } from '@/state/circuit';
@@ -79,15 +80,15 @@ export function SimSetup() {
   const fftLate = kind === 'fft' && isFinite(tStop) && fftFrom > tStop * 0.5 * (1 + 1e-6); // exactly half (the clamped default) is fine
   return (
     <div class="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <div class="dlg setup" role="dialog" aria-label="Simulation setup"
+      <div class="dlg setup" role="dialog" aria-label={tr("Simulation setup")}
         onKeyDown={e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON' && !blocked) { e.preventDefault(); run(); } }}>
-        <div class="dlg-h"><h2>Simulation setup</h2><span class="x">{key && kind !== 'op' ? `${key} runs it from now on · ${hotkeyOf('sim.setup') ? `${hotkeyOf('sim.setup')} opens this setup · ` : ''}` : ''}Esc to close · Enter runs</span></div>
+        <div class="dlg-h"><h2>{tr("Simulation setup")}</h2><span class="x">{key && kind !== 'op' ? `${key} runs it from now on · ${hotkeyOf('sim.setup') ? `${hotkeyOf('sim.setup')} opens this setup · ` : ''}` : ''}{uiText("Esc to close · Enter runs")}</span></div>
         <div class="tabs" role="tablist">
-          {KINDS.map(k => <button key={k} role="tab" aria-selected={k === kind} class={k === kind ? 'on' : ''} onClick={() => { analysisKind.value = k; }}>{KIND_LABEL[k]}</button>)}
+          {KINDS.map(k => <button key={k} role="tab" aria-selected={k === kind} class={k === kind ? 'on' : ''} onClick={() => { analysisKind.value = k; }}>{tr(KIND_LABEL[k])}</button>)}
         </div>
         <div class="setup-b">
-          <p class="setup-help">{KIND_HELP[kind]}</p>
-          {unavailable && <p class="setup-help" role="alert"><b class="badtxt">Unavailable: {unavailable}</b></p>}
+          <p class="setup-help">{tr(KIND_HELP[kind])}</p>
+          {unavailable && <p class="setup-help" role="alert"><b class="badtxt">{tr("Unavailable:")} {unavailable}</b></p>}
           {FIELDS[kind].filter(f => !f.when || f.when(p)).map(f => {
             const v = p[f.key] ?? f.def;
             const isStep = f.key === 'maxStep' && kind === 'tran';
@@ -96,23 +97,23 @@ export function SimSetup() {
             const invalid = bad.includes(f) || tooLate || !!refused[f.key];
             return (
               <div key={f.key} class="setup-row">
-                <label for={`s-${f.key}`} class="setup-lab">{f.label}</label>
+                <label for={`s-${f.key}`} class="setup-lab">{tr(f.label)}</label>
                 <div class="setup-in">
                   {f.options ? (
                     <select id={`s-${f.key}`} class="input" value={v} onChange={e => setParam(kind, f.key, (e.currentTarget as HTMLSelectElement).value)}>
-                      {f.options.map(o => <option key={o} value={o}>{f.labels?.[o] ?? o}</option>)}
+                      {f.options.map(o => <option key={o} value={o}>{tr(f.labels?.[o] ?? o)}</option>)}
                     </select>
                   ) : (
                     <input id={`s-${f.key}`} class={'input' + (invalid ? ' bad' : '') + (isStep && autoOn ? ' auto' : '')} value={isStep && autoOn ? '' : v} placeholder={ph} spellcheck={false} list={f.pick ? `dl-${f.key}` : undefined} onInput={e => setParam(kind, f.key, (e.currentTarget as HTMLInputElement).value)} />
                   )}
                   {f.pick && <datalist id={`dl-${f.key}`}>{opts[f.pick].map(o => <option key={o} value={o} />)}</datalist>}
-                  {f.pick && f.pick !== 'param' && <button class="btn2 sm setup-pick" title={`Pick on the schematic: click ${f.pick === 'source' ? 'a source' : f.pick === 'node' ? 'a net' : f.pick === 'break' ? 'a wire of the loop' : 'a probed net or part'}`} aria-label={`Pick ${f.label} on the schematic`} onClick={() => startPick(kind, f.key, f.pick as 'source' | 'node' | 'probe' | 'break')}><Icon name="probe" size={14} /></button>}
+                  {f.pick && f.pick !== 'param' && <button class="btn2 sm setup-pick" title={uiText("Pick on the schematic: click {1}", f.pick === 'source' ? 'a source' : f.pick === 'node' ? 'a net' : f.pick === 'break' ? 'a wire of the loop' : 'a probed net or part')} aria-label={uiText("Pick {1} on the schematic", f.label)} onClick={() => startPick(kind, f.key, f.pick as 'source' | 'node' | 'probe' | 'break')}><Icon name="probe" size={14} /></button>}
                   {f.unit && <span class="unit">{unitOf(f.unit)}</span>}
                 </div>
-                <span class="setup-exp">{bad.includes(f) ? <b class="badtxt">Not a number. Use plain values or SI prefixes such as 200m, 1u, 10k, 1Meg.</b> : refused[f.key] ? <b class="badtxt">{refused[f.key]}</b> : tooLate ? <b class="badtxt">Must be earlier than the stop time, or nothing is kept.</b>
-                  : f.pick && f.pick !== 'node' && f.pick !== 'break' && v.trim() && !opts[f.pick].some(o => o.toLowerCase() === v.trim().toLowerCase()) ? <b class="badtxt">No {PICK_WORD[f.pick]} "{v.trim()}" in this circuit{opts[f.pick].length ? `; pick one from the list (${opts[f.pick].slice(0, 6).join(', ')}${opts[f.pick].length > 6 ? ', …' : ''})` : ''}.</b>
+                <span class="setup-exp">{bad.includes(f) ? <b class="badtxt">{tr("Not a number. Use plain values or SI prefixes such as 200m, 1u, 10k, 1Meg.")}</b> : refused[f.key] ? <b class="badtxt">{refused[f.key]}</b> : tooLate ? <b class="badtxt">{tr("Must be earlier than the stop time, or nothing is kept.")}</b>
+                  : f.pick && f.pick !== 'node' && f.pick !== 'break' && v.trim() && !opts[f.pick].some(o => o.toLowerCase() === v.trim().toLowerCase()) ? <b class="badtxt">{uiText("No") + " "}{PICK_WORD[f.pick]} "{v.trim()}{uiText("\" in this circuit")}{opts[f.pick].length ? `; pick one from the list (${opts[f.pick].slice(0, 6).join(', ')}${opts[f.pick].length > 6 ? ', …' : ''})` : ''}.</b>
                   : isStep && auto ? <AutoWords on={autoOn} reason={auto.reason} value={auto.value} />
-                  : f.key === 'from' && fftLate ? <b class="badtxt">Past the first half of the transient (stop {eng(tStop, 's')}): the FFT uses data from {eng(tStop / 2, 's')}.</b> : f.help}</span>
+                  : f.key === 'from' && fftLate ? <b class="badtxt">{tr("Past the first half of the transient (stop")} {eng(tStop, 's')}{uiText("): the FFT uses data from") + " "}{eng(tStop / 2, 's')}.</b> : tr(f.help)}</span>
               </div>
             );
           })}
@@ -120,10 +121,10 @@ export function SimSetup() {
           <TempRow stepped={kind === 'step' && (p.mode === 'temp' || p.mode === 'corners')} />
         </div>
         <div class="dlg-f">
-          <button class="btn2" onClick={() => resetSetup(kind)}>Reset tab</button>
+          <button class="btn2" onClick={() => resetSetup(kind)}>{tr("Reset tab")}</button>
           <span class="grow" />
-          <button class="btn2" onClick={closeDialog}>Close</button>
-          <button class="btn2 pri" disabled={blocked} onClick={run}>Run {kindInText(kind)}</button>
+          <button class="btn2" onClick={closeDialog}>{tr("Close")}</button>
+          <button class="btn2 pri" disabled={blocked} onClick={run}>{tr("Run")} {tr(kindInText(kind))}</button>
         </div>
       </div>
     </div>
@@ -150,12 +151,12 @@ function TempRow({ stepped }: { stepped: boolean }) {
   };
   return (
     <div class="setup-row" data-testid="temp-row">
-      <label for="s-ctemp" class="setup-lab">Circuit temperature</label>
+      <label for="s-ctemp" class="setup-lab">{tr("Circuit temperature")}</label>
       <div class="setup-in">
-        <input id="s-ctemp" class={'input' + (bad ? ' bad' : '')} value={text} placeholder="part defaults" spellcheck={false} onInput={e => put((e.currentTarget as HTMLInputElement).value)} />
+        <input id="s-ctemp" class={'input' + (bad ? ' bad' : '')} value={text} placeholder={tr("part defaults")} spellcheck={false} onInput={e => put((e.currentTarget as HTMLInputElement).value)} />
         <span class="unit">°C</span>
       </div>
-      <span class="setup-exp">{bad ? <b class="badtxt">A temperature from -273 to 1000 °C, or empty for the part defaults.</b>
+      <span class="setup-exp">{bad ? <b class="badtxt">{tr("A temperature from -273 to 1000 °C, or empty for the part defaults.")}</b>
         : `Every analysis and the live view run at it: diodes, transistors, resistors with a tempco, references and thermistors follow it. Empty: each part's own default, 27 °C for diodes and transistors, 25 °C for references and regulators.${stepped ? ' The runs of this step set their own temperatures.' : ''}`}</span>
     </div>
   );
@@ -166,14 +167,14 @@ function PredictorRow() {
   const on = predictorOn.value;
   return (
     <div class="setup-row" data-testid="predictor-row">
-      <label for="s-predictor" class="setup-lab">Newton predictor</label>
+      <label for="s-predictor" class="setup-lab">{tr("Newton predictor")}</label>
       <div class="setup-in">
         <select id="s-predictor" class="input" value={on ? 'on' : 'off'} onChange={e => { predictorOn.value = (e.currentTarget as HTMLSelectElement).value === 'on'; }}>
-          <option value="off">Off (exact)</option>
-          <option value="on">On (faster, not exact)</option>
+          <option value="off">{tr("Off (exact)")}</option>
+          <option value="on">{tr("On (faster, not exact)")}</option>
         </select>
       </div>
-      <span class="setup-exp" title={predictorDetail()}>{on ? `${predictorNote()}.` : 'Off: every step starts from the last solution, as always. On: a step starts from a point extrapolated from the last two, which is faster but changes the results slightly.'} Your choice for every circuit.</span>
+      <span class="setup-exp" title={predictorDetail()}>{on ? `${predictorNote()}.` : uiText("Off: every step starts from the last solution, as always. On: a step starts from a point extrapolated from the last two, which is faster but changes the results slightly.")} {tr("Your choice for every circuit.")}</span>
     </div>
   );
 }
@@ -182,6 +183,6 @@ function PredictorRow() {
 function AutoWords({ on, reason, value }: { on: boolean; reason: string; value: number }) {
   const v = eng(value, 's').replace(/⁠/g, '');
   return on
-    ? <><b class="setup-auto" data-testid="auto-step">Auto, from the circuit: {v}.</b> {reason[0].toUpperCase() + reason.slice(1)}. Type a value to set your own.</>
-    : <>The solver never takes a step longer than this. Clear it to go back to Auto ({v}: {reason}).</>;
+    ? <><b class="setup-auto" data-testid="auto-step">{tr("Auto, from the circuit:")} {v}.</b> {reason[0].toUpperCase() + reason.slice(1)}{uiText(". Type a value to set your own.")}</>
+    : <>{tr("The solver never takes a step longer than this. Clear it to go back to Auto (")}{v}: {reason}).</>;
 }

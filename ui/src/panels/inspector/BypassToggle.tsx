@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Inspector: Simulation  [In circuit] [Bypassed: open] [Bypassed: short]. Acts on every selected part that can be
 // bypassed (one undo step); a short is offered only when all of them have two pins (editor/bypass.ts).
 import { selection, doc } from '@/shell/adapters';
@@ -22,13 +23,13 @@ export function BypassToggle({ part }: { part: BscPart }) {
   );
   return (
     <div class="insp-field insp-bypass">
-      <span class="insp-lab" id="lab-bypass">Simulation</span>
+      <span class="insp-lab" id="lab-bypass">{tr("Simulation")}</span>
       <div class="seg" role="group" aria-labelledby="lab-bypass">
         {btn(null, 'In circuit', `${many ? 'The selected parts are' : `${part.id} is`} simulated`)}
         {btn('open', 'Bypassed: open', `Leave ${many ? 'them' : part.id} out of the simulation, as if not fitted. The nets only ${many ? 'they' : 'it'} held float${hotkeyParen('part.bypass')}`)}
         {btn('short', 'Bypassed: short', shortOk ? `Replace ${many ? 'them' : part.id} with a wire between ${many ? 'their' : 'its'} two pins in the simulation` : 'Only a two-pin part can be bypassed as a short', shortOk)}
       </div>
-      {now !== null && <span class="insp-note" data-bypass-note>{now === 'mixed' ? 'The selected parts differ: a choice here sets them all.' : `${many ? 'They stay' : 'It stays'} in the drawing, the file and the parts list, but the live view, Simulate, the SPICE export and the report leave ${many ? 'them' : 'it'} out${now === 'short' ? ' and join the two pins' : ''}.`}</span>}
+      {now !== null && <span class="insp-note" data-bypass-note>{now === 'mixed' ? uiText("The selected parts differ: a choice here sets them all.") : `${many ? 'They stay' : 'It stays'} in the drawing, the file and the parts list, but the live view, Simulate, the SPICE export and the report leave ${many ? 'them' : 'it'} out${now === 'short' ? ' and join the two pins' : ''}.`}</span>}
     </div>
   );
 }

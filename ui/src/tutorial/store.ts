@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Tutorial state: where the user is, what is remembered between runs, and every way of moving through a tour.
 // Remembered per install in localStorage (`bs.tour`): that the welcome was shown, the Quick intro finished, and the Full
 // tour's chapter, step and finished chapters. Nothing about the user's circuits is stored here.
@@ -71,7 +72,7 @@ export async function goto(p: Pos) {
 
 function begin(): boolean {
   chooser.value = null;
-  if (!inPractice() && !enterPractice()) { showToast('The practice circuit could not be opened.', 5000, { kind: 'error' }); return false; }
+  if (!inPractice() && !enterPractice()) { showToast(uiText("The practice circuit could not be opened."), 5000, { kind: 'error' }); return false; }
   return true;
 }
 
@@ -98,7 +99,7 @@ export function last(p: Pos): boolean { return p.i >= stepsOf(p).length - 1; }
 export async function next() {
   const p = pos.peek(); if (!p) return;
   if (!last(p)) { await goto({ ...p, i: p.i + 1 }); return; }
-  if (p.kind === 'quick') { persist({ ...saved.peek(), quick: true }); exit(); showToast('Quick intro done. Help > Full tour goes through every part of the app.', 5000); return; }
+  if (p.kind === 'quick') { persist({ ...saved.peek(), quick: true }); exit(); showToast(uiText("Quick intro done. Help > Full tour goes through every part of the app."), 5000); return; }
   // a chapter done: tick it and go back to the chapter list (practice tab stays open behind it)
   const cur = saved.peek(), done = new Set(cur.full?.done ?? []); done.add(p.ch);
   const nextCh = Math.min(CHAPTERS.length - 1, p.ch + 1);
@@ -128,5 +129,5 @@ export function maybeWelcome(): boolean {
 }
 export function dismissWelcome() {
   chooser.value = null;
-  showToast('You can start the tours any time from Help > Quick intro or Help > Full tour.', 5000);
+  showToast(uiText("You can start the tours any time from Help > Quick intro or Help > Full tour."), 5000);
 }

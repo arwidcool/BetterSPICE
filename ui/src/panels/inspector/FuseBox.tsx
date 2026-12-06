@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Inspector: the state of a fuse, breaker or resettable fuse (PPTC) and the hand that replaces or resets it
 // (editor/fuseState.ts). A one-time fuse stays open until Replace fuse, a breaker until Reset breaker; a thermostat
 // and a PPTC close again on their own once they cool, so they only say so.
@@ -27,7 +28,7 @@ export function FuseBox({ part }: { part: BscPart }) {
   return (
     <div class={`insp-fuse${hot ? ' open' : ''}`} data-fuse-state={open ? 'open' : runAt !== undefined ? 'run' : startsBlown ? 'starts-blown' : 'ok'}>
       <span class="insp-fuse-t" role="status">{text}</span>
-      {act && <button type="button" class={`insp-btn sm${hot ? ' insp-fuse-go' : ''}`} onClick={() => replaceFuse(part.id)} title={act === 'Reset breaker' ? 'Close the breaker again (cold)' : 'Put in a new fuse of the same rating'}>{act}</button>}
+      {act && <button type="button" class={`insp-btn sm${hot ? ' insp-fuse-go' : ''}`} onClick={() => replaceFuse(part.id)} title={act === 'Reset breaker' ? uiText("Close the breaker again (cold)") : uiText("Put in a new fuse of the same rating")}>{act}</button>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Diagnostics: every Diag with code, message and fix; click highlights parts / points via the editor API. Grouped by
 // severity or by part, filtered by severity chips and a text box, with a one-line reason per code, a link to the guide, the
 // quick fixes (one undo step each) and the convergence doctor's report on top. Rows are drawn 100 at a time per group, so a
@@ -67,7 +68,7 @@ function quickFixes(d: Diag): { label: string; title: string; run: () => void }[
       const onWire = ([qx, qy]: Pt) => segs.some(w => qx >= Math.min(w[0], w[2]) && qx <= Math.max(w[0], w[2]) && qy >= Math.min(w[1], w[3]) && qy <= Math.max(w[1], w[3])
         && (w[2] - w[0]) * (qy - w[1]) === (w[3] - w[1]) * (qx - w[0]));
       const dir = ([[0, 1], [1, 0], [-1, 0], [0, -1]] as Pt[]).find(([dx, dy]) => [1, 2, 3, 4].every(k => { const q: Pt = [x + dx * k, y + dy * k]; return !t.netOf.has(pkey(q[0], q[1])) && !onWire(q); }));
-      if (!dir) { showToast('No free spot next to this net for the bleeder: place a 1 GΩ resistor to ground by hand.', 5000, { kind: 'warn' }); return; }
+      if (!dir) { showToast(uiText("No free spot next to this net for the bleeder: place a 1 GΩ resistor to ground by hand."), 5000, { kind: 'warn' }); return; }
       const g: Pt = [x + dir[0] * 4, y + dir[1] * 4];
       applyOps([
         { op: 'add', splice: false, part: { type: 'res', pins: [[x, y], g], p: { r: 1e9 } } },
@@ -126,7 +127,7 @@ function quickFixes(d: Diag): { label: string; title: string; run: () => void }[
           return;
         }
       }
-      showToast(`No straight wire at least 7 grid long leaves ${dio.id}: place a resistor in series with it by hand.`, 6000, { kind: 'warn' });
+      showToast(uiText("No straight wire at least 7 grid long leaves {1}: place a resistor in series with it by hand.", dio.id), 6000, { kind: 'warn' });
     };
     return [{ label: 'Add 330 Ω in series', title: `Put a 330 Ω resistor between ${dio.id} and the source (one undo step)`, run }];
   }
@@ -218,12 +219,12 @@ export function Diagnostics() {
     }
     return keys.map(k => ({ key: k, title: k, rows: by.get(k)! }));
   }, [list, mode, query, hide]);
-  if (!list.length) return <div class="empty pad">No problems. The circuit passed every pre-solve check.</div>;
+  if (!list.length) return <div class="empty pad">{tr("No problems. The circuit passed every pre-solve check.")}</div>;
   const inView = (d: Diag): Diag | undefined => viewDiags([d], rt, path)[0];
   const pick = (d0: Diag) => {
     setSel(dkey(d0));
     const d = inView(d0);
-    if (!d) { editor.highlight([], []); showToast(`${d0.code} is about ${d0.parts.join(', ') || 'a place'} in another sheet: open that sheet to see it.`); return; }
+    if (!d) { editor.highlight([], []); showToast(uiText("{1} is about {2} in another sheet: open that sheet to see it.", d0.code, d0.parts.join(', ') || 'a place')); return; }
     editor.highlight(d.parts, d.at);
     // ids of an older document may not exist here: select only what does
     const here = d.parts.filter(id => doc.value.parts.some(p => p.id === id));
@@ -237,10 +238,10 @@ export function Diagnostics() {
         onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); pick(d); } }}>
         <span class="sev" aria-label={d.severity} />
         <code class="dcode">{d.code.split('_').map((w, k) => <span key={k}>{k > 0 && '_'}{k > 0 && <wbr />}{w}</span>)}</code>
-        <span class="dmsg">{d.code === 'W_CONVERGENCE_AIDS' && <b class="dtag">Convergence doctor </b>}{prettyNetText(d.message, root.value)}{d.time != null && <em> at t = {eng(d.time, 's')}</em>}</span>
-        <span class="dfix"><b>Fix</b> {prettyNetText(d.fix, root.value)}
+        <span class="dmsg">{d.code === 'W_CONVERGENCE_AIDS' && <b class="dtag">{tr("Convergence doctor")} </b>}{prettyNetText(d.message, root.value)}{d.time != null && <em> {tr("at t =")} {eng(d.time, 's')}</em>}</span>
+        <span class="dfix"><b>{tr("Fix")}</b> {prettyNetText(d.fix, root.value)}
           {fixes.map(f => <button key={f.label} class="btn2 sm dqf" title={f.title} onClick={e => { e.stopPropagation(); f.run(); }}>{f.label}</button>)}</span>
-        {WHY[d.code] && <span class="dwhy">{WHY[d.code]} <a href="#" onClick={e => { e.preventDefault(); e.stopPropagation(); openWhy(d.code); }}>Guide</a></span>}
+        {WHY[d.code] && <span class="dwhy">{WHY[d.code]} <a href="#" onClick={e => { e.preventDefault(); e.stopPropagation(); openWhy(d.code); }}>{tr("Guide")}</a></span>}
         {d.parts.length > 0 && <span class="dparts">{d.parts.join(', ')}</span>}
       </div>
     );
@@ -248,23 +249,23 @@ export function Diagnostics() {
   const nShown = groups.reduce((n, g) => n + g.rows.length, 0);
   return (
     <div class="diag-wrap">
-      <div class="diag-bar" role="toolbar" aria-label="Diagnostics filter">
-        <button class={'chip' + (hide.error ? '' : ' on')} aria-pressed={!hide.error} title="Show or hide errors" onClick={() => setHide({ ...hide, error: !hide.error })}>Errors {nErr}</button>
-        <button class={'chip' + (hide.warning ? '' : ' on')} aria-pressed={!hide.warning} title="Show or hide warnings" onClick={() => setHide({ ...hide, warning: !hide.warning })}>Warnings {nWarn}</button>
-        <input class="input diag-q" type="search" placeholder="Filter by code, part or text" aria-label="Filter diagnostics" value={query} onInput={e => setQuery((e.currentTarget as HTMLInputElement).value)} />
-        <label class="dock-meta">Group <select class="input" aria-label="Group by" value={mode} onChange={e => setMode((e.currentTarget as HTMLSelectElement).value as Mode)}>
-          <option value="severity">by severity</option><option value="part">by part</option><option value="flat">none</option></select></label>
-        <span class="dock-meta">{nShown === list.length ? `${list.length} shown` : `${nShown} of ${list.length} shown`}</span>
+      <div class="diag-bar" role="toolbar" aria-label={tr("Diagnostics filter")}>
+        <button class={'chip' + (hide.error ? '' : ' on')} aria-pressed={!hide.error} title={tr("Show or hide errors")} onClick={() => setHide({ ...hide, error: !hide.error })}>{tr("Errors")} {nErr}</button>
+        <button class={'chip' + (hide.warning ? '' : ' on')} aria-pressed={!hide.warning} title={tr("Show or hide warnings")} onClick={() => setHide({ ...hide, warning: !hide.warning })}>{tr("Warnings")} {nWarn}</button>
+        <input class="input diag-q" type="search" placeholder={tr("Filter by code, part or text")} aria-label={tr("Filter diagnostics")} value={query} onInput={e => setQuery((e.currentTarget as HTMLInputElement).value)} />
+        <label class="dock-meta">{tr("Group")} <select class="input" aria-label={tr("Group by")} value={mode} onChange={e => setMode((e.currentTarget as HTMLSelectElement).value as Mode)}>
+          <option value="severity">{tr("by severity")}</option><option value="part">{tr("by part")}</option><option value="flat">{tr("none")}</option></select></label>
+        <span class="dock-meta">{nShown === list.length ? uiText("{1} shown", list.length) : `${nShown} of ${list.length} shown`}</span>
       </div>
       <div class="diag-list" role="list">
-        {nShown === 0 && <div class="empty pad">Nothing matches the filter.</div>}
+        {nShown === 0 && <div class="empty pad">{tr("Nothing matches the filter.")}</div>}
         {groups.map(g => {
           const cap = PAGE + (more[g.key] ?? 0), rows = g.rows.slice(0, cap);
           return (
-            <section key={g.key} class="diag-group" aria-label={g.title || 'Diagnostics'}>
+            <section key={g.key} class="diag-group" aria-label={g.title || uiText("Diagnostics")}>
               {g.title && <h4 class="diag-gh">{g.title} <span class="dock-meta">{g.rows.length}</span></h4>}
               {rows.map(row)}
-              {g.rows.length > cap && <button class="btn2 sm diag-more" onClick={() => setMore({ ...more, [g.key]: (more[g.key] ?? 0) + PAGE })}>Show {Math.min(PAGE, g.rows.length - cap)} more of {g.rows.length - cap}</button>}
+              {g.rows.length > cap && <button class="btn2 sm diag-more" onClick={() => setMore({ ...more, [g.key]: (more[g.key] ?? 0) + PAGE })}>{tr("Show")} {Math.min(PAGE, g.rows.length - cap)}{" " + uiText("more of") + " "}{g.rows.length - cap}</button>}
             </section>
           );
         })}

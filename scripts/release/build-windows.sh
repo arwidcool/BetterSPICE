@@ -37,7 +37,8 @@ fi
 cd "$SRC/src-tauri" || exit 1
 step "app"
 ../ui/node_modules/.bin/tauri build --config tauri.bundle.json --config tauri.update.json --config tauri.ti.json --config tauri.prereq.json 2>&1 | tail -3 | cut -c1-160
-SETUP="$CARGO_TARGET_DIR/release/bundle/nsis/BetterSPICE_${VERSION}_x64-setup.exe"
+PRODUCT_NAME=$(node -p "require('./tauri.conf.json').productName") || die "no product name in tauri.conf.json"
+SETUP="$CARGO_TARGET_DIR/release/bundle/nsis/${PRODUCT_NAME}_${VERSION}_x64-setup.exe"
 [ -f "$SETUP" ] || die "no $VERSION setup (is the version in src-tauri/tauri.conf.json $VERSION?)"
 cp "$SETUP" "$OUT/BetterSPICE-$VERSION-Windows-Setup.exe"
 if [ -n "${BS_PGO_SCRIPT:-}" ]; then

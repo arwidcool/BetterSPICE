@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Analysis view state: chosen kind, parameters per kind, last result, cross-probed traces.
 import { signal, effect, batch } from '@preact/signals';
 import { runAnalysis, analysisDoc, addTracesFromAll, reprobe, analysisNetMap, needsAccurate } from '@/shell/adapters';
@@ -85,7 +86,7 @@ export function keepReference() {
   const r = analysisResult.peek(), lr = lastRun.peek();
   const when = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const res = addReference(references.peek(), (name, color) => referenceOf(r, `${KIND_LABEL[r?.kind ?? 'tran']}${lr?.desc ? ` ${lr.desc}` : ''}, ${when}`, name, color));
-  if (!res.added) { showToast('Nothing to keep: run a transient, DC sweep or AC sweep first.', 4000); return; }
+  if (!res.added) { showToast(uiText("Nothing to keep: run a transient, DC sweep or AC sweep first."), 4000); return; }
   references.value = res.refs;
   showToast(`Kept ${res.added.label} as ${res.added.name}.${res.dropped ? ` ${res.dropped.name} made room (${MAX_REFS} at most).` : ''} Later runs draw it dashed.`, 4000);
 }
@@ -311,14 +312,14 @@ export async function acceptFasterRun() {
   runNotice.value = null;
   setParam('tran', 'method', n.offer.method);
   setParam('tran', 'maxStep', engText(n.offer.maxStep));
-  showToast(`Switched this circuit's transient to Gear with a maximum step of ${eng(n.offer.maxStep, 's').replace(/⁠/g, '')}. The default stays trapezoidal. Setup (F6) changes it back.`, 9000);
+  showToast(uiText("Switched this circuit's transient to Gear with a maximum step of {1}. The default stays trapezoidal. Setup (F6) changes it back.", eng(n.offer.maxStep, 's').replace(/⁠/g, '')), 9000);
   await cancelAnalysis();
   for (let i = 0; i < 40 && analysisBusy.peek(); i++) await new Promise(r => setTimeout(r, 100));
   await runCurrentAnalysis();
 }
 /** "Keep": leave the setup as it is. */
 export function keepSlowRun() {
-  if (runNotice.peek()) showToast('Kept the setup as it is. The run goes on.', 3000);
+  if (runNotice.peek()) showToast(uiText("Kept the setup as it is. The run goes on."), 3000);
   // the progress projection (every 250 ms) raised it again at once, so Keep looked like it did nothing
   noticeAnswered = true;
   runNotice.value = null;
@@ -375,7 +376,7 @@ export async function runCurrentAnalysis() {
   if (analysisBusy.peek()) {
     const s = runStatus.peek();
     const what = s ? ` (${(s.elapsedMs / 1000).toFixed(0)} s${s.percent != null ? `, ${s.percent.toFixed(0)} %` : ''})` : '';
-    showToast(`A simulation is already running${what}. Press Cancel to stop it, then Simulate again.`, 6000);
+    showToast(uiText("A simulation is already running{1}. Press Cancel to stop it, then Simulate again.", what), 6000);
     if (viewMode.peek() === 'schematic') viewMode.value = 'split';
     return;
   }
@@ -384,7 +385,7 @@ export async function runCurrentAnalysis() {
   const problem = setupProblem(kind, analysisParams.peek()[kind], x => stepValues(x).why, q => stepRefusals(q, x => stepValues(x).why));
   if (problem) {
     batch(() => { analysisError.value = problem; analysisErrorDiags.value = []; });
-    showToast(`${KIND_LABEL[kind]} not started: ${problem}`, 7000);
+    showToast(uiText("{1} not started: {2}", KIND_LABEL[kind], problem), 7000);
     if (viewMode.peek() === 'schematic') viewMode.value = 'split';
     return;
   }
@@ -507,12 +508,12 @@ export async function runCurrentAnalysis() {
     // a start-up kick asks for one at once
     const flat = analysisDoc().doc, rt = resolveTran(p.tran, flat), ms = parseEng(rt.maxStep), stop = parseEng(rt.stop);
     const want = askedKick, forced = want ? planFor(flat, ms) : null;
-    if (want && !forced) showToast('Found no input to kick in this circuit: it has no transistor, op amp or gate with a free node. Ran it as it is.', 6000);
+    if (want && !forced) showToast(uiText("Found no input to kick in this circuit: it has no transistor, op amp or gate with a free node. Ran it as it is."), 6000);
     let r = await runAnalysis(kind, p[kind], p.tran, extraProbes.value, { ...opts, ...(forced ? { kick: { plan: forced, stop } } : {}) });
     if (forced) r = asKicked(r, forced, false, true);
     else if (kind === 'tran' && gen === runGen) r = await afterTran(r, flat, ms, stop, kick => runAnalysis(kind, p[kind], p.tran, extraProbes.value, { ...opts, kick }));
     // the circuit changed while it ran: its waveforms belong to the previous circuit
-    if (gen !== runGen) { showToast(`The circuit changed while the ${kindInText(kind)} ran. Its result was discarded.`, 5000); return; }
+    if (gen !== runGen) { showToast(uiText("The circuit changed while the {1} ran. Its result was discarded.", kindInText(kind)), 5000); return; }
     const run: RunInfo = { kind, desc: setupWords(kind, p[kind]), at: Date.now(), ms: r.elapsedMs, parts: root.peek().parts, wires: root.peek().wires };
     // this circuit's Simulate speed, for the next estimate (every accepted step is a point of the probes)
     if (r.kind === 'tran' && r.waves.t.length > 2000 && r.elapsedMs > 200) simSpeed.set(circuitKey(), (r.elapsedMs * 1000) / r.waves.t.length);
@@ -535,10 +536,10 @@ export async function runCurrentAnalysis() {
     }
   } catch (e) {
     const msg = (e as Error).message || String(e);
-    if (gen !== runGen) { if (!/cancelled/i.test(msg)) showToast(`The ${kindInText(kind)} of the previous circuit failed: ${msg}`, 6000); }
+    if (gen !== runGen) { if (!/cancelled/i.test(msg)) showToast(uiText("The {1} of the previous circuit failed: {2}", kindInText(kind), msg), 6000); }
     else if (/cancelled/i.test(msg)) {
       analysisError.value = null;
-      showToast(`${KIND_LABEL[kind]} cancelled`, 3000);
+      showToast(uiText("{1} cancelled", KIND_LABEL[kind]), 3000);
       logActivity('user', `Cancelled ${kindInText(kind)} after ${((Date.now() - startedAt) / 1000).toFixed(1)} s`);
     } else {
       // engine messages name unnamed nets as N@x,y: say which net that is
@@ -548,8 +549,8 @@ export async function runCurrentAnalysis() {
       // the toast says it in one line; the Analysis view has the cause, what to try and the full log
       const sum = summarizeEngineError(said, root.peek().parts.map(p => p.id), ds);
       // a run stopped at its memory limit: short, the box under it has the numbers and the buttons
-      if (ds.some(d => d.code === 'E_MEMORY')) showToast(`${KIND_LABEL[kind]} stopped at the memory limit. The Analysis view has the ways out.`, 5000);
-      else showToast(`${KIND_LABEL[kind]} failed: ${sum ? prettyNetText(sum.summary, root.peek()) : said}`, 8000);
+      if (ds.some(d => d.code === 'E_MEMORY')) showToast(uiText("{1} stopped at the memory limit. The Analysis view has the ways out.", KIND_LABEL[kind]), 5000);
+      else showToast(uiText("{1} failed: {2}", KIND_LABEL[kind], sum ? prettyNetText(sum.summary, root.peek()) : said), 8000);
     }
   } finally {
     clearInterval(timer);
@@ -574,11 +575,11 @@ async function stopRun(quiet: boolean) {
   if (!analysisBusy.peek()) return;
   if (D.isDesktop()) {
     const ok = await D.simulateCancel(thisRun).catch(() => false);
-    if (ok) { if (!quiet) showToast('Cancelling the simulation…', 3000); return; }
+    if (ok) { if (!quiet) showToast(uiText("Cancelling the simulation…"), 3000); return; }
   }
   // analyses in the worker pool (WASM engine) stop by terminating their workers
-  if (cancelPool()) { if (!quiet) showToast('Cancelling the simulation…', 3000); return; }
-  if (!quiet) showToast('This run uses the built-in engine and cannot be cancelled. It stops by itself when it reaches the stop time.', 6000);
+  if (cancelPool()) { if (!quiet) showToast(uiText("Cancelling the simulation…"), 3000); return; }
+  if (!quiet) showToast(uiText("This run uses the built-in engine and cannot be cancelled. It stops by itself when it reaches the stop time."), 6000);
 }
 
 // cross-probing: canvas clicks request traces while the Analysis view is visible
@@ -589,7 +590,7 @@ export function startPick(kind: AnalysisKind, key: string, pick: 'source' | 'nod
   pickField.value = { kind, key, pick };
   closeDialog();
   if (viewMode.peek() === 'analysis') viewMode.value = 'split';
-  showToast(`Click ${pick === 'source' ? 'a source' : pick === 'node' ? 'a net' : pick === 'break' ? 'a wire of the loop (or a 0 V source in it)' : 'a probed net or part'} on the schematic (Esc cancels).`, 6000);
+  showToast(uiText("Click {1} on the schematic (Esc cancels).", pick === 'source' ? 'a source' : pick === 'node' ? 'a net' : pick === 'break' ? 'a wire of the loop (or a 0 V source in it)' : 'a probed net or part'), 6000);
 }
 if (typeof window !== 'undefined') window.addEventListener('keydown', e => { if (e.key === 'Escape' && pickField.peek()) { pickField.value = null; openDialog('simsetup'); } });
 /** The field value a canvas click gives, or why it gives none. */
@@ -629,11 +630,11 @@ probeRequest.subscribe(req => {
   const target = { net: req.net, at: req.at, part: req.part };
   const names = seriesNames();
   const known = [req.label, req.net ? `V(${req.net})` : '', req.part ? `I(${req.part})` : ''].find(n => n && names.includes(n));
-  if (known) { traceTargets.set(known, target); showToast(`${known} is already in the plot`); return; }
+  if (known) { traceTargets.set(known, target); showToast(uiText("{1} is already in the plot", known)); return; }
   if (extraProbes.peek().some(p => p.label === req.label)) return;
   const { offset } = analysisDoc();
   const probe: BscProbe = req.kind === 'i' ? { label: req.label, kind: 'i', part: req.part } : { label: req.label, kind: 'v', at: req.at ? offset(req.at) : undefined };
-  if (probe.kind === 'v' && !probe.at) { showToast(`Cannot place a trace for ${req.label}: no point on the net`); return; }
+  if (probe.kind === 'v' && !probe.at) { showToast(uiText("Cannot place a trace for {1}: no point on the net", req.label)); return; }
   traceTargets.set(req.label, target);
   extraProbes.value = [...extraProbes.peek(), probe];
   addTrace(probe);
@@ -645,18 +646,18 @@ async function addTrace(probe: BscProbe) {
   const r = analysisResult.peek();
   if (r && !analysisBusy.peek()) {
     // a failed read is said (with its reason) and the run repeats with the trace instead of dropping it silently
-    const got = await addTracesFromAll(r, [probe]).catch(e => { showToast(`${probe.label}: could not read it from the last run (${(e as Error)?.message || e}). Running again`, 6000); return null; });
+    const got = await addTracesFromAll(r, [probe]).catch(e => { showToast(uiText("{1}: could not read it from the last run ({2}). Running again", probe.label, (e as Error)?.message || e), 6000); return null; });
     // a long accurate-mode run kept only the probes: a new trace needs another run (below)
     if (got && analysisResult.peek() === r && !(got.missing.length && r.limited)) {
-      if (got.missing.length) showToast(`${probe.label}: this run has no signal for it`, 5000);
+      if (got.missing.length) showToast(uiText("{1}: this run has no signal for it", probe.label), 5000);
       else analysisResult.value = { ...got.result, missing: r.missing };
       return;
     }
-    if (r.limited) showToast(`${probe.label}: the last run kept only the probed signals. Running it again with this trace`, 5000);
+    if (r.limited) showToast(uiText("{1}: the last run kept only the probed signals. Running it again with this trace", probe.label), 5000);
   }
   const k = analysisKind.peek();
   if (k === 'tran' || k === 'ac' || k === 'dc' || r?.kind === 'tran') { if (k !== 'ac' && k !== 'dc') analysisKind.value = 'tran'; runCurrentAnalysis(); }
-  else showToast(`${probe.label} added. It appears in the next run`);
+  else showToast(uiText("{1} added. It appears in the next run", probe.label));
 }
 
 /** Longest run (ms) that is repeated at once for a trace added after it; a longer one asks first (see flagRerun). */
@@ -863,7 +864,7 @@ onChange(e => {
     else if (r.elapsedMs < 2000 && (r.kind === 'tran' || r.kind === 'step' || r.kind === 'fft')) { analysisKind.value = r.kind; runCurrentAnalysis(); }
     // a long run is not repeated behind the user's back: the plot says what it lacks and offers the run
     else flagRerun(r);
-  }).catch(e => showToast(`Could not update the plot for the changed probes: ${(e as Error)?.message || e}. Run the analysis again.`, 6000));
+  }).catch(e => showToast(uiText("Could not update the plot for the changed probes: {1}. Run the analysis again.", (e as Error)?.message || e), 6000));
 });
 
 /** Setup of each open document tab: switching tabs (also a 'load') brings back what was typed there, not the defaults. */
@@ -891,7 +892,7 @@ onChange(e => {
   if (analysisBusy.peek()) {
     // (it used to stop without a word: a long run was gone, with no result, when the user came back to the tab)
     const title = docs.peek().find(t => t.id === left)?.title;
-    if (tab !== left && title) showToast(`Stopped the run of ${title}: a run belongs to the circuit on screen. Switch back and run it again.`, 6000);
+    if (tab !== left && title) showToast(uiText("Stopped the run of {1}: a run belongs to the circuit on screen. Switch back and run it again.", title), 6000);
     stopRun(true);
   }
 });

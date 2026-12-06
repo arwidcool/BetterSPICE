@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // In-app user guide: where it is shown and where it is open. The text itself (generated from the manual sources by
 // tools/manual/guide.mjs into public/guide/) loads on first use (guide/data.ts), so none of it is in the startup path.
 // Three places, one view: a floating panel (default, works over dialogs), a tab of the dock, a pop-out window.
@@ -75,7 +76,7 @@ export function setGuidePlace(p: GuidePlace) {
     if (out) { out.win.focus(); return; }
     guideFloat.value = false;
     if (dockExtra.peek() === 'guide') dockExtra.value = 'none';
-    if (popOut('guide', [], 'BetterSPICE · User guide') === null) { guideFloat.value = true; showToast('The guide window could not be opened. It stays in the main window.'); }
+    if (popOut('guide', [], 'BetterSPICE · User guide') === null) { guideFloat.value = true; showToast(uiText("The guide window could not be opened. It stays in the main window.")); }
     return;
   }
   if (out) dockBack(out.id);

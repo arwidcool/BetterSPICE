@@ -1,3 +1,4 @@
+import { uiText, tr as translateLabel } from '@/locales/language';
 // Inspector editors for the table-driven blocks, in the PWL table's look (PwlEditor.tsx, .pwl-* styles):
 // - filter: coefficients per kind (FIR taps; IIR b and a lists; biquad sections b0 b1 b2 a1 a2)
 // - lut: the input -> output table
@@ -53,14 +54,14 @@ function NumTable({ title, cols, rows, min = 1, onChange, aria, hint }: { title:
             <span class="pwl-n">{k + 1}</span>
             {r.map((v, c) => <NumCell key={c} x={v} label={`${aria} row ${k + 1} ${cols[c]}`} onCommit={s => set(k, c, s)} />)}
             <span class="pwl-act">
-              <button class="mini" title="Insert a row after this one" aria-label={`Insert after row ${k + 1}`} onClick={() => ins(k)}>+</button>
-              <button class="mini" title="Delete this row" aria-label={`Delete row ${k + 1}`} disabled={rows.length <= min} onClick={() => onChange(rows.filter((_, i) => i !== k))}>×</button>
+              <button class="mini" title={translateLabel("Insert a row after this one")} aria-label={uiText("Insert after row {1}", k + 1)} onClick={() => ins(k)}>+</button>
+              <button class="mini" title={translateLabel("Delete this row")} aria-label={`Delete row ${k + 1}`} disabled={rows.length <= min} onClick={() => onChange(rows.filter((_, i) => i !== k))}>×</button>
             </span>
           </div>
         ))}
       </div>
       {bad && <span class="insp-note bad">{bad}</span>}
-      <div class="pwl-bar"><button class="btn2 sm" onClick={() => ins(rows.length - 1)}>+ Add row</button>{hint && <span class="insp-note">{hint}</span>}</div>
+      <div class="pwl-bar"><button class="btn2 sm" onClick={() => ins(rows.length - 1)}>{uiText("+ Add row")}</button>{hint && <span class="insp-note">{hint}</span>}</div>
     </div>
   );
 }
@@ -76,10 +77,10 @@ export function FilterCoeffs({ part }: { part: Part }) {
     const bad = !a.length || a[0] === 0;
     return (
       <>
-        <NumTable title="Numerator b" cols={['b']} rows={b.map(x => [x])} aria={`${part.id} IIR b`} onChange={r => save({ b: r.map(q => q[0]), a })} />
+        <NumTable title={translateLabel("Numerator b")} cols={['b']} rows={b.map(x => [x])} aria={`${part.id} IIR b`} onChange={r => save({ b: r.map(q => q[0]), a })} />
         <NumTable title="Denominator a" cols={['a']} rows={a.map(x => [x])} aria={`${part.id} IIR a`} onChange={r => save({ b, a: r.map(q => q[0]) })}
           hint="y[n] = (Σ b[k] x[n−k] − Σ a[k] y[n−k], k ≥ 1) / a[0]" />
-        {bad && <span class="insp-note bad">a[0] must not be 0.</span>}
+        {bad && <span class="insp-note bad">{translateLabel("a[0] must not be 0.")}</span>}
       </>
     );
   }
@@ -87,18 +88,18 @@ export function FilterCoeffs({ part }: { part: Part }) {
     const single = nums(c);
     const secs: number[][] = single ? [single] : Array.isArray(c) ? (c as unknown[]).map(nums).filter((s): s is number[] => !!s) : [];
     const rows = (secs.length ? secs : [[1, 0, 0, 0, 0]]).map(s => [0, 1, 2, 3, 4].map(k => s[k] ?? 0));
-    return <NumTable title="Sections" cols={['b0', 'b1', 'b2', 'a1', 'a2']} rows={rows} aria={`${part.id} biquad sections`} onChange={r => save(r)} hint="Sections run in series, with a0 = 1." />;
+    return <NumTable title={translateLabel("Sections")} cols={['b0', 'b1', 'b2', 'a1', 'a2']} rows={rows} aria={`${part.id} biquad sections`} onChange={r => save(r)} hint={translateLabel("Sections run in series, with a0 = 1.")} />;
   }
   const taps = nums(c) ?? [1];
-  return <NumTable title="Taps" cols={['h']} rows={taps.map(x => [x])} aria={`${part.id} FIR taps`} onChange={r => save(r.map(q => q[0]))} hint={`Sum ${plain(Number(taps.reduce((s, x) => s + x, 0).toPrecision(6)))} (the DC gain).`} />;
+  return <NumTable title={translateLabel("Taps")} cols={['h']} rows={taps.map(x => [x])} aria={`${part.id} FIR taps`} onChange={r => save(r.map(q => q[0]))} hint={`Sum ${plain(Number(taps.reduce((s, x) => s + x, 0).toPrecision(6)))} (the DC gain).`} />;
 }
 
 /* ------------------------------------------------------------ lut */
 export function LutTable({ part }: { part: Part }) {
   const t = jsonOf(part, 'table');
   const rows = (Array.isArray(t) ? t : []).map(q => (Array.isArray(q) ? [Number(q[0]), Number(q[1])] : [NaN, NaN])).filter(q => isFinite(q[0]) && isFinite(q[1]));
-  return <NumTable title="Table" cols={['In (V)', 'Out (V)']} rows={rows.length ? rows : [[0, 0], [1, 1]]} min={2} aria={`${part.id} lookup table`}
-    onChange={r => setParam(part.id, 'table', [...r].sort((a, b) => a[0] - b[0]))} hint="Inputs sort themselves. Outside the table the end values hold." />;
+  return <NumTable title={translateLabel("Table")} cols={['In (V)', 'Out (V)']} rows={rows.length ? rows : [[0, 0], [1, 1]]} min={2} aria={`${part.id} lookup table`}
+    onChange={r => setParam(part.id, 'table', [...r].sort((a, b) => a[0] - b[0]))} hint={translateLabel("Inputs sort themselves. Outside the table the end values hold.")} />;
 }
 
 /* ------------------------------------------------------------ fsm */
@@ -151,7 +152,7 @@ export function FsmEditor({ part }: { part: Part }) {
   const sel = (value: string, opts: string[], label: string, on: (v: string) => void) => (
     <select class="input" aria-label={label} value={value} onChange={e => on((e.currentTarget as HTMLSelectElement).value)}>
       {!opts.includes(value) && <option value={value}>{value || '–'}</option>}
-      {opts.map(o => <option key={o} value={o}>{o === '*' ? 'any' : o}</option>)}
+      {opts.map(o => <option key={o} value={o}>{o === '*' ? uiText("any") : o}</option>)}
     </select>
   );
   const txt = (value: string, label: string, on: (v: string) => void, ph = '') => (
@@ -163,39 +164,39 @@ export function FsmEditor({ part }: { part: Part }) {
   return (
     <>
       <div class="insp-field wide-col pwl">
-        <div class="pwl-h"><span class="insp-lab">States ({states.length})</span></div>
-        <div class="pwl-t" role="table" aria-label={`${part.id} states`}>
-          <div class="pwl-r hd" role="row" style={{ gridTemplateColumns: sg }}><span>#</span><span>Name</span><span>Outputs</span><span /></div>
+        <div class="pwl-h"><span class="insp-lab">{translateLabel("States (")}{states.length})</span></div>
+        <div class="pwl-t" role="table" aria-label={uiText("{1} states", part.id)}>
+          <div class="pwl-r hd" role="row" style={{ gridTemplateColumns: sg }}><span>#</span><span>{uiText("Name")}</span><span>{translateLabel("Outputs")}</span><span /></div>
           {states.map((s, k) => (
             <div class="pwl-r" role="row" key={k + s.name + s.out} style={{ gridTemplateColumns: sg }}>
               <span class="pwl-n">{k + 1}</span>
               {txt(s.name, `State ${k + 1} name`, v => rename(k, v))}
               {txt(s.out, `State ${k + 1} outputs`, v => setOut(k, v), 'out0 first')}
               <span class="pwl-act">
-                <button class="mini" title="Add a state after this one" aria-label={`Add a state after state ${k + 1}`} onClick={() => { const n = [...states]; n.splice(k + 1, 0, { name: newName(), out: '0'.repeat(nOut) }); saveS(n); }}>+</button>
-                <button class="mini" title="Delete this state" aria-label={`Delete state ${k + 1}`} disabled={states.length < 2}
+                <button class="mini" title={translateLabel("Add a state after this one")} aria-label={uiText("Add a state after state {1}", k + 1)} onClick={() => { const n = [...states]; n.splice(k + 1, 0, { name: newName(), out: '0'.repeat(nOut) }); saveS(n); }}>+</button>
+                <button class="mini" title={translateLabel("Delete this state")} aria-label={uiText("Delete state {1}", k + 1)} disabled={states.length < 2}
                   onClick={() => { const gone = s.name; saveS(states.filter((_, i) => i !== k)); if (trans.some(t => t.from === gone || t.to === gone)) saveT(trans.filter(t => t.from !== gone && t.to !== gone)); }}>×</button>
               </span>
             </div>
           ))}
         </div>
         <div class="pwl-bar">
-          <button class="btn2 sm" onClick={() => saveS([...states, { name: newName(), out: '0'.repeat(nOut) }])}>+ Add state</button>
-          <label class="insp-note">Starts in {sel(initial, names, 'Initial state', v => setParam(part.id, 'initial', v))}</label>
+          <button class="btn2 sm" onClick={() => saveS([...states, { name: newName(), out: '0'.repeat(nOut) }])}>{uiText("+ Add state")}</button>
+          <label class="insp-note">{translateLabel("Starts in")} {sel(initial, names, 'Initial state', v => setParam(part.id, 'initial', v))}</label>
         </div>
       </div>
       <div class="insp-field wide-col pwl">
-        <div class="pwl-h"><span class="insp-lab">Transitions ({trans.length})</span></div>
-        <div class="pwl-t" role="table" aria-label={`${part.id} transitions`}>
-          <div class="pwl-r hd" role="row" style={{ gridTemplateColumns: tg }}><span>#</span><span>From</span><span>To</span><span /></div>
-          <div class="pwl-r hd" role="row" style={{ gridTemplateColumns: tg2 }}><span /><span>After</span><span>When</span><span /></div>
+        <div class="pwl-h"><span class="insp-lab">{translateLabel("Transitions (")}{trans.length})</span></div>
+        <div class="pwl-t" role="table" aria-label={uiText("{1} transitions", part.id)}>
+          <div class="pwl-r hd" role="row" style={{ gridTemplateColumns: tg }}><span>#</span><span>{translateLabel("From")}</span><span>{uiText("To")}</span><span /></div>
+          <div class="pwl-r hd" role="row" style={{ gridTemplateColumns: tg2 }}><span /><span>{translateLabel("After")}</span><span>{uiText("When")}</span><span /></div>
           {trans.map((t, k) => (
             <div class="fsm-tr" role="row" key={k + t.from + t.to + t.after + t.when}>
               <div class="pwl-r" style={{ gridTemplateColumns: tg }}>
                 <span class="pwl-n">{k + 1}</span>
                 {sel(t.from, ['*', ...names], `Transition ${k + 1} from`, v => setT(k, 'from', v))}
                 {sel(t.to, names, `Transition ${k + 1} to`, v => setT(k, 'to', v))}
-                <span class="pwl-act"><button class="mini" title="Delete this transition" aria-label={`Delete transition ${k + 1}`} onClick={() => saveT(trans.filter((_, i) => i !== k))}>×</button></span>
+                <span class="pwl-act"><button class="mini" title={translateLabel("Delete this transition")} aria-label={uiText("Delete transition {1}", k + 1)} onClick={() => saveT(trans.filter((_, i) => i !== k))}>×</button></span>
               </div>
               <div class="pwl-r" style={{ gridTemplateColumns: tg2 }}>
                 <span />
@@ -208,8 +209,8 @@ export function FsmEditor({ part }: { part: Part }) {
         </div>
         {bad && <span class="insp-note bad">{bad}</span>}
         <div class="pwl-bar">
-          <button class="btn2 sm" disabled={!names.length} onClick={() => saveT([...trans, { from: names[0] ?? '*', to: names[1] ?? names[0] ?? '', after: 0, when: '' }])}>+ Add transition</button>
-          <span class="insp-note">The first matching row wins: in From for at least After, and When holds (in0 … in{Math.max(0, nIn - 1)}, !, &&, ||, ( )). Empty When = always.</span>
+          <button class="btn2 sm" disabled={!names.length} onClick={() => saveT([...trans, { from: names[0] ?? '*', to: names[1] ?? names[0] ?? '', after: 0, when: '' }])}>{uiText("+ Add transition")}</button>
+          <span class="insp-note">{translateLabel("The first matching row wins: in From for at least After, and When holds (in0 … in")}{Math.max(0, nIn - 1)}{uiText(", !, &&, ||, ( )). Empty When = always.")}</span>
         </div>
       </div>
     </>

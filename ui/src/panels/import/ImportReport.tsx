@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Import report: summary, matched / unmatched parts with pin maps, warnings from the importer.
 import { closeDialog } from '@/state/ui';
 import { importReport } from './importer';
@@ -72,13 +73,13 @@ export function ImportReport() {
     .sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99));
   return (
     <div class="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <div class="dlg imp" role="dialog" aria-label="Import report">
-        <div class="dlg-h"><h2>Import report</h2><span class="pill">File <b>{r.file}</b></span><span class="x">Esc to close</span></div>
+      <div class="dlg imp" role="dialog" aria-label={tr("Import report")}>
+        <div class="dlg-h"><h2>{tr("Import report")}</h2><span class="pill">{tr("File")} <b>{r.file}</b></span><span class="x">{uiText("Esc to close")}</span></div>
         <div class="imp-b">
           {summary && <p class="imp-sum">{summary}</p>}
-          <p class="imp-dt"><button class="btn2 sm" aria-pressed={showDetails.value} onClick={() => { showDetails.value = !showDetails.value; }}>{showDetails.value ? 'Hide details' : 'Details'}</button> <span class="muted">{showDetails.value ? 'Showing the words the importer used for each part.' : 'The parts as they were understood. Details shows how each was matched.'}</span></p>
+          <p class="imp-dt"><button class="btn2 sm" aria-pressed={showDetails.value} onClick={() => { showDetails.value = !showDetails.value; }}>{showDetails.value ? uiText("Hide details") : uiText("Details")}</button> <span class="muted">{showDetails.value ? uiText("Showing the words the importer used for each part.") : uiText("The parts as they were understood. Details shows how each was matched.")}</span></p>
           {scalars.length > 0 && <div class="imp-stats">{scalars.map(([k, v]) => <div key={k} class="stat"><div class="stat-lab">{human(k)}</div><div class="stat-fig">{fmtVal(v, k)}</div></div>)}</div>}
-          {sections.length === 0 && !summary && <p class="muted">The importer returned no report details.</p>}
+          {sections.length === 0 && !summary && <p class="muted">{tr("The importer returned no report details.")}</p>}
           {sections.map(([k, v]) => {
             const list = Array.isArray(v) ? v : Object.entries(v as object).map(([a, b]) => ({ ref: a, value: b }));
             return (
@@ -87,17 +88,17 @@ export function ImportReport() {
                   // rows that name a part: click shows it; an unrecognised part offers its model picker
                   const ids = rowParts(x);
                   return <div key={i} class={'imp-row' + (k === 'errors' ? ' bad' : k === 'unmatched' || k === 'warnings' ? ' warn' : '') + (ids.length ? ' act' : '')} role={ids.length ? 'button' : undefined} tabIndex={ids.length ? 0 : undefined}
-                    title={ids.length ? `Show ${ids.join(', ')} on the schematic` : undefined}
+                    title={ids.length ? uiText("Show {1} on the schematic", ids.join(', ')) : undefined}
                     onClick={ids.length ? () => showParts(ids) : undefined} onKeyDown={ids.length ? e => { if (e.key === 'Enter') showParts(ids); } : undefined}>
                     {rowText(x, showDetails.value)}
-                    {k === 'unmatched' && ids.length === 1 && <button class="btn2 sm imp-assign" onClick={e => { e.stopPropagation(); closeDialog(); C.select(ids); openModelDialog(ids[0], 'library'); }}>Assign model…</button>}
+                    {k === 'unmatched' && ids.length === 1 && <button class="btn2 sm imp-assign" onClick={e => { e.stopPropagation(); closeDialog(); C.select(ids); openModelDialog(ids[0], 'library'); }}>{tr("Assign model…")}</button>}
                   </div>;
                 })}
               </div>
             );
           })}
         </div>
-        <div class="dlg-f"><span>The imported circuit is open in a new tab.</span><span class="grow" /><button class="btn2 pri" onClick={closeDialog}>Close</button></div>
+        <div class="dlg-f"><span>{tr("The imported circuit is open in a new tab.")}</span><span class="grow" /><button class="btn2 pri" onClick={closeDialog}>{tr("Close")}</button></div>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Web app start-up for "My models" (web/userModels.ts): read what the browser kept, check the model folders, add the menu commands.
 import { register } from '@/shell/commands';
 import { showPane, showToast } from '@/state/ui';
@@ -17,7 +18,7 @@ export function startUserModels() {
   if (canPickFolder()) {
     register('file.openModelFolder', 'Open a model folder…', undefined, () => {
       reveal();
-      void openModelFolder().then(m => { if (m) showToast(m, 5000, { kind: 'ok' }); }).catch(x => showToast(`The folder could not be opened: ${x instanceof Error ? x.message : x}`, 7000, { kind: 'warn' }));
+      void openModelFolder().then(m => { if (m) showToast(m, 5000, { kind: 'ok' }); }).catch(x => showToast(uiText("The folder could not be opened: {1}", x instanceof Error ? x.message : x), 7000, { kind: 'warn' }));
     }, 'File/Open a model folder', { group: 2 });
   }
 }

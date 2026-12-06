@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Center canvas slot: the editor canvas, the AI presence bar and the engine state pills.
 import { computed, effect, signal } from '@preact/signals';
 import { halted, diags, doc } from './adapters';
@@ -46,16 +47,16 @@ export function CanvasSlot() {
   const placeKeys = ['place.res', 'place.cap', 'place.ind', 'place.vdc', 'tool.gnd'].map(hotkeyOf).filter(Boolean);
   const wireKey = hotkeyOf('tool.wire'), paletteKey = hotkeyOf('palette'), exKey = hotkeyOf('examples.open');
   return (
-    <main class="canvas" aria-label="Schematic" onDragOver={onDragOver} onDrop={onDrop}>
+    <main class="canvas" aria-label={tr("Schematic")} onDragOver={onDragOver} onDrop={onDrop}>
       <EditorCanvas />
       {/* not while placing or drawing: its buttons sit at the centre, where the first part is usually dropped */}
       {/* and only while nothing at all is drawn: a sheet of power flags or wires is no longer empty to look at */}
       {emptySheet.value && sheetIsBlank(doc.value) && tool.value.kind === 'select' && (
         <div class="empty-hint" role="note">
-          <b>Empty sheet</b>
-          <span>{placeKeys.length > 0 && <>Press {placeKeys.map(k => <><kbd>{k}</kbd>{' '}</>)}to place a part, </>}{wireKey && <><kbd>{wireKey}</kbd> to wire, </>}{placeKeys.length || wireKey ? 'or click' : 'Click'} a part in the library.</span>
-          {paletteKey && <span>{paletteKey.split('+').map(k => <><kbd>{k}</kbd>{' '}</>)}finds every command.</span>}
-          <span class="empty-acts"><button class="btn2 sm" onClick={() => runCommand('examples.open')}>Open an example{exKey && <> <kbd>{exKey}</kbd></>}</button><button class="btn2 sm" onClick={() => runCommand('file.import')}>Import KiCad / EasyEDA…</button></span>
+          <b>{uiText("Empty sheet")}</b>
+          <span>{placeKeys.length > 0 && <>{tr("Press")} {placeKeys.map(k => <><kbd>{k}</kbd>{' '}</>)}{tr("to place a part,")} </>}{wireKey && <><kbd>{wireKey}</kbd> {tr("to wire,")} </>}{placeKeys.length || wireKey ? tr("or click") : tr("Click")} {tr("a part in the library.")}</span>
+          {paletteKey && <span>{paletteKey.split('+').map(k => <><kbd>{k}</kbd>{' '}</>)}{tr("finds every command.")}</span>}
+          <span class="empty-acts"><button class="btn2 sm" onClick={() => runCommand('examples.open')}>{tr("Open an example")}{exKey && <> <kbd>{exKey}</kbd></>}</button><button class="btn2 sm" onClick={() => runCommand('file.import')}>{tr("Import KiCad / EasyEDA…")}</button></span>
         </div>
       )}
       <AgentPresence />
@@ -63,7 +64,7 @@ export function CanvasSlot() {
       {/* only a halt is shown on the canvas: the Running / Paused and engine pills covered parts in Split and repeated the
           toolbar's Run button and the status bar, which now says running / paused (QL-17) */}
       {why && <div class="ctag">
-        <button class="pill halt" title="The engine stopped on an error: open Diagnostics" onClick={() => runCommand('view.diagnostics')}><i class="err" />Halted · {why}</button>
+        <button class="pill halt" title={tr("The engine stopped on an error: open Diagnostics")} onClick={() => runCommand('view.diagnostics')}><i class="err" />{tr("Halted ·")} {why}</button>
       </div>}
     </main>
   );

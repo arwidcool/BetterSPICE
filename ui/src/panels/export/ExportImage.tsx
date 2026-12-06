@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // File -> Export image: SVG or PNG of the schematic, light / dark / current theme, with or without live colours.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { closeDialog, showToast, logActivity } from '@/state/ui';
@@ -41,52 +42,52 @@ export function ExportImage() {
 
   const save = async () => {
     const d0 = doc.peek();
-    if (isEmpty(d0)) { showToast('Nothing to export: the sheet is empty.'); return; }
+    if (isEmpty(d0)) { showToast(uiText("Nothing to export: the sheet is empty.")); return; }
     try {
       if (fmt === 'svg') {
         const name = base + '.svg';
         if (D.isDesktop()) { const p = await D.saveFile(svg, null, name, [{ name: 'SVG image', extensions: ['svg'] }]); if (!p) return; }
         else downloadText(name, svg, 'image/svg+xml');
-        showToast(`Exported ${name}`); logActivity('user', `Exported ${name}`);
+        showToast(uiText("Exported {1}", name)); logActivity('user', `Exported ${name}`);
       } else {
         const name = `${base}@${scale}x.png`;
         if (!(await saveUserFile(name, await exportPng(Number(scale), opts), { name: 'PNG image', extensions: ['png'] }))) return;
-        showToast(pngScaleUsed() < Number(scale) ? `Exported ${name} at ${pngScaleUsed()}× (the sheet is too large for ${scale}× as one PNG)` : `Exported ${name}`, pngScaleUsed() < Number(scale) ? 6000 : 2400); logActivity('user', `Exported ${name}`);
+        showToast(pngScaleUsed() < Number(scale) ? `Exported ${name} at ${pngScaleUsed()}× (the sheet is too large for ${scale}× as one PNG)` : uiText("Exported {1}", name), pngScaleUsed() < Number(scale) ? 6000 : 2400); logActivity('user', `Exported ${name}`);
       }
       closeDialog();
-    } catch (e) { showToast(`Export failed: ${(e as Error).message}`); }
+    } catch (e) { showToast(uiText("Export failed: {1}", (e as Error).message)); }
   };
 
   /** The picture as a PNG on the clipboard (the usual way into a chat or a slide), at the chosen resolution. */
   const copy = async () => {
     const d0 = doc.peek();
-    if (isEmpty(d0)) { showToast('Nothing to copy: the sheet is empty.'); return; }
+    if (isEmpty(d0)) { showToast(uiText("Nothing to copy: the sheet is empty.")); return; }
     try {
       if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('this window has no image clipboard');
       const png = await exportPng(Number(scale), opts);
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
       showToast(`Copied the schematic as a PNG (${pngScaleUsed()}×)`); logActivity('user', 'Copied the schematic image');
-    } catch (e) { showToast(`Copy failed: ${(e as Error).message}. Use Export PNG instead.`); }
+    } catch (e) { showToast(uiText("Copy failed: {1}. Use Export PNG instead.", (e as Error).message)); }
   };
 
   return (
     <div class="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <div class="dlg expimg" role="dialog" aria-label="Export image">
-        <div class="dlg-h"><h2>Export image</h2><span class="x">Esc to close</span></div>
+      <div class="dlg expimg" role="dialog" aria-label={tr("Export image")}>
+        <div class="dlg-h"><h2>{tr("Export image")}</h2><span class="x">{uiText("Esc to close")}</span></div>
         <div class="exp-b">
           <div class="exp-opts">
-            <label class="exp-row"><span>Format</span><Seg label="Format" value={fmt} onChange={setFmt} options={[['svg', 'SVG'], ['png', 'PNG']]} /></label>
-            <label class="exp-row"><span>Colours</span><Seg label="Theme" value={theme} onChange={setTheme} options={[['light', 'Light (print)'], ['dark', 'Dark'], ['current', 'As on screen']]} /></label>
-            <label class="exp-row"><span>Live voltage colours</span><Seg label="Live colours" value={live} onChange={setLive} options={[['off', 'Off'], ['on', 'On']]} /></label>
-            <label class="exp-row"><span>Background</span><Seg label="Background" value={bg} onChange={setBg} options={[['theme', 'Filled'], ['transparent', 'Transparent']]} /></label>
-            <label class="exp-row"><span>Diagnostic markers</span><Seg label="Diagnostics" value={diag} onChange={setDiag} options={[['off', 'Hide'], ['on', 'Show']]} /></label>
-            {fmt === 'png' && <label class="exp-row"><span>Resolution</span><Seg label="Scale" value={scale} onChange={setScale} options={[['1', '1×'], ['2', '2×'], ['4', '4×']]} /></label>}
+            <label class="exp-row"><span>{tr("Format")}</span><Seg label={tr("Format")} value={fmt} onChange={setFmt} options={[['svg', 'SVG'], ['png', 'PNG']]} /></label>
+            <label class="exp-row"><span>{tr("Colours")}</span><Seg label={tr("Theme")} value={theme} onChange={setTheme} options={[['light', 'Light (print)'], ['dark', 'Dark'], ['current', 'As on screen']]} /></label>
+            <label class="exp-row"><span>{tr("Live voltage colours")}</span><Seg label={tr("Live colours")} value={live} onChange={setLive} options={[['off', 'Off'], ['on', 'On']]} /></label>
+            <label class="exp-row"><span>{tr("Background")}</span><Seg label={tr("Background")} value={bg} onChange={setBg} options={[['theme', 'Filled'], ['transparent', 'Transparent']]} /></label>
+            <label class="exp-row"><span>{tr("Diagnostic markers")}</span><Seg label={tr("Diagnostics")} value={diag} onChange={setDiag} options={[['off', 'Hide'], ['on', 'Show']]} /></label>
+            {fmt === 'png' && <label class="exp-row"><span>{tr("Resolution")}</span><Seg label={tr("Scale")} value={scale} onChange={setScale} options={[['1', '1×'], ['2', '2×'], ['4', '4×']]} /></label>}
           </div>
           <div class={'exp-prev' + (theme === 'light' ? ' light' : '')}>
-            {err ? <p class="badtxt">Preview failed: {err}</p> : previewUrl ? <img src={previewUrl} alt="Export preview" /> : <p class="muted">Rendering…</p>}
+            {err ? <p class="badtxt">{tr("Preview failed:")} {err}</p> : previewUrl ? <img src={previewUrl} alt={tr("Export preview")} /> : <p class="muted">{tr("Rendering…")}</p>}
           </div>
         </div>
-        <div class="dlg-f"><span>SVG stays sharp at any size. PNG is for chat and slides.</span><span class="grow" /><button class="btn2" onClick={closeDialog}>Cancel</button><button class="btn2" disabled={!!err} onClick={copy} title="PNG on the clipboard, at the resolution set for PNG">Copy PNG</button><button class="btn2 pri" disabled={!!err} onClick={save}>Export {fmt.toUpperCase()}</button></div>
+        <div class="dlg-f"><span>{tr("SVG stays sharp at any size. PNG is for chat and slides.")}</span><span class="grow" /><button class="btn2" onClick={closeDialog}>{tr("Cancel")}</button><button class="btn2" disabled={!!err} onClick={copy} title={tr("PNG on the clipboard, at the resolution set for PNG")}>{tr("Copy PNG")}</button><button class="btn2 pri" disabled={!!err} onClick={save}>{tr("Export")} {fmt.toUpperCase()}</button></div>
       </div>
     </div>
   );

@@ -16,11 +16,13 @@ test('the File menu has Quit and the Help menu has Open log folder, both only in
 });
 test('the unsaved-work question matches the window close prompt in src-tauri', async () => {
   const rust = fs.readFileSync(new URL('../../src-tauri/src/desktop.rs', import.meta.url), 'utf8');
-  for (const w of ['The circuit has unsaved changes.', 'has unsaved changes', 'circuits have unsaved changes', 'Save before closing BetterSPICE?']) assert.ok(rust.includes(w), w);
+  for (const w of ['The circuit has unsaved changes.', 'has unsaved changes', 'circuits have unsaved changes', 'Save before closing {}?', 'app.package_info().name']) assert.ok(rust.includes(w), w);
+  const config = JSON.parse(fs.readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
+  const question = `Save before closing ${config.productName}?`;
   const { unsavedMessage } = await import('../src/shell/unsaved.ts');
-  assert.equal(unsavedMessage([]), 'The circuit has unsaved changes.\n\nSave before closing BetterSPICE?');
-  assert.equal(unsavedMessage(['a.bsc']), 'a.bsc has unsaved changes.\n\nSave before closing BetterSPICE?');
-  assert.equal(unsavedMessage(['a', 'b']), '2 circuits have unsaved changes: a, b.\n\nSave before closing BetterSPICE?');
+  assert.equal(unsavedMessage([]), `The circuit has unsaved changes.\n\n${question}`);
+  assert.equal(unsavedMessage(['a.bsc']), `a.bsc has unsaved changes.\n\n${question}`);
+  assert.equal(unsavedMessage(['a', 'b']), `2 circuits have unsaved changes: a, b.\n\n${question}`);
 });
 test('Quit goes through the window close path and the log folder has its own command (src-tauri)', () => {
   const lib = fs.readFileSync(new URL('../../src-tauri/src/lib.rs', import.meta.url), 'utf8');

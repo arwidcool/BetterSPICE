@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // "What's new" after an update (whatsnew.ts has the notes): once on the first start after the version changed, closable,
 // and from Help > What's new. The version is the desktop app's own (app_info) or, in the browser, the UI's package.
 import { effect } from '@preact/signals';
@@ -74,16 +75,16 @@ export function WhatsNew() {
         <div class="wn-h">
           <Wordmark height={18} />
           <span class="wn-ver">{r.version}</span>
-          <span class="x">Esc to close</span>
+          <span class="x">{uiText("Esc to close")}</span>
         </div>
-        <h2 class="wn-title">What's new</h2>
+        <h2 class="wn-title">{tr("What's new")}</h2>
         <ul class="wn-list">
           {r.items.map(it => <li key={it.title}><b>{it.title}</b><span>{it.text}</span></li>)}
         </ul>
         <div class="dlg-f">
           <span>Help &gt; What's new shows this again.</span>
           <span class="grow" />
-          <button class="btn2 pri" data-testid="whatsnew-close" onClick={closeDialog}>Close</button>
+          <button class="btn2 pri" data-testid="whatsnew-close" onClick={closeDialog}>{tr("Close")}</button>
         </div>
       </div>
     </div>

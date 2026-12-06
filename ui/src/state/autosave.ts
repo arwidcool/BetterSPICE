@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Autosave and crash recovery. Every document with unsaved edits is copied to localStorage a moment after each change
 // (browser and desktop WebView alike); on the next start, copies left behind (the window was closed, crashed or the
 // tab reloaded without saving) are reopened in their own tabs, marked unsaved, with a toast saying so. A copy is
@@ -114,7 +115,7 @@ function openCopies(saved: Saved, verb: string): number {
   if (failed.length) { try { localStorage.setItem(AUTOSAVE_FAILED_KEY, JSON.stringify({ time: saved.time, docs: failed } satisfies Saved)); } catch { /* storage unavailable */ } }
   const lost = failed.length ? ` ${failed.map(d => d.title).join(', ')} could not be reopened. The copy is kept in browser storage under "${AUTOSAVE_FAILED_KEY}".` : '';
   if (n) showToast(`${verb} ${n} unsaved circuit${n > 1 ? 's' : ''} from ${when}. Save to keep ${n > 1 ? 'them' : 'it'}.${lost}`, 9000);
-  else if (lost) showToast(`An autosaved circuit from ${when} could not be reopened:${lost}`, 10000);
+  else if (lost) showToast(uiText("An autosaved circuit from {1} could not be reopened:{2}", when, lost), 10000);
   return n;
 }
 
@@ -182,7 +183,7 @@ function keptSets(): ReturnType<typeof parseKept> {
 /** File > Recover unsaved circuits: reopen what "Start fresh" kept. Returns how many circuits opened. */
 export function recoverKept(): number {
   const sets = keptSets();
-  if (!sets.length) { showToast(`No unsaved circuits are kept. After Start fresh they are kept for ${KEEP_DAYS} days.`, 6000); return 0; }
+  if (!sets.length) { showToast(uiText("No unsaved circuits are kept. After Start fresh they are kept for {1} days.", KEEP_DAYS), 6000); return 0; }
   const docs = sets.reduce<CopyDoc[]>((a, s) => mergeDocs(a, s.docs), []);
   const n = openCopies({ time: Math.max(...sets.map(s => s.time)), docs }, 'Reopened');
   // reopened: from now on the tabs' own autosave copies keep them
@@ -219,8 +220,8 @@ export function installAutosave(opts: { recover?: boolean; desktop?: boolean; se
       if (p.docs.length && await askAfterCrash(p.docs.map(d => d.title), new Date(p.time || Date.now()).toLocaleString()) === 'fresh') {
         fresh = keepAside(p);
         const n = p.docs.length;
-        showToast(fresh ? `Started fresh. The ${n === 1 ? 'unsaved circuit is' : `${n} unsaved circuits are`} kept for ${KEEP_DAYS} days: File > Recover unsaved circuits reopens ${n === 1 ? 'it' : 'them'}.`
-          : 'There is no room to keep the unsaved circuits aside, so they are reopened.', 9000);
+        showToast(fresh ? uiText("Started fresh. The {1} kept for {2} days: File > Recover unsaved circuits reopens {3}.", n === 1 ? 'unsaved circuit is' : `${n} unsaved circuits are`, KEEP_DAYS, n === 1 ? 'it' : 'them')
+          : uiText("There is no room to keep the unsaved circuits aside, so they are reopened."), 9000);
       }
     }
     // session: reopen last time's tabs (or one blank sheet), see state/session.ts; otherwise only what a crash left unsaved

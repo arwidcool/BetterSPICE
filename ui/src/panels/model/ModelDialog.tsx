@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Assign model dialog: Library (compatible models), Quick model (datasheet basics -> fitted params), Advanced (raw params).
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
@@ -290,20 +291,20 @@ function LibraryTab({ part }: { part: Part }) {
   return (
     <div class={'md-lib' + (comparing ? ' cmp-on' : '')}>
       <div class="md-list">
-        <label class="srch"><Icon name="search" size={18} /><input placeholder={`Search ${all.length.toLocaleString('en-US')} compatible model${all.length === 1 ? '' : 's'}`} value={q} aria-label="Search compatible models" onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></label>
+        <label class="srch"><Icon name="search" size={18} /><input placeholder={`Search ${all.length.toLocaleString('en-US')} compatible model${all.length === 1 ? '' : 's'}`} value={q} aria-label={tr("Search compatible models")} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></label>
         <div class="chips">
-          <button class={'chip' + (!mfr ? ' on' : '')} onClick={() => setMfr(null)}>Any maker</button>
+          <button class={'chip' + (!mfr ? ' on' : '')} onClick={() => setMfr(null)}>{tr("Any maker")}</button>
           {mfrs.map(x => <button key={x} class={'chip' + (mfr === x ? ' on' : '')} onClick={() => setMfr(mfr === x ? null : x)}>{x}</button>)}
         </div>
         <div class="chips">
-          <button class={'chip' + (!dia ? ' on' : '')} onClick={() => setDia(null)}>Any format</button>
+          <button class={'chip' + (!dia ? ' on' : '')} onClick={() => setDia(null)}>{tr("Any format")}</button>
           {dias.map(x => <button key={x} class={'chip' + (dia === x ? ' on' : '')} onClick={() => setDia(dia === x ? null : x)}>{x}</button>)}
         </div>
-        {list.length === 0 ? <div class="empty">No compatible model{q ? ` matches “${q}”` : ' in the catalog yet'}. Use the Quick model tab to build one from datasheet values.</div> :
-          <VirtualList items={list} resetOn={`${part.id}|${q}|${mfr}|${dia}`} rowHeight={44} label="Compatible models" class="md-v" render={m => (
+        {list.length === 0 ? <div class="empty">{tr("No compatible model")}{q ? uiText(" matches “{1}”", q) : " " + uiText("in the catalog yet")}{uiText(". Use the Quick model tab to build one from datasheet values.")}</div> :
+          <VirtualList items={list} resetOn={`${part.id}|${q}|${mfr}|${dia}`} rowHeight={44} label={tr("Compatible models")} class="md-v" render={m => (
             <div class={'mrow-c' + (cmpAt(m) >= 0 ? ' ticked' : '')}>
-            <label class="cmp-tick" title={cmpAt(m) < 0 && cmp.length >= MAX_COMPARE ? `Compare up to ${MAX_COMPARE} models` : `Compare ${m.mpn} with other models`}>
-              <input type="checkbox" checked={cmpAt(m) >= 0} disabled={cmpAt(m) < 0 && cmp.length >= MAX_COMPARE} aria-label={`Compare ${m.mpn}`} onChange={() => toggleCmp(m)} />
+            <label class="cmp-tick" title={cmpAt(m) < 0 && cmp.length >= MAX_COMPARE ? uiText("Compare up to {1} models", MAX_COMPARE) : uiText("Compare {1} with other models", m.mpn)}>
+              <input type="checkbox" checked={cmpAt(m) >= 0} disabled={cmpAt(m) < 0 && cmp.length >= MAX_COMPARE} aria-label={uiText("Compare {1}", m.mpn)} onChange={() => toggleCmp(m)} />
               {cmpAt(m) >= 0 && <i style={{ background: COMPARE_COLORS[cmpAt(m)] }} />}
             </label>
             <button class={'mrow' + (pick === m ? ' on' : '')} onClick={() => setSel(m)} onDblClick={() => { assign(part, m); closeDialog(); }}>
@@ -317,12 +318,12 @@ function LibraryTab({ part }: { part: Part }) {
           <h3>{pick.mpn}</h3>
           <p class="muted">{pick.desc}</p>
           <CheckPanel c={checkOfModel(pick)} quiet />
-          {pick.dialect !== 'BSPART' && <><h4 class="kf-h">Key figures</h4><ModelKeyFigures m={pick} /></>}
+          {pick.dialect !== 'BSPART' && <><h4 class="kf-h">{tr("Key figures")}</h4><ModelKeyFigures m={pick} /></>}
           <table class="meas spec"><tbody>{specRows(pick).map(([k, v]) => <tr key={k}><td class="m-id">{k}</td><td class="fig">{v}</td></tr>)}</tbody></table>
           {mismatchOfModel(pick) && <DatasheetNote rec={mismatchOfModel(pick)!} />}
-          <p class="muted cmp-hint">{cmp.length === 1 ? `${cmp[0].mpn} is ticked. Tick one or two more models to compare their curves and key figures.` : 'Tick two or three models in the list to compare their curves and key figures.'}</p>
-          <button class="btn2 pri" onClick={() => { assign(part, pick); closeDialog(); }}>Assign {pick.mpn}</button>
-        </> : <div class="empty">Pick a model to see its key specs.</div>}
+          <p class="muted cmp-hint">{cmp.length === 1 ? `${cmp[0].mpn} is ticked. Tick one or two more models to compare their curves and key figures.` : uiText("Tick two or three models in the list to compare their curves and key figures.")}</p>
+          <button class="btn2 pri" onClick={() => { assign(part, pick); closeDialog(); }}>{tr("Assign")} {pick.mpn}</button>
+        </> : <div class="empty">{tr("Pick a model to see its key specs.")}</div>}
       </div>
     </div>
   );
@@ -366,15 +367,15 @@ function QuickTab({ part, kind }: { part: Part; kind: QuickKind }) {
     const name = mpn.toLowerCase().replace(/[^a-z0-9.+-]+/g, '-') + '.bspart';
     const text = JSON.stringify(j, null, 2) + '\n';
     try {
-      if (D.isDesktop()) { const pth = await D.saveFile(text, null, name, [{ name: 'BetterSPICE part', extensions: ['bspart'] }]); if (pth) showToast(`Saved ${name}`); }
-      else { downloadText(name, text); showToast(`Saved ${name}`); }
+      if (D.isDesktop()) { const pth = await D.saveFile(text, null, name, [{ name: 'BetterSPICE part', extensions: ['bspart'] }]); if (pth) showToast(uiText("Saved {1}", name)); }
+      else { downloadText(name, text); showToast(uiText("Saved {1}", name)); }
       logActivity('user', `Saved quick model ${name}`, [part.id]);
-    } catch (e) { showToast(`Could not save: ${e instanceof Error ? e.message : String(e)}`); }
+    } catch (e) { showToast(uiText("Could not save: {1}", e instanceof Error ? e.message : String(e))); }
   };
   return (
     <div class="md-quick">
       <div class="md-qf">
-        <p class="muted">Type the basics from the datasheet. The model is fitted as you type, and nothing changes on the part until you press Apply.</p>
+        <p class="muted">{tr("Type the basics from the datasheet. The model is fitted as you type, and nothing changes on the part until you press Apply.")}</p>
         {fields.map(f => (
           <label key={f.key} class="qrow">
             <span class="nm">{f.label}<small>{f.help}</small></span>
@@ -383,15 +384,15 @@ function QuickTab({ part, kind }: { part: Part; kind: QuickKind }) {
         ))}
       </div>
       <div class="md-prev">
-        <h3>Fitted parameters</h3>
-        {!fit?.error && <p class="muted">{fit?.source === 'wasm' ? 'Fitted by the same routine the command line and the AI tools use.' : part.type === 'relay' ? 'Fitted with the same rules as the command line, for a relay\'s coil and contacts.' : 'Approximate fit made in this window (the engine package is not loaded).'}</p>}
+        <h3>{tr("Fitted parameters")}</h3>
+        {!fit?.error && <p class="muted">{fit?.source === 'wasm' ? uiText("Fitted by the same routine the command line and the AI tools use.") : part.type === 'relay' ? uiText("Fitted with the same rules as the command line, for a relay's coil and contacts.") : uiText("Approximate fit made in this window (the engine package is not loaded).")}</p>}
         {fit?.error && <p class="badtxt">{fit.error}</p>}
         {fit?.notes?.map((n, i) => <p key={i} class="muted">{n}</p>)}
         <table class="meas spec"><tbody>{fit && !fit.error && Object.entries(fit.params).map(([k, v]) => <tr key={k}><td class="m-id">{k}</td><td class="fig">{typeof v !== 'number' ? String(v) : Math.abs(v) < 1e-3 && v !== 0 ? v.toExponential(3) : eng(v, '', 4)}</td></tr>)}</tbody></table>
         <div class="save-row">
           {/* a refused fit has no values of these fields: Apply wrote the fallback's instead, next to the error */}
-          <button class="btn2 pri" disabled={!fit || !!fit.error} onClick={apply}>Apply to {part.id}</button>
-          <button class="btn2" disabled={!fit || !!fit.error} onClick={saveBspart}>Save as .bspart</button>
+          <button class="btn2 pri" disabled={!fit || !!fit.error} onClick={apply}>{tr("Apply to")} {part.id}</button>
+          <button class="btn2" disabled={!fit || !!fit.error} onClick={saveBspart}>{tr("Save as .bspart")}</button>
         </div>
       </div>
     </div>
@@ -448,12 +449,12 @@ function AdvancedTab({ part }: { part: Part }) {
   return (
     <div class="md-adv">
       <div class="md-adv-bar">
-        <label class="srch"><Icon name="search" size={18} /><input placeholder={`Search ${defs.length} parameter${defs.length === 1 ? '' : 's'} by name, key or unit`} value={q} aria-label="Search parameters" onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} onKeyDown={e => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } }} /></label>
-        <button class={'chip' + (changedOnly ? ' on' : '')} aria-pressed={changedOnly} onClick={() => setChangedOnly(!changedOnly)}>Changed from default · {nChanged}</button>
+        <label class="srch"><Icon name="search" size={18} /><input placeholder={`Search ${defs.length} parameter${defs.length === 1 ? '' : 's'} by name, key or unit`} value={q} aria-label={tr("Search parameters")} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} onKeyDown={e => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } }} /></label>
+        <button class={'chip' + (changedOnly ? ' on' : '')} aria-pressed={changedOnly} onClick={() => setChangedOnly(!changedOnly)}>{uiText("Changed from default ·") + " "}{nChanged}</button>
       </div>
-      <p class="md-adv-hint">Edits apply to {part.id} at once and can be undone (Ctrl+Z). Type 4k7, 10u or 1meg. Up / Down step a value, and dragging a name sideways scrubs it.</p>
-      <div class="arow hd"><span>Parameter</span><span>Value</span><span>Unit · range · default</span><span /></div>
-      {groups.length === 0 && <div class="empty">No parameter matches “{q}”.</div>}
+      <p class="md-adv-hint">{tr("Edits apply to")} {part.id} {tr("at once and can be undone (Ctrl+Z). Type 4k7, 10u or 1meg. Up / Down step a value, and dragging a name sideways scrubs it.")}</p>
+      <div class="arow hd"><span>{tr("Parameter")}</span><span>{tr("Value")}</span><span>{uiText("Unit · range · default")}</span><span /></div>
+      {groups.length === 0 && <div class="empty">{tr("No parameter matches “")}{q}”.</div>}
       {groups.map(([g, ds]) => (
         <section key={g} class="agrp">
           <h4 class="agrp-h">{g}<span>{ds.length}</span></h4>
@@ -480,7 +481,7 @@ function AdvancedTab({ part }: { part: Part }) {
                   {d.options ? (
                     <select id={id} class="input" value={String(raw)} onChange={e => { const x = (e.currentTarget as HTMLSelectElement).value; setParam(part.id, d.key, isFinite(Number(x)) ? Number(x) : x); }}>
                       {!d.options.includes(String(raw)) && <option value={String(raw)}>{String(raw)}</option>}
-                      {d.options.map(o => <option key={o} value={o}>{yesNo(d.options!) ? (o === '0' ? 'No' : 'Yes') : o}</option>)}
+                      {d.options.map(o => <option key={o} value={o}>{yesNo(d.options!) ? (o === '0' ? uiText("No") : uiText("Yes")) : o}</option>)}
                     </select>
                   ) : !isNum ? (
                     <input id={id} class="input" value={String(raw)} aria-label={d.label}
@@ -491,7 +492,7 @@ function AdvancedTab({ part }: { part: Part }) {
                   )}
                 </div>
                 <span class="rng">{[unit && `in ${unit}`, range, `default ${dtext}`].filter(Boolean).join(' · ')}</span>
-                <span class="ares">{changed(d) && <button class="linkbtn" title={`Back to ${dtext}`} aria-label={`Reset ${d.label} to ${dtext}`} onClick={() => resetKey(d)}>Reset</button>}</span>
+                <span class="ares">{changed(d) && <button class="linkbtn" title={uiText("Back to {1}", dtext)} aria-label={uiText("Reset {1} to {2}", d.label, dtext)} onClick={() => resetKey(d)}>{tr("Reset")}</button>}</span>
               </div>
             );
           })}
@@ -537,18 +538,18 @@ function ModelTextTab({ part }: { part: Part }) {
   return (
     <div class="md-text" data-model-text>
       <p class="md-adv-hint">{saved
-        ? <>This part runs <b>an edited copy</b> of {name}, kept in the circuit file. Simulate{hotkeyParen('sim.simulate')} uses the copy. The vendor's file is untouched, and Undo{hotkeyParen('edit.undo')} takes an applied edit back. The live view keeps the values it fitted to the vendor model, so it does not follow edits to this text.</>
-        : <>The vendor's text for {name}. Make a copy to change values in it: the copy is stored with the circuit and Simulate{hotkeyParen('sim.simulate')} runs it, marked as edited. The vendor's file is never changed.</>}</p>
+        ? <>{tr("This part runs")} <b>{tr("an edited copy")}</b> {tr("of")} {name}{uiText(", kept in the circuit file. Simulate")}{hotkeyParen('sim.simulate')} {tr("uses the copy. The vendor's file is untouched, and Undo")}{hotkeyParen('edit.undo')} {tr("takes an applied edit back. The live view keeps the values it fitted to the vendor model, so it does not follow edits to this text.")}</>
+        : <>{tr("The vendor's text for")} {name}{uiText(". Make a copy to change values in it: the copy is stored with the circuit and Simulate")}{hotkeyParen('sim.simulate')} {tr("runs it, marked as edited. The vendor's file is never changed.")}</>}</p>
       {draft == null
-        ? <div class="md-text-start"><button class="btn2 pri" disabled={busy} onClick={load}>{busy ? 'Reading…' : 'Edit a copy of this model'}</button>{err && <p class="insp-note bad" role="alert">{err}</p>}</div>
+        ? <div class="md-text-start"><button class="btn2 pri" disabled={busy} onClick={load}>{busy ? uiText("Reading…") : uiText("Edit a copy of this model")}</button>{err && <p class="insp-note bad" role="alert">{err}</p>}</div>
         : <>
-          <textarea class="md-text-area" aria-label={`Model text of ${name}`} spellcheck={false} wrap="off" value={draft} onInput={e => setDraft((e.currentTarget as HTMLTextAreaElement).value)} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation(); }} />
+          <textarea class="md-text-area" aria-label={uiText("Model text of {1}", name)} spellcheck={false} wrap="off" value={draft} onInput={e => setDraft((e.currentTarget as HTMLTextAreaElement).value)} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation(); }} />
           <div class="md-text-bar">
-            <button class="btn2 pri" disabled={!draft.trim() || (!!saved && !dirty)} onClick={apply}>{saved ? 'Apply changes' : 'Use this copy'}</button>
-            {dirty && saved && <button class="btn2" onClick={() => setDraft(saved)}>Discard edits</button>}
-            {saved && <button class="btn2" onClick={back}>Use the vendor model again</button>}
-            {!saved && <button class="btn2" onClick={() => setDraft(null)}>Cancel</button>}
-            <span class="muted">{draft.split(String.fromCharCode(10)).length} lines</span>
+            <button class="btn2 pri" disabled={!draft.trim() || (!!saved && !dirty)} onClick={apply}>{saved ? uiText("Apply changes") : uiText("Use this copy")}</button>
+            {dirty && saved && <button class="btn2" onClick={() => setDraft(saved)}>{tr("Discard edits")}</button>}
+            {saved && <button class="btn2" onClick={back}>{tr("Use the vendor model again")}</button>}
+            {!saved && <button class="btn2" onClick={() => setDraft(null)}>{tr("Cancel")}</button>}
+            <span class="muted">{draft.split(String.fromCharCode(10)).length} {tr("lines")}</span>
           </div>
         </>}
     </div>
@@ -572,13 +573,13 @@ export function ModelDialog() {
   const curTab = tab === 'quick' && !kind ? 'library' : tab;
   return (
     <div class="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <div class="dlg mdl" role="dialog" aria-label="Assign model">
+      <div class="dlg mdl" role="dialog" aria-label={tr("Assign model")}>
         <div class="dlg-h">
-          <h2>Assign model</h2>
-          <span class="pill">Part <b>{part.id}</b></span>
+          <h2>{tr("Assign model")}</h2>
+          <span class="pill">{tr("Part")} <b>{part.id}</b></span>
           <span class="pill">{TYPE_NAME[part.type] ?? CATALOG[part.type]?.name ?? part.type}{part.variant ? ` · ${part.variant}` : ''}</span>
-          {typeof part.p?.model === 'string' && <span class="pill">Model <b>{part.p.model}</b></span>}
-          <span class="x">Esc to close</span>
+          {typeof part.p?.model === 'string' && <span class="pill">{tr("Model")} <b>{part.p.model}</b></span>}
+          <span class="x">{uiText("Esc to close")}</span>
         </div>
         <div class="tabs" role="tablist">
           {tabs.map(([id, l]) => <button key={id} role="tab" aria-selected={curTab === id} class={curTab === id ? 'on' : ''} onClick={() => setTab(id)}>{l}</button>)}
@@ -589,7 +590,7 @@ export function ModelDialog() {
           {curTab === 'advanced' && <AdvancedTab part={part} />}
           {curTab === 'text' && <ModelTextTab part={part} />}
         </div>
-        <div class="dlg-f"><span>{curTab === 'advanced' ? 'The inspector shows the main fields of the same model, so switching loses nothing.' : 'Basic fields stay in the inspector. Every tier maps onto the same model, so switching never loses values.'}</span><span class="grow" /><button class="btn2" onClick={closeDialog}>Done</button></div>
+        <div class="dlg-f"><span>{curTab === 'advanced' ? uiText("The inspector shows the main fields of the same model, so switching loses nothing.") : uiText("Basic fields stay in the inspector. Every tier maps onto the same model, so switching never loses values.")}</span><span class="grow" /><button class="btn2" onClick={closeDialog}>{tr("Done")}</button></div>
       </div>
     </div>
   );

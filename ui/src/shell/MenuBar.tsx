@@ -1,3 +1,5 @@
+import { exampleText, language, tr } from '@/locales/language';
+import { commandLabel } from './commandLabels';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { openMenu, viewMode, docTitle, docSaved, followAI, agentSeen, type ViewMode } from '@/state/ui';
 import { commandsVersion, menuCommands, type Command } from './commands';
@@ -21,10 +23,10 @@ function SubMenu({ label, kids, item }: { label: string; kids: Command[]; item: 
   return (
     <div ref={ref} class="msub" role="none" onMouseEnter={open} onMouseLeave={() => setPos(null)}>
       <button role="menuitem" aria-haspopup="menu" aria-expanded={!!pos} class={'msub-btn' + (pos ? ' hi' : '')} onClick={() => (pos ? setPos(null) : open())}>
-        <span class="ck" /><span>{label}</span><span class="msub-arrow">▸</span>
+        <span class="ck" /><span>{tr(label)}</span><span class="msub-arrow">▸</span>
       </button>
       {pos && (
-        <div class="drop msub-drop" role="menu" aria-label={label} style={{ left: pos.left ? 'auto' : pos.x + 'px', right: pos.left ? (window.innerWidth - pos.x) + 'px' : undefined, top: Math.max(8, pos.y) + 'px' }}>
+        <div class="drop msub-drop" role="menu" aria-label={tr(label)} style={{ left: pos.left ? 'auto' : pos.x + 'px', right: pos.left ? (window.innerWidth - pos.x) + 'px' : undefined, top: Math.max(8, pos.y) + 'px' }}>
           {kids.map((k, i) => {
             const q = k.menuPath!.split('/');
             const prev = i > 0 ? kids[i - 1].menuPath!.split('/') : null;
@@ -44,7 +46,7 @@ export function MenuItems({ cmds, onDone }: { cmds: Command[]; onDone: () => voi
     return (
       <button key={c.id} role="menuitem" disabled={dis} data-cmd={c.id} onClick={() => { onDone(); c.run(); }}>
         <span class="ck">{c.checked?.() ? '✓' : ''}</span>
-        <span>{label}</span>
+        <span>{commandLabel(c, label)}</span>
         {c.hotkey ? <kbd>{c.hotkey.split(' / ')[0]}</kbd> : <span />}
       </button>
     );
@@ -71,6 +73,7 @@ export function MenuItems({ cmds, onDone }: { cmds: Command[]; onDone: () => voi
 function Menu({ name }: { name: string }) {
   commandsVersion.value; // re-render when commands change
   const open = openMenu.value === name;
+  const locale = language.value;
   const cmds = menuCommands(name);
   const extras = name === 'Examples' ? exampleMenuExtras() : [];
   // a wide menu (Place, 3 columns) opened under its button ran off the right edge at 1024 px: shift it back inside
@@ -81,16 +84,16 @@ function Menu({ name }: { name: string }) {
     d.style.left = '';
     const r = d.getBoundingClientRect(), over = r.right - (window.innerWidth - 8);
     if (over > 0) d.style.left = `${-Math.min(over, r.left - 8)}px`;
-  }, [open]);
+  }, [open, locale]);
   return (
     <div class="mwrap">
       <button class={'mbtn' + (open ? ' open' : '')} aria-haspopup="menu" aria-expanded={open} data-menu={name}
         onClick={() => { openMenu.value = open ? null : name; }}
         onMouseEnter={() => { if (openMenu.value && openMenu.value !== name) openMenu.value = name; }}>
-        {name}
+        {tr(name)}
       </button>
       {open && (
-        <div ref={dropRef} class={'drop' + (cmds.length + extras.length > 36 ? ' cols3' : cmds.length + extras.length > 18 ? ' cols2' : '')} role="menu" aria-label={name}>
+        <div ref={dropRef} class={'drop' + (cmds.length + extras.length > 36 ? ' cols3' : cmds.length + extras.length > 18 ? ' cols2' : '')} role="menu" aria-label={tr(name)}>
           <MenuItems cmds={[...cmds, ...extras]} onDone={() => { openMenu.value = null; }} />
         </div>
       )}
@@ -101,6 +104,8 @@ function Menu({ name }: { name: string }) {
 const MODES: [ViewMode, string][] = [['schematic', 'Schematic'], ['analysis', 'Analysis'], ['split', 'Split']];
 
 export function MenuBar() {
+  const isExample = tabs.value.find(t => t.id === activeDoc.value)?.example;
+  const title = isExample ? exampleText(docTitle.value) : docTitle.value === 'Untitled' ? tr(docTitle.value) : docTitle.value;
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -147,17 +152,17 @@ export function MenuBar() {
     return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey, true); };
   }, []);
   return (
-    <nav class="menu" ref={ref} aria-label="Main menu">
+    <nav class="menu" ref={ref} aria-label={tr("Main menu")}>
       <div class="mark"><Wordmark height={20} /></div>
       {MENUS.map(m => <Menu key={m} name={m} />)}
       <div class="right">
         <UpdatePill />
-        {agentSeen.value && <button class={'follow-ai' + (followAI.value ? ' on' : '')} aria-pressed={followAI.value} title="Follow AI: your view follows an AI agent while it works (Ctrl+Shift+F)"
-          onClick={() => { followAI.value = !followAI.value; }}><i />Follow AI</button>}
-        <span class="docname" title={docTitle.value}>{docTitle.value} · {tabs.value.find(t => t.id === activeDoc.value)?.example ? 'example (Save as to keep a copy)' : !filePath.value ? 'not saved' : docSaved.value ? 'saved' : 'edited'}</span>
-        <div class="viewsw" role="tablist" aria-label="View mode">
+        {agentSeen.value && <button class={'follow-ai' + (followAI.value ? ' on' : '')} aria-pressed={followAI.value} title={tr("Follow AI: your view follows an AI agent while it works (Ctrl+Shift+F)")}
+          onClick={() => { followAI.value = !followAI.value; }}><i />{tr("Follow AI")}</button>}
+        <span class="docname" title={title}>{title} · {isExample ? tr("example (Save as to keep a copy)") : !filePath.value ? tr("not saved") : docSaved.value ? tr("saved") : tr("edited")}</span>
+        <div class="viewsw" role="tablist" aria-label={tr("View mode")}>
           {MODES.map(([m, l]) => (
-            <button key={m} role="tab" aria-selected={viewMode.value === m} class={viewMode.value === m ? 'on' : ''} onClick={() => { viewMode.value = m; }}>{l}</button>
+            <button key={m} role="tab" aria-selected={viewMode.value === m} class={viewMode.value === m ? 'on' : ''} onClick={() => { viewMode.value = m; }}>{tr(l)}</button>
           ))}
         </div>
       </div>

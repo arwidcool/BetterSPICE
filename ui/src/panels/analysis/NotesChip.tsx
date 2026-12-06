@@ -1,3 +1,4 @@
+import { tr } from '@/locales/language';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import './notes-chip.css';
@@ -33,12 +34,12 @@ export function NotesChip({ items, label = 'notes' }: { items: NoteItem[]; label
   const n = items.length;
   return (
     <span class="an-notes">
-      <button ref={btn} class="an-notes-chip" aria-expanded={open} aria-haspopup="dialog" data-testid="an-notes-chip" data-text={items.map(i => i.text).join(' ')} title="Show the notes about this result" onClick={toggle}>
+      <button ref={btn} class="an-notes-chip" aria-expanded={open} aria-haspopup="dialog" data-testid="an-notes-chip" data-text={items.map(i => i.text).join(' ')} title={tr("Show the notes about this result")} onClick={toggle}>
         {n} {n === 1 ? label.replace(/s$/, '') : label}
       </button>
       {open && at && (
-        <div ref={pane} class="an-notes-pane" role="dialog" aria-label="Notes about this result" data-testid="an-notes-pane" style={{ right: Math.max(8, window.innerWidth - at.x) + 'px', top: at.y + 'px' }}>
-          <div class="an-notes-head"><b>Notes about this result</b><button class="btn2 sm" aria-label="Close the notes" onClick={() => { setOpen(false); btn.current?.focus(); }}>Close</button></div>
+        <div ref={pane} class="an-notes-pane" role="dialog" aria-label={tr("Notes about this result")} data-testid="an-notes-pane" style={{ right: Math.max(8, window.innerWidth - at.x) + 'px', top: at.y + 'px' }}>
+          <div class="an-notes-head"><b>{tr("Notes about this result")}</b><button class="btn2 sm" aria-label={tr("Close the notes")} onClick={() => { setOpen(false); btn.current?.focus(); }}>{tr("Close")}</button></div>
           <ul>{items.map(i => <li key={i.key}>{i.body ?? i.text}</li>)}</ul>
         </div>
       )}

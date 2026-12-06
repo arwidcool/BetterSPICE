@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Waveform viewer: Canvas2D, min/max decimation for millions of points, box zoom, wheel zoom, pan,
 // two cursors with Δ readouts, multiple panes, log x for Bode / FFT.
 import { Resizer } from '@/shell/Resizer';
@@ -796,7 +797,7 @@ export function WaveView(props: WaveViewProps) {
         onDragOver={props.dropType ? (e => { if (!e.dataTransfer?.types.includes(props.dropType!)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropPane(paneAt(local(e as unknown as MouseEvent)[1])); }) : undefined}
         onDragLeave={props.dropType ? (e => { if (!(e.currentTarget as Node).contains(e.relatedTarget as Node | null)) setDropPane(null); }) : undefined}
         onDrop={props.dropType ? (e => { const d = e.dataTransfer?.getData(props.dropType!); if (!d) return; e.preventDefault(); const k = paneAt(local(e as unknown as MouseEvent)[1]); setDropPane(null); props.onDrop?.(k, d); }) : undefined}>
-        <canvas ref={cv} style={{ width: `${size.w}px`, height: `${size.h}px` }} aria-label="Waveform plot" role="img" />
+        <canvas ref={cv} style={{ width: `${size.w}px`, height: `${size.h}px` }} aria-label={tr("Waveform plot")} role="img" />
         {hov && near && (() => {
           const tx = toX(hov[0]);
           const flip = hov[0] > size.w - 230;
@@ -812,8 +813,8 @@ export function WaveView(props: WaveViewProps) {
               {rows.map(({ s, ci, v }) => (
                 <div key={s.name + ci} class={'wt-row' + (near!.hot === s.name ? ' hot' : '')}><i style={{ background: seriesColor(host.current ?? document.body, s, ci) }} /><span>{shown(s)}</span><b>{isFinite(v) ? readVal(v, s.unit, 4) : '–'}{refDelta(s, v, tx)}</b></div>
               ))}
-              {fit.note === 'full' && <div class="wt-more">The {near.rows.length} nearest of {near.of} in this pane. The signal list has the rest.</div>}
-              {fit.note === 'short' && <div class="wt-more short">{hidden} more in the signal list</div>}
+              {fit.note === 'full' && <div class="wt-more">{tr("The")} {near.rows.length} {tr("nearest of")} {near.of} {tr("in this pane. The signal list has the rest.")}</div>}
+              {fit.note === 'short' && <div class="wt-more short">{hidden} {tr("more in the signal list")}</div>}
             </div>
           );
         })()}
@@ -822,46 +823,46 @@ export function WaveView(props: WaveViewProps) {
           const shownN = Math.min(allSeries.length, TIP_ROWS);
           const fit = fitTip(shownN, allSeries.length > TIP_ROWS, size.h - PAD_T, null);
           return (
-            <div class={'wave-tip pinned' + (flip ? ' flip' : '') + (fit.compact ? ' compact' : '')} style={{ left: `${flip ? px - 8 : px + 8}px`, top: `${PAD_T + 4}px` }} aria-label="Values at the playhead">
+            <div class={'wave-tip pinned' + (flip ? ' flip' : '') + (fit.compact ? ' compact' : '')} style={{ left: `${flip ? px - 8 : px + 8}px`, top: `${PAD_T + 4}px` }} aria-label={tr("Values at the playhead")}>
               <div class="wt-x">{eng(ph + off, xUnit, rd)}</div>
               {allSeries.slice(0, fit.rows).map(({ s, ci }) => {
                 const v = interpAt(x, s.values, ph);
                 return <div key={s.name + ci} class="wt-row"><i style={{ background: seriesColor(host.current ?? document.body, s, ci) }} /><span>{shown(s)}</span><b>{isFinite(v) ? readVal(v, s.unit, 4) : '–'}{refDelta(s, v, ph)}</b></div>;
               })}
-              {fit.note === 'full' && <div class="wt-more">{allSeries.length - TIP_ROWS} more: the signal list and the cursor table have them.</div>}
-              {fit.note === 'short' && <div class="wt-more short">{allSeries.length - fit.rows} more in the signal list</div>}
+              {fit.note === 'full' && <div class="wt-more">{allSeries.length - TIP_ROWS} {tr("more: the signal list and the cursor table have them.")}</div>}
+              {fit.note === 'short' && <div class="wt-more short">{allSeries.length - fit.rows} {tr("more in the signal list")}</div>}
             </div>
           );
         })()}
         {props.onPaneClose && panes.map((_, i) => { const t = props.paneClose?.(i); return t ? <button key={'px' + i} class="wave-pane-x" title={t} aria-label={t} style={{ left: `${PAD_L + plotW - 24}px`, top: `${paneTop(i) + 2}px` }} onMouseDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); props.onPaneClose!(i); }}><Icon name="close" size={12} /></button> : null; })}
         {dropPane !== null && <div class="wave-drop" aria-hidden="true" style={{ left: `${PAD_L}px`, top: `${paneTop(dropPane)}px`, width: `${plotW}px`, height: `${paneH}px` }} />}
-        {n === 0 && <div class="wave-empty">No data yet. Run an analysis to see waveforms.</div>}
+        {n === 0 && <div class="wave-empty">{tr("No data yet. Run an analysis to see waveforms.")}</div>}
       </div>
       {props.scrub && !xLog && n > 1 && (
         <div class="wave-scrub">
-          <label for="ws-time">Go to</label>
-          <input id="ws-time" class="ws-t" spellcheck={false} placeholder="time, e.g. 65.5m"
+          <label for="ws-time">{tr("Go to")}</label>
+          <input id="ws-time" class="ws-t" spellcheck={false} placeholder={tr("time, e.g. 65.5m")}
             value={phText ?? (ph !== null ? eng(ph + off, xUnit, rd).replace(/\u2060/g, '') : '')}
-            title="Type a time and press Enter: the playhead goes there and the view centres on it"
+            title={tr("Type a time and press Enter: the playhead goes there and the view centres on it")}
             onInput={e => setPhText((e.target as HTMLInputElement).value)}
             onKeyDown={e => {
               if (e.key === 'Enter') { const v = parseEng((e.target as HTMLInputElement).value.replace(/[\u2060\u2009\s]/g, '')); if (isFinite(v)) goTo(v - off); setPhText(null); }
               else if (e.key === 'Escape') setPhText(null);
             }}
             onBlur={() => setPhText(null)} />
-          <ScrubTrack lo={fullX[0]} hi={fullX[1]} value={ph} span={vx[1] - vx[0]} win={props.xRange ?? xr} label="Scrub through the run" onChange={goTo} />
+          <ScrubTrack lo={fullX[0]} hi={fullX[1]} value={ph} span={vx[1] - vx[0]} win={props.xRange ?? xr} label={uiText("Scrub through the run")} onChange={goTo} />
           <span class="ws-end">{eng(fullX[1] + off, xUnit, 4)}</span>
-          {ph !== null && <button class="ws-x" title="Remove the playhead" aria-label="Remove the playhead" onClick={() => setPh(null)}>×</button>}
+          {ph !== null && <button class="ws-x" title={tr("Remove the playhead")} aria-label={tr("Remove the playhead")} onClick={() => setPh(null)}>×</button>}
         </div>
       )}
       </div>
       {showRead && cur && (
-        <div class="wave-read" aria-label="Cursor readout">
-          <Resizer v="--wave-read-w" edge="left" min={180} max={() => window.innerWidth * 0.5} label="the cursor readout" />
+        <div class="wave-read" aria-label={tr("Cursor readout")}>
+          <Resizer v="--wave-read-w" edge="left" min={180} max={() => window.innerWidth * 0.5} label={tr("the cursor readout")} />
           <table>
-            <thead><tr><th>Cursor</th><th>A</th><th>B</th><th>Δ</th></tr></thead>
+            <thead><tr><th>{tr("Cursor")}</th><th>A</th><th>B</th><th>Δ</th></tr></thead>
             <tbody>
-              <tr><td>{xUnit === 's' ? 'Time' : xUnit === 'Hz' ? 'Freq' : 'X'}</td><td>{eng(cur[0] + off, xUnit, rd)}</td><td>{eng(cur[1] + off, xUnit, rd)}</td><td>{eng(cur[1] - cur[0], xUnit, 4)}</td></tr>
+              <tr><td>{xUnit === 's' ? uiText("Time") : xUnit === 'Hz' ? uiText("Freq") : 'X'}</td><td>{eng(cur[0] + off, xUnit, rd)}</td><td>{eng(cur[1] + off, xUnit, rd)}</td><td>{eng(cur[1] - cur[0], xUnit, 4)}</td></tr>
               {xUnit === 's' && <tr><td>1/Δ</td><td /><td /><td>{eng(1 / Math.abs(cur[1] - cur[0] || 1e-30), 'Hz')}</td></tr>}
               {allSeries.map(({ s, ci }) => {
                 const a = interpAt(x, s.values, cur[0]), b = interpAt(x, s.values, cur[1]);
@@ -869,7 +870,7 @@ export function WaveView(props: WaveViewProps) {
               })}
             </tbody>
           </table>
-          <div class="wave-hint">Drag A / B to move · drag to box-zoom · Ctrl drag or right drag to pan · wheel zooms · double-click resets</div>
+          <div class="wave-hint">{uiText("Drag A / B to move · drag to box-zoom · Ctrl drag or right drag to pan · wheel zooms · double-click resets")}</div>
         </div>
       )}
     </div>

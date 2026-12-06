@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The calculator picker (Ctrl+Shift+C anywhere, approved mockup): a search over every calculator's title, blurb and
 // keywords, "From your selection" (what the selected parts suggest, with their values filled in), the recent ones on
 // 1 to 3, the rest by group. Arrows move, Enter opens, Esc closes (back to the calculator window when it came from there).
@@ -54,10 +55,10 @@ export function Picker() {
   let n = -1;
   return (
     <div class="backdrop calc-pal" onMouseDown={e => { if (e.target === e.currentTarget) back(); }}>
-      <div class="calc-pbox" role="dialog" aria-label="Find a calculator">
+      <div class="calc-pbox" role="dialog" aria-label={tr("Find a calculator")}>
         <div class="calc-pin">
           <CalcIcon calc size={20} />
-          <input ref={input} placeholder="Find a calculator: filter, LED, via, impedance, dB..." aria-label="Find a calculator" value={q} autocomplete="off" spellcheck={false}
+          <input ref={input} placeholder={uiText("Find a calculator: filter, LED, via, impedance, dB...")} aria-label={tr("Find a calculator")} value={q} autocomplete="off" spellcheck={false}
             onInput={e => setQ((e.currentTarget as HTMLInputElement).value)}
             onKeyDown={e => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setSel(x => Math.min(flat.length - 1, x + 1)); }
@@ -68,7 +69,7 @@ export function Picker() {
             }} />
           <kbd>Esc</kbd>
         </div>
-        <div class="calc-plist" ref={list} role="listbox" aria-label="Calculators">
+        <div class="calc-plist" ref={list} role="listbox" aria-label={tr("Calculators")}>
           {rows.map(g => (
             <Fragment key={g.group}>
               <div class="pg">{g.group}</div>
@@ -76,14 +77,14 @@ export function Picker() {
                 <div key={g.group + r.def.id} role="option" aria-selected={i === sel} class={'pr' + (i === sel ? ' on' : '')} onMouseMove={() => { if (sel !== i) setSel(i); }} onClick={() => go(r)}>
                   <CalcIcon def={r.def} size={22} />
                   <div class="tx"><div class="t"><Mark s={r.def.title} q={q} />{r.tag && <span class="sug">{r.tag}</span>}</div><div class="d"><Mark s={r.desc} q={q} /></div></div>
-                  <span class="k">{r.key === 'Enter' ? (i === sel ? 'Enter' : '') : r.key ? <kbd>{r.key}</kbd> : ''}</span>
+                  <span class="k">{r.key === 'Enter' ? (i === sel ? uiText("Enter") : '') : r.key ? <kbd>{r.key}</kbd> : ''}</span>
                 </div>
               ); })}
             </Fragment>
           ))}
-          {!flat.length && <div class="pr none"><div class="d">No calculator matches. Try "filter", "led", "via", "dB".</div></div>}
+          {!flat.length && <div class="pr none"><div class="d">{tr("No calculator matches. Try \"filter\", \"led\", \"via\", \"dB\".")}</div></div>}
         </div>
-        <div class="calc-pfoot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>1</kbd>–<kbd>3</kbd> recent</span><span class="r">{hotkeyOf('tools.calc') ? `${hotkeyOf('tools.calc').replace(/\+/g, ' ')} anywhere in the app` : 'Tools > Calculators'}</span></div>
+        <div class="calc-pfoot"><span><kbd>↑</kbd><kbd>↓</kbd> {tr("move")}</span><span><kbd>{tr("Enter")}</kbd> {tr("open")}</span><span><kbd>1</kbd>–<kbd>3</kbd> {tr("recent")}</span><span class="r">{hotkeyOf('tools.calc') ? uiText("{1} anywhere in the app", hotkeyOf('tools.calc').replace(/\+/g, ' ')) : uiText("Tools > Calculators")}</span></div>
       </div>
     </div>
   );

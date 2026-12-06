@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Trace current and width, Advanced view (0.8.1). Layout of the design mockup (trace).
 import { useMemo, useState } from 'preact/hooks';
 import type { AdvViewProps } from '../../types';
@@ -49,16 +50,16 @@ function dropPlot(r: TrResult, fill: boolean) {
   for (let i = 0; i <= 40; i++) { const I = 2 * T.I * i / 40; a.push([I, I * r.cs[0].R / T.Vs * 100]); b.push([I, I * r.W.R / T.Vs * 100]); }
   return <><Legend items={[['#FF6B00', 'worst (thin, narrow, hot)'], ['#888', 'nominal', true]]} />
     <Plot fill={fill} o={{ series: [{ pts: b, c: '#FF6B00' }, { pts: a, c: '#888', dash: '5 4', w: 1.5 }], xl: 'current (A)', yl: `drop, % of ${eng(T.Vs, 'V')}`, fx: v => n3(v), fy: v => n3(v), yr: [0, Math.max(T.dropMax * 1.15, b[b.length - 1][1] * 1.1)], xr: [0, 2 * T.I], hl: [{ y: T.dropMax, c: '#EF4444', t: `max ${T.dropMax} %` }], vl: [{ x: T.I, c: '#FFE14D', t: eng(T.I, 'A') }] }} />
-    {!fill && <Note>R at the worst-corner temperature over the whole range. Above {eng(T.I, 'A')} the rise grows, so the drop is slightly higher than drawn.</Note>}</>;
+    {!fill && <Note>{tr("R at the worst-corner temperature over the whole range. Above")} {eng(T.I, 'A')} {tr("the rise grows, so the drop is slightly higher than drawn.")}</Note>}</>;
 }
 function Corners({ r }: { r: TrResult }) {
   const T = r.T, wi = r.cs.indexOf(r.W);
   const rows: [string, (c: TrResult['cs'][number]) => string][] = [['Copper', c => um(c.t)], ['Width', c => mm(c.w)], ['Rise', c => `${c.rise.toFixed(1)} °C`], ['Trace temp', c => degC(c.Tt)], ['Resistance', c => eng(c.R, 'Ω')], ['Drop', c => eng(c.drop, 'V')], ['Loss', c => eng(c.P, 'W')]];
   return (
     <>
-      <table class="adv-t"><thead><tr><th class="l">At {eng(T.I, 'A')}</th>{r.cs.map(c => <th key={c.name}>{c.name}</th>)}</tr></thead>
+      <table class="adv-t"><thead><tr><th class="l">{uiText("At") + " "}{eng(T.I, 'A')}</th>{r.cs.map(c => <th key={c.name}>{c.name}</th>)}</tr></thead>
         <tbody>{rows.map(([n, f]) => <tr key={n}><td class="l">{n}</td>{r.cs.map((c, i) => <td key={i} class={i === wi && n !== 'Copper' && n !== 'Width' ? 'w' : ''}>{f(c)}</td>)}</tr>)}</tbody></table>
-      <Note>Thin copper: IPC-6012 minimum after processing for {T.oz} oz {T.layer === 'ext' ? 'foil plus plating' : 'inner foil'}. Narrow: drawn width minus etch. Orange: the corner that sets the width.</Note>
+      <Note>{tr("Thin copper: IPC-6012 minimum after processing for")} {T.oz} oz {T.layer === 'ext' ? uiText("foil plus plating") : uiText("inner foil")}{uiText(". Narrow: drawn width minus etch. Orange: the corner that sets the width.")}</Note>
     </>
   );
 }
@@ -70,7 +71,7 @@ function Methods({ r }: { r: TrResult }) {
         ['IPC-2152 with modifiers', `${r.meth['2152m'].toFixed(1)} °C`, mm(r.need['2152m'])],
         ['IPC-2152, bare test board', `${r.meth['2152'].toFixed(1)} °C`, mm(r.need['2152'])],
         ['IPC-2221 (old charts)', `${r.meth['2221'].toFixed(1)} °C`, mm(r.need['2221'])]]} />
-      <Note>IPC-2152 bare board: a 0.070 in board in still air, no copper planes. A plane {mm(T.pd)} away takes the area to ×{r.M.mp.toFixed(2)}. Brooks and Adam simulation, 1 oz, 200 mil, 15 A: rise 95 °C alone, 48 °C with a plane on the far side, 34 °C with a plane 10 mil under it. Worst corner: {W.name.toLowerCase()}.</Note>
+      <Note>{uiText("IPC-2152 bare board: a 0.070 in board in still air, no copper planes. A plane") + " "}{mm(T.pd)} {tr("away takes the area to ×")}{r.M.mp.toFixed(2)}{uiText(". Brooks and Adam simulation, 1 oz, 200 mil, 15 A: rise 95 °C alone, 48 °C with a plane on the far side, 34 °C with a plane 10 mil under it. Worst corner:") + " "}{W.name.toLowerCase()}.</Note>
     </>
   );
 }
@@ -101,18 +102,18 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
   const tab: string = a.tab ?? 'design';
   const num = (label: string, k: string, unit: string, scale = 1, extra: object = {}) => <Num label={label} value={a[k]} unit={unit} scale={scale} onChange={x => set({ [k]: x })} {...extra} />;
 
-  const gOp = <Group key="op" title="Current and limits"><F3>{num('DC current', 'I', 'A')}{num('In parallel', 'n', '×')}{num('Rise allowed', 'dT', '°C')}{num('Ambient', 'Ta', '°C')}{num('Trace max', 'Tmax', '°C')}{num('Length', 'L', 'mm', 1e-3)}</F3></Group>;
-  const gCu = <Group key="cu" title="Copper and width" badge={`${um(r.th.min)} min`} badgeState="ok">
-    <Choice label="Base foil" value={String(a.oz)} options={OZ} onChange={v => set({ oz: v })} />
-    <F2><Num label="Width" value={size ? T.w : a.w} unit="mm" scale={1e-3} solved={size} onChange={x => set({ w: x })} />{num('Etch loss', 'etch', 'mm', 1e-3)}{num('Fab min', 'wmin', 'mm', 1e-3)}{ext && num('Plating', 'plating', 'µm', 1e-6)}</F2>
-    <Choice label="Worst-case copper" value={a.thk} options={[['min', 'IPC-6012 minimum'], ['nom', 'Nominal']]} onChange={v => set({ thk: v })} />
+  const gOp = <Group key="op" title={tr("Current and limits")}><F3>{num('DC current', 'I', 'A')}{num('In parallel', 'n', '×')}{num('Rise allowed', 'dT', '°C')}{num('Ambient', 'Ta', '°C')}{num('Trace max', 'Tmax', '°C')}{num('Length', 'L', 'mm', 1e-3)}</F3></Group>;
+  const gCu = <Group key="cu" title={tr("Copper and width")} badge={`${um(r.th.min)} min`} badgeState="ok">
+    <Choice label={tr("Base foil")} value={String(a.oz)} options={OZ} onChange={v => set({ oz: v })} />
+    <F2><Num label={tr("Width")} value={size ? T.w : a.w} unit="mm" scale={1e-3} solved={size} onChange={x => set({ w: x })} />{num('Etch loss', 'etch', 'mm', 1e-3)}{num('Fab min', 'wmin', 'mm', 1e-3)}{ext && num('Plating', 'plating', 'µm', 1e-6)}</F2>
+    <Choice label={tr("Worst-case copper")} value={a.thk} options={[['min', 'IPC-6012 minimum'], ['nom', 'Nominal']]} onChange={v => set({ thk: v })} />
   </Group>;
-  const gBoard = <Group key="board" title="Board (IPC-2152 modifiers)" badge={r.M.out.length ? 'clamped' : undefined} badgeState="warn">
+  const gBoard = <Group key="board" title={tr("Board (IPC-2152 modifiers)")} badge={r.M.out.length ? 'clamped' : undefined} badgeState="warn">
     <F3>{num('Board', 'tb', 'mm', 1e-3)}{a.plane === 'yes' && num('To plane', 'pd', 'mm', 1e-3)}{num('Laminate k', 'kd', 'W/mK')}</F3>
-    <Note>Area × {r.M.mb.toFixed(2)} board · × {r.M.mp.toFixed(2)} plane · × {r.M.mk.toFixed(2)} laminate = × {r.M.m.toFixed(2)}</Note>
+    <Note>{tr("Area ×")} {r.M.mb.toFixed(2)}{" " + uiText("board · ×") + " "}{r.M.mp.toFixed(2)}{" " + uiText("plane · ×") + " "}{r.M.mk.toFixed(2)} {tr("laminate = ×")} {r.M.m.toFixed(2)}</Note>
   </Group>;
-  const gDrop = <Group key="drop" title="Drop and AC"><F2>{num('Supply', 'Vs', 'V')}{num('Drop max', 'dropMax', '%')}{num('AC (rms)', 'Iac', 'A')}{num('AC frequency', 'fac', 'kHz', 1e3)}</F2></Group>;
-  const gPulse = <Group key="pulse" title="Pulses and faults"><F3>{num('Pulse', 'Ip', 'A')}{num('Length', 'tp', 'ms', 1e-3)}{num('Short-time max', 'Tlim', '°C')}</F3></Group>;
+  const gDrop = <Group key="drop" title={tr("Drop and AC")}><F2>{num('Supply', 'Vs', 'V')}{num('Drop max', 'dropMax', '%')}{num('AC (rms)', 'Iac', 'A')}{num('AC frequency', 'fac', 'kHz', 1e3)}</F2></Group>;
+  const gPulse = <Group key="pulse" title={tr("Pulses and faults")}><F3>{num('Pulse', 'Ip', 'A')}{num('Length', 'tp', 'ms', 1e-3)}{num('Short-time max', 'Tlim', '°C')}</F3></Group>;
   const order: Record<string, any[]> = { design: [gOp, gCu], heat: [gOp, gBoard, gCu], drop: [gDrop, gOp], pulse: [gPulse, gOp], verify: [gOp, gDrop] };
   const inputs = full ? [gOp, gCu, gBoard, gDrop, gPulse] : order[tab] ?? [gOp];
 
@@ -131,16 +132,16 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
   const spec = (
     <>
       <Spec rows={[
-        { k: 'Trace, ' + (ext ? 'outer layer' : 'inner layer'), v: <><b>{mm(drawn)}</b> drawn ({mil(drawn)})</> },
-        { k: 'two layers in parallel', v: <><b>{mm(fab)}</b> each, stitched with vias</>, sub: true },
-        { k: 'copper', v: <>{T.oz} oz foil{ext ? ` + ${um(T.plating)} plating` : ''}, ≥ <b>{um(r.th.min)}</b> finished</>, sub: true },
-        { k: 'plane', v: T.plane === 'yes' ? <>≤ <b>{mm(T.pd)}</b> below, solid under the run</> : 'none', sub: true },
+        { k: 'Trace, ' + (ext ? 'outer layer' : 'inner layer'), v: <><b>{mm(drawn)}</b> {tr("drawn (")}{mil(drawn)})</> },
+        { k: 'two layers in parallel', v: <><b>{mm(fab)}</b> {tr("each, stitched with vias")}</>, sub: true },
+        { k: 'copper', v: <>{T.oz} {tr("oz foil")}{ext ? ` + ${um(T.plating)} plating` : ''}, ≥ <b>{um(r.th.min)}</b> {tr("finished")}</>, sub: true },
+        { k: 'plane', v: T.plane === 'yes' ? <>≤ <b>{mm(T.pd)}</b> {tr("below, solid under the run")}</> : 'none', sub: true },
         { k: 'Fab tolerance', v: `width −0/+${mm(T.etch)}, IPC-6012 class 2 copper` },
-        { k: 'Resistance', v: <><b>{eng(r.cs[0].R, 'Ω')}</b> nominal, {eng(W.R, 'Ω')} worst, hot</> },
+        { k: 'Resistance', v: <><b>{eng(r.cs[0].R, 'Ω')}</b> {tr("nominal,")} {eng(W.R, 'Ω')} {tr("worst, hot")}</> },
         { k: 'Fault rating', v: `${eng(r.pulseI(T.tp), 'A')} for ${eng(T.tp, 's')} (to ${T.Tlim} °C)` },
-        { k: 'Fusing time', v: <><b>{eng(r.tMelt, 's')}</b> at {eng(T.Ip, 'A')} (adiabatic)</> },
+        { k: 'Fusing time', v: <><b>{eng(r.tMelt, 's')}</b> {tr("at")} {eng(T.Ip, 'A')}{" " + uiText("(adiabatic)")}</> },
       ]} />
-      <Acts><Btn onClick={() => navigator.clipboard?.writeText(`Trace ${mm(drawn)} (${mil(drawn)}) ${ext ? 'outer' : 'inner'}, ${T.oz} oz${ext ? ` + ${um(T.plating)} plating` : ''}, copper at least ${um(r.th.min)}, plane ${T.plane === 'yes' ? `within ${mm(T.pd)}` : 'none'}, for ${eng(T.I, 'A')} at +${T.dT} °C.`)}>Copy</Btn></Acts>
+      <Acts><Btn onClick={() => navigator.clipboard?.writeText(`Trace ${mm(drawn)} (${mil(drawn)}) ${ext ? 'outer' : 'inner'}, ${T.oz} oz${ext ? ` + ${um(T.plating)} plating` : ''}, copper at least ${um(r.th.min)}, plane ${T.plane === 'yes' ? `within ${mm(T.pd)}` : 'none'}, for ${eng(T.I, 'A')} at +${T.dT} °C.`)}>{tr("Copy")}</Btn></Acts>
     </>
   );
   const run = async (label: string, ops: Parameters<AdvViewProps['place']>[1], open: Parameters<AdvViewProps['place']>[2]) => { if (busy) return; setBusy(true); try { await place(label, ops, open); } finally { setBusy(false); } };
@@ -150,10 +151,10 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
     <>
       <VerifyTable rows={vrows} full={full} />
       <Acts>
-        <Btn pri disabled={!canSeries || busy} title={canSeries ? undefined : 'Select a straight wire at least 8 grid units long'} onClick={() => run('Insert in wire', c => traceSeriesOps(r, c) ?? [], { ...traceSeriesOpen(r), live: true })}>Insert in wire and run</Btn>
-        <Btn disabled={busy} onClick={() => run('Place line', c => traceLineOps(r, c.placeAt), traceLineOpen(r))}>Place line and run AC</Btn>
+        <Btn pri disabled={!canSeries || busy} title={canSeries ? undefined : uiText("Select a straight wire at least 8 grid units long")} onClick={() => run('Insert in wire', c => traceSeriesOps(r, c) ?? [], { ...traceSeriesOpen(r), live: true })}>{uiText("Insert in wire and run")}</Btn>
+        <Btn disabled={busy} onClick={() => run('Place line', c => traceLineOps(r, c.placeAt), traceLineOpen(r))}>{tr("Place line and run AC")}</Btn>
       </Acts>
-      <Note>Simulation column: the run results worked out the same way. R_TRACE is a resistor with the copper tempco at the trace temperature. The AC line is the tline microstrip variant with the same width, copper and length.</Note>
+      <Note>{uiText("Simulation column: the run results worked out the same way. R_TRACE is a resistor with the copper tempco at the trace temperature. The AC line is the tline microstrip variant with the same width, copper and length.")}</Note>
     </>
   );
   const rows = chk.map(toCheck);
@@ -164,22 +165,22 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
     { id: 'pulse', label: 'Pulses', status: stOf(chk.slice(5, 7)) },
     { id: 'verify', label: 'Verify in simulation' },
   ] as any;
-  const result = (span?: 2) => <Card title="Result" span={span} scroll={full}><Tiles items={tiles} /><Warn items={warns} /></Card>;
-  const cResult = full ? <Card title="Result" scroll><Tiles items={tiles} /><Corners r={r} /><Warn items={warns} /></Card> : result(2);
-  const cRise = <Card title="Temperature rise vs current" fit right={<span class={chk[0].st}>+{W.rise.toFixed(0)} °C</span>}>{risePlot(r, full)}</Card>;
-  const cSpec = <Card title="Fab spec" scroll={full}>{spec}</Card>;
-  const cChecks = <Card title="Checks" scroll={full} right={<StateWord rows={chk} />}><Checks rows={rows} /></Card>;
-  const cWidth = <Card title="Width vs current" fit>{widthPlot(r, full)}</Card>;
-  const cXs = <Card title="Cross section"><Pic svg={trXs(r)} /></Card>;
-  const cAc = <Card title="Skin effect" fit>{acPlot(r, full)}</Card>;
-  const cPulse = <Card title="Pulses and fusing" fit right={<span class={chk[5].st}>{degC(T.Ta + r.riseP)} peak</span>}>{pulsePlot(r, full)}</Card>;
-  const cVerify = <Card title="Verify in simulation" scroll={full} span={full ? undefined : 2}>{verify}</Card>;
+  const result = (span?: 2) => <Card title={tr("Result")} span={span} scroll={full}><Tiles items={tiles} /><Warn items={warns} /></Card>;
+  const cResult = full ? <Card title={tr("Result")} scroll><Tiles items={tiles} /><Corners r={r} /><Warn items={warns} /></Card> : result(2);
+  const cRise = <Card title={tr("Temperature rise vs current")} fit right={<span class={chk[0].st}>+{W.rise.toFixed(0)} °C</span>}>{risePlot(r, full)}</Card>;
+  const cSpec = <Card title={tr("Fab spec")} scroll={full}>{spec}</Card>;
+  const cChecks = <Card title={tr("Checks")} scroll={full} right={<StateWord rows={chk} />}><Checks rows={rows} /></Card>;
+  const cWidth = <Card title={tr("Width vs current")} fit>{widthPlot(r, full)}</Card>;
+  const cXs = <Card title={tr("Cross section")}><Pic svg={trXs(r)} /></Card>;
+  const cAc = <Card title={tr("Skin effect")} fit>{acPlot(r, full)}</Card>;
+  const cPulse = <Card title={tr("Pulses and fusing")} fit right={<span class={chk[5].st}>{degC(T.Ta + r.riseP)} {tr("peak")}</span>}>{pulsePlot(r, full)}</Card>;
+  const cVerify = <Card title={tr("Verify in simulation")} scroll={full} span={full ? undefined : 2}>{verify}</Card>;
   const panels = full ? <>{cResult}{cRise}{cSpec}{cChecks}{cWidth}{cXs}{cAc}{cPulse}{cVerify}</> : (
-    tab === 'design' ? <>{result(2)}{cSpec}{cXs}<Card title="Corners" span={2}><Corners r={r} /></Card></> :
-    tab === 'heat' ? <>{cRise}<Card title="Checks" right={<StateWord rows={chk} />}><Checks rows={rows} /></Card>{cWidth}<Card title="Methods, worst corner"><Methods r={r} /></Card></> :
-    tab === 'drop' ? <>{cAc}<Card title="Drop and loss"><DropTable r={r} /></Card><Card title="Drop vs current" span={2}>{dropPlot(r, false)}</Card></> :
-    tab === 'pulse' ? <><Card title="Pulse current vs length" span={2}>{pulsePlot(r, false)}</Card><Card title="Pulse checks" span={2}><Checks rows={rows.slice(5, 7)} /></Card></> :
-    <Card title="Calculator vs simulation" span={2}>{verify}</Card>
+    tab === 'design' ? <>{result(2)}{cSpec}{cXs}<Card title={tr("Corners")} span={2}><Corners r={r} /></Card></> :
+    tab === 'heat' ? <>{cRise}<Card title={tr("Checks")} right={<StateWord rows={chk} />}><Checks rows={rows} /></Card>{cWidth}<Card title={tr("Methods, worst corner")}><Methods r={r} /></Card></> :
+    tab === 'drop' ? <>{cAc}<Card title={tr("Drop and loss")}><DropTable r={r} /></Card><Card title={tr("Drop vs current")} span={2}>{dropPlot(r, false)}</Card></> :
+    tab === 'pulse' ? <><Card title={tr("Pulse current vs length")} span={2}>{pulsePlot(r, false)}</Card><Card title={tr("Pulse checks")} span={2}><Checks rows={rows.slice(5, 7)} /></Card></> :
+    <Card title={tr("Calculator vs simulation")} span={2}>{verify}</Card>
   );
   return (
     <>

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/appName';
 import { WORDMARK } from './wordmark';
 // Toolbar / UI icons, 20x20 line drawings.
 const ICONS: Record<string, string> = {
@@ -68,14 +69,14 @@ export function Icon({ name, size = 19 }: { name: string; size?: number }) {
 
 /** The BetterSPICE wordmark (the GitHub banner's lockup, Barlow outlines): BETTER in the text colour, SPICE and the
  *  trace in the accent, so it follows the theme. `height` in px; the width follows. The plain Logo stays for small spots. */
-export function Wordmark({ height = 20, title = 'BetterSPICE' }: { height?: number; title?: string }) {
+export function Wordmark({ height = 20, title = APP_NAME }: { height?: number; title?: string }) {
   const w = (WORDMARK.w / WORDMARK.h) * height;
   return (
-    <svg class="wordmark" width={w.toFixed(1)} height={height} viewBox={`0 0 ${WORDMARK.w} ${WORDMARK.h}`} role="img" aria-label={title}>
+    <><svg class="wordmark" width={w.toFixed(1)} height={height} viewBox={`0 0 ${WORDMARK.w} ${WORDMARK.h}`} role="img" aria-label={title}>
       <path d={WORDMARK.trace} stroke="var(--accent)" stroke-width={WORDMARK.rule} fill="none" stroke-linejoin="round" />
       <path d={WORDMARK.better} fill="currentColor" />
       <path d={WORDMARK.spice} fill="var(--accent-text, var(--accent))" />
-    </svg>
+    </svg><span aria-hidden="true">Việt hóa</span></>
   );
 }
 

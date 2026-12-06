@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The report being made: which step, a bar, the time so far and Cancel. Sits over the canvas until the report is saved.
 import { reportRun, cancelReport } from './run';
 import { isDesktop } from '@/agent/desktop';
@@ -14,16 +15,16 @@ export function ReportProgress() {
   return (
     <div class="rep-prog" role="status" aria-live="polite" data-testid="report-progress">
       <div class="rep-prog-h">
-        <b>{r.saving ? 'Report ready' : r.cancelling ? 'Cancelling the report' : 'Generating report'}</b>
+        <b>{r.saving ? uiText("Report ready") : r.cancelling ? uiText("Cancelling the report") : uiText("Generating report")}</b>
         <span class="rep-prog-t">{secs(r.elapsedMs)}</span>
       </div>
       <div class={'rep-prog-bar' + (pct == null ? ' indet' : '')}><i style={{ width: pct == null ? '30%' : `${pct}%` }} /></div>
       <div class="rep-prog-s">
-        <span>{r.saving ? r.stage : r.cancelling ? 'It stops after the current step.' : `${where}${r.stage}${runs}`}</span>
+        <span>{r.saving ? r.stage : r.cancelling ? uiText("It stops after the current step.") : `${where}${r.stage}${runs}`}</span>
         {pct != null && !r.saving && <span class="rep-prog-p">{pct} %</span>}
       </div>
       {!r.saving && isDesktop() && (
-        <div class="rep-prog-f"><button class="btn2 sm" disabled={r.cancelling} onClick={() => void cancelReport()}>Cancel</button></div>
+        <div class="rep-prog-f"><button class="btn2 sm" disabled={r.cancelling} onClick={() => void cancelReport()}>{tr("Cancel")}</button></div>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { tr } from '@/locales/language';
 // The "+" list of nets and parts: every net (voltage) and every two-pin part (current) of the circuit, searchable. Used by
 // the live scope's header and by the Analysis plot; what a click does, and what an entry shows, is up to the caller.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -72,14 +73,14 @@ export function TracePicker({ heading, label, at, doc, row, onToggle, note, onCl
     <div ref={ref} class="drop ctx-menu trace-picker" role="menu" aria-label={label} style={{ left: at.x + 'px', top: at.y + 'px' }}>
       <div class="ctx-h">{heading}</div>
       {note && <div class="ctx-note tp-note">{note}</div>}
-      <input class="input" placeholder="Search nets and parts" aria-label="Search nets and parts" value={q} ref={el => el?.focus()} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)}
+      <input class="input" placeholder={tr("Search nets and parts")} aria-label={tr("Search nets and parts")} value={q} ref={el => el?.focus()} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)}
         onKeyDown={e => { if (e.key === 'Enter' && shown.length) onToggle(shown[0]); }} />
       <div class="tp-list">
-        {volts.length > 0 && <div class="ctx-note">Voltage of a net</div>}
+        {volts.length > 0 && <div class="ctx-note">{tr("Voltage of a net")}</div>}
         {volts.map(line)}
-        {amps.length > 0 && <div class="ctx-note">Current through a part</div>}
+        {amps.length > 0 && <div class="ctx-note">{tr("Current through a part")}</div>}
         {amps.map(line)}
-        {!shown.length && <div class="ctx-note">Nothing matches "{q}".</div>}
+        {!shown.length && <div class="ctx-note">{tr("Nothing matches \"")}{q}".</div>}
       </div>
     </div>,
     doc.body,

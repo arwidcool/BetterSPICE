@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Renderers for every Visual kind of a calculator: Bode plot (gain and unwrapped phase on a log axis, the -3 dB line,
 // markers, a hover readout), x-y plot (lin or log axes, markers, hover readout), the SVG kinds (schematic, pcb, svg:
 // inner markup, mockup colours mapped to the theme tokens) and tables. Tokens only, Barlow, no shadows.
@@ -78,17 +79,17 @@ export function Bode({ v, wide }: { v: V<'bode'>; wide?: boolean }) {
   const phStep = pHi - pLo > 360 ? 180 : 90;
   let hp: typeof pts[number] | null = null;
   if (hov) { const f = v.fStart * (v.fStop / v.fStart) ** ((hov.sx - X0) / (X1 - X0)); const h = v.h(f); hp = { f, db: 20 * Math.log10(Math.hypot(h[0], h[1])), ph: pts.reduce((b, p) => (Math.abs(p.f / f - 1) < Math.abs(b.f / f - 1) ? p : b), pts[0]).ph }; }
-  if (![maxDb, minDb, pLo, pHi, X(v.fStart), X(v.fStop)].every(isFinite)) return <p class="calc-none">No response to draw for these values.</p>;   // a NaN gain or a 0 Hz start left NaN in every path
+  if (![maxDb, minDb, pLo, pHi, X(v.fStart), X(v.fStop)].every(isFinite)) return <p class="calc-none">{tr("No response to draw for these values.")}</p>;   // a NaN gain or a 0 Hz start left NaN in every path
   return (
     <div class="calc-plot">
-      <div class="calc-legend"><span>gain <i class="lg-gain" /></span><span>phase <i class="lg-phase" /></span></div>
-      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${v.title ?? 'Bode plot'}: gain and phase from ${eng(v.fStart, 'Hz')} to ${eng(v.fStop, 'Hz')}`}
+      <div class="calc-legend"><span>{tr("gain")} <i class="lg-gain" /></span><span>{tr("phase")} <i class="lg-phase" /></span></div>
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={uiText("{1}: gain and phase from {2} to {3}", v.title ?? 'Bode plot', eng(v.fStart, 'Hz'), eng(v.fStop, 'Hz'))}
         onMouseMove={e => { const q = svgX(e as any, ref.current!, W); setHov(q.sx >= X0 && q.sx <= X1 ? q : null); }} onMouseLeave={() => setHov(null)}>
         {logTicks(v.fStart, v.fStop).map(f => <g key={f}><path d={`M${X(f)} ${Y0}V${Y1}`} class="grid" /><text x={X(f)} y={Y1 + 16} class="ax" text-anchor="middle">{fmtAx(f, 'Hz')}</text></g>)}
         {linTicks(minDb, maxDb, 6).filter(d => d % dbStep === 0).map(d => <g key={d}><path d={`M${X0} ${Y(d)}H${X1}`} class="grid" /><text x={X0 - 6} y={Y(d) + 4} class="ax" text-anchor="end">{d}</text></g>)}
         {Array.from({ length: Math.round((pHi - pLo) / phStep) + 1 }, (_, i) => pLo + i * phStep).map(p => <text key={'p' + p} x={X1 + 6} y={YP(p) + 4} class="ax ph">{p}°</text>)}
         <text x={X0 - 6} y={Y0 - 4} class="ax" text-anchor="end">dB</text>
-        <path d={`M${X0} ${Y(-3)}H${X1}`} class="mark" /><text x={X1 - 2} y={Y(-3) - 5} class="mk" text-anchor="end">−3 dB</text>
+        <path d={`M${X0} ${Y(-3)}H${X1}`} class="mark" /><text x={X1 - 2} y={Y(-3) - 5} class="mk" text-anchor="end">{uiText("−3 dB")}</text>
         {(v.markers ?? []).filter(m => m.f >= v.fStart && m.f <= v.fStop).map((m, i) => <g key={i}><path d={`M${X(m.f)} ${Y0}V${Y1}`} class="mark" />{m.label && <text x={X(m.f) + 5} y={Y0 + 12 + 14 * i} class="mk">{m.label}</text>}</g>)}
         <path d={phase} class="phase" />
         <path d={gain} class="gain" />
@@ -107,7 +108,7 @@ export function XY({ v, wide }: { v: V<'xy'>; wide?: boolean }) {
   const [hov, setHov] = useState<{ sx: number; px: number; py: number } | null>(null);
   const logY = !!(v as any).logY;
   const all = v.series.flatMap(s => s.pts).filter(p => isFinite(p[0]) && isFinite(p[1]) && (!v.logX || p[0] > 0) && (!logY || p[1] > 0));
-  if (!all.length) return <p class="calc-none">Nothing to plot for these values.</p>;
+  if (!all.length) return <p class="calc-none">{tr("Nothing to plot for these values.")}</p>;
   let xa = Math.min(...all.map(p => p[0])), xb = Math.max(...all.map(p => p[0])), ya = Math.min(...all.map(p => p[1])), yb = Math.max(...all.map(p => p[1]));
   if (xa === xb) { xa -= 1; xb += 1; }
   if (!logY) { if (ya > 0 && ya < (yb - ya) * 0.6) ya = 0; const pad = (yb - ya) * 0.06 || 1; yb += pad; if (ya !== 0) ya -= pad; }
@@ -126,7 +127,7 @@ export function XY({ v, wide }: { v: V<'xy'>; wide?: boolean }) {
   return (
     <div class="calc-plot">
       {v.series.length > 1 && <div class="calc-legend">{v.series.map((s, i) => <span key={i}>{s.name} <i style={{ background: tok(s.color ?? COLS[i % COLS.length]) }} /></span>)}</div>}
-      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={v.title ?? `${v.yLabel} against ${v.xLabel}`}
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={v.title ?? uiText("{1} against {2}", v.yLabel, v.xLabel)}
         onMouseMove={e => { const q = svgX(e as any, ref.current!, W); setHov(q.sx >= X0 && q.sx <= X1 ? q : null); }} onMouseLeave={() => setHov(null)}>
         {xt.map(x => <g key={'x' + x}><path d={`M${X(x)} ${Y0}V${Y1}`} class="grid" /><text x={X(x)} y={Y1 + 16} class="ax" text-anchor="middle">{fmtAx(x, xu)}</text></g>)}
         {yt.map(y => <g key={'y' + y}><path d={`M${X0} ${Y(y)}H${X1}`} class="grid" /><text x={X0 - 6} y={Y(y) + 4} class="ax" text-anchor="end">{fmtAx(y, yu)}</text></g>)}

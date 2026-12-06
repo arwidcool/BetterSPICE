@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // The calculators in the app: what the open circuit tells them (selection, a selected wire's or part's measured current,
 // voltage and dissipation over the live view), what the selection suggests, and running a button: one undo step,
 // select what was placed, then the view, the analysis, the measurements, the live view and the note.
@@ -122,14 +123,14 @@ export async function runAction(def: CalcDef, action: CalcAction, s: CalcState, 
   let p;
   try { p = prepare(before, def, action, s, r, ctx, viewRect()); }
   catch (e) { showToast(`${def.title}: ${e instanceof Error ? e.message : String(e)}`, 6000); return false; }
-  if (!p.ops.length) { showToast('Nothing to do with these values.', 3500); return false; }
+  if (!p.ops.length) { showToast(uiText("Nothing to do with these values."), 3500); return false; }
   const label = labelOf(action, s, ctx);
   // the result shows on its own: in a circuit that has probes already, the calculator's probes get a scope pane of their own
   const pane = scopesShown.peek(), ops = ownScopePane(before, p.ops, pane), ours = probeLabels(ops);
   const res = C.applyOps(ops, 'user', { summary: `${def.title}: ${label}` });
   if (res === null) {
     const d = docDiags.peek().filter(x => x.code === 'E_OP').pop();
-    showToast(`The calculator's edit was refused${d ? `: ${d.message.replace(/^Edit rejected \(user\): /, '')}` : '.'}`, 8000);
+    showToast(uiText("The calculator's edit was refused{1}", d ? `: ${d.message.replace(/^Edit rejected \(user\): /, '')}` : '.'), 8000);
     return false;
   }
   closeDialog();

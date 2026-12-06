@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Scope dock state: zoom / cursor commands shared by the header buttons and the viewer.
 import { batch, computed, effect, signal } from '@preact/signals';
 import { logActivity, showToast, rememberPref } from '@/state/ui';
@@ -105,10 +106,10 @@ export const extraTraces = signal<string[]>([]);
 /** `added`: whether a probe was placed (false: the part was already probed or has no pins, and the toast says so). */
 export function addToScope(partId: string, added = true) {
   const where = scopeCount.peek() > 1 || activeScope.peek() > 0 ? `scope ${activeScope.peek() + 1}` : 'the scope';
-  if (!added) { showToast(`${partId} is already in the scope (or has nothing to probe)`); return; }
+  if (!added) { showToast(uiText("{1} is already in the scope (or has nothing to probe)", partId)); return; }
   if (!extraTraces.value.includes(partId)) extraTraces.value = [...extraTraces.value, partId];
   logActivity('user', `Added ${partId} to ${where}`, [partId]);
-  showToast(`${partId} added to ${where}`);
+  showToast(uiText("{1} added to {2}", partId, where));
 }
 // paused, the readouts (Measurements, inspector, the values on the canvas's probe tags) show the moment under the
 // playhead; running, the live values

@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Live slider for a numeric part parameter: spans Min ... Max, linear or logarithmic (Log needs both ends on the same
 // side of zero), remembered per part parameter in the document (part.sliders, ignored by the engines) until the part is
 // deleted: kept when the slider moves, on reselect, through Undo and Redo, in the file and in a copy. Dragging edits
@@ -122,7 +123,7 @@ export function ParamSlider({ part, k, label, v, unit = '', scale = 1, dmin, dma
   );
   return (
     <div class="ps">
-      <input type="range" class="ps-range" min={0} max={1} step={0.001} aria-label={`${label} slider`} value={slPos({ ...r, log }, v)}
+      <input type="range" class="ps-range" min={0} max={1} step={0.001} aria-label={uiText("{1} slider", label)} value={slPos({ ...r, log }, v)}
         onPointerDown={() => {
           endDrag();
           drag = `slider:${dk}:${++dragSeq}`;
@@ -134,9 +135,8 @@ export function ParamSlider({ part, k, label, v, unit = '', scale = 1, dmin, dma
         onKeyDown={e => e.stopPropagation()} />
       <div class="ps-lims">
         {lim('min')}
-        <label class={'ps-log' + (canLog ? '' : ' off')} aria-disabled={canLog ? undefined : 'true'} title={canLog ? 'Logarithmic: equal steps per decade' : 'Log needs Min and Max on the same side of zero (both positive or both negative)'}>
-          <input type="checkbox" aria-label={`${label} slider logarithmic`} checked={log} disabled={!canLog} onChange={e => set({ log: (e.currentTarget as HTMLInputElement).checked })} />Log
-        </label>
+        <label class={'ps-log' + (canLog ? '' : ' off')} aria-disabled={canLog ? undefined : 'true'} title={canLog ? uiText("Logarithmic: equal steps per decade") : uiText("Log needs Min and Max on the same side of zero (both positive or both negative)")}>
+          <input type="checkbox" aria-label={uiText("{1} slider logarithmic", label)} checked={log} disabled={!canLog} onChange={e => set({ log: (e.currentTarget as HTMLInputElement).checked })} />{uiText("Log")}</label>
         {lim('max')}
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { tr } from '@/locales/language';
 // Error boundaries (0.8.0 UB): one around the whole window and one around each panel (Library, Inspector, Measurements,
 // the Analysis view, the dock). Without one, an exception thrown in a render or an effect left Preact's queues stuck and
 // the whole window stopped updating (beta hunt RS1). Now the panel that threw shows a short message with Reload panel,
@@ -43,10 +44,10 @@ export class PanelBoundary extends Component<Props, State> {
     if (error) {
       return (
         <div class={'panel-error' + (this.props.class ? ' ' + this.props.class : '')} role="alert" data-testid="panel-error" data-panel={this.props.name}>
-          <b>{label} stopped after an error</b>
+          <b>{label} {tr("stopped after an error")}</b>
           <span class="panel-error-msg" title={error.message}>{error.message.slice(0, 200)}</span>
-          <span>The rest of the window keeps working.</span>
-          <button class="btn2 sm" onClick={() => this.setState({ error: null, n: n + 1 })}>Reload panel</button>
+          <span>{tr("The rest of the window keeps working.")}</span>
+          <button class="btn2 sm" onClick={() => this.setState({ error: null, n: n + 1 })}>{tr("Reload panel")}</button>
         </div>
       );
     }

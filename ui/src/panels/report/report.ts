@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // File -> Generate report: a self-contained HTML report (docs/ARCHITECTURE.md "Reports") built in the UI:
 // schematic picture, part list with parameters and model sources, operating point, every probe's waveform with
 // measurements, diagnostics and engine version. Print to PDF from the browser.
@@ -74,7 +75,7 @@ async function nativeReport(choice: ReportChoice): Promise<string | null> {
 
 export async function generateReport(choice: ReportChoice = defaultChoice()) {
   // one at a time: a second Generate while one runs would race it for the progress panel
-  if (reportRun.peek()) { showToast('A report is already being made. Cancel it first, or wait for the Save dialog.', 5000); return; }
+  if (reportRun.peek()) { showToast(uiText("A report is already being made. Cancel it first, or wait for the Save dialog."), 5000); return; }
   const stop = trackReport(D.isDesktop(), D.isDesktop() ? 'Starting' : 'Running the operating point and the transient');
   try { await makeReport(choice); } finally { stop(); }
 }
@@ -88,14 +89,14 @@ async function makeReport(choice: ReportChoice) {
     if (native) {
       reportSaving();
       const p = await D.saveFile(native, null, name, [{ name: 'HTML report', extensions: ['html'] }]);
-      if (p) { logActivity('user', `Generated report ${name}`); showToast(`Report saved: ${p}`, 7000); }
-      else showToast('The report was not saved.', 4000);
+      if (p) { logActivity('user', `Generated report ${name}`); showToast(uiText("Report saved: {1}", p), 7000); }
+      else showToast(uiText("The report was not saved."), 4000);
       return;
     }
   } catch (e) {
     const msg = (e as Error).message;
-    if (/cancelled/i.test(msg)) { showToast('Report cancelled.', 4000); logActivity('user', 'Cancelled the report'); }
-    else showToast(`Report failed: ${msg}`, 9000);
+    if (/cancelled/i.test(msg)) { showToast(uiText("Report cancelled."), 4000); logActivity('user', 'Cancelled the report'); }
+    else showToast(uiText("Report failed: {1}", msg), 9000);
     return;
   }
   // a plain browser writes the short report: the sections the dialog offered are the ones that are in it
@@ -145,7 +146,7 @@ ${want('diagnostics') ? `<h2>Diagnostics</h2>${dg.length ? `<table>${dg.map(x =>
     if (D.isDesktop()) { const p = await D.saveFile(html, null, name, [{ name: 'HTML report', extensions: ['html'] }]); if (!p) return; }
     else downloadText(name, html, 'text/html');
     logActivity('user', `Generated report ${name}`);
-    showToast(`Report saved: ${name}`);
-  } catch (e) { showToast(`Report failed: ${(e as Error).message}`); }
+    showToast(uiText("Report saved: {1}", name));
+  } catch (e) { showToast(uiText("Report failed: {1}", (e as Error).message)); }
 }
 

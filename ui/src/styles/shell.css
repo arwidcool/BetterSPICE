@@ -11,6 +11,11 @@
 @media (max-width: 1600px) { .app { grid-template-columns: var(--lib-w, 280px) minmax(0, 1fr) var(--side-w, 320px); } }
 /* the documented minimum window (1024 x 640): narrower library and inspector leave the canvas about 100 px wider each way (UX-9); a width the user dragged to still wins */
 @media (max-width: 1100px) { .app { grid-template-columns: var(--lib-w, 236px) minmax(0, 1fr) var(--side-w, 268px); } }
+@media (max-width: 1100px) {
+  .app .menu .mark { margin-right: 8px; gap: 6px; }
+  .app .menu .mbtn { padding-inline: 6px; }
+  .app .menu .right { gap: 6px; }
+}
 /* below 900 px (a browser tab; the window itself stops at 1024) the menu bar gave way sideways: the name, the logo and the padding go first, then the view switch (BRK-11) */
 @media (max-width: 900px) { .app .menu { padding: 0 6px; } .app .menu .mark { display: none; } .app .mbtn { padding: 0 6px; } .app .menu .right { gap: 6px; } .app .menu .right .docname { display: none; } .app .viewsw button { padding: 0 8px; } }
 @media (max-width: 720px) { .app .viewsw { display: none; } } /* the views stay in the View menu and Ctrl+1 to 3 */

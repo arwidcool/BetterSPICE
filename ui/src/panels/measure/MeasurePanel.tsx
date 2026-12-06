@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Named measurements of the Analysis view: a table of the circuit's measurements on the shown result (value, limits, PASS or
 // FAIL), an editor, and a CSV export. A parameter step shows one column per value. Saved in the circuit as `measurements`.
 import { useMemo, useState } from 'preact/hooks';
@@ -100,27 +101,27 @@ export function MeasurePanel({ r }: { r: AnalysisResult }) {
   const done = (def: MeasureDef) => {
     const list = [...defs];
     const d = { ...def, name: def.name.trim() || autoName(def) };
-    if (list.some((x, i) => x.name === d.name && i !== edit!.at)) { showToast(`There is already a measurement named ${d.name}.`, 4000); return; }
+    if (list.some((x, i) => x.name === d.name && i !== edit!.at)) { showToast(uiText("There is already a measurement named {1}.", d.name), 4000); return; }
     if (edit!.at < 0) list.push(d); else list[edit!.at] = d;
     save(list, `Measurement ${d.name}`);
     setEdit(null);
   };
   const remove = (i: number) => { save(defs.filter((_, k) => k !== i), `Removed measurement ${defs[i].name}`); };
   return (
-    <section class="ms" aria-label="Measurements">
+    <section class="ms" aria-label={tr("Measurements")}>
       <header class="ms-h">
-        <button class="linkbtn ms-t" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>{open.value ? '▾' : '▸'} Measurements{defs.length ? ` (${defs.length})` : ''}</button>
+        <button class="linkbtn ms-t" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>{open.value ? '▾' : '▸'} {tr("Measurements")}{defs.length ? ` (${defs.length})` : ''}</button>
         {anyLimit && <span class={'ms-badge ' + (allPass ? 'pass' : 'fail')} role="status">{allPass ? 'All PASS' : 'FAIL'}</span>}
         <span class="grow" />
-        {defs.length > 0 && <button class="btn2 sm" onClick={() => saveCsv('measurements.csv', measuresCsv(defs, rows))}>Export CSV</button>}
-        <button class="btn2 sm" onClick={add}>Add measurement</button>
+        {defs.length > 0 && <button class="btn2 sm" onClick={() => saveCsv('measurements.csv', measuresCsv(defs, rows))}>{tr("Export CSV")}</button>}
+        <button class="btn2 sm" onClick={add}>{tr("Add measurement")}</button>
       </header>
       {open.value && (
         <div class="ms-b">
-          {!defs.length && !edit && <p class="ms-empty">No measurements yet. Add one to turn the plot into a value with a PASS or FAIL verdict. They are saved with the circuit.</p>}
+          {!defs.length && !edit && <p class="ms-empty">{uiText("No measurements yet. Add one to turn the plot into a value with a PASS or FAIL verdict. They are saved with the circuit.")}</p>}
           {defs.length > 0 && (
             <table class="ms-tab">
-              <thead><tr><th>Name</th><th>Limits</th>{rows.map((x, k) => <th key={k}>{x.label || 'Value'}</th>)}<th /></tr></thead>
+              <thead><tr><th>{uiText("Name")}</th><th>{tr("Limits")}</th>{rows.map((x, k) => <th key={k}>{x.label || uiText("Value")}</th>)}<th /></tr></thead>
               <tbody>{defs.map((d, i) => (
                 <tr key={d.name + i}>
                   <td title={KINDS.find(k => k.kind === d.kind)?.help}>{d.name}</td>
@@ -129,7 +130,7 @@ export function MeasurePanel({ r }: { r: AnalysisResult }) {
                     const m = x.res[i];
                     return <td key={k} class="ms-val" title={m?.note}>{m ? val(m) : '–'} {m?.pass === true && <b class="ms-badge pass">PASS</b>}{m?.pass === false && <b class="ms-badge fail">FAIL</b>}{m?.value === null && m?.note ? <span class="ms-note"> {m.note}</span> : null}</td>;
                   })}
-                  <td class="ms-act"><button class="linkbtn" onClick={() => setEdit({ at: i, def: { ...d } })}>Edit</button><span class="ms-sep" aria-hidden="true">·</span><button class="linkbtn" onClick={() => remove(i)}>Remove</button></td>
+                  <td class="ms-act"><button class="linkbtn" onClick={() => setEdit({ at: i, def: { ...d } })}>{tr("Edit")}</button><span class="ms-sep" aria-hidden="true">·</span><button class="linkbtn" onClick={() => remove(i)}>{tr("Remove")}</button></td>
                 </tr>))}</tbody>
             </table>
           )}
@@ -178,23 +179,23 @@ function Editor({ def, adding, acRun, signals, xUnit, onDone, onCancel }: { def:
   };
   const unitOf = (k: string) => PCT.has(k) || (k === 'level' && d.kind === 'delay') ? '%' : k === 'level' ? 'dB' : (k === 'from' || k === 'to' || k === 'at') ? xUnit : '';
   return (
-    <form class="ms-ed" onSubmit={e => { e.preventDefault(); if (!problems.length && !needs) onDone(build()); }} aria-label={adding ? 'Add a measurement' : 'Edit the measurement'}>
-      <label>Name<input class="input" value={d.name} placeholder={autoName(d)} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setD(x => ({ ...x, name: v })); }} /></label>
-      <label>Measure<select class="input" value={d.kind} onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; setD(x => ({ ...x, kind: v })); }}>{kinds.map(k => <option key={k.kind} value={k.kind}>{k.label}</option>)}</select></label>
-      <label>{d.kind === 'efficiency' ? 'Output power' : 'Signal'}
+    <form class="ms-ed" onSubmit={e => { e.preventDefault(); if (!problems.length && !needs) onDone(build()); }} aria-label={adding ? uiText("Add a measurement") : uiText("Edit the measurement")}>
+      <label>{uiText("Name")}<input class="input" value={d.name} placeholder={autoName(d)} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setD(x => ({ ...x, name: v })); }} /></label>
+      <label>{tr("Measure")}<select class="input" value={d.kind} onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; setD(x => ({ ...x, kind: v })); }}>{kinds.map(k => <option key={k.kind} value={k.kind}>{k.label}</option>)}</select></label>
+      <label>{d.kind === 'efficiency' ? uiText("Output power") : uiText("Signal")}
         {d.kind === 'efficiency'
-          ? <input class="input" value={d.signal ?? ''} placeholder='"Vout"*"Iout"' spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setD(x => ({ ...x, signal: v })); }} />
+          ? <input class="input" value={d.signal ?? ''} placeholder={uiText("\"Vout\"*\"Iout\"")} spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setD(x => ({ ...x, signal: v })); }} />
           : <><input class="input" value={d.signal ?? ''} list="ms-sig" spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setD(x => ({ ...x, signal: v })); }} /><datalist id="ms-sig">{signals.map(s => <option key={s} value={s} />)}</datalist></>}
       </label>
-      {info.fields.includes('signal2') && <label>{d.kind === 'efficiency' ? 'Input power' : 'Second signal'}<input class="input" value={d.signal2 ?? ''} list="ms-sig" placeholder={d.kind === 'efficiency' ? '-"Vin"*"Iin"' : ''} spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setD(x => ({ ...x, signal2: v })); }} /></label>}
+      {info.fields.includes('signal2') && <label>{d.kind === 'efficiency' ? uiText("Input power") : uiText("Second signal")}<input class="input" value={d.signal2 ?? ''} list="ms-sig" placeholder={d.kind === 'efficiency' ? uiText("-\"Vin\"*\"Iin\"") : ''} spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setD(x => ({ ...x, signal2: v })); }} /></label>}
       {info.fields.filter(k => k !== 'signal' && k !== 'signal2' && k !== 'edge').map(k => (
-        <label key={k}>{LABEL[k]}{unitOf(k) ? ` (${unitOf(k)})` : ''}<input class={'input' + (bad(k) ? ' bad' : '')} value={txt[k] ?? ''} placeholder={k === 'band' ? '2' : k === 'low' ? '10' : k === 'high' ? '90' : k === 'level' && d.kind === 'delay' ? '50' : k === 'from' ? 'start of the run' : k === 'to' ? 'end of the run' : ''} spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setTxt(x => ({ ...x, [k]: v })); }} /></label>
+        <label key={k}>{LABEL[k]}{unitOf(k) ? ` (${unitOf(k)})` : ''}<input class={'input' + (bad(k) ? ' bad' : '')} value={txt[k] ?? ''} placeholder={k === 'band' ? '2' : k === 'low' ? '10' : k === 'high' ? '90' : k === 'level' && d.kind === 'delay' ? '50' : k === 'from' ? uiText("start of the run") : k === 'to' ? uiText("end of the run") : ''} spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setTxt(x => ({ ...x, [k]: v })); }} /></label>
       ))}
-      {info.fields.includes('edge') && <label>Edge<select class="input" value={d.edge ?? 'rise'} onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; setD(x => ({ ...x, edge: v })); }}><option value="rise">Rising</option><option value="fall">Falling</option></select></label>}
-      <label>Lowest allowed<input class={'input' + (bad('min') ? ' bad' : '')} value={txt.min ?? ''} placeholder="no limit" spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setTxt(x => ({ ...x, min: v })); }} /></label>
-      <label>Highest allowed<input class={'input' + (bad('max') ? ' bad' : '')} value={txt.max ?? ''} placeholder="no limit" spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setTxt(x => ({ ...x, max: v })); }} /></label>
-      <p class="ms-help">{info.help}{d.kind === 'efficiency' || d.kind === 'delay' ? ' Signals are the probe labels.' : ''}{(problems.length || needs) ? <b class="badtxt"> {problems.length ? 'Some fields are not numbers. Use plain values or SI prefixes such as 2m or 1k.' : needs}</b> : null}</p>
-      <div class="ms-btns"><button class="btn2 sm pri" type="submit" disabled={problems.length > 0 || !!needs}>{adding ? 'Add' : 'Save'}</button><button class="btn2 sm" type="button" onClick={onCancel}>Cancel</button></div>
+      {info.fields.includes('edge') && <label>{tr("Edge")}<select class="input" value={d.edge ?? 'rise'} onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; setD(x => ({ ...x, edge: v })); }}><option value="rise">{tr("Rising")}</option><option value="fall">{tr("Falling")}</option></select></label>}
+      <label>{tr("Lowest allowed")}<input class={'input' + (bad('min') ? ' bad' : '')} value={txt.min ?? ''} placeholder={tr("no limit")} spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setTxt(x => ({ ...x, min: v })); }} /></label>
+      <label>{tr("Highest allowed")}<input class={'input' + (bad('max') ? ' bad' : '')} value={txt.max ?? ''} placeholder={tr("no limit")} spellcheck={false} onInput={e => { const v = (e.currentTarget as HTMLInputElement).value; setTxt(x => ({ ...x, max: v })); }} /></label>
+      <p class="ms-help">{info.help}{d.kind === 'efficiency' || d.kind === 'delay' ? " " + uiText("Signals are the probe labels.") : ''}{(problems.length || needs) ? <b class="badtxt"> {problems.length ? uiText("Some fields are not numbers. Use plain values or SI prefixes such as 2m or 1k.") : needs}</b> : null}</p>
+      <div class="ms-btns"><button class="btn2 sm pri" type="submit" disabled={problems.length > 0 || !!needs}>{adding ? uiText("Add") : uiText("Save")}</button><button class="btn2 sm" type="button" onClick={onCancel}>{tr("Cancel")}</button></div>
     </form>
   );
 }

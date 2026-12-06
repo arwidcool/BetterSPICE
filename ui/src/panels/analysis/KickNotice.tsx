@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The start-up kick offer in the Analysis view (oscKickRun.ts): once per circuit, after a transient that sat balanced.
 import { kickOffer, acceptKick, dismissKick, setAlwaysKick, kickNextRun } from './oscKickRun';
 import { analysisKind, analysisResult, runCurrentAnalysis } from './state';
@@ -14,18 +15,18 @@ export function KickNotice() {
     if (r) analysisResult.value = r;
     else if (!ran) { kickNextRun(); void runCurrentAnalysis(); }
   };
-  const always = () => { setAlwaysKick(true); kick(); showToast('Oscillators that sit balanced get the kick from now on. Simulate > Always kick oscillators turns it off.', 6000); };
+  const always = () => { setAlwaysKick(true); kick(); showToast(uiText("Oscillators that sit balanced get the kick from now on. Simulate > Always kick oscillators turns it off."), 6000); };
   return (
     <div class="an-notice" role="status" aria-live="polite" data-testid="kick-offer">
       {o.result
-        ? <div><b>{o.words}, so the oscillator would wait for noise.</b>{' '}
-          <span class="dock-meta">A few microvolts on one input at t = 0 start it, as noise would in the real circuit. The run without the kick stays on screen until you choose.{o.growing ? ' With the kick it starts slowly: the swing still grows at the stop time.' : ''}</span></div>
+        ? <div><b>{o.words}{uiText(", so the oscillator would wait for noise.")}</b>{' '}
+          <span class="dock-meta">{tr("A few microvolts on one input at t = 0 start it, as noise would in the real circuit. The run without the kick stays on screen until you choose.")}{o.growing ? " " + uiText("With the kick it starts slowly: the swing still grows at the stop time.") : ''}</span></div>
         : <div><b>{o.words}</b>{' '}
-          <span class="dock-meta">Kick it runs the transient again with a few microvolts on one input at t = 0, as noise would start the real circuit. This run stays on screen until then.</span></div>}
+          <span class="dock-meta">{tr("Kick it runs the transient again with a few microvolts on one input at t = 0, as noise would start the real circuit. This run stays on screen until then.")}</span></div>}
       <div class="an-notice-btns">
-        <button class="btn2 sm pri" data-testid="kick-it" onClick={kick}>Kick it</button>
-        <button class="btn2 sm" data-testid="kick-always" onClick={always}>Always kick oscillators</button>
-        <button class="btn2 sm" onClick={dismissKick}>Not now</button>
+        <button class="btn2 sm pri" data-testid="kick-it" onClick={kick}>{tr("Kick it")}</button>
+        <button class="btn2 sm" data-testid="kick-always" onClick={always}>{tr("Always kick oscillators")}</button>
+        <button class="btn2 sm" onClick={dismissKick}>{tr("Not now")}</button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // The start-up kick in the live view, the same rule as Simulate's (panels/analysis/oscKick.ts, oscKickRun.ts). A live
 // view that sits still, in a circuit that could oscillate (something with gain, something that stores energy), is an
 // oscillator waiting for noise: it gets the same 5 µV pulse, one live step long, on the control input of the part with
@@ -118,8 +119,8 @@ function afterKick(p: Extract<Phase, { k: 'kicked' }>, f: S.LiveFrame) {
   const sw = widen(f);
   if (sw > STARTED_V) {
     phase = { k: 'done' };
-    if (p.auto) showToast(`${balancedWords(p.plan.who)}: started it with a ${eng(KICK_DV, 'V').replace(/⁠/g, '')} kick. Simulate > Always kick oscillators turns this off.`, 7000);
-    else showToast(`Kicked: ${p.plan.part} left the balance and the circuit oscillates.`, 5000);
+    if (p.auto) showToast(uiText("{1}: started it with a {2} kick. Simulate > Always kick oscillators turns this off.", balancedWords(p.plan.who), eng(KICK_DV, 'V').replace(/⁠/g, '')), 7000);
+    else showToast(uiText("Kicked: {1} left the balance and the circuit oscillates.", p.plan.part), 5000);
     return;
   }
   if (f.t < p.winEnd) return;
@@ -132,7 +133,7 @@ function afterKick(p: Extract<Phase, { k: 'kicked' }>, f: S.LiveFrame) {
   // the kick died away: a stable circuit at rest, not tried again until it changes
   markStableNow();
   phase = { k: 'done' };
-  if (!p.auto) showToast(`The kick died away: ${p.plan.part} settles back, so this circuit does not oscillate on its own.`, 6000);
+  if (!p.auto) showToast(uiText("The kick died away: {1} settles back, so this circuit does not oscillate on its own.", p.plan.part), 6000);
 }
 
 function onFrame(f: S.LiveFrame) {

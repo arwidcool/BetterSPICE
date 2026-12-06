@@ -1,3 +1,4 @@
+import { uiText, language } from '@/locales/language';
 // Shell commands: every action gets a menu entry, a hotkey and a palette entry.
 import { checkForUpdates, installPatchFile, autoCheck, setAutoCheck } from './Updates';
 import { openWebsite } from './website';
@@ -112,9 +113,9 @@ const hasSel = () => selection.value.length > 0;
 const canTurn = () => viewMode.value !== 'analysis' && (hasSel() || C.tool.value.kind === 'place');
 /** Run, Step, Simulate and the analyses: off on an empty schematic, with the reason (state/sim.ts circuitEmpty). */
 const whenParts = { enabled: () => !circuitEmpty.value, disabledHint: EMPTY_RUN };
-const timebase = (v: number, text: string) => () => { sim.setSpeed(v); showToast(`Timebase ${text}`, 1500); };
+const timebase = (v: number, text: string) => () => { sim.setSpeed(v); showToast(uiText("Timebase {1}", text), 1500); };
 /** set the current-dot speed and say it: paused, the dots do not move, so the change was invisible */
-const dotSpeed = (v: number) => { setCurrentSpeed(v); showToast(`Current dots ${+currentSpeed.peek().toPrecision(2)}×`, 1500); };
+const dotSpeed = (v: number) => { setCurrentSpeed(v); showToast(uiText("Current dots {1}×", +currentSpeed.peek().toPrecision(2)), 1500); };
 
 /** Ctrl+F6 / Ctrl+Shift+F6: keyboard focus to the next shown pane, its name said to screen readers (QL-22). */
 const PANES: { sel: string; name: string; focus: string }[] = [
@@ -155,9 +156,9 @@ function escape() {
 async function openInBrowser() {
   try {
     await (await import('@/agent/desktop')).tauriInvoke('browser_open');
-    showToast('Opening BetterSPICE in your web browser (http://127.0.0.1:47810). It keeps running until its last tab has been closed for a minute and a half.', 8000);
+    showToast(uiText("Opening BetterSPICE in your web browser (http://127.0.0.1:47810). It keeps running until its last tab has been closed for a minute and a half."), 8000);
   } catch (e) {
-    showToast(`Could not open BetterSPICE in the browser: ${e}`, 8000);
+    showToast(uiText("Could not open BetterSPICE in the browser: {1}", e), 8000);
   }
 }
 
@@ -166,9 +167,9 @@ export function registerCoreCommands() {
     // File
     { id: 'file.new', label: 'New circuit', hotkey: 'Ctrl+N', menuPath: 'File/New', group: 0, run: newDoc },
     { id: 'file.open', label: 'Open…', hotkey: 'Ctrl+O', scope: 'editor', menuPath: 'File/Open', group: 0, run: () => { FILE.openFile(); } },
-    { id: 'file.save', label: 'Save', hotkey: 'Ctrl+S', scope: 'editor', menuPath: 'File/Save', group: 1, run: () => { FILE.saveFile().then(p => { if (p && IS_WEB_APP && lastSave() === 'download') showToast(`Downloaded a copy of ${p}. This browser cannot save in place.`, 4000, { kind: 'info' }); else if (p) showToast(`Saved ${p.split(/[\\/]/).pop()}`); }); } },
-    { id: 'file.saveAs', label: 'Save as…', hotkey: 'Ctrl+Shift+S', scope: 'editor', menuPath: 'File/Save as', group: 1, run: () => { FILE.saveFileAs().then(p => { if (p && IS_WEB_APP && lastSave() === 'download') showToast(`Downloaded a copy of ${p}. This browser cannot save in place.`, 4000, { kind: 'info' }); else if (p) showToast(`Saved ${p.split(/[\\/]/).pop()}`); }); } },
-    { id: 'file.restoreSession', label: 'Reopen the last session on start', menuPath: 'File/Reopen last session on start', group: 7, run: () => { restoreOnStart.value = !restoreOnStart.peek(); showToast(restoreOnStart.peek() ? 'The next start reopens the tabs you have open now.' : 'The next start opens a blank sheet.'); }, checked: () => restoreOnStart.value },
+    { id: 'file.save', label: 'Save', hotkey: 'Ctrl+S', scope: 'editor', menuPath: 'File/Save', group: 1, run: () => { FILE.saveFile().then(p => { if (p && IS_WEB_APP && lastSave() === 'download') showToast(uiText("Downloaded a copy of {1}. This browser cannot save in place.", p), 4000, { kind: 'info' }); else if (p) showToast(uiText("Saved {1}", p.split(/[\\/]/).pop())); }); } },
+    { id: 'file.saveAs', label: 'Save as…', hotkey: 'Ctrl+Shift+S', scope: 'editor', menuPath: 'File/Save as', group: 1, run: () => { FILE.saveFileAs().then(p => { if (p && IS_WEB_APP && lastSave() === 'download') showToast(uiText("Downloaded a copy of {1}. This browser cannot save in place.", p), 4000, { kind: 'info' }); else if (p) showToast(uiText("Saved {1}", p.split(/[\\/]/).pop())); }); } },
+    { id: 'file.restoreSession', label: 'Reopen the last session on start', menuPath: 'File/Reopen last session on start', group: 7, run: () => { restoreOnStart.value = !restoreOnStart.peek(); showToast(restoreOnStart.peek() ? uiText("The next start reopens the tabs you have open now.") : uiText("The next start opens a blank sheet.")); }, checked: () => restoreOnStart.value },
     { id: 'file.recoverKept', label: 'Recover unsaved circuits', menuPath: 'File/Recover unsaved circuits', group: 7, run: () => { void import('@/state/autosave').then(m => m.recoverKept()); } },
     { id: 'file.quit', label: 'Quit BetterSPICE', menuPath: 'File/Quit', group: 9, enabled: inWindow, disabledHint: 'Close the browser tab to leave BetterSPICE.', run: () => { void import('./appExit').then(m => m.quitApp()); } },
     { id: 'file.close', label: 'Close tab', hotkey: 'Ctrl+W', menuPath: 'File/Close tab', group: 1, run: () => closeActiveTab() },
@@ -185,7 +186,7 @@ export function registerCoreCommands() {
     { id: 'edit.undo', label: 'Undo', hotkey: 'Ctrl+Z', scope: 'editor', menuPath: 'Edit/Undo', group: 0, run: undo, enabled: () => canUndo.value },
     { id: 'edit.redo', label: 'Redo', hotkey: 'Ctrl+Y / Ctrl+Shift+Z', scope: 'editor', menuPath: 'Edit/Redo', group: 0, run: redo, enabled: () => canRedo.value },
     { id: 'edit.cut', label: 'Cut', hotkey: 'Ctrl+X', scope: 'editor', menuPath: 'Edit/Cut', group: 1, enabled: hasSel, run: () => editor.cut() },
-    { id: 'edit.copy', label: 'Copy', hotkey: 'Ctrl+C', scope: 'editor', menuPath: 'Edit/Copy', group: 1, enabled: hasSel, run: () => { if (editor.copy()) showToast(`Copied ${selection.value.length} item${selection.value.length === 1 ? '' : 's'}`); } },
+    { id: 'edit.copy', label: 'Copy', hotkey: 'Ctrl+C', scope: 'editor', menuPath: 'Edit/Copy', group: 1, enabled: hasSel, run: () => { if (editor.copy()) showToast(uiText("Copied {1} item{2}", selection.value.length, selection.value.length === 1 ? '' : 's')); } },
     { id: 'edit.paste', label: 'Paste', hotkey: 'Ctrl+V', scope: 'editor', menuPath: 'Edit/Paste', group: 1, enabled: () => editor.hasClipboard(), run: () => editor.paste() },
     { id: 'edit.delete', label: 'Delete', hotkey: 'Del / Backspace', scope: 'editor', menuPath: 'Edit/Delete', group: 1, enabled: hasSel, run: () => editor.deleteSelection() },
     { id: 'edit.duplicate', label: 'Duplicate', hotkey: 'Ctrl+D', scope: 'editor', menuPath: 'Edit/Duplicate', group: 1, enabled: hasSel, run: () => { C.duplicateSelection(); } },
@@ -193,6 +194,10 @@ export function registerCoreCommands() {
     { id: 'part.bypassShort', label: 'Bypass part as a short (a wire between its two pins)', menuPath: 'Edit/Bypass part as a short', group: 4, disabledHint: 'Select two-pin parts first (a resistor, capacitor, inductor, diode...).', enabled: () => { const t = bypassTargets(); return t.length > 0 && t.every(canShort); }, run: () => { setBypass(bypassTargets().map(p => p.id), 'short'); } },
     { id: 'part.unbypass', label: 'Put part back in the circuit (end its bypass)', menuPath: 'Edit/Put part back in the circuit', group: 4, disabledHint: 'Select a bypassed part first.', enabled: () => bypassTargets().some(p => !!bypassOf(p)), run: () => { setBypass(bypassTargets().filter(p => !!bypassOf(p)).map(p => p.id), null); } },
     { id: 'edit.subcircuit', label: 'Create module from selection…', hotkey: 'Ctrl+G', menuPath: 'Edit/Subcircuit', group: 4, enabled: hasSel, disabledHint: 'Select the parts for the module first (drag a box around them).', run: () => { openModuleDialog(); } },
+    { id: 'view.language.en', label: 'English', menuPath: 'View/Language/English', group: 2,
+      run: () => { language.value = 'en'; }, checked: () => language.value === 'en' },
+    { id: 'view.language.vi', label: 'Tiếng Việt', menuPath: 'View/Language/Tiếng Việt', group: 2,
+      run: () => { language.value = 'vi'; }, checked: () => language.value === 'vi' },
     { id: 'view.modules', label: 'Modules', hotkey: 'Alt+8', menuPath: 'View/Modules', group: 2, run: () => { toDock(); dockExtra.value = 'modules'; } },
     { id: 'edit.selectAll', label: 'Select all', hotkey: 'Ctrl+A', scope: 'editor', menuPath: 'Edit/Select all', group: 2, run: () => { selection.value = elementIds(doc.value, false); } },
     { id: 'part.assignModel', label: 'Assign model…', hotkey: 'Ctrl+M', menuPath: 'Edit/Assign model', group: 4, disabledHint: 'Select a part first, then assign its model (or double-click the part).', enabled: () => selection.value.some(id => doc.value.parts.some(p => p.id === id)), run: () => { const id = selection.value.find(i => doc.value.parts.some(p => p.id === i)); if (id) openModelDialog(id, 'library'); } },
@@ -213,7 +218,7 @@ export function registerCoreCommands() {
     { id: 'view.fit', label: 'Zoom to fit', hotkey: 'F', scope: 'editor', menuPath: 'View/Fit', group: 1, run: () => editor.zoomFit() },
     { id: 'view.currentFaster', label: 'Current dots faster', hotkey: ']', menuPath: 'View/Current dots faster', group: 1.5, run: () => dotSpeed(currentSpeed.peek() * 1.5) },
     { id: 'view.currentSlower', label: 'Current dots slower', hotkey: '[', menuPath: 'View/Current dots slower', group: 1.5, run: () => dotSpeed(currentSpeed.peek() / 1.5) },
-    { id: 'view.currentFit', label: 'Fit current dot speed to selection', hotkey: 'Shift+]', menuPath: 'View/Fit current dots to selection', group: 1.5, run: () => { const before = currentSpeed.peek(); fitCurrentSpeed(); if (currentSpeed.peek() === before) showToast('Fit current dots: run the circuit first (no currents yet).'); else dotSpeed(currentSpeed.peek()); } },
+    { id: 'view.currentFit', label: 'Fit current dot speed to selection', hotkey: 'Shift+]', menuPath: 'View/Fit current dots to selection', group: 1.5, run: () => { const before = currentSpeed.peek(); fitCurrentSpeed(); if (currentSpeed.peek() === before) showToast(uiText("Fit current dots: run the circuit first (no currents yet).")); else dotSpeed(currentSpeed.peek()); } },
     { id: 'view.energy', label: 'Energy view', hotkey: 'Alt+E', menuPath: 'View/Energy view', group: 1.6, run: () => { energyView.value = !energyView.value; }, checked: () => energyView.value },
     { id: 'view.tolBand', label: 'Tolerance band in the scope (corner engines beside the live view)', menuPath: 'View/Tolerance band', group: 1.6, run: () => toggleBand(), checked: () => bandOn.value },
     { id: 'view.tolBandEvery', label: 'Tolerance band: every corner, on every free engine (off: at most 8 engines)', menuPath: 'View/Tolerance band, every corner', group: 1.6, run: () => setBandEvery(!bandEvery.peek()), checked: () => bandEvery.value, enabled: () => bandOn.value, disabledHint: 'Turn on View > Tolerance band first.' },
@@ -242,7 +247,7 @@ export function registerCoreCommands() {
     { id: 'view.look.new', label: 'Live look: New (one voltage scale from 1 mV to 1 kV, dots sized by current)', menuPath: 'View/Live look/New', group: 3, run: () => pickLiveLook('new'), checked: () => liveLook.value === 'new' },
     { id: 'view.vlegend', label: 'Voltage legend (the colour scale of the New look, in the canvas corner)', menuPath: 'View/Voltage legend', group: 3, run: () => { voltLegend.value = !voltLegend.value; }, checked: () => voltLegend.value, enabled: () => liveLook.value === 'new', disabledHint: 'The voltage legend belongs to the New live look (View > Live look).' },
     { id: 'view.opOnSchematic', label: 'Operating point on the schematic (net voltages and part currents of the last operating-point run)', menuPath: 'View/Operating point on the schematic', group: 3, checked: () => opOnSchematic.value,
-      run: () => { opOnSchematic.value = !opOnSchematic.value; if (opOnSchematic.value && !opNow.peek()) showToast(`Run an operating point${hotkeyParen('analysis.op')} to see its values on the schematic.`, 4000); } },
+      run: () => { opOnSchematic.value = !opOnSchematic.value; if (opOnSchematic.value && !opNow.peek()) showToast(uiText("Run an operating point{1} to see its values on the schematic.", hotkeyParen('analysis.op')), 4000); } },
     { id: 'palette', label: 'Command palette', hotkey: 'Ctrl+K', menuPath: 'View/Command palette', group: 4, priority: true, run: () => { dialog.value === 'palette' ? closeDialog() : openDialog('palette'); } },
     { id: 'view.menuBar', label: 'Open the menu bar', hotkey: 'F10', menuPath: 'View/Menu bar', group: 4, run: () => { openMenu.value = 'File'; requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.menu .drop button:not(:disabled)')?.focus()); } },
     // Place (part and tool keys are handled by the editor first; these entries give them menus and palette rows)
@@ -252,7 +257,7 @@ export function registerCoreCommands() {
     { id: 'tool.busEntry', label: 'Bus entry', hotkey: 'Shift+E', scope: 'editor', menuPath: 'Place/Bus entry', group: 0, run: () => C.startBusEntry('ne'), checked: () => activeTool.value === 'busEntry' },
     { id: 'tool.label', label: 'Net label', hotkey: 'N', scope: 'editor', menuPath: 'Place/Net label', group: 0, run: () => { activeTool.value = 'label'; C.setTool('label', ''); }, checked: () => activeTool.value === 'label' },
     { id: 'tool.global', label: 'Global label', hotkey: 'Shift+N', scope: 'editor', menuPath: 'Place/Global label', group: 0, run: () => C.startGlobal('') },
-    { id: 'tool.port', label: 'Sheet port', hotkey: 'Alt+P', menuPath: 'Place/Port', group: 0, run: () => { C.startPort(''); if (!C.sheetPath.peek().length) showToast('Sheet ports connect a child sheet to its parent. On the top sheet a net label or global label does that job.', 6000); } },
+    { id: 'tool.port', label: 'Sheet port', hotkey: 'Alt+P', menuPath: 'Place/Port', group: 0, run: () => { C.startPort(''); if (!C.sheetPath.peek().length) showToast(uiText("Sheet ports connect a child sheet to its parent. On the top sheet a net label or global label does that job."), 6000); } },
     { id: 'tool.power', label: 'Power flag', hotkey: 'Shift+G', scope: 'editor', menuPath: 'Place/Power flag', group: 0, run: () => C.startPower('VCC', 'bar') },
     { id: 'tool.power5', label: 'Power: +5V (rail flag, voltage source)', scope: 'editor', menuPath: 'Place/Power: +5V', group: 0, run: () => C.startPower('+5V', 'bar', 5) },
     { id: 'tool.power3v3', label: 'Power: +3.3V (rail flag, voltage source)', scope: 'editor', menuPath: 'Place/Power: +3.3V', group: 0, run: () => C.startPower('+3.3V', 'bar', 3.3) },
@@ -312,7 +317,7 @@ export function registerCoreCommands() {
         const rest = C.root.peek().sim?.start !== 'rest';
         applyOps({ op: 'set', id: '$doc', key: 'sim.start', value: rest ? 'rest' : 'op' } as any, 'user', rest ? 'Live view starts at rest' : 'Live view starts from the operating point');
         sim.reset();
-        showToast(rest ? 'Restarted at rest: every capacitor empty, every node at 0 V (power-on).' : 'Restarted from the DC operating point.');
+        showToast(rest ? uiText("Restarted at rest: every capacitor empty, every node at 0 V (power-on).") : uiText("Restarted from the DC operating point."));
       } },
     // named like the toolbar's Timebase (simulated time per real second), and said: a stray digit changed it silently
     { id: 'sim.speed1000', label: 'Timebase 1 ms/s', hotkey: '1', menuPath: 'Simulate/Speed', group: 1, run: timebase(0.001, '1 ms/s'), checked: () => speed.value === 0.001 },
@@ -323,13 +328,13 @@ export function registerCoreCommands() {
     { id: 'sim.setup', label: 'Simulation setup…', hotkey: 'F6', menuPath: 'Simulate/Setup', group: 2, run: () => openDialog('simsetup') },
     // the Newton predictor (state/predictor.ts): off by default, remembered per viewer; a run made with it says so in its header
     { id: 'sim.predictor', label: 'Newton predictor (faster, not exact)', menuPath: 'Simulate/Newton predictor', group: 2, checked: () => predictorOn.value,
-      run: () => { predictorOn.value = !predictorOn.peek(); showToast(predictorOn.peek() ? `${predictorNote()}. Simulate runs made with it say so.` : 'Newton predictor off. Simulate gives the exact results again.'); } },
+      run: () => { predictorOn.value = !predictorOn.peek(); showToast(predictorOn.peek() ? uiText("{1}. Simulate runs made with it say so.", predictorNote()) : uiText("Newton predictor off. Simulate gives the exact results again.")); } },
     // Threads: cores a parameter step / the desktop app's native engines may use (state/threads.ts); Auto leaves one for the UI
     { id: 'sim.threads.auto', label: `Threads: Auto (${autoThreads()})`, menuPath: `Simulate/Threads/Auto (${autoThreads()})`, group: 3, checked: () => threadSetting.value === 'auto',
       run: () => { threadSetting.value = 'auto'; showToast(`Threads: Auto, ${autoThreads()} of ${cores()} cores (one is left for the UI).`); } },
     ...threadChoices().map((n): Command => ({
       id: `sim.threads.${n}`, label: `Threads: ${n}`, menuPath: `Simulate/Threads/${n}${n === cores() ? ' (every core)' : ''}`, group: 3, checked: () => threadSetting.value === n,
-      run: () => { threadSetting.value = n; showToast(`Threads: ${n} of ${cores()} cores.`); },
+      run: () => { threadSetting.value = n; showToast(uiText("Threads: {1} of {2} cores.", n, cores())); },
     })),
     // Analysis
     ...(['tran', 'ac', 'dc', 'op', 'step', 'fft', 'tol'] as const).map((k, i): Command => ({
@@ -357,13 +362,13 @@ export function registerCoreCommands() {
       // no confirmation: the toast offers Undo instead
       const before = activity.value;
       activity.value = [];
-      showToast(`Cleared ${before.length} activity entr${before.length === 1 ? 'y' : 'ies'}`, 6000, { action: { label: 'Undo', run: () => { activity.value = [...before, ...activity.peek()]; } } });
+      showToast(uiText("Cleared {1} activity entr{2}", before.length, before.length === 1 ? 'y' : 'ies'), 6000, { action: { label: 'Undo', run: () => { activity.value = [...before, ...activity.peek()]; } } });
     } },
     // the console only grew (log() lines of every circuit opened this session) and had no way to empty it
     { id: 'tools.clearConsole', label: 'Clear console', menuPath: 'Tools/Clear console', group: 1, enabled: () => consoleLog.value.length > 0, disabledHint: 'The console is empty.', run: () => {
       const before = consoleLog.value;
       consoleLog.value = [];
-      showToast(`Cleared ${before.length} console line${before.length === 1 ? '' : 's'}`, 6000, { action: { label: 'Undo', run: () => { consoleLog.value = [...before, ...consoleLog.peek()]; } } });
+      showToast(uiText("Cleared {1} console line{2}", before.length, before.length === 1 ? '' : 's'), 6000, { action: { label: 'Undo', run: () => { consoleLog.value = [...before, ...consoleLog.peek()]; } } });
     } },
     // scope and Analysis-view actions that lived only in their own menus and tabs: in the palette too (QL-47)
     { id: 'scope.addSelection', label: 'Add the selected parts to the scope', menuPath: 'View/Scope tools/Add selection to scope', group: 2.5, enabled: () => selection.value.some(id => doc.value.parts.some(p => p.id === id)), disabledHint: 'Select the parts to plot first.', run: () => { setDock('scope')(); for (const id of selection.value) if (doc.value.parts.some(p => p.id === id)) addToScope(id, editor.addProbe(id)); } },
@@ -387,7 +392,7 @@ export function registerCoreCommands() {
     // the hosted web app: let Claude (the apps or Claude Code) work in this tab (ui/src/web/claude, web/claude.js)
     ...(IS_WEB_APP ? [{ id: 'help.claude', label: 'Connect Claude…', menuPath: 'Help/Connect Claude', group: 1, run: () => openDialog('claude') }] : []),
     { id: 'help.updates', label: 'Check for updates…', menuPath: 'Help/Check for updates', group: 1, enabled: inWindow, disabledHint: UPDATE_HINT, run: () => checkForUpdates() },
-    { id: 'help.autoUpdates', label: 'Check for updates automatically', menuPath: 'Help/Check for updates automatically', group: 1, enabled: inWindow, disabledHint: UPDATE_HINT, run: () => { setAutoCheck(!autoCheck.peek()); showToast(autoCheck.peek() ? 'BetterSPICE asks the update server once when it starts.' : 'BetterSPICE no longer asks for updates by itself. Help > Check for updates still does.', 6000); }, checked: () => autoCheck.value },
+    { id: 'help.autoUpdates', label: 'Check for updates automatically', menuPath: 'Help/Check for updates automatically', group: 1, enabled: inWindow, disabledHint: UPDATE_HINT, run: () => { setAutoCheck(!autoCheck.peek()); showToast(autoCheck.peek() ? uiText("BetterSPICE asks the update server once when it starts.") : uiText("BetterSPICE no longer asks for updates by itself. Help > Check for updates still does."), 6000); }, checked: () => autoCheck.value },
     { id: 'help.report', label: 'Report a problem…', menuPath: 'Help/Report a problem', group: 2, run: () => openDialog('problem') },
     { id: 'help.patch', label: 'Install patch file…', menuPath: 'Help/Install patch file', group: 1, enabled: inWindow, disabledHint: UPDATE_HINT, run: () => { void installPatchFile(); } },
     { id: 'help.logFolder', label: 'Open log folder', menuPath: 'Help/Open log folder', group: 2, enabled: inWindow, disabledHint: 'The log belongs to the BetterSPICE window. In a browser tab the errors are in the browser console (F12).', run: () => { void import('./appExit').then(m => m.openLogFolder()); } },

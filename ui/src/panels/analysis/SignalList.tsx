@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // "All signals" for a run with many traces: a list beside the plot instead of a hundred lines at once. The list is searchable
 // and scrolls; a row's box plots or hides its trace; the row under the pointer is drawn thick on the plot and marked on the
 // schematic; Shift or Ctrl click picks several rows, and the picked rows drag onto a chart (or the New chart box) together;
@@ -117,33 +118,33 @@ export function SignalList(p: SignalListProps) {
   };
   const shownOn = rows.filter(r => p.on.has(r.name)).length;
   return (
-    <aside class="signal-list" aria-label="Signals">
-      <Resizer v="--siglist-w" edge="left" min={200} max={() => window.innerWidth * 0.5} label="the signal list" />
+    <aside class="signal-list" aria-label={tr("Signals")}>
+      <Resizer v="--siglist-w" edge="left" min={200} max={() => window.innerWidth * 0.5} label={tr("the signal list")} />
       <div class="sl-head">
-        <div class="sl-title"><b>Signals</b><span>{p.on.size} of {p.items.length} plotted</span></div>
-        <input class="sl-q" type="search" spellcheck={false} placeholder={`Filter ${p.items.length.toLocaleString('en-US')} signals (net, part)`} aria-label="Filter the signals" value={q}
+        <div class="sl-title"><b>{tr("Signals")}</b><span>{p.on.size} {tr("of")} {p.items.length} {tr("plotted")}</span></div>
+        <input class="sl-q" type="search" spellcheck={false} placeholder={uiText("Filter {1} signals (net, part)", p.items.length.toLocaleString('en-US'))} aria-label={tr("Filter the signals")} value={q}
           onInput={e => { setQ((e.currentTarget as HTMLInputElement).value); setTop(0); if (box.current) box.current.scrollTop = 0; }} />
         <div class="sl-bar">
-          <span class="sp-seg" role="radiogroup" aria-label="Show">
-            <button role="radio" aria-checked={kind === 'all'} onClick={() => setKind('all')} title="Every signal of the run">All</button>
-            {nV > 0 && <button role="radio" aria-checked={kind === 'v'} onClick={() => setKind('v')} title={`${nV} node voltages`}>V</button>}
-            {nI > 0 && <button role="radio" aria-checked={kind === 'i'} onClick={() => setKind('i')} title={`${nI} part and source currents`}>I</button>}
-            {nQ > 0 && <button role="radio" aria-checked={kind === 'q'} onClick={() => setKind('q')} title={`${nQ} physical quantities of parts (speed, angle, temperature, state)`}>Q</button>}
-            <button role="radio" aria-checked={kind === 'on'} onClick={() => setKind('on')} title="Only the signals on the plot">Plotted</button>
+          <span class="sp-seg" role="radiogroup" aria-label={tr("Show")}>
+            <button role="radio" aria-checked={kind === 'all'} onClick={() => setKind('all')} title={tr("Every signal of the run")}>{tr("All")}</button>
+            {nV > 0 && <button role="radio" aria-checked={kind === 'v'} onClick={() => setKind('v')} title={uiText("{1} node voltages", nV)}>V</button>}
+            {nI > 0 && <button role="radio" aria-checked={kind === 'i'} onClick={() => setKind('i')} title={uiText("{1} part and source currents", nI)}>I</button>}
+            {nQ > 0 && <button role="radio" aria-checked={kind === 'q'} onClick={() => setKind('q')} title={uiText("{1} physical quantities of parts (speed, angle, temperature, state)", nQ)}>Q</button>}
+            <button role="radio" aria-checked={kind === 'on'} onClick={() => setKind('on')} title={tr("Only the signals on the plot")}>{tr("Plotted")}</button>
           </span>
           <span class="grow" />
           <button class="linkbtn" disabled={!rows.length || shownOn === rows.length} onClick={() => p.onSet(rows.map(r => r.name), true)}
-            title={`Plot the ${rows.length} signals listed${rows.length > MAX_PLOT ? ` (the plot draws at most ${MAX_PLOT})` : ''}`}>Plot {f || kind !== 'all' ? 'these' : 'all'}</button>
-          <button class="linkbtn" disabled={!shownOn} onClick={() => p.onSet(rows.map(r => r.name), false)} title="Take the signals listed off the plot">Clear</button>
+            title={`Plot the ${rows.length} signals listed${rows.length > MAX_PLOT ? ` (the plot draws at most ${MAX_PLOT})` : ''}`}>{tr("Plot")} {f || kind !== 'all' ? uiText("these") : uiText("all")}</button>
+          <button class="linkbtn" disabled={!shownOn} onClick={() => p.onSet(rows.map(r => r.name), false)} title={tr("Take the signals listed off the plot")}>{tr("Clear")}</button>
         </div>
       </div>
-      <div class="sl-scroll" ref={box} onScroll={e => setTop((e.currentTarget as HTMLElement).scrollTop)} role="group" aria-label="Signal list">
+      <div class="sl-scroll" ref={box} onScroll={e => setTop((e.currentTarget as HTMLElement).scrollTop)} role="group" aria-label={tr("Signal list")}>
         <div style={{ height: `${rows.length * ROW}px`, position: 'relative' }}>
           {rows.slice(first, last).map((r, k) => {
             const on = p.on.has(r.name), v = interpAt(p.x, r.values, at);
             return (
               <button key={r.name} class={'lg sl-row' + (on ? ' on' : '') + (sel.includes(r.name) ? ' sel' : '')} role="checkbox" aria-checked={on} style={{ top: `${(first + k) * ROW}px` }}
-                draggable title={`${r.label}: click to ${on ? 'take it off the plot' : 'plot it'}. Shift or Ctrl click picks several. Drag onto a chart to plot it there. Delete takes the picked ones off. Hover marks it on the schematic.`}
+                draggable title={uiText("{1}: click to {2}. Shift or Ctrl click picks several. Drag onto a chart to plot it there. Delete takes the picked ones off. Hover marks it on the schematic.", r.label, on ? 'take it off the plot' : 'plot it')}
                 onClick={e => click(e as unknown as MouseEvent, r.name)} onDragStart={e => dragStart(e as unknown as DragEvent, r.name)} onDragEnd={() => { anDragging.value = false; }} onKeyDown={move} onFocus={() => enter(r.name)} onBlur={leave} onMouseEnter={() => enter(r.name)} onMouseLeave={leave}>
                 <i class="sl-box" style={on ? { background: p.colour(r.name), borderColor: p.colour(r.name) } : undefined} />
                 <span class="sl-name">{r.label}</span>
@@ -152,9 +153,9 @@ export function SignalList(p: SignalListProps) {
             );
           })}
         </div>
-        {!rows.length && <div class="sl-none">{kind === 'on' && !f ? 'Nothing is plotted. Click a signal to plot it.' : `No signal matches${f ? ` "${q.trim()}"` : ''}.`}</div>}
+        {!rows.length && <div class="sl-none">{kind === 'on' && !f ? uiText("Nothing is plotted. Click a signal to plot it.") : uiText("No signal matches{1}.", f ? ` "${q.trim()}"` : '')}</div>}
       </div>
-      <div class="sl-foot">Values {atWhat}{p.cut ? ` · ${p.cut} plotted signals are over the limit of ${MAX_PLOT} and not drawn` : ''}</div>
+      <div class="sl-foot">{tr("Values")} {atWhat}{p.cut ? uiText(" · {1} plotted signals are over the limit of {2} and not drawn", p.cut, MAX_PLOT) : ''}</div>
     </aside>
   );
 }

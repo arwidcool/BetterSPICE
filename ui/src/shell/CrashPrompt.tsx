@@ -1,3 +1,4 @@
+import { tr } from '@/locales/language';
 // The start-up question after a run that ended without closing: reopen the unsaved circuits, or start fresh (the copies
 // are kept for File > Recover unsaved circuits). Asked by state/autosave.ts, desktop and web alike.
 import { crashAsk } from '@/state/crashAsk';
@@ -17,8 +18,8 @@ export function CrashPrompt() {
         </div>
         <div class="dlg-f">
           <span class="grow" />
-          <button class="btn2" data-testid="crash-fresh" onClick={() => a.answer('fresh')}>Start fresh</button>
-          <button class="btn2 pri" data-testid="crash-reopen" onClick={() => a.answer('reopen')}>Reopen</button>
+          <button class="btn2" data-testid="crash-fresh" onClick={() => a.answer('fresh')}>{tr("Start fresh")}</button>
+          <button class="btn2 pri" data-testid="crash-reopen" onClick={() => a.answer('reopen')}>{tr("Reopen")}</button>
         </div>
       </div>
     </div>

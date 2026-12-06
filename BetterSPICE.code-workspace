@@ -1,4 +1,4 @@
 {
-  "folders": [ { "name": "BetterSPICE", "path": "." } ],
-  "settings": { "window.title": "BetterSPICE ${separator}${activeEditorShort}" }
+  "folders": [ { "name": "BetterSPICE Việt hóa", "path": "." } ],
+  "settings": { "window.title": "BetterSPICE Việt hóa ${separator}${activeEditorShort}" }
 }

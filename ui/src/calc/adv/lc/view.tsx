@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // LC resonance and Q, Advanced view: the real tank (inductor Q and SRF, capacitor DF and ESL, board stray), loaded and
 // unloaded Q with the insertion loss, tolerance and temperature against the bandwidth, and the stress at resonance.
 // Look and layout of the design mockup
@@ -54,13 +55,13 @@ export default function View(p: AdvViewProps) {
     { label: 'Solve', value: sv, options: [['f', 'f0 from L, C'], ['c', 'C for f0'], ['l', 'L for f0']], onChange: pick('head.solve') },
   ]} />;
   const g = {
-    res: <Group key="res" title="Resonator"><F3>{F('v.l', 'L', 'µH', 1e-6, sv === 'l' ? { solved: true, show: r.L } : {})}{F('v.c', 'C', 'pF', 1e-12, sv === 'c' ? { solved: true, show: r.C } : {})}{F('v.f', sv === 'f' ? 'f0' : 'f0 target', 'MHz', 1e6, sv === 'f' ? { solved: true, show: r.f0 } : {})}</F3>
+    res: <Group key="res" title={tr("Resonator")}><F3>{F('v.l', 'L', 'µH', 1e-6, sv === 'l' ? { solved: true, show: r.L } : {})}{F('v.c', 'C', 'pF', 1e-12, sv === 'c' ? { solved: true, show: r.C } : {})}{F('v.f', sv === 'f' ? 'f0' : 'f0 target', 'MHz', 1e6, sv === 'f' ? { solved: true, show: r.f0 } : {})}</F3>
       <div class="adv-tm-pad" /><F3>{F('v.cs', 'Board stray', 'pF', 1e-12)}</F3>
-      {r.which && <Note>Exact {r.which === 'c' ? 'C' : 'L'} {eng(r.exact, r.which === 'c' ? 'F' : 'H')} (strays subtracted), rounded to {r.which === 'c' ? 'E24' : 'E12'}.</Note>}</Group>,
-    ind: <Group key="ind" title="Inductor (datasheet)"><F3>{F('ind.tol', 'Tolerance', '±%')}{F('ind.q', 'Q at f0', 'Q')}{F('ind.dcr', 'DCR', 'Ω')}{F('ind.srf', 'SRF', 'MHz', 1e6)}{F('ind.tc', 'Tempco', 'ppm')}{F('ind.irat', 'I rating', 'A')}</F3></Group>,
-    cap: <Group key="cap" title="Capacitor"><F3>{F('cap.tol', 'Tolerance', '±%')}{F('cap.df', 'DF (tan δ)', '%')}{F('cap.esl', 'ESL', 'nH', 1e-9)}{F('cap.vr', 'Rated', 'V')}</F3>
-      <Sub>Dielectric</Sub><Pills small value={a.cap.diel} options={[['c0g', 'C0G'], ['film', 'Film'], ['x7r', 'X7R']]} onChange={v => set({ 'cap.diel': v, 'cap.df': DIEL[v].df * 100 })} /></Group>,
-    ckt: <Group key="ckt" title="Source, load and range"><F3>{par ? <>{F('ckt.rs', 'Source R', 'kΩ', 1e3)}{F('ckt.rl', 'Load R', 'kΩ', 1e3)}</> : <>{F('ckt.rs', 'Source R', 'Ω')}{F('ckt.rl', 'Load R', 'Ω')}</>}{F('ckt.vs', 'Drive', 'V pk')}{F('ckt.bw', 'BW target', 'kHz', 1e3)}{F('ckt.tmin', 'T min', '°C')}{F('ckt.tmax', 'T max', '°C')}</F3></Group>,
+      {r.which && <Note>{tr("Exact")} {r.which === 'c' ? 'C' : 'L'} {eng(r.exact, r.which === 'c' ? 'F' : 'H')}{" " + uiText("(strays subtracted), rounded to") + " "}{r.which === 'c' ? 'E24' : 'E12'}.</Note>}</Group>,
+    ind: <Group key="ind" title={tr("Inductor (datasheet)")}><F3>{F('ind.tol', 'Tolerance', '±%')}{F('ind.q', 'Q at f0', 'Q')}{F('ind.dcr', 'DCR', 'Ω')}{F('ind.srf', 'SRF', 'MHz', 1e6)}{F('ind.tc', 'Tempco', 'ppm')}{F('ind.irat', 'I rating', 'A')}</F3></Group>,
+    cap: <Group key="cap" title={tr("Capacitor")}><F3>{F('cap.tol', 'Tolerance', '±%')}{F('cap.df', 'DF (tan δ)', '%')}{F('cap.esl', 'ESL', 'nH', 1e-9)}{F('cap.vr', 'Rated', 'V')}</F3>
+      <Sub>{uiText("Dielectric")}</Sub><Pills small value={a.cap.diel} options={[['c0g', 'C0G'], ['film', 'Film'], ['x7r', 'X7R']]} onChange={v => set({ 'cap.diel': v, 'cap.df': DIEL[v].df * 100 })} /></Group>,
+    ckt: <Group key="ckt" title={tr("Source, load and range")}><F3>{par ? <>{F('ckt.rs', 'Source R', 'kΩ', 1e3)}{F('ckt.rl', 'Load R', 'kΩ', 1e3)}</> : <>{F('ckt.rs', 'Source R', 'Ω')}{F('ckt.rl', 'Load R', 'Ω')}</>}{F('ckt.vs', 'Drive', 'V pk')}{F('ckt.bw', 'BW target', 'kHz', 1e3)}{F('ckt.tmin', 'T min', '°C')}{F('ckt.tmax', 'T max', '°C')}</F3></Group>,
   };
   const order: Record<string, (keyof typeof g)[]> = { tank: ['res', 'ckt'], q: ['ckt', 'ind'], parts: ['ind', 'cap'], verify: ['res', 'ckt'] };
   const tab = ['tank', 'q', 'parts', 'verify'].includes(a.tab) ? a.tab : 'tank';
@@ -72,45 +73,45 @@ export default function View(p: AdvViewProps) {
   const Q = () => {
     const tot = r.share.reduce((x: number, y: [string, number]) => x + y[1], 0);
     return <><Tiles cols={3} items={[{ k: 'Unloaded Q', v: r.Qu.toFixed(0), s: `parts only, ${r.par ? `Rp ${eng(r.Rp, 'Ω')}` : `R ${eng(r.RL + r.RC, 'Ω')}`}`, accent: true }, { k: 'Loaded Q', v: r.QL.toFixed(1), s: `BW ${eng(r.bw, 'Hz')}`, accent: true }, { k: 'Q needed', v: (r.f0 / a.ckt.bw).toFixed(1), s: `for ${eng(a.ckt.bw, 'Hz')}` }]} />
-      <Sub>Share of 1/Q</Sub><Budget scale={1} rows={r.share.map(([n, x]: [string, number]) => [n, x / tot, `${(x / tot * 100).toFixed(0)} %`])} />
-      <Note>{r.par ? 'Parallel: each loss is a conductance across the tank. Series losses of L and C count as R / X0².' : 'Series: the resistances add in the loop.'}</Note></>;
+      <Sub>{tr("Share of 1/Q")}</Sub><Budget scale={1} rows={r.share.map(([n, x]: [string, number]) => [n, x / tot, `${(x / tot * 100).toFixed(0)} %`])} />
+      <Note>{r.par ? uiText("Parallel: each loss is a conductance across the tank. Series losses of L and C count as R / X0².") : uiText("Series: the resistances add in the loop.")}</Note></>;
   };
   const Parts = () => {
     const ql1 = r.QL / (1 - 10 ** (-1 / 20)), ser = r.which === 'c' ? 'E24' : 'E12', vals = r.which ? neighbours(r.exact, ser, 2) : [];
     return <><Spec rows={[
-      { k: 'Inductor', v: <><b>{eng(r.L, 'H')}</b> ±{a.ind.tol} %</> }, { k: 'Q at f0', sub: true, v: <>≥ <b>{Math.max(ql1, r.QL * 3).toFixed(0)}</b> (≤ 1 dB loss)</> }, { k: 'SRF', sub: true, v: <>≥ <b>{eng(10 * r.f0, 'Hz')}</b></> }, { k: 'Current rating', sub: true, v: <>≥ <b>{eng(r.iL / Math.SQRT2 * 1.5, 'A')}</b> rms</> },
-      { k: 'Capacitor', v: <><b>{eng(r.C, 'F')}</b> <b>C0G</b> ±{Math.min(a.cap.tol, 2)} %</> }, { k: 'Voltage', sub: true, v: <>≥ <b>{stdVolt(r.vC * 2)} V</b> (sees {eng(r.vC, 'V')} pk)</> },
-      ...(r.spread > r.bw / 4 ? [{ k: 'Trimmer', v: <><b>±{eng(r.C * r.spread / r.f0 * 2, 'F')}</b> range</> }] : []),
+      { k: 'Inductor', v: <><b>{eng(r.L, 'H')}</b> ±{a.ind.tol} %</> }, { k: 'Q at f0', sub: true, v: <>≥ <b>{Math.max(ql1, r.QL * 3).toFixed(0)}</b>{" " + uiText("(≤ 1 dB loss)")}</> }, { k: 'SRF', sub: true, v: <>≥ <b>{eng(10 * r.f0, 'Hz')}</b></> }, { k: 'Current rating', sub: true, v: <>≥ <b>{eng(r.iL / Math.SQRT2 * 1.5, 'A')}</b> rms</> },
+      { k: 'Capacitor', v: <><b>{eng(r.C, 'F')}</b> <b>C0G</b> ±{Math.min(a.cap.tol, 2)} %</> }, { k: 'Voltage', sub: true, v: <>≥ <b>{stdVolt(r.vC * 2)} V</b>{" " + uiText("(sees") + " "}{eng(r.vC, 'V')} pk)</> },
+      ...(r.spread > r.bw / 4 ? [{ k: 'Trimmer', v: <><b>±{eng(r.C * r.spread / r.f0 * 2, 'F')}</b> {tr("range")}</> }] : []),
     ]} />
       {r.which && <div class="adv-tm-pad"><Table head={[r.which === 'c' ? `C (${ser}), exact ${eng(r.exact, 'F')}` : `L (${ser}), exact ${eng(r.exact, 'H')}`, 'f0', 'Error']} left={[0]} hl={vals.indexOf(r.which === 'c' ? r.C : r.L)}
         rows={vals.map(v => { const M = lcModel(a, r.which === 'l' ? v : r.L, r.which === 'c' ? v : r.C); return [eng(v, r.which === 'c' ? 'F' : 'H'), eng(M.f0, 'Hz'), sp(M.f0 / a.v.f - 1, 2)]; })} /></div>}</>;
   };
   const Stress = () => <><Tiles cols={3} items={[{ k: r.par ? 'Tank voltage' : 'Capacitor voltage', v: `${eng(r.vC, 'V')} pk`, s: r.par ? `drive ${eng(a.ckt.vs, 'V')} through Rs` : `Q × ${eng(a.ckt.vs, 'V')}`, accent: true }, { k: 'Inductor current', v: `${eng(r.iL / Math.SQRT2, 'A')} rms`, s: r.par ? 'circulating, Q × line' : 'loop current' }, { k: 'Stored energy', v: eng(0.5 * r.C * r.vC ** 2, 'J'), s: '½ C V²' }]} />
-    <Note>{r.par ? 'The current circulating between L and C is Q times the source current. Size the inductor for the circulating current.' : 'At resonance the voltage across L and C is Q times the drive. A 1 V drive can put tens of volts on the capacitor.'}</Note></>;
+    <Note>{r.par ? uiText("The current circulating between L and C is Q times the source current. Size the inductor for the circulating current.") : uiText("At resonance the voltage across L and C is Q times the drive. A 1 V drive can put tens of volts on the capacitor.")}</Note></>;
   const Forms = () => <Table head={['', 'Value', 'Rule']} left={[0, 2]} rows={[['f0 ideal', eng(r.f0ideal, 'Hz'), '1 / 2π√(LC)'], ['C of L (from SRF)', eng(r.Cp, 'F'), '1 / (L (2π SRF)²)'], ['R_L at f0', eng(r.RL, 'Ω'), 'X0 / Q, ≥ DCR'], ['R_C at f0', eng(r.RC, 'Ω'), 'DF / (ω C)'], ['Q_u', r.Qu.toFixed(0), 'X0 / (R_L + R_C)'], ['Q_L', r.QL.toFixed(1), r.par ? '(Rp ∥ Rs ∥ RL) / X0' : 'X0 / ΣR'], ['IL', `${r.IL.toFixed(2)} dB`, '−20 log(1 − Q_L / Q_u)']]} />;
   const applyOps = (): Op[] => { const l = ctx.selection.find(x => x.type === 'ind'), c = ctx.selection.find(x => x.type === 'cap'), o: Op[] = []; if (l) o.push({ op: 'set', id: l.id, key: 'l', value: r.L }); if (c) o.push({ op: 'set', id: c.id, key: 'c', value: r.C }); return o; };
   const hasSel = ctx.selection.some(x => x.type === 'ind' || x.type === 'cap');
   const g0 = 20 * Math.log10(r.peak);
-  const acts = <Acts><Btn pri onClick={() => place('Place circuit and run AC', c => placeLC(r, c), openLC(r))}>Place circuit and run AC</Btn><Btn onClick={() => place('Place circuit and run tolerance analysis', c => tolOpsLC(r, c), tolOpenLC(r))}>Run tolerance analysis</Btn><Btn disabled={!hasSel} onClick={() => place('Apply to selected L and C', () => applyOps())}>Apply to selected L and C</Btn></Acts>;
+  const acts = <Acts><Btn pri onClick={() => place('Place circuit and run AC', c => placeLC(r, c), openLC(r))}>{tr("Place circuit and run AC")}</Btn><Btn onClick={() => place('Place circuit and run tolerance analysis', c => tolOpsLC(r, c), tolOpenLC(r))}>{tr("Run tolerance analysis")}</Btn><Btn disabled={!hasSel} onClick={() => place('Apply to selected L and C', () => applyOps())}>{tr("Apply to selected L and C")}</Btn></Acts>;
   const Verify = () => <>
     <VerifyTable rows={[{ name: 'Gain at f0', calc: `${g0.toFixed(2)} dB`, range: `${(g0 - 0.3).toFixed(2)} to ${(g0 + 0.3).toFixed(2)} dB` }, { name: 'Resonance (gain peak)', calc: eng(r.f0, 'Hz'), range: 'AC sweep around f0' }, { name: '−3 dB bandwidth', calc: eng(r.bw, 'Hz'), range: 'read from the AC plot' }, { name: 'f0 spread', calc: `±${eng(r.spread, 'Hz')}`, range: 'yield inside the −3 dB band' }]} />
     {acts}
-    <Note>The placed circuit has the source with {eng(a.ckt.rs, 'Ω')}, the {r.par ? 'tank' : 'series L C'} and the {eng(a.ckt.rl, 'Ω')} load. The inductor carries dcr set to R_ac at f0 and srf (the engine derives cp). The capacitor carries esr from DF and esl. {r.par ? 'The stray is a separate capacitor.' : 'The stray is added to C.'} The engine inductor has a fixed series R, so the skirts far from f0 differ slightly.</Note></>;
+    <Note>{tr("The placed circuit has the source with")} {eng(a.ckt.rs, 'Ω')}{uiText(", the") + " "}{r.par ? uiText("tank") : uiText("series L C")} {tr("and the")} {eng(a.ckt.rl, 'Ω')}{" " + uiText("load. The inductor carries dcr set to R_ac at f0 and srf (the engine derives cp). The capacitor carries esr from DF and esl.") + " "}{r.par ? uiText("The stray is a separate capacitor.") : uiText("The stray is added to C.")} {tr("The engine inductor has a fixed series R, so the skirts far from f0 differ slightly.")}</Note></>;
   const checks = rows(r.checks);
   const pickSt = (re: RegExp) => { const c = r.checks.filter((x: any) => re.test(x[0])); return c.some((x: any) => x[3] === 'bad') ? 'bad' : c.some((x: any) => x[3] === 'warn') ? 'warn' : 'ok'; };
   const tabs = [{ id: 'tank', label: 'Design', status: r.W.length ? 'warn' : 'ok' }, { id: 'q', label: 'Q and bandwidth', status: pickSt(/Insertion|Bandwidth|spread/) }, { id: 'parts', label: 'Parts and stress', status: pickSt(/SRF|voltage|current|dielectric/) }, { id: 'verify', label: 'Verify in simulation' }] as any;
-  const chk = <Card key="chk" title="Checks" span={!full ? 2 : undefined} right={<StateWord rows={checks} />} scroll><Checks rows={checks} /></Card>;
+  const chk = <Card key="chk" title={tr("Checks")} span={!full ? 2 : undefined} right={<StateWord rows={checks} />} scroll><Checks rows={checks} /></Card>;
   const zT = `Impedance of the ${r.par ? 'tank' : 'series circuit'}`;
-  const warns = r.W.length ? <Warn items={r.W} /> : full ? <Note>No warnings.</Note> : null;
+  const warns = r.W.length ? <Warn items={r.W} /> : full ? <Note>{tr("No warnings.")}</Note> : null;
   let panels: any;
   if (full) panels = <>
-    <Card title="Result" scroll><Tiles items={tiles} /><div class="adv-tm-pad">{warns}</div></Card><Card title="Response, part tolerances" fit><Resp r={r} full /></Card><Card title="Parts" scroll><Parts />{acts}</Card>
-    {chk}<Card title={zT} fit><Imp r={r} full /></Card><Card title="Q budget" scroll><Q /></Card>
-    <Card title="Stress at resonance" scroll><Stress /></Card><Card title="f0 vs temperature" fit><Drift r={r} full /></Card><Card title="Formulas" scroll><Forms /></Card>
+    <Card title={tr("Result")} scroll><Tiles items={tiles} /><div class="adv-tm-pad">{warns}</div></Card><Card title={tr("Response, part tolerances")} fit><Resp r={r} full /></Card><Card title={tr("Parts")} scroll><Parts />{acts}</Card>
+    {chk}<Card title={zT} fit><Imp r={r} full /></Card><Card title={tr("Q budget")} scroll><Q /></Card>
+    <Card title={tr("Stress at resonance")} scroll><Stress /></Card><Card title={tr("f0 vs temperature")} fit><Drift r={r} full /></Card><Card title={tr("Formulas")} scroll><Forms /></Card>
   </>;
-  else if (tab === 'tank') panels = <><Card title="Result" span={2}><Tiles items={tiles} />{warns}</Card><Card title="Response, part tolerances"><Resp r={r} full={false} /></Card><Card title="Parts"><Parts /></Card></>;
-  else if (tab === 'q') panels = <><Card title="Q budget"><Q /></Card><Card title="f0 vs temperature"><Drift r={r} full={false} /></Card>{chk}</>;
-  else if (tab === 'parts') panels = <><Card title={zT}><Imp r={r} full={false} /></Card><Card title="Stress at resonance"><Stress /></Card><Card title="Formulas" span={2}><Forms /></Card></>;
-  else panels = <Card title="Calculator vs simulation" span={2}><Verify /></Card>;
+  else if (tab === 'tank') panels = <><Card title={tr("Result")} span={2}><Tiles items={tiles} />{warns}</Card><Card title={tr("Response, part tolerances")}><Resp r={r} full={false} /></Card><Card title={tr("Parts")}><Parts /></Card></>;
+  else if (tab === 'q') panels = <><Card title={tr("Q budget")}><Q /></Card><Card title={tr("f0 vs temperature")}><Drift r={r} full={false} /></Card>{chk}</>;
+  else if (tab === 'parts') panels = <><Card title={zT}><Imp r={r} full={false} /></Card><Card title={tr("Stress at resonance")}><Stress /></Card><Card title={tr("Formulas")} span={2}><Forms /></Card></>;
+  else panels = <Card title={tr("Calculator vs simulation")} span={2}><Verify /></Card>;
   return <><Head right={headRight} /><AdvShell full={full} tabs={tabs} tab={tab} setTab={t => set({ tab: t })} inputs={inputs} panels={panels} /></>;
 }

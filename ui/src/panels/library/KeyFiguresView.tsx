@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // "Key figures" of a vendor model: the characteristics that matter for its kind (gain-bandwidth and slew rate of an op-amp,
 // Rds(on) of a MOSFET, dropout of a regulator), each with its unit and a mark for where the number comes from. Used in the
 // Inspector (a placed part), the model dialog (the picked model) and, as a card, on library rows.
@@ -19,7 +20,7 @@ function Row({ f }: { f: KeyFigure }) {
       {(f.cond || f.sheet) && (
         <div class="kf-c">
           {f.cond && <span class="kf-cond">{f.cond}</span>}
-          {f.sheet && <span class="kf-sheet" title={sheetTip}>datasheet {f.sheet.label ? f.sheet.label + ' ' : ''}{f.sheet.text}{f.sheet.cond && <span class="kf-sc">({f.sheet.cond})</span>}</span>}
+          {f.sheet && <span class="kf-sheet" title={sheetTip}>{tr("datasheet")} {f.sheet.label ? f.sheet.label + ' ' : ''}{f.sheet.text}{f.sheet.cond && <span class="kf-sc">({f.sheet.cond})</span>}</span>}
         </div>
       )}
     </div>
@@ -31,27 +32,27 @@ export function KeyFiguresBody({ d, auto = true, hover = false, limit }: { d: De
   const st = useFigures(d);
   const [more, setMore] = useState(false);
   useEffect(() => { if (auto && d && st.phase !== 'loading' && st.canMeasure && !st.measuring && !st.failure) void measureNow(d); }, [auto, d?.id, st.phase, st.canMeasure, st.measuring, st.failure]);
-  if (!d) return <div class="insp-note kf-none">No key figures for this part.</div>;
-  if (st.phase === 'loading') return <div class="insp-note kf-none" data-kf-state="loading">Loading the figures…</div>;
+  if (!d) return <div class="insp-note kf-none">{tr("No key figures for this part.")}</div>;
+  if (st.phase === 'loading') return <div class="insp-note kf-none" data-kf-state="loading">{tr("Loading the figures…")}</div>;
   const set = st.set;
   return (
     <div class="kf" data-kf data-kf-kind={d.kind} data-kf-id={d.id}>
-      {st.encrypted && <div class="insp-note kf-enc" data-kf-enc>This model is encrypted. It runs only in the vendor’s simulator (PSpice for TI), so BetterSPICE cannot measure it. {set?.figures.length ? 'The figures below are from the maker’s datasheet.' : 'No datasheet figures are stored for this part.'}</div>}
-      {st.measuring && <div class="insp-note kf-meas" data-kf-state="measuring" role="status">Measuring on the vendor model… this runs once and is kept.</div>}
+      {st.encrypted && <div class="insp-note kf-enc" data-kf-enc>This model is encrypted. It runs only in the vendor’s simulator (PSpice for TI), so BetterSPICE cannot measure it. {set?.figures.length ? uiText("The figures below are from the maker’s datasheet.") : uiText("No datasheet figures are stored for this part.")}</div>}
+      {st.measuring && <div class="insp-note kf-meas" data-kf-state="measuring" role="status">{tr("Measuring on the vendor model… this runs once and is kept.")}</div>}
       {st.failure && <div class="insp-note bad kf-fail" data-kf-state="failed">{st.failure}</div>}
-      {!hover && !st.measuring && !st.failure && !st.encrypted && st.canMeasure && !auto && d.id && <button class="linkbtn" data-kf-measure onClick={() => void measureNow(d)}>Measure this model now</button>}
-      {!st.stored && !st.canMeasure && !st.encrypted && !st.measuring && !isDesktop() && (!set || set.noModelFigures) && <div class="insp-note kf-web" data-kf-state="web">No stored result for this model. Measuring it needs the BetterSPICE desktop app.</div>}
+      {!hover && !st.measuring && !st.failure && !st.encrypted && st.canMeasure && !auto && d.id && <button class="linkbtn" data-kf-measure onClick={() => void measureNow(d)}>{tr("Measure this model now")}</button>}
+      {!st.stored && !st.canMeasure && !st.encrypted && !st.measuring && !isDesktop() && (!set || set.noModelFigures) && <div class="insp-note kf-web" data-kf-state="web">{uiText("No stored result for this model. Measuring it needs the BetterSPICE desktop app.")}</div>}
       {set && set.figures.length > 0 && (
         <>
           <div class="kf-rows">{(hover ? set.figures.slice(0, 9) : limit && !more ? set.figures.slice(0, limit) : set.figures).map(f => <Row key={f.id} f={f} />)}</div>
-          {!hover && limit && set.figures.length > limit && <button class="linkbtn kf-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Fewer figures' : `All ${set.figures.length} figures`}</button>}
+          {!hover && limit && set.figures.length > limit && <button class="linkbtn kf-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? uiText("Fewer figures") : uiText("All {1} figures", set.figures.length)}</button>}
           {!hover && <div class="kf-foot">
-            {set.sheet && <span>Datasheet: {set.sheet.doc}.</span>}
-            {set.notMeasured.length > 0 && <span> The bench does not measure: {set.notMeasured.join(', ')}.</span>}
+            {set.sheet && <span>{tr("Datasheet:")} {set.sheet.doc}.</span>}
+            {set.notMeasured.length > 0 && <span> {tr("The bench does not measure:")} {set.notMeasured.join(', ')}.</span>}
           </div>}
         </>
       )}
-      {(!set || set.figures.length === 0) && !st.measuring && !st.failure && !st.encrypted && st.phase === 'none' && !st.canMeasure && isDesktop() && <div class="insp-note kf-none">The catalog has no figures for this model. The key-figure bench found nothing to measure on it (a switching regulator, a controller or a gate-level block, for example).</div>}
+      {(!set || set.figures.length === 0) && !st.measuring && !st.failure && !st.encrypted && st.phase === 'none' && !st.canMeasure && isDesktop() && <div class="insp-note kf-none">{tr("The catalog has no figures for this model. The key-figure bench found nothing to measure on it (a switching regulator, a controller or a gate-level block, for example).")}</div>}
     </div>
   );
 }
@@ -61,7 +62,7 @@ export function PartKeyFigures({ part }: { part: { type: string; variant?: strin
   const [d, setD] = useState<Desc | null | undefined>(undefined);
   const key = `${part.type}|${part.variant ?? ''}|${String(part.p?.modelId ?? '')}|${String(part.p?.model ?? '')}`;
   useEffect(() => { let live = true; setD(undefined); void descOfPart(part).then(x => { if (live) setD(x); }); return () => { live = false; }; }, [key]);
-  if (d === undefined) return <div class="insp-note kf-none" data-kf-state="loading">Loading the figures…</div>;
+  if (d === undefined) return <div class="insp-note kf-none" data-kf-state="loading">{tr("Loading the figures…")}</div>;
   return <KeyFiguresBody d={d} limit={8} />;
 }
 

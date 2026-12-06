@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Ctrl+G: the dialog that replaces the bare name prompt. The module's name, and the nets crossing the selection as
 // proposed pins, each with a name (the net label when it has one), a direction (guessed from what drives the net inside,
 // with the reason, and editable) and a side. Nets wholly inside the selection can be added as pins. A crossing net can
@@ -66,46 +67,46 @@ export function ModuleDialog() {
 
   return (
     <div class="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <div class="dlg moddlg" role="dialog" aria-label="Create module" onKeyDown={e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'SELECT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); create(); } }}>
-        <div class="dlg-h"><h2>Create module</h2><span class="x">Enter to create · Esc to cancel</span></div>
+      <div class="dlg moddlg" role="dialog" aria-label={tr("Create module")} onKeyDown={e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'SELECT' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); create(); } }}>
+        <div class="dlg-h"><h2>{tr("Create module")}</h2><span class="x">Enter to create · Esc to cancel</span></div>
         {!draft?.proposal ? (
-          <div class="mod-b"><p class="badtxt" role="alert">{draft?.error || 'Nothing to make a module of.'}</p></div>
+          <div class="mod-b"><p class="badtxt" role="alert">{draft?.error || uiText("Nothing to make a module of.")}</p></div>
         ) : (
           <div class="mod-b">
-            <label class="mod-name"><span>Name</span>
-              <input class="input" value={name} maxLength={60} aria-label="Module name" aria-invalid={!!nameBad} onInput={e => setName((e.currentTarget as HTMLInputElement).value)} onFocus={e => (e.currentTarget as HTMLInputElement).select()} />
+            <label class="mod-name"><span>{uiText("Name")}</span>
+              <input class="input" value={name} maxLength={60} aria-label={tr("Module name")} aria-invalid={!!nameBad} onInput={e => setName((e.currentTarget as HTMLInputElement).value)} onFocus={e => (e.currentTarget as HTMLInputElement).select()} />
               {nameBad && <span class="badtxt" role="alert">{nameBad}</span>}
             </label>
-            <p class="mod-lead">{rows.length ? `${rows.length} net${rows.length === 1 ? '' : 's'} cross the selection. Each becomes a pin, or the circuit would change.` : 'No net crosses the selection: the module has no pins yet. Add one below, or in the pin window later.'}</p>
-            <div class="mod-head" aria-hidden="true"><span>Pin name</span><span>Direction</span><span>Side</span><span>Ties to inside, and why this direction</span><span /></div>
+            <p class="mod-lead">{rows.length ? uiText("{1} net{2} cross the selection. Each becomes a pin, or the circuit would change.", rows.length, rows.length === 1 ? '' : 's') : uiText("No net crosses the selection: the module has no pins yet. Add one below, or in the pin window later.")}</p>
+            <div class="mod-head" aria-hidden="true"><span>{tr("Pin name")}</span><span>{tr("Direction")}</span><span>{uiText("Side")}</span><span>{tr("Ties to inside, and why this direction")}</span><span /></div>
             <div class="mod-rows" role="list">
               {rows.map((r, i) => (
                 <div class="mod-row" role="listitem" key={r.key}>
                   <div class="mod-cell">
-                    <input class="input" value={r.name} maxLength={MAX_PIN_NAME + 1} aria-label={`Pin ${i + 1} name`} aria-invalid={!!problems[i]} onInput={e => patch(r.key, { name: (e.currentTarget as HTMLInputElement).value })} />
+                    <input class="input" value={r.name} maxLength={MAX_PIN_NAME + 1} aria-label={uiText("Pin {1} name", i + 1)} aria-invalid={!!problems[i]} onInput={e => patch(r.key, { name: (e.currentTarget as HTMLInputElement).value })} />
                     {problems[i] && <span class="badtxt" role="alert">{problems[i]}</span>}
                   </div>
-                  <select class="input" aria-label={`Pin ${i + 1} direction`} value={r.dir} onChange={e => patch(r.key, { dir: (e.currentTarget as HTMLSelectElement).value as PinDir })}>
-                    <option value="in">Input</option><option value="out">Output</option><option value="io">Both</option>
+                  <select class="input" aria-label={uiText("Pin {1} direction", i + 1)} value={r.dir} onChange={e => patch(r.key, { dir: (e.currentTarget as HTMLSelectElement).value as PinDir })}>
+                    <option value="in">{tr("Input")}</option><option value="out">{tr("Output")}</option><option value="io">{tr("Both")}</option>
                   </select>
-                  <select class="input" aria-label={`Pin ${i + 1} side`} value={r.side} onChange={e => patch(r.key, { side: (e.currentTarget as HTMLSelectElement).value as PinSide })}>
+                  <select class="input" aria-label={uiText("Pin {1} side", i + 1)} value={r.side} onChange={e => patch(r.key, { side: (e.currentTarget as HTMLSelectElement).value as PinSide })}>
                     {(['l', 'r', 't', 'b'] as PinSide[]).map(s => <option value={s}>{sideName[s]}</option>)}
                   </select>
-                  <div class="mod-why"><b>{r.where || 'a net of the selection'}</b><span>{r.edited && r.dir !== guessOf(r) ? 'direction set by you' : `guess: ${r.why}`}{r.crossing ? '' : ' · inside only'}</span></div>
+                  <div class="mod-why"><b>{r.where || uiText("a net of the selection")}</b><span>{r.edited && r.dir !== guessOf(r) ? uiText("direction set by you") : uiText("guess: {1}", r.why)}{r.crossing ? '' : " " + uiText("· inside only")}</span></div>
                   {r.crossing
-                    ? <span class="mod-lock" title="This net touches something outside the selection, so it has to be a pin" aria-label="Required: the net crosses the selection">required</span>
-                    : <button class="btn2 sm" aria-label={`Remove pin ${r.name}`} onClick={() => setRows(cur => cur.filter(o => o.key !== r.key))}>Remove</button>}
+                    ? <span class="mod-lock" title={tr("This net touches something outside the selection, so it has to be a pin")} aria-label={tr("Required: the net crosses the selection")}>{tr("required")}</span>
+                    : <button class="btn2 sm" aria-label={uiText("Remove pin {1}", r.name)} onClick={() => setRows(cur => cur.filter(o => o.key !== r.key))}>{tr("Remove")}</button>}
                 </div>
               ))}
             </div>
             {cand.length > 0 && (
-              <label class="mod-add"><span>Add a pin for a net inside</span>
-                <select class="input" aria-label="Add a pin for a net inside the selection" value="" onChange={e => {
+              <label class="mod-add"><span>{tr("Add a pin for a net inside")}</span>
+                <select class="input" aria-label={tr("Add a pin for a net inside the selection")} value="" onChange={e => {
                   const c = cand.find(x => String(x.net) === (e.currentTarget as HTMLSelectElement).value);
                   if (c) { const k = extraKey; setRows(cur => [...cur, { ...c, key: k, edited: false }]); setExtraKey(k + 1); }
                 }}>
-                  <option value="">Choose a net…</option>
-                  {cand.map(c => <option value={String(c.net)}>{c.label || c.where || `net ${c.net}`}{c.label && c.where ? ` (${c.where})` : ''}</option>)}
+                  <option value="">{tr("Choose a net…")}</option>
+                  {cand.map(c => <option value={String(c.net)}>{c.label || c.where || uiText("net {1}", c.net)}{c.label && c.where ? ` (${c.where})` : ''}</option>)}
                 </select>
               </label>
             )}
@@ -114,7 +115,7 @@ export function ModuleDialog() {
             {err && <p class="badtxt" role="alert">{err}</p>}
           </div>
         )}
-        <div class="dlg-f"><span class="grow" /><button class="btn2" onClick={closeDialog}>Cancel</button>{draft?.proposal && <button class="btn2 pri" data-primary disabled={!ok} onClick={create}>Create module</button>}</div>
+        <div class="dlg-f"><span class="grow" /><button class="btn2" onClick={closeDialog}>{tr("Cancel")}</button>{draft?.proposal && <button class="btn2 pri" data-primary disabled={!ok} onClick={create}>{tr("Create module")}</button>}</div>
       </div>
     </div>
   );

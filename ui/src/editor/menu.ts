@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Part context menu (right-click) and the model dialog hand-off to the shell.
 // The model dialog belongs to the shell (AG3): `openModelDialog(partId, tab)` exported from @/shell. Until it exists
 // the request is published on `uiRequest` so the shell can still react.
@@ -121,7 +122,7 @@ export function existingProbe(p: BscProbe): BscProbe | undefined {
 export function probeOnce(p: BscProbe): boolean {
   const have = existingProbe(p);
   if (!have) { S.addProbe(p); return true; }
-  showToast(`${have.label} already shows this ${p.kind === 'i' ? 'current' : p.kind === 'q' ? 'quantity' : 'net'}`, 3000);
+  showToast(uiText("{1} already shows this {2}", have.label, p.kind === 'i' ? 'current' : p.kind === 'q' ? 'quantity' : 'net'), 3000);
   C.select(['p:' + have.label]);
   const at = have.at || C.doc.peek().parts.find(q => q.id === have.part)?.pins[0];
   if (at) { C.highlight([], [at]); const h = C.highlights.peek(); setTimeout(() => { if (C.highlights.peek() === h) C.highlight([]); }, 1600); }
@@ -317,7 +318,7 @@ export function showSheetMenu(host: HTMLElement, x: number, y: number, sheetId: 
   showMenu(host, x, y, sheetId, [
     ['Edit subcircuit', 'Dbl-click', () => editSubcircuit(id)],
     ['Module pins…', 'Dbl-click a pin', () => showModulePins(sheetId)],
-    ['Put its inputs and outputs on a scope', '', () => { showModulePins(sheetId); const t = moduleTarget.peek(); showToast(t ? watchModule(t) : 'Select the module first.', 5000); }],
+    ['Put its inputs and outputs on a scope', '', () => { showModulePins(sheetId); const t = moduleTarget.peek(); showToast(t ? watchModule(t) : uiText("Select the module first."), 5000); }],
     ['Rename…', '', () => {
       const was = (C.doc.peek().sheets || []).find(sh => sh.id === sheetId)?.name ?? sheetId;
       inlineAsk({ label: `Rename sheet ${was}`, value: was, validate: t => (t.trim() ? null : 'Type a name or press Esc.'), onCommit: name => { if (name !== was) C.applyOps({ op: 'set', id, key: 'name', value: name }, 'user', { summary: `Renamed sheet ${was} to ${name}` }); } }, [x, y]);

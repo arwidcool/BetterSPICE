@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Adapter between the shell and the editor / engine modules (AG4: '@/state/circuit', '@/state/sim', '@/editor').
 // Panels import from here only, so engine or API changes stay a one-file change.
 import type { ViewPiece } from '@/state/trace-record';
@@ -725,7 +726,7 @@ async function netMapOf(d: Doc): Promise<NetMap | null> {
   if (netMaps.has(d)) return netMaps.get(d)!;
   let map: NetMap | null = null;
   try { const m = await loadWasmModule(); map = typeof m.netMap === 'function' ? m.netMap(JSON.stringify(d)) : null; }
-  catch (e) { map = null; showToast(`The engine could not map the circuit's nets (${(e as Error)?.message || e}). Probes on nets show as not in this run.`, 6000); }
+  catch (e) { map = null; showToast(uiText("The engine could not map the circuit's nets ({1}). Probes on nets show as not in this run.", (e as Error)?.message || e), 6000); }
   netMaps.set(d, map);
   return map;
 }

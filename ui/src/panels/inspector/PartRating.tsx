@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // A part's package and ratings in the inspector (the table is editor/rating.ts): choosing a package sets its rating, a
 // rating typed or picked from the list (the same drop-down as the part's own value) that no package has reads Custom, and
 // while the part runs over a rating the line under the fields says so. The values are notes on the part; the simulation
@@ -32,18 +33,18 @@ export function PartRating({ parts }: { parts: Part[] }) {
   return (
     <>
       <div class="insp-field wide">
-        <label class="insp-lab" for="f-pkg">Package</label>
+        <label class="insp-lab" for="f-pkg">{tr("Package")}</label>
         <select id="f-pkg" class="input" value={mixedPkg ? '' : pkg || 'none'} onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v !== '') pick(v); }}>
-          {mixedPkg && <option value="">mixed</option>}
-          <option value="none">None{kind.limits.length === 1 ? ' · no rating' : ''}</option>
+          {mixedPkg && <option value="">{tr("mixed")}</option>}
+          <option value="none">{tr("None")}{kind.limits.length === 1 ? " " + uiText("· no rating") : ''}</option>
           {kind.groups.map(g => (
             <optgroup key={g} label={g}>{kind.pkgs.filter(k => k.group === g).map(k => <option key={k.id} value={k.id}>{k.label}</option>)}</optgroup>
           ))}
-          <option value={CUSTOM_PKG}>Custom</option>
+          <option value={CUSTOM_PKG}>{tr("Custom")}</option>
           {/* a package the list does not name (a file from elsewhere, or the part's variant changed) is shown as it is */}
           {!mixedPkg && pkg !== '' && pkg !== CUSTOM_PKG && !kind.pkgs.some(k => k.id === pkg) && <option value={pkg}>{pkg}</option>}
         </select>
-        <span class="insp-note">{kind.note ? kind.note + ' ' : ''}Notes only: the simulation does not use them.</span>
+        <span class="insp-note">{kind.note ? kind.note + ' ' : ''}{tr("Notes only: the simulation does not use them.")}</span>
       </div>
       {kind.limits.map((l, n) => <LimitField key={l.key} parts={parts} kind={kind} l={l} set={set} pkg={pkg} last={n === kind.limits.length - 1} />)}
     </>
@@ -71,5 +72,5 @@ function OverLimit({ part }: { part: Part }) {
   const o = r ? overOf(part, r) : null;
   if (!o) return null;
   const unit = o.unit;
-  return <div class="insp-over" role="alert" title={`${eng(o.value, unit, 6)} against ${o.limit ? 'a rating of ' + eng(o.rating, unit, 6) : 'a margin of ' + eng(o.rating, unit, 6)}`}>{o.text((x, u) => eng(Math.abs(floored(x, u)), u))}</div>;
+  return <div class="insp-over" role="alert" title={uiText("{1} against {2}", eng(o.value, unit, 6), o.limit ? 'a rating of ' + eng(o.rating, unit, 6) : 'a margin of ' + eng(o.rating, unit, 6))}>{o.text((x, u) => eng(Math.abs(floored(x, u)), u))}</div>;
 }

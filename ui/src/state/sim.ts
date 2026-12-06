@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Live engine state: running, speed, time, latest frame, traces, diagnostics. Owned by the editor agent (AG4).
 // The engine follows the document through circuit.onChange: params -> setParam (no restart), topology -> edit (state kept).
 // The engine itself runs in a Web Worker (engine/live: LiveCore in live.worker.ts; on the UI thread only when a worker
@@ -960,7 +961,7 @@ function handleReport(nd: Diag[], halt?: boolean) {
     lastEditT = null;
     void loadEngine(root.peek()).then(() => {
       // not a problem with the circuit: say what happened once, plainly, and keep the details in the console
-      showToast('Simulation restarted from t = 0 to apply your change.');
+      showToast(uiText("Simulation restarted from t = 0 to apply your change."));
       pushConsole('', `Restarted from t = 0 after an edit: the engine could not continue from the previous state (${nd[0].code} at t = ${(at * 1e3).toFixed(3)} ms). ${nd[0].message}`, 'warn', at);
     });
     return;

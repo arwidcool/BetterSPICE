@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Trace impedance, Advanced view (0.8.1). Layout of the design mockup (impedance).
 import { useMemo, useState } from 'preact/hooks';
 import type { AdvViewProps } from '../../types';
@@ -38,7 +39,7 @@ function histPlot(r: ZResult, fill: boolean) {
 function SensTable({ r }: { r: ZResult }) {
   const hl = r.sens.reduce((bi, s, i, arr) => (Math.abs(s[2]) > Math.abs(arr[bi][2]) ? i : bi), 0);
   return <><Table head={['Spread at 3 sigma', 'ΔZ', 'Share']} left={[0]} hl={hl} rows={r.sens.map(s => [`${s[0]} ${s[1]}`, `${s[2] >= 0 ? '+' : ''}${n3(s[2], 2)} Ω`, pct(s[2] ** 2 / r.v2, 0)])} />
-    <Note>Each row moves one spread to its 3σ limit. The histogram combines all of them ({r.zs.length} boards, Gaussian). Worst case, all adverse: ±{n3(r.sens.reduce((a, s) => a + Math.abs(s[2]), 0), 2)} Ω.</Note></>;
+    <Note>{uiText("Each row moves one spread to its 3σ limit. The histogram combines all of them (")}{r.zs.length}{" " + uiText("boards, Gaussian). Worst case, all adverse: ±")}{n3(r.sens.reduce((a, s) => a + Math.abs(s[2]), 0), 2)} Ω.</Note></>;
 }
 function LossTable({ r }: { r: ZResult }) {
   const p = r.p, q = r.zf, L = p.len * 8.686, tot = q.acr + q.ad;
@@ -47,7 +48,7 @@ function LossTable({ r }: { r: ZResult }) {
     [`Roughness (${q.K.toFixed(2)}×, ${p.rmodel === 'gr' ? 'Groiss' : 'Hammerstad'})`, ((q.acr - q.ac) * L).toFixed(2), ((q.acr - q.ac) * 8.686 * 0.0254).toFixed(3), pct((q.acr - q.ac) / tot, 0)],
     ['Dielectric', (q.ad * L).toFixed(2), (q.ad * 8.686 * 0.0254).toFixed(3), pct(q.ad / tot, 0)],
     ['Total', <b>{(tot * L).toFixed(2)}</b>, (tot * 8.686 * 0.0254).toFixed(3), '100 %']]} />
-    <Note>Copper: R(f) = √(Rdc² + (K Rs / w_eff)²), αc = R / 2Z. Dielectric: αd = π f √εeff tan δeff / c. Roughness K saturates at 2 in both models. At mm-wave the Huray snowball model predicts more.</Note></>;
+    <Note>{uiText("Copper: R(f) = √(Rdc² + (K Rs / w_eff)²), αc = R / 2Z. Dielectric: αd = π f √εeff tan δeff / c. Roughness K saturates at 2 in both models. At mm-wave the Huray snowball model predicts more.")}</Note></>;
 }
 
 const NAMES: Record<string, string> = { micro: 'microstrip', emb: 'buried microstrip', strip: 'stripline', cpwg: 'coplanar with ground', dmicro: 'edge-coupled microstrip pair', dstrip: 'edge-coupled stripline pair' };
@@ -62,19 +63,19 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
   const [busy, setBusy] = useState(false);
   const num = (label: string, k: string, unit: string, scale = 1) => <Num label={label} value={a[k]} unit={unit} scale={scale} onChange={x => set({ [k]: x })} />;
   const stripish = p.type === 'strip' || p.type === 'dstrip';
-  const gTgt = <Group key="tgt" title="Target"><F3>{num(d ? 'Zdiff' : 'Z0', 'zt', 'Ω')}{num('Tolerance ±', 'ztol', '%')}{num('Fab min', 'wmin', 'mm', 1e-3)}</F3></Group>;
-  const gGeo = <Group key="geo" title="Geometry"><F2>
-    <Num label="Width" value={p.w} unit="mm" scale={1e-3} solved={size} onChange={x => set({ w: x })} />
+  const gTgt = <Group key="tgt" title={tr("Target")}><F3>{num(d ? 'Zdiff' : 'Z0', 'zt', 'Ω')}{num('Tolerance ±', 'ztol', '%')}{num('Fab min', 'wmin', 'mm', 1e-3)}</F3></Group>;
+  const gGeo = <Group key="geo" title={tr("Geometry")}><F2>
+    <Num label={tr("Width")} value={p.w} unit="mm" scale={1e-3} solved={size} onChange={x => set({ w: x })} />
     {(d || p.type === 'cpwg') && num('Gap', 's', 'mm', 1e-3)}
     {num(stripish ? 'To each plane' : 'Height', 'h', 'mm', 1e-3)}{num('Copper', 't', 'µm', 1e-6)}{num('Etch (top)', 'etch', 'mm', 1e-3)}
     {p.type === 'emb' && num('Cover', 'h2', 'mm', 1e-3)}
     {ms && num('Mask', 'mask', 'µm', 1e-6)}{ms && num('Mask εr', 'emask', '')}</F2></Group>;
-  const gMat = <Group key="mat" title="Laminate"><F3>{num('εr', 'er', '')}{num('tan δ', 'tand', '')}{num('Ref. freq.', 'fref', 'GHz', 1e9)}</F3>
-    <Choice label="Copper foil" value={a.foil} options={[['std', 'Standard'], ['rtf', 'RTF'], ['vlp', 'VLP'], ['hvlp', 'HVLP']]} onChange={v => set({ foil: v, rq: FOIL[v] })} />
+  const gMat = <Group key="mat" title={tr("Laminate")}><F3>{num('εr', 'er', '')}{num('tan δ', 'tand', '')}{num('Ref. freq.', 'fref', 'GHz', 1e9)}</F3>
+    <Choice label={tr("Copper foil")} value={a.foil} options={[['std', 'Standard'], ['rtf', 'RTF'], ['vlp', 'VLP'], ['hvlp', 'HVLP']]} onChange={v => set({ foil: v, rq: FOIL[v] })} />
     <F2>{num('Roughness Rq', 'rq', 'µm', 1e-6)}</F2>
-    <Choice label="Roughness model" value={a.rmodel} options={[['hj', 'Hammerstad'], ['gr', 'Groiss']]} onChange={v => set({ rmodel: v })} /></Group>;
-  const gLine = <Group key="line" title="Line"><F3>{num('Length', 'len', 'mm', 1e-3)}{num('Frequency', 'f', 'GHz', 1e9)}{num('Loss budget', 'lossMax', 'dB')}{d && num('Skew budget', 'skew', 'ps', 1e-12)}</F3></Group>;
-  const gTol = <Group key="tol" title="Fab spread, 3 sigma" badge={pct(r.yieldP, 1)} badgeState={r.yieldP >= 0.997 ? 'ok' : r.yieldP >= 0.95 ? 'warn' : 'bad'}><F3>{num('Width ±', 'tw', 'mm', 1e-3)}{num('Height ±', 'thp', '%')}{num('εr ±', 'ter', '')}{num('Copper ±', 'ttp', '%')}{ms && num('Mask ±', 'tmask', 'µm', 1e-6)}</F3></Group>;
+    <Choice label={tr("Roughness model")} value={a.rmodel} options={[['hj', 'Hammerstad'], ['gr', 'Groiss']]} onChange={v => set({ rmodel: v })} /></Group>;
+  const gLine = <Group key="line" title={tr("Line")}><F3>{num('Length', 'len', 'mm', 1e-3)}{num('Frequency', 'f', 'GHz', 1e9)}{num('Loss budget', 'lossMax', 'dB')}{d && num('Skew budget', 'skew', 'ps', 1e-12)}</F3></Group>;
+  const gTol = <Group key="tol" title={tr("Fab spread, 3 sigma")} badge={pct(r.yieldP, 1)} badgeState={r.yieldP >= 0.997 ? 'ok' : r.yieldP >= 0.95 ? 'warn' : 'bad'}><F3>{num('Width ±', 'tw', 'mm', 1e-3)}{num('Height ±', 'thp', '%')}{num('εr ±', 'ter', '')}{num('Copper ±', 'ttp', '%')}{ms && num('Mask ±', 'tmask', 'µm', 1e-6)}</F3></Group>;
   const order: Record<string, any[]> = { design: [gTgt, gGeo], loss: [gLine, gMat, gGeo], material: [gMat, gLine], tol: [gTol, gTgt], verify: [gGeo, gLine] };
   const inputs = full ? [gTgt, gGeo, gMat, gLine, gTol] : order[tab] ?? [gTgt];
 
@@ -94,14 +95,14 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
       <Spec rows={[
         { k: 'Controlled impedance', v: <><b>{p.zt} Ω ±{p.ztol} %</b> {d ? 'differential' : 'single-ended'}</> },
         { k: 'structure', v: NAMES[p.type], sub: true },
-        { k: 'start width', v: <><b>{mm(p.w)}</b> ({mil(p.w)}){d || p.type === 'cpwg' ? <>, gap <b>{mm(p.s)}</b></> : null}</>, sub: true },
+        { k: 'start width', v: <><b>{mm(p.w)}</b> ({mil(p.w)}){d || p.type === 'cpwg' ? <>{uiText(", gap") + " "}<b>{mm(p.s)}</b></> : null}</>, sub: true },
         { k: 'dielectric', v: `${mm(p.h)}${stripish ? ' to each plane' : ' to the plane'}, εr ${p.er} at ${eng(p.fref, 'Hz')}, tan δ ${p.tand}`, sub: true },
         { k: 'copper', v: `${um(p.t)} finished, ${String(p.foil).toUpperCase()} foil`, sub: true },
         ...(ms ? [{ k: 'solder mask', v: `${um(p.mask)} over the trace, εr ${p.emask}`, sub: true }] : []),
         { k: 'Width adjust', v: `±${mm(p.tw)} to hit ${p.zt} Ω on the fab stackup` },
         { k: 'Test', v: 'IPC-2141 coupon, TDR report' },
       ]} />
-      <Acts><Btn onClick={() => navigator.clipboard?.writeText(`${p.zt} ohm +/-${p.ztol} % ${d ? 'differential' : 'single-ended'} ${NAMES[p.type]}, start width ${mm(p.w)}${d || p.type === 'cpwg' ? `, gap ${mm(p.s)}` : ''}, dielectric ${mm(p.h)}, er ${p.er}, copper ${um(p.t)}. Fab to adjust width within +/-${mm(p.tw)}. IPC-2141 coupon and TDR report.`)}>Copy fab note</Btn></Acts>
+      <Acts><Btn onClick={() => navigator.clipboard?.writeText(`${p.zt} ohm +/-${p.ztol} % ${d ? 'differential' : 'single-ended'} ${NAMES[p.type]}, start width ${mm(p.w)}${d || p.type === 'cpwg' ? `, gap ${mm(p.s)}` : ''}, dielectric ${mm(p.h)}, er ${p.er}, copper ${um(p.t)}. Fab to adjust width within +/-${mm(p.tw)}. IPC-2141 coupon and TDR report.`)}>{tr("Copy fab note")}</Btn></Acts>
     </>
   );
   const run = async (label: string, ops: Parameters<AdvViewProps['place']>[1], open: Parameters<AdvViewProps['place']>[2]) => { if (busy) return; setBusy(true); try { await place(label, ops, open); } finally { setBusy(false); } };
@@ -110,11 +111,11 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
     <>
       <VerifyTable rows={zVerify(r)} full={full} how="Difference" />
       <Acts>
-        <Btn pri disabled={busy} onClick={() => run('Place TDR test', c => tdrOps(r, c.placeAt), tdrOpen(r))}>Place TDR test and run</Btn>
-        <Btn disabled={busy} onClick={() => run('Place line', c => lineAcOps(r, c.placeAt), lineAcOpen(r))}>Place line and run AC</Btn>
-        <Btn disabled={busy || selTl.length === 0} title={selTl.length ? undefined : 'Select a tline part'} onClick={() => run('Apply to tline', () => applyOps(r, selTl), { view: 'split', live: true })}>Apply to tline</Btn>
+        <Btn pri disabled={busy} onClick={() => run('Place TDR test', c => tdrOps(r, c.placeAt), tdrOpen(r))}>{tr("Place TDR test and run")}</Btn>
+        <Btn disabled={busy} onClick={() => run('Place line', c => lineAcOps(r, c.placeAt), lineAcOpen(r))}>{tr("Place line and run AC")}</Btn>
+        <Btn disabled={busy || selTl.length === 0} title={selTl.length ? undefined : uiText("Select a tline part")} onClick={() => run('Apply to tline', () => applyOps(r, selTl), { view: 'split', live: true })}>{tr("Apply to tline")}</Btn>
       </Acts>
-      <Note>Simulation column: the engine tline model for this geometry, worked out the same way ({d ? 'a pair is placed as its odd mode' : 'tline'}). The difference is the mask, roughness and εr(f), which the tline part does not model.</Note>
+      <Note>{tr("Simulation column: the engine tline model for this geometry, worked out the same way (")}{d ? uiText("a pair is placed as its odd mode") : 'tline'}{uiText("). The difference is the mask, roughness and εr(f), which the tline part does not model.")}</Note>
     </>
   );
   const rows = chk.map(toCheck);
@@ -125,21 +126,21 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
     { id: 'tol', label: 'Tolerance', status: chk[1].st },
     { id: 'verify', label: 'Verify in simulation' },
   ] as any;
-  const cRes = (span?: 2) => <Card title="Result" span={span} scroll={full}><Tiles items={tiles} /><Warn items={warns} /></Card>;
-  const cXs = <Card title="Cross section"><Pic svg={zXs(r)} /></Card>;
-  const cNote = <Card title="Fab note" scroll={full}>{spec}</Card>;
-  const cChk = (n?: number[]) => <Card title="Checks" scroll={full} right={<StateWord rows={chk} />}><Checks rows={n ? n.map(i => rows[i]) : rows} /></Card>;
-  const cW = <Card title={zn + ' vs width'} fit>{wPlot(r, full)}</Card>;
-  const cLoss = <Card title="Loss vs frequency" fit right={<span class={chk[2].st}>{(r.zf.db * p.len).toFixed(2)} dB</span>}>{lossPlot(r, full)}</Card>;
-  const cEr = <Card title="εr and tan δ vs f" fit>{erPlot(r, full)}</Card>;
+  const cRes = (span?: 2) => <Card title={tr("Result")} span={span} scroll={full}><Tiles items={tiles} /><Warn items={warns} /></Card>;
+  const cXs = <Card title={tr("Cross section")}><Pic svg={zXs(r)} /></Card>;
+  const cNote = <Card title={uiText("Fab note")} scroll={full}>{spec}</Card>;
+  const cChk = (n?: number[]) => <Card title={tr("Checks")} scroll={full} right={<StateWord rows={chk} />}><Checks rows={n ? n.map(i => rows[i]) : rows} /></Card>;
+  const cW = <Card title={zn + " " + uiText("vs width")} fit>{wPlot(r, full)}</Card>;
+  const cLoss = <Card title={tr("Loss vs frequency")} fit right={<span class={chk[2].st}>{(r.zf.db * p.len).toFixed(2)} dB</span>}>{lossPlot(r, full)}</Card>;
+  const cEr = <Card title={uiText("εr and tan δ vs f")} fit>{erPlot(r, full)}</Card>;
   const cMc = <Card title="Monte Carlo" fit right={<span class={chk[1].st}>{pct(r.yieldP, 1)} in</span>}>{histPlot(r, full)}</Card>;
-  const cVer = <Card title="Verify in simulation" scroll={full} span={full ? undefined : 2}>{verify}</Card>;
+  const cVer = <Card title={tr("Verify in simulation")} scroll={full} span={full ? undefined : 2}>{verify}</Card>;
   const panels = full ? <>{cRes()}{cXs}{cNote}{cChk()}{cW}{cLoss}{cEr}{cMc}{cVer}</> : (
     tab === 'design' ? <>{cRes(2)}{cXs}{cW}{cNote}{cChk()}</> :
-    tab === 'loss' ? <><Card title="Loss vs frequency" span={2}>{lossPlot(r, false)}</Card><Card title={'Loss at ' + eng(p.f, 'Hz')} span={2}><LossTable r={r} /></Card></> :
-    tab === 'material' ? <><Card title="εr and tan δ vs f" span={2}>{erPlot(r, false)}</Card><Card title="Dispersion" span={2}><Note>Laminate εr is specified at one frequency, often 1 GHz or 10 GHz. εr falls with frequency and tan δ changes with it. The Djordjevic-Sarkar model gives a causal εr(f) and tan δ(f) from the entered pair. Microstrip εeff rises with frequency as the field moves into the substrate (Kirschning-Jansen dispersion). Delay and loss use the values at the signal frequency.</Note></Card></> :
-    tab === 'tol' ? <><Card title="Monte Carlo">{histPlot(r, false)}</Card><Card title="Sensitivity"><SensTable r={r} /></Card><Card title="Checks" span={2}><Checks rows={[rows[0], rows[1]]} /></Card></> :
-    <Card title="Calculator vs simulation" span={2}>{verify}</Card>
+    tab === 'loss' ? <><Card title={tr("Loss vs frequency")} span={2}>{lossPlot(r, false)}</Card><Card title={uiText("Loss at") + " " + eng(p.f, 'Hz')} span={2}><LossTable r={r} /></Card></> :
+    tab === 'material' ? <><Card title={uiText("εr and tan δ vs f")} span={2}>{erPlot(r, false)}</Card><Card title={tr("Dispersion")} span={2}><Note>{uiText("Laminate εr is specified at one frequency, often 1 GHz or 10 GHz. εr falls with frequency and tan δ changes with it. The Djordjevic-Sarkar model gives a causal εr(f) and tan δ(f) from the entered pair. Microstrip εeff rises with frequency as the field moves into the substrate (Kirschning-Jansen dispersion). Delay and loss use the values at the signal frequency.")}</Note></Card></> :
+    tab === 'tol' ? <><Card title="Monte Carlo">{histPlot(r, false)}</Card><Card title={tr("Sensitivity")}><SensTable r={r} /></Card><Card title={tr("Checks")} span={2}><Checks rows={[rows[0], rows[1]]} /></Card></> :
+    <Card title={tr("Calculator vs simulation")} span={2}>{verify}</Card>
   );
   const typeSet = (v: string) => set({ type: v, ...ZTYPE[v] });
   return (

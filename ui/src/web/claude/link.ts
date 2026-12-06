@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Connect Claude (web app only): this tab's end of the pairing. It opens a WebSocket to the Worker's Durable Object
 // (web/claude.js), shows the pairing code, asks its user to Allow Claude, and then runs each tool call Claude makes
 // with the same dispatcher the desktop app's agent API uses (agent/bridge.ts callAsAgent), as the author "Claude", so
@@ -59,7 +60,7 @@ export function startPairing() {
     if (m.t === 'code') set({ phase: 'waiting', code: String(m.code), ttl: Number(m.ttl) || 600, since: Date.now() });
     else if (m.t === 'claim') { claimId = String(m.id); set({ phase: 'asking', from: String(m.from || 'Claude'), mismatch: m.mismatch === true }); openDialog('claude'); }
     else if (m.t === 'claim-over') { claimId = ''; if (['asking', 'allowed'].includes(link.peek().phase)) set({ phase: 'waiting', from: '' }); }
-    else if (m.t === 'paired') { set({ phase: 'live', since: Date.now(), calls: 0, last: '' }); showToast('Claude is connected to this circuit. You can disconnect at any time in Help > Connect Claude.', 6000); }
+    else if (m.t === 'paired') { set({ phase: 'live', since: Date.now(), calls: 0, last: '' }); showToast(uiText("Claude is connected to this circuit. You can disconnect at any time in Help > Connect Claude."), 6000); }
     else if (m.t === 'ended') { gen++; set({ phase: 'ended', reason: String(m.reason || 'The connection ended.') }); }
     else if (m.t === 'call' && link.peek().phase === 'live') {
       const id = m.id, tool = String(m.tool), my = gen;

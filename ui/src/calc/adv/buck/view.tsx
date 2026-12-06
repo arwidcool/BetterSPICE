@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The buck / boost Advanced view (0.8.1): the approved mockup the design mockup built from the kit.
 // Window: the section tabs (Design, Inductor, Capacitors, Losses and heat, Power stage response, Frequency, Verify in
 // simulation), each with the inputs it needs. Full screen: every input group on the left and the 3 × 3 grid of the
@@ -53,37 +54,37 @@ export default function View(P: AdvViewProps) {
 
   /* ---------- inputs */
   const indSt = chk.st;
-  const grpOp = <Group key="op" title="Operating range">
-    <Sub>Input voltage</Sub><F3>{F('p', 'vinMin', 'Min', 'V')}{F('p', 'vinNom', 'Nominal', 'V')}{F('p', 'vinMax', 'Max', 'V')}</F3>
-    <Sub>Output</Sub><F3>{F('p', 'vout', 'Voltage', 'V')}{F('p', 'ioutMax', 'Load max', 'A')}{F('p', 'ioutMin', 'Load min', 'A')}</F3>
+  const grpOp = <Group key="op" title={tr("Operating range")}>
+    <Sub>{tr("Input voltage")}</Sub><F3>{F('p', 'vinMin', 'Min', 'V')}{F('p', 'vinNom', 'Nominal', 'V')}{F('p', 'vinMax', 'Max', 'V')}</F3>
+    <Sub>{tr("Output")}</Sub><F3>{F('p', 'vout', 'Voltage', 'V')}{F('p', 'ioutMax', 'Load max', 'A')}{F('p', 'ioutMin', 'Load min', 'A')}</F3>
     <F3>{F('p', 'fs', 'Switching', 'kHz', 1e3)}{F('p', 'ripple', 'Ripple target', '%')}{F('p', 'ta', 'Ambient', '°C')}</F3>
   </Group>;
   const ctlBad = r.tonMin < p.tonMin || r.toffMin < p.toffMin;
-  const grpCtl = <Group key="ctl" title="Controller limits" badge={ctlBad ? '1 problem' : 'OK'} badgeState={ctlBad ? 'bad' : 'ok'}>
-    {reg ? <RegChip q={reg} onChange={() => openPick('reg')} onClear={() => set({ reg: null })} /> : <div class="adv-buck-mb"><Btn small onClick={() => openPick('reg')}>Regulator from library</Btn></div>}
+  const grpCtl = <Group key="ctl" title={tr("Controller limits")} badge={ctlBad ? '1 problem' : 'OK'} badgeState={ctlBad ? 'bad' : 'ok'}>
+    {reg ? <RegChip q={reg} onChange={() => openPick('reg')} onClear={() => set({ reg: null })} /> : <div class="adv-buck-mb"><Btn small onClick={() => openPick('reg')}>{tr("Regulator from library")}</Btn></div>}
     <F2>{F('p', 'ilim', 'Current limit (peak)', 'A')}{F('p', 'tdly', 'Limit delay', 'ns', 1e-9)}{F('p', 'tonMin', 'Min on-time', 'ns', 1e-9)}{F('p', 'toffMin', 'Min off-time', 'ns', 1e-9)}{F('p', 'tss', 'Soft-start', 'ms', 1e-3)}{d.ctl === 'pcm' ? F('p', 'se', 'Slope comp.', 'A/µs', 1e6) : null}</F2>
   </Group>;
-  const grpInd = <Group key="ind" title="Inductor" badge={{ ok: 'Passes', warn: 'Marginal', bad: 'Fails' }[indSt]} badgeState={indSt}>
+  const grpInd = <Group key="ind" title={tr("Inductor")} badge={{ ok: 'Passes', warn: 'Marginal', bad: 'Fails' }[indSt]} badgeState={indSt}>
     <div class="adv-buck-mb"><Pills small value={d.ind.src} options={[['spec', 'Spec only'], ['part', 'Check a part'], ['lib', 'From library']]} onChange={setSrc} /></div>
     {d.ind.src === 'lib' && d.ind.mpn ? <IndChip ind={d.ind} onChange={() => openPick('ind')} onClear={() => setSrc('part')} /> : null}
     <F2>{F('ind', 'l', 'Inductance', 'µH', 1e-6)}{F('ind', 'tol', 'Tolerance', '±%')}{F('ind', 'isat', 'Isat (datasheet)', 'A')}{F('ind', 'irms', 'Irms (ΔT 40 °C)', 'A')}{F('ind', 'dcr', 'DCR (max)', 'mΩ', 1e-3)}{F('ind', 'coreK', 'Core loss scale', '×')}</F2>
     {d.ind.src === 'lib' ? null : <>
-      <Sub>Isat drop</Sub>{pills('ind', 'satDef', [[10, '10 %'], [20, '20 %'], [30, '30 %']])}
-      <Sub>Isat temperature</Sub>{pills('ind', 'satT', [[25, '25 °C'], [100, '100 °C']])}
-      <Sub>Core material</Sub>{pills('ind', 'mat', [['ferrite', 'Ferrite'], ['powder', 'Powder'], ['comp', 'Composite']])}
+      <Sub>{tr("Isat drop")}</Sub>{pills('ind', 'satDef', [[10, '10 %'], [20, '20 %'], [30, '30 %']])}
+      <Sub>{tr("Isat temperature")}</Sub>{pills('ind', 'satT', [[25, '25 °C'], [100, '100 °C']])}
+      <Sub>{tr("Core material")}</Sub>{pills('ind', 'mat', [['ferrite', 'Ferrite'], ['powder', 'Powder'], ['comp', 'Composite']])}
     </>}
-    <Note>Target {eng(r.lReq, 'H')} for {p.ripple} % ripple at the worst corner.</Note>
+    <Note>{tr("Target")} {eng(r.lReq, 'H')} {tr("for")} {p.ripple}{" " + uiText("% ripple at the worst corner.")}</Note>
   </Group>;
-  const grpCo = <Group key="co" title="Output capacitors">
+  const grpCo = <Group key="co" title={tr("Output capacitors")}>
     <F3>{F('cout', 'c', 'C each', 'µF', 1e-6)}{F('cout', 'n', 'Count', '×')}{F('cout', 'vr', 'Rated', 'V')}{F('cout', 'esr', 'ESR each', 'mΩ', 1e-3)}{F('cout', 'esl', 'ESL each', 'nH', 1e-9)}{F('cout', 'dvMax', 'Ripple max', 'mV', 1e-3)}</F3>
-    <Sub>Type and size</Sub>{pills('cout', 'pkg', [['0805', '0805'], ['1206', '1206'], ['1210', '1210'], ['Polymer', 'Polymer']])}
+    <Sub>{tr("Type and size")}</Sub>{pills('cout', 'pkg', [['0805', '0805'], ['1206', '1206'], ['1210', '1210'], ['Polymer', 'Polymer']])}
     <F2>{F('cout', 'step', 'Load step', 'A')}{F('cout', 'fcFrac', 'Crossover fs /', '')}</F2>
   </Group>;
-  const grpCi = <Group key="ci" title="Input capacitors">
+  const grpCi = <Group key="ci" title={tr("Input capacitors")}>
     <F2>{F('cin', 'c', 'C each', 'µF', 1e-6)}{F('cin', 'n', 'Count', '×')}{F('cin', 'vr', 'Rated', 'V')}{F('cin', 'esr', 'ESR each', 'mΩ', 1e-3)}</F2>
-    <Sub>Type and size</Sub>{pills('cin', 'pkg', [['0805', '0805'], ['1206', '1206'], ['1210', '1210'], ['Polymer', 'Polymer']])}
+    <Sub>{tr("Type and size")}</Sub>{pills('cin', 'pkg', [['0805', '0805'], ['1206', '1206'], ['1210', '1210'], ['Polymer', 'Polymer']])}
   </Group>;
-  const grpSw = <Group key="sw" title={sync ? 'Switches (two FETs)' : 'Switch and diode'}>
+  const grpSw = <Group key="sw" title={sync ? uiText("Switches (two FETs)") : uiText("Switch and diode")}>
     <F2>{F('sw', 'rhs', B ? 'Rds(on) sync FET' : 'Rds(on) high side', 'mΩ', 1e-3)}{F('sw', 'rls', B ? 'Rds(on) main FET' : 'Rds(on) low side', 'mΩ', 1e-3)}{F('sw', 'qg', 'Qg', 'nC', 1e-9)}{F('sw', 'qgd', 'Qgd', 'nC', 1e-9)}{F('sw', 'coss', 'Coss', 'pF', 1e-12)}{F('sw', 'rg', 'Gate R (total)', 'Ω')}{F('sw', 'vdrv', 'Gate drive', 'V')}{F('sw', 'vpl', 'Miller plateau', 'V')}
       {sync ? <>{F('sw', 'tdead', 'Dead time', 'ns', 1e-9)}{F('sw', 'qrr', 'Qrr body diode', 'nC', 1e-9)}</> : F('sw', 'vf', 'Diode Vf', 'V')}{F('sw', 'rthHS', 'θJA', '°C/W')}</F2>
   </Group>;
@@ -94,7 +95,7 @@ export default function View(P: AdvViewProps) {
 
   /* ---------- panels */
   const regRows = reg ? M.regCheck(d, r, reg, a.rp?.vinM ?? 1.1) : null;
-  const regBlock = regRows && reg ? <><Sub>{reg.mpn} checks</Sub><Checks rows={regRows} /></> : null;
+  const regBlock = regRows && reg ? <><Sub>{reg.mpn} {tr("checks")}</Sub><Checks rows={regRows} /></> : null;
   const warnBlock = W.length ? <Warn items={W} /> : null;
   const tiles = <Tiles items={[
     { k: 'Duty range', v: `${(Math.min(...r.C.map(c => c.D)) * 100).toFixed(0)} to ${(Math.max(...r.C.map(c => c.D)) * 100).toFixed(0)} %`, s: 'over the Vin range' },
@@ -110,7 +111,7 @@ export default function View(P: AdvViewProps) {
   const waves = <WavePlot d={d} r={r} fill={full} h={full ? 200 : 230} />;
   const spec = <PartsCard d={d} r={r} full={full} onLib={() => openPick('ind')} onPlace={() => doPlace(a.corner ?? 2)} />;
   const indRows = <Checks rows={chk.rows} />;
-  const indRight = <><Btn small onClick={() => openPick('ind')}>From library</Btn><StateWord rows={chk.rows} /></>;
+  const indRight = <><Btn small onClick={() => openPick('ind')}>{tr("From library")}</Btn><StateWord rows={chk.rows} /></>;
   const roll = <RollPlot d={d} r={r} fill={full} />;
   const loss = <Losses d={d} r={r} />;
   const eff = <EffPlot d={d} r={r} fill={full} h={full ? 190 : 330} />;
@@ -142,43 +143,43 @@ export default function View(P: AdvViewProps) {
   let panels: any;
   if (full) {
     panels = <>
-      <Card title="Result" fit>{tiles}<div class="adv-scroll adv-buck-mt">{regBlock}{corners}{warnBlock}</div></Card>
-      <Card title="I(L), three input corners" fit>{waves}</Card>
-      <Card title="Parts" scroll>{spec}</Card>
-      <Card title="Inductor check" right={indRight} scroll>{indRows}</Card>
+      <Card title={tr("Result")} fit>{tiles}<div class="adv-scroll adv-buck-mt">{regBlock}{corners}{warnBlock}</div></Card>
+      <Card title={tr("I(L), three input corners")} fit>{waves}</Card>
+      <Card title={tr("Parts")} scroll>{spec}</Card>
+      <Card title={tr("Inductor check")} right={indRight} scroll>{indRows}</Card>
       <Card title="L vs I(L)" fit>{roll}</Card>
-      <Card title="Losses at nominal" right={`η ${pct(r.C[1].eta)}`} scroll>{loss}</Card>
-      <Card title="Capacitors" scroll>{capPanel}</Card>
-      <Card title="Efficiency vs load" fit>{eff}</Card>
-      <Card title={`Power stage, control to output (${ctlName})`} right={<span class="ok">fc ≤ {eng(bd.fc, 'Hz')}</span>} fit>{bodePlot}</Card>
+      <Card title={tr("Losses at nominal")} right={`η ${pct(r.C[1].eta)}`} scroll>{loss}</Card>
+      <Card title={tr("Capacitors")} scroll>{capPanel}</Card>
+      <Card title={tr("Efficiency vs load")} fit>{eff}</Card>
+      <Card title={`Power stage, control to output (${ctlName})`} right={<span class="ok">{uiText("fc ≤") + " "}{eng(bd.fc, 'Hz')}</span>} fit>{bodePlot}</Card>
     </>;
   } else if (tab === 'design') {
     panels = <>
-      <Card title="Result" span={2}>{tiles}{warnBlock}{regBlock}</Card>
-      <Card title="I(L), three input corners">{waves}</Card>
-      <Card title="Parts">{spec}</Card>
-      <Card title="Corners" span={2}>{corners}</Card>
+      <Card title={tr("Result")} span={2}>{tiles}{warnBlock}{regBlock}</Card>
+      <Card title={tr("I(L), three input corners")}>{waves}</Card>
+      <Card title={tr("Parts")}>{spec}</Card>
+      <Card title={tr("Corners")} span={2}>{corners}</Card>
     </>;
   } else if (tab === 'inductor') {
     panels = <>
-      <Card title="Inductor check" right={<StateWord rows={chk.rows} />}>{indRows}</Card>
+      <Card title={tr("Inductor check")} right={<StateWord rows={chk.rows} />}>{indRows}</Card>
       <Card title="L vs I(L)">{roll}</Card>
-      <Card title="Corners">{corners}</Card>
-      <Card title="Top library parts">{libs ? <TopLib d={d} r={r} libs={libs} pick={a.pick} onOpen={() => openPick('ind')} /> : <Note>Loading the library.</Note>}</Card>
+      <Card title={tr("Corners")}>{corners}</Card>
+      <Card title={tr("Top library parts")}>{libs ? <TopLib d={d} r={r} libs={libs} pick={a.pick} onOpen={() => openPick('ind')} /> : <Note>{tr("Loading the library.")}</Note>}</Card>
     </>;
   } else if (tab === 'caps') {
-    panels = <Card title="Output and input capacitors" span={2}>{capPanel}</Card>;
+    panels = <Card title={tr("Output and input capacitors")} span={2}>{capPanel}</Card>;
   } else if (tab === 'losses') {
-    panels = <><Card title="Losses at nominal" right={`η ${pct(r.C[1].eta)}`}>{loss}</Card><Card title="Efficiency vs load">{eff}</Card></>;
+    panels = <><Card title={tr("Losses at nominal")} right={`η ${pct(r.C[1].eta)}`}>{loss}</Card><Card title={tr("Efficiency vs load")}>{eff}</Card></>;
   } else if (tab === 'loop') {
     panels = <>
-      <Card title={`Power stage, control to output (${ctlName})`} span={2} right={<span class="ok">fc ≤ {eng(bd.fc, 'Hz')}</span>}>{bodePlot}</Card>
-      <Card title="Poles and zeros" span={2}><PolesTable r={r} bd={bd} /></Card>
+      <Card title={`Power stage, control to output (${ctlName})`} span={2} right={<span class="ok">{uiText("fc ≤") + " "}{eng(bd.fc, 'Hz')}</span>}>{bodePlot}</Card>
+      <Card title={tr("Poles and zeros")} span={2}><PolesTable r={r} bd={bd} /></Card>
     </>;
   } else if (tab === 'sweep') {
-    panels = <Card title="Efficiency and inductor size vs frequency" span={2}><SweepPlot d={d} r={r} /></Card>;
+    panels = <Card title={tr("Efficiency and inductor size vs frequency")} span={2}><SweepPlot d={d} r={r} /></Card>;
   } else {
-    panels = <Card title="Calculator vs simulation" span={2}><Verify d={d} r={r} corner={(a.corner ?? 2) as 0 | 1 | 2} setCorner={c => set({ corner: c })} onPlace={() => doPlace((a.corner ?? 2) as 0 | 1 | 2)} onCorners={doCorners} onApply={doApply} canApply={P.ctx.selection.some(q => q.type === 'ind' || q.type === 'cap')} /></Card>;
+    panels = <Card title={tr("Calculator vs simulation")} span={2}><Verify d={d} r={r} corner={(a.corner ?? 2) as 0 | 1 | 2} setCorner={c => set({ corner: c })} onPlace={() => doPlace((a.corner ?? 2) as 0 | 1 | 2)} onCorners={doCorners} onApply={doApply} canApply={P.ctx.selection.some(q => q.type === 'ind' || q.type === 'cap')} /></Card>;
   }
 
   const capSt: KSt = r.ripW.tot > d.cout.dvMax ? 'bad' : 'ok';
@@ -202,13 +203,13 @@ export default function View(P: AdvViewProps) {
 function IndChip({ ind, onChange, onClear }: { ind: Ind; onChange: () => void; onClear: () => void }) {
   const sz = ind.size ? `${ind.size.map(v => (v === null || !isFinite(v) ? '?' : v)).join('×')} mm · ` : '';
   return <div class="adv-buck-chip"><div class="pn">{ind.mpn} <span class="pm">{ind.vendor} {ind.fam}</span></div>
-    <div class="pm">{sz}{ind.sim === 'pspice' ? 'Simulate runs it in PSpice' : ind.satModel ? 'model saturates in Simulate' : 'model has no saturation, placed as a fitted inductor'}</div>
-    <Acts><Btn small onClick={onChange}>Change part</Btn><Btn small onClick={onClear}>Type values</Btn></Acts></div>;
+    <div class="pm">{sz}{ind.sim === 'pspice' ? uiText("Simulate runs it in PSpice") : ind.satModel ? uiText("model saturates in Simulate") : uiText("model has no saturation, placed as a fitted inductor")}</div>
+    <Acts><Btn small onClick={onChange}>{uiText("Change part")}</Btn><Btn small onClick={onClear}>{uiText("Type values")}</Btn></Acts></div>;
 }
 function RegChip({ q, onChange, onClear }: { q: M.Reg; onChange: () => void; onClear: () => void }) {
-  return <div class="adv-buck-chip"><div class="pn">{q.mpn} <span class="pm">{q.vendor} {q.kind === 'ctrl' ? 'controller' : 'converter'}</span></div>
-    <div class="pm">{M.ctlTxt(q.ctl)}, {q.sync ? 'synchronous' : 'diode rectifier'}, {M.fsTxt(q)}, {q.pkg}</div>
-    <Acts><Btn small onClick={onChange}>Change part</Btn><Btn small onClick={onClear}>Type values</Btn></Acts></div>;
+  return <div class="adv-buck-chip"><div class="pn">{q.mpn} <span class="pm">{q.vendor} {q.kind === 'ctrl' ? uiText("controller") : uiText("converter")}</span></div>
+    <div class="pm">{M.ctlTxt(q.ctl)}, {q.sync ? uiText("synchronous") : uiText("diode rectifier")}, {M.fsTxt(q)}, {q.pkg}</div>
+    <Acts><Btn small onClick={onChange}>{uiText("Change part")}</Btn><Btn small onClick={onClear}>{uiText("Type values")}</Btn></Acts></div>;
 }
 
 /* ---------------------------------------------------------------- panels */
@@ -217,7 +218,7 @@ function CornerTable({ d, r }: { d: Design; r: Result }) {
   const worst: Record<string, number> = { 'Peak I(L)': r.Cmin.indexOf(r.wPk), 'Ripple I(L)': r.Cmin.indexOf(r.wRip), 'On-time': r.C.findIndex(c => c.ton === r.tonMin) };
   return <>
     <Table head={[`At full load, L −${d.ind.tol} %`, ...r.vins.map((v, i) => `${CORNER[i]} ${eng(v, 'V')}`)]} left={[0]} rows={rows.map(([n, f]) => [n, ...r.Cmin.map((c, i) => <span class={worst[n] === i ? 'adv-buck-w' : ''}>{f(c)}</span>)])} />
-    <Note>Orange marks the corner that sets each value. Peak current sets Isat. Ripple sets L and the output capacitor. On-time is checked against the controller.</Note>
+    <Note>{tr("Orange marks the corner that sets each value. Peak current sets Isat. Ripple sets L and the output capacitor. On-time is checked against the controller.")}</Note>
   </>;
 }
 function WavePlot({ d, r, fill, h }: { d: Design; r: Result; fill?: boolean; h?: number }) {
@@ -236,7 +237,7 @@ function PartsCard({ d, r, full, onLib, onPlace }: { d: Design; r: Result; full:
   // the figure to order is in orange: the second element of each value
   return <>
     <Spec rows={rows.map(x => ({ k: x.k, sub: x.sub, v: <>{x.v.map((s, i) => (i % 2 === 1 ? <b key={i}>{s}</b> : <span key={i}>{s}</span>))}</> }))} />
-    <Acts><Btn onClick={copy}>Copy</Btn><Btn onClick={onLib}>Inductor from library</Btn>{full ? <Btn onClick={onPlace}>Place circuit</Btn> : null}</Acts>
+    <Acts><Btn onClick={copy}>{tr("Copy")}</Btn><Btn onClick={onLib}>{tr("Inductor from library")}</Btn>{full ? <Btn onClick={onPlace}>{tr("Place circuit")}</Btn> : null}</Acts>
   </>;
 }
 function RollPlot({ d, r, fill }: { d: Design; r: Result; fill?: boolean }) {
@@ -254,8 +255,8 @@ function Losses({ d, r }: { d: Design; r: Result }) {
   const ent = Object.entries(c.loss).filter(([, v]) => v > 1e-5).sort((x, y) => y[1] - x[1]);
   return <>
     <StackBar list parts={ent.map(([k, v]) => ({ v, c: LOSS_C[keys.indexOf(k)], t: k, s: eng(v, 'W') }))} />
-    <div class="adv-buck-total"><span>Total at Vin {eng(c.vin, 'V')}, {eng(c.iout, 'A')}</span><span class="m">η {pct(c.eta)}</span><b>{eng(c.ptot, 'W')}</b></div>
-    <Note>Junction rise: {r.B ? 'main' : 'high-side'} FET {(c.Phs * d.sw.rthHS).toFixed(0)} °C, {r.B ? 'sync' : 'low-side'} FET {(c.Pls * d.sw.rthLS).toFixed(0)} °C over {d.p.ta} °C ambient.</Note>
+    <div class="adv-buck-total"><span>{tr("Total at Vin")} {eng(c.vin, 'V')}, {eng(c.iout, 'A')}</span><span class="m">η {pct(c.eta)}</span><b>{eng(c.ptot, 'W')}</b></div>
+    <Note>{tr("Junction rise:")} {r.B ? uiText("main") : uiText("high-side")} FET {(c.Phs * d.sw.rthHS).toFixed(0)} °C, {r.B ? uiText("sync") : uiText("low-side")} FET {(c.Pls * d.sw.rthLS).toFixed(0)}{" " + uiText("°C over") + " "}{d.p.ta}{" " + uiText("°C ambient.")}</Note>
   </>;
 }
 function EffPlot({ d, r, fill, h }: { d: Design; r: Result; fill?: boolean; h?: number }) {
@@ -305,7 +306,7 @@ function SweepPlot({ d, r }: { d: Design; r: Result }) {
       xl: 'switching frequency', yl: 'efficiency (%)', fx: v => eng(v, 'Hz', 2), fy: v => v.toFixed(0), yr: [50, 100],
       vl: [{ x: d.p.fs, c: '#22C55E', t: `now ${eng(d.p.fs, 'Hz')}: L ${eng(r.lReq, 'H')}` }],
       pts: [lq[0], lq[30]].map((q, i) => ({ x: q[0], y: i ? 50 : 100, c: '#3B82F6', t: `L ${eng(q[1] * 1e-6, 'H')}`, left: true, below: !i })) }} />
-    <Note>The blue curve is the L for the same ripple target, on a log scale from {eng(lo * 1e-6, 'H')} (bottom) to {eng(hi * 1e-6, 'H')} (top).</Note>
+    <Note>{tr("The blue curve is the L for the same ripple target, on a log scale from")} {eng(lo * 1e-6, 'H')}{" " + uiText("(bottom) to") + " "}{eng(hi * 1e-6, 'H')}{" " + uiText("(top).")}</Note>
   </>;
 }
 function TopLib({ d, r, libs, pick, onOpen }: { d: Design; r: Result; libs: Libs; pick: any; onOpen: () => void }) {
@@ -314,8 +315,8 @@ function TopLib({ d, r, libs, pick, onOpen }: { d: Design; r: Result; libs: Libs
   return <>
     <Table head={['Part', 'I 30 % hot', 'L at limit', 'Loss', '']} left={[0]} hl={rows.findIndex(x => x.q.id === d.ind.part)}
       rows={rows.map(x => [<span class="adv-buck-pn">{x.q.mpn}<span class="sub">{x.q.vendor} {x.q.fam}, {x.q.sz.map(v => (isFinite(v) ? v : '?')).join('×')} mm</span></span>, eng(x.i30hot, 'A'), pct(x.Llim, 0), eng(x.r!.Pind, 'W'), <Icon st={x.fail ? 'bad' : x.warn ? 'warn' : 'ok'} />])} />
-    <Acts><Btn pri onClick={onOpen}>Open the library picker</Btn></Acts>
-    <Note>Each row is the whole design run with that part: its own L(I) curve, tolerance, DCR and rating. Ranked for {M.PRIO[pk.prio ?? 'bal'].t.toLowerCase()}.</Note>
+    <Acts><Btn pri onClick={onOpen}>{tr("Open the library picker")}</Btn></Acts>
+    <Note>{tr("Each row is the whole design run with that part: its own L(I) curve, tolerance, DCR and rating. Ranked for")} {M.PRIO[pk.prio ?? 'bal'].t.toLowerCase()}.</Note>
   </>;
 }
 function Verify({ d, r, corner, setCorner, onPlace, onCorners, onApply, canApply }: { d: Design; r: Result; corner: 0 | 1 | 2; setCorner: (c: number) => void; onPlace: () => void; onCorners: () => void; onApply: () => void; canApply: boolean }) {
@@ -328,11 +329,11 @@ function Verify({ d, r, corner, setCorner, onPlace, onCorners, onApply, canApply
   ];
   const ind = d.ind;
   return <>
-    <div class="adv-buck-row"><Sub>Corner</Sub><Pills small value={String(corner)} options={CORNER.map((n, i) => [String(i), `${n} ${eng(r.vins[i], 'V')}`] as [string, string])} onChange={v => setCorner(+v)} /></div>
+    <div class="adv-buck-row"><Sub>{tr("Corner")}</Sub><Pills small value={String(corner)} options={CORNER.map((n, i) => [String(i), `${n} ${eng(r.vins[i], 'V')}`] as [string, string])} onChange={v => setCorner(+v)} /></div>
     <Table head={['Check', 'Calculator', 'Measurement passes at']} left={[0]} rows={rows} />
-    <Acts><Btn pri onClick={onPlace}>Place circuit and run</Btn><Btn onClick={onCorners} title={`The stage at Vin ${r.vins.map(v => eng(v, 'V')).join(', ')}, one under the other, one transient, twelve measurements`}>Run three corners</Btn><Btn disabled={!canApply} onClick={onApply} title={canApply ? '' : 'Select an inductor or a capacitor in the schematic first'}>Apply to selected L and C</Btn></Acts>
-    {ind.src === 'lib' && ind.mpn ? <Note>Inductor {ind.mpn} from the model library, placed as the fitted inductor: its L, DCR and the L(I) curve as an lisat table, so the live view runs it too.</Note> : null}
-    <Note>The placed circuit has ideal switches with Ron = Rds(on){pl.sync ? '' : ' and a Schottky diode'}, the inductor with DCR {eng(pl.ind.dcr, 'Ω')} and its saturation, the output bank as one capacitor of {eng(pl.cap.c, 'F')} with ESR {eng(pl.cap.esr, 'Ω')} and its DC-bias curve, and the load {eng(pl.rload, 'Ω')}. The duty {pct(pl.d)} gives {eng(pl.vout, 'V')} with the conduction drops.{pl.ind.isat ? ` A typed Isat becomes the simulator's 50 % point: × ${(1 / Math.sqrt(ind.satDef / 100 / (1 - ind.satDef / 100))).toFixed(2)} for a ${ind.satDef} % drop.` : ''} The measurements check the calculator in the Measurements panel after the run.</Note>
-    <Note>The capacitor ESL is left out of the placed circuit: the ESL spike {eng(r.rip(r.B ? r.wPk : r.wRip).dVesl, 'V')} is in the ripple figure of the Capacitors tab.{!pl.sync ? ' The diode drop at the load current sets the output mean, so its limits are wider.' : ''}</Note>
+    <Acts><Btn pri onClick={onPlace}>{tr("Place circuit and run")}</Btn><Btn onClick={onCorners} title={uiText("The stage at Vin {1}, one under the other, one transient, twelve measurements", r.vins.map(v => eng(v, 'V')).join(', '))}>{tr("Run three corners")}</Btn><Btn disabled={!canApply} onClick={onApply} title={canApply ? '' : uiText("Select an inductor or a capacitor in the schematic first")}>{tr("Apply to selected L and C")}</Btn></Acts>
+    {ind.src === 'lib' && ind.mpn ? <Note>{tr("Inductor")} {ind.mpn} {tr("from the model library, placed as the fitted inductor: its L, DCR and the L(I) curve as an lisat table, so the live view runs it too.")}</Note> : null}
+    <Note>{tr("The placed circuit has ideal switches with Ron = Rds(on)")}{pl.sync ? '' : " " + uiText("and a Schottky diode")}{uiText(", the inductor with DCR") + " "}{eng(pl.ind.dcr, 'Ω')} {tr("and its saturation, the output bank as one capacitor of")} {eng(pl.cap.c, 'F')} {tr("with ESR")} {eng(pl.cap.esr, 'Ω')} {tr("and its DC-bias curve, and the load")} {eng(pl.rload, 'Ω')}{uiText(". The duty") + " "}{pct(pl.d)} {tr("gives")} {eng(pl.vout, 'V')} {tr("with the conduction drops.")}{pl.ind.isat ? uiText(" A typed Isat becomes the simulator's 50 % point: × {1} for a {2} % drop.", (1 / Math.sqrt(ind.satDef / 100 / (1 - ind.satDef / 100))).toFixed(2), ind.satDef) : ''} {tr("The measurements check the calculator in the Measurements panel after the run.")}</Note>
+    <Note>{tr("The capacitor ESL is left out of the placed circuit: the ESL spike")} {eng(r.rip(r.B ? r.wPk : r.wRip).dVesl, 'V')} {tr("is in the ripple figure of the Capacitors tab.")}{!pl.sync ? " " + uiText("The diode drop at the load current sets the output mean, so its limits are wider.") : ''}</Note>
   </>;
 }

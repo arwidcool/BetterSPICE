@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Editor: Canvas2D schematic renderer + interaction. Every edit goes through circuit.applyOps (same path as AI edits).
 // Redraws only when something changed; while simulating it animates at display rate.
 import { isPrimary, tagMembers } from '../engine/probepair';
@@ -2535,7 +2536,7 @@ export class Editor {
       if (have && have.value !== true) {
         C.applyOps({ op: 'set', id: 'p:' + have.label, key: 'value', value: true } as any, 'user', { summary: `${have.label}: value shown on the schematic` });
         C.select(['p:' + have.label]);
-        showToast(`${have.label} now shows its value on the schematic`, 3000);
+        showToast(uiText("{1} now shows its value on the schematic", have.label), 3000);
         return true;
       }
       return placeProbe(Math.hypot(dx, dy) < 0.6 ? { ...pr, ...m } : { ...pr, ...m, tag: [q4(dx), q4(dy - 0.35)] });
@@ -2612,7 +2613,7 @@ export class Editor {
         const d = C.doc.peek(), doms = groundDomains(d), order = ['', ...doms, freeDomain(d)];
         const next = order[(order.indexOf(gndDomain(t.params)) + 1) % order.length];
         C.tool.value = { ...t, variant: next ? 'iso' : undefined, params: { ...(t.params || {}), net: next || undefined } };
-        showToast(!next ? 'Main ground · Tab: isolated ground' : `Isolated ground ${next}${doms.includes(next) ? '' : ' (new domain)'} · Tab: next`, 2500);
+        showToast(!next ? uiText("Main ground · Tab: isolated ground") : `Isolated ground ${next}${doms.includes(next) ? '' : ' (new domain)'} · Tab: next`, 2500);
         return handled();
       }
       if ((k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') && C.selection.peek().length && t.kind === 'select') {

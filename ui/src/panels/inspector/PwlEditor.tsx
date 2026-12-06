@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // PWL source points as a table: one row per point (time, value), add / insert / delete, Tab and Enter move between
 // cells, and "Edit as text" for pasting a list ("1ms 5V" per line, or a pasted spreadsheet column pair). Every change
 // is one undo step on the part's `points`. Used by the inspector and the model dialog's All parameters tab.
@@ -43,7 +44,7 @@ function Cell({ k, c, x, unit, onCommit, onKey }: { k: number; c: 0 | 1; x: numb
   const text = plain(x, unit);
   useLayoutEffect(() => { const el = ref.current; if (el && document.activeElement !== el && el.value !== text) el.value = text; }, [text]);
   return (
-    <input ref={ref} class="input" data-cell={`${k}-${c}`} aria-label={`Point ${k + 1} ${c ? 'value' : 'time'}`} defaultValue={text} title={eng(x, unit, 6)}
+    <input ref={ref} class="input" data-cell={`${k}-${c}`} aria-label={uiText("Point {1} {2}", k + 1, c ? 'value' : 'time')} defaultValue={text} title={eng(x, unit, 6)}
       onBlur={e => onCommit(k, c, (e.currentTarget as HTMLInputElement).value)}
       onKeyDown={e => { if (e.key === 'Escape') { (e.currentTarget as HTMLInputElement).value = text; e.stopPropagation(); return; } onKey(e, k, c); }}
       onFocus={e => (e.currentTarget as HTMLInputElement).select()} />
@@ -89,39 +90,39 @@ export function PwlEditor({ part, compact = false }: { part: Part; compact?: boo
   if (text !== null) {
     return (
       <div class="insp-field wide-col pwl">
-        <label class="insp-lab" for={`pwl-ta-${part.id}`}>Points as text: time value per line</label>
+        <label class="insp-lab" for={`pwl-ta-${part.id}`}>{tr("Points as text: time value per line")}</label>
         <textarea id={`pwl-ta-${part.id}`} class="input pwl-ta" rows={Math.min(30, Math.max(12, pts.length + 4))} spellcheck={false} value={text}
           onInput={e => setText((e.currentTarget as HTMLTextAreaElement).value)} onKeyDown={e => e.stopPropagation()} />
-        <span class="insp-note">e.g. <code>0 0</code>, <code>1m 5</code>, <code>2m 5</code>, <code>3m 0</code>. Commas, tabs or spaces both work, and a two-column paste from a spreadsheet does too.</span>
+        <span class="insp-note">e.g. <code>0 0</code>, <code>1m 5</code>, <code>2m 5</code>, <code>3m 0</code>{uiText(". Commas, tabs or spaces both work, and a two-column paste from a spreadsheet does too.")}</span>
         {bad && <span class="insp-note bad">{bad}</span>}
         <div class="pwl-bar">
-          <button class="btn2 sm" onClick={() => { const { pts: p, bad: why } = parsePoints(text, unit); if (why || !p.length) { setBad(why ?? 'No "time value" lines found'); return; } save(p); setText(null); }}>Apply</button>
-          <button class="btn2 sm ghost" onClick={() => { setText(null); setBad(null); }}>Cancel</button>
+          <button class="btn2 sm" onClick={() => { const { pts: p, bad: why } = parsePoints(text, unit); if (why || !p.length) { setBad(why ?? 'No "time value" lines found'); return; } save(p); setText(null); }}>{tr("Apply")}</button>
+          <button class="btn2 sm ghost" onClick={() => { setText(null); setBad(null); }}>{tr("Cancel")}</button>
         </div>
       </div>
     );
   }
   return (
     <div class={'insp-field wide-col pwl' + (compact ? ' compact' : '')}>
-      <div class="pwl-h"><span class="insp-lab">Points ({pts.length})</span>
-        <button class="linkbtn" title="Edit or paste the whole list as text" onClick={() => setText(pts.map(q => `${plain(q[0], 's')}  ${plain(q[1], unit)}`).join('\n'))}>Edit as text</button></div>
-      <div class="pwl-t" role="table" aria-label={`${part.id} PWL points`}>
-        <div class="pwl-r hd" role="row"><span>#</span><span>Time</span><span>Value</span><span /></div>
+      <div class="pwl-h"><span class="insp-lab">{tr("Points (")}{pts.length})</span>
+        <button class="linkbtn" title={tr("Edit or paste the whole list as text")} onClick={() => setText(pts.map(q => `${plain(q[0], 's')}  ${plain(q[1], unit)}`).join('\n'))}>{tr("Edit as text")}</button></div>
+      <div class="pwl-t" role="table" aria-label={uiText("{1} PWL points", part.id)}>
+        <div class="pwl-r hd" role="row"><span>#</span><span>{tr("Time")}</span><span>{tr("Value")}</span><span /></div>
         {pts.map((q, k) => (
           <div class="pwl-r" role="row" key={k + ':' + q[0]}>
             <span class="pwl-n">{k + 1}</span>
             <Cell k={k} c={0} x={q[0]} unit="s" onCommit={setCell} onKey={key} />
             <Cell k={k} c={1} x={q[1]} unit={unit} onCommit={setCell} onKey={key} />
             <span class="pwl-act">
-              <button class="mini" title="Insert a point after this one" aria-label={`Insert a point after point ${k + 1}`} onClick={() => insertAfter(k)}>+</button>
-              <button class="mini" title="Delete this point" aria-label={`Delete point ${k + 1}`} disabled={pts.length < 2} onClick={() => del(k)}>×</button>
+              <button class="mini" title={tr("Insert a point after this one")} aria-label={uiText("Insert a point after point {1}", k + 1)} onClick={() => insertAfter(k)}>+</button>
+              <button class="mini" title={tr("Delete this point")} aria-label={uiText("Delete point {1}", k + 1)} disabled={pts.length < 2} onClick={() => del(k)}>×</button>
             </span>
           </div>
         ))}
       </div>
       {bad && <span class="insp-note bad">{bad}</span>}
-      <div class="pwl-bar"><button class="btn2 sm" onClick={() => insertAfter(pts.length - 1)}>+ Add point</button>
-        <span class="insp-note">Tab or Enter moves between cells, and Enter on the last value adds a point. Times sort themselves.</span></div>
+      <div class="pwl-bar"><button class="btn2 sm" onClick={() => insertAfter(pts.length - 1)}>{uiText("+ Add point")}</button>
+        <span class="insp-note">{tr("Tab or Enter moves between cells, and Enter on the last value adds a point. Times sort themselves.")}</span></div>
     </div>
   );
 }

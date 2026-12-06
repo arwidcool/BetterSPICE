@@ -126,7 +126,8 @@ pub async fn save_file<R: tauri::Runtime>(
                 let Some(p) = t else { return Ok(None) };
                 return finish_save(&app, p, &text);
             }
-            let mut d = start_in(app.dialog().file().set_title("Save circuit"), directory);
+            let title = crate::desktop::local_label(&app, "Save circuit", "Lưu mạch");
+            let mut d = start_in(app.dialog().file().set_title(title), directory);
             if let Some(n) = suggested_name {
                 d = d.set_file_name(n);
             }

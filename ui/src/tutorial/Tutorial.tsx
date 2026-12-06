@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The tour on screen: the dimmed window with the target cut out, the step card, the first-open welcome and the chapter
 // list. Everything reads the step data (steps-*.ts) and the real elements' positions at every frame.
 import { focusBack } from '@/shell/focusBack';
@@ -242,30 +243,30 @@ function Tour() {
         {pl && pl.side && pl.clean && <Notch pl={pl} />}
         {asking ? (
           <>
-            <div class="tut-h"><span class="eyebrow">{eyebrow}</span></div>
-            <h2 class="tut-t" id="tut-title">Leave the tour?</h2>
-            <p class="tut-ask" id="tut-body">{p.kind === 'full' ? 'Your place is saved: Help > Full tour carries on from here. ' : ''}Your own circuits and settings are put back exactly as they were, and the practice circuit closes.</p>
-            <div class="tut-f"><div class="tut-row"><button class="btn2 sm" onClick={() => exit()}>Leave the tour</button><span class="grow" /><button class="btn2 pri sm" data-keep onClick={() => { askLeave.value = false; }}>Keep going</button></div></div>
+            <div class="tut-h"><span class="eyebrow">{tr(eyebrow)}</span></div>
+            <h2 class="tut-t" id="tut-title">{tr("Leave the tour?")}</h2>
+            <p class="tut-ask" id="tut-body">{p.kind === 'full' ? uiText("Your place is saved: Help > Full tour carries on from here.") + " " : ''}{tr("Your own circuits and settings are put back exactly as they were, and the practice circuit closes.")}</p>
+            <div class="tut-f"><div class="tut-row"><button class="btn2 sm" onClick={() => exit()}>{tr("Leave the tour")}</button><span class="grow" /><button class="btn2 pri sm" data-keep onClick={() => { askLeave.value = false; }}>{tr("Keep going")}</button></div></div>
           </>
         ) : (
           <>
-            <div class="tut-h"><span class="eyebrow">{eyebrow}</span>{s.tryIt && <span class={'tut-pill' + (done ? ' ok' : '')}>{done ? 'Done' : 'Try it'}</span>}</div>
-            <h2 class="tut-t" id="tut-title">{s.title}</h2>
-            <p class="tut-b" id="tut-body" dangerouslySetInnerHTML={{ __html: fill(s.body) }} />
-            {s.points && <ul class="tut-pts">{s.points.map((t, i) => <li key={i}><span class="n">{i + 1}</span><span dangerouslySetInnerHTML={{ __html: fill(t) }} /></li>)}</ul>}
+            <div class="tut-h"><span class="eyebrow">{tr(eyebrow)}</span>{s.tryIt && <span class={'tut-pill' + (done ? ' ok' : '')}>{done ? uiText("Done") : uiText("Try it")}</span>}</div>
+            <h2 class="tut-t" id="tut-title">{tr(s.title)}</h2>
+            <p class="tut-b" id="tut-body" dangerouslySetInnerHTML={{ __html: fill(tr(s.body)) }} />
+            {s.points && <ul class="tut-pts">{s.points.map((t, i) => <li key={i}><span class="n">{i + 1}</span><span dangerouslySetInnerHTML={{ __html: fill(tr(t)) }} /></li>)}</ul>}
             <div aria-live="polite">
               {s.tryIt && (done
-                ? <div class="tut-st done"><span style={{ color: 'var(--ok)' }}>{IC.check}</span><div><b class="h">Done</b><span class="s" dangerouslySetInnerHTML={{ __html: fill(s.tryIt.done) }} /></div></div>
-                : <div class={'tut-st' + (hint ? ' hint' : '')}><i class="tut-dot" /><div><b class="h">{hint ? 'Not quite' : 'Waiting for you'}</b><span class="s" dangerouslySetInnerHTML={{ __html: fill(hint ?? s.tryIt.wait) }} />
-                  <div class="acts">{s.tryIt.doIt && <button class="btn2 sm" onClick={() => { try { s.tryIt!.doIt!(ctx); } catch (e) { console.error('tutorial: do it failed', e); } }}>Do it for me</button>}<button class="tut-quiet" onClick={() => void next()}>Skip step</button></div></div></div>)}
+                ? <div class="tut-st done"><span style={{ color: 'var(--ok)' }}>{IC.check}</span><div><b class="h">{tr("Done")}</b><span class="s" dangerouslySetInnerHTML={{ __html: fill(tr(s.tryIt.done)) }} /></div></div>
+                : <div class={'tut-st' + (hint ? ' hint' : '')}><i class="tut-dot" /><div><b class="h">{hint ? uiText("Not quite") : uiText("Waiting for you")}</b><span class="s" dangerouslySetInnerHTML={{ __html: fill(tr(hint ?? s.tryIt.wait)) }} />
+                  <div class="acts">{s.tryIt.doIt && <button class="btn2 sm" onClick={() => { try { s.tryIt!.doIt!(ctx); } catch (e) { console.error('tutorial: do it failed', e); } }}>{tr("Do it for me")}</button>}<button class="tut-quiet" onClick={() => void next()}>{tr("Skip step")}</button></div></div></div>)}
             </div>
             <div class="tut-f">
-              <div class="tut-prog" role="progressbar" aria-label="Tour progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: pct + '%' }} /></div>
+              <div class="tut-prog" role="progressbar" aria-label={tr("Tour progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: pct + '%' }} /></div>
               <div class="tut-row"><span class="tut-count">{count}</span></div>
               <div class="tut-row">
-                <button class="tut-quiet" onClick={() => { askLeave.value = true; }}>Skip tutorial</button><span class="grow" />
-                {p.i > 0 && <button class="btn2 sm" onClick={() => void back()}>Back</button>}
-                {!waiting && <button class="btn2 pri sm" data-next onClick={() => void next()}>{s.next ?? (last(p) && p.kind === 'full' ? 'Finish chapter' : 'Next')}</button>}
+                <button class="tut-quiet" onClick={() => { askLeave.value = true; }}>{tr("Skip tutorial")}</button><span class="grow" />
+                {p.i > 0 && <button class="btn2 sm" onClick={() => void back()}>{tr("Back")}</button>}
+                {!waiting && <button class="btn2 pri sm" data-next onClick={() => void next()}>{s.next ?? (last(p) && p.kind === 'full' ? uiText("Finish chapter") : uiText("Next"))}</button>}
               </div>
             </div>
           </>
@@ -346,21 +347,21 @@ function Welcome() {
     <div class="tut-root">
       <div class="tut-dim plain" />
       <div ref={ref} class="tut-card tut-wel tut-ctr" role="dialog" aria-modal="true" aria-labelledby="tut-wt" tabIndex={-1}>
-        <div class="tut-h"><Wordmark height={26} /><span class="eyebrow">Welcome</span></div>
-        <h1 id="tut-wt">Learn it by using it</h1>
-        <p class="lead">Two ways in. Both run on a practice circuit in its own tab, so nothing of yours is touched. You can leave at any step.</p>
+        <div class="tut-h"><Wordmark height={26} /><span class="eyebrow">{tr("Welcome")}</span></div>
+        <h1 id="tut-wt">{tr("Learn it by using it")}</h1>
+        <p class="lead">{tr("Two ways in. Both run on a practice circuit in its own tab, so nothing of yours is touched. You can leave at any step.")}</p>
         <div class="tut-opts">
-          <div class="tut-opt rec"><div class="top">{IC.bolt}<h3>Quick intro</h3></div>
-            <div class="meta"><span class="tut-chip acc">{IC.clock}about 2 minutes</span><span class="tut-chip">{stepsOf({ kind: 'quick', ch: 0, i: 0 }).length} steps</span></div>
-            <p>Pick a part, place it, wire it, run it and read the scope. The shortest path to a circuit that works.</p>
-            <button class="btn2 pri" data-first onClick={() => void startQuick()}>Start Quick intro</button></div>
-          <div class="tut-opt"><div class="top">{IC.grid}<h3>Full tour</h3></div>
-            <div class="meta"><span class="tut-chip">{IC.clock}about {chaptersOf().reduce((a, c) => a + parseFloat(c.min), 0)} minutes</span><span class="tut-chip">{chaptersOf().length} chapters</span></div>
-            <p>Every part of the app, one chapter at a time: editing, models, simulation, analysis, modules, reports. Stop at any chapter and pick up later.</p>
-            <button class="btn2" onClick={() => openChapters()}>Start Full tour</button></div>
+          <div class="tut-opt rec"><div class="top">{IC.bolt}<h3>{tr("Quick intro")}</h3></div>
+            <div class="meta"><span class="tut-chip acc">{IC.clock}{tr("about 2 minutes")}</span><span class="tut-chip">{stepsOf({ kind: 'quick', ch: 0, i: 0 }).length} {tr("steps")}</span></div>
+            <p>{uiText("Pick a part, place it, wire it, run it and read the scope. The shortest path to a circuit that works.")}</p>
+            <button class="btn2 pri" data-first onClick={() => void startQuick()}>{tr("Start Quick intro")}</button></div>
+          <div class="tut-opt"><div class="top">{IC.grid}<h3>{tr("Full tour")}</h3></div>
+            <div class="meta"><span class="tut-chip">{IC.clock}{tr("about")} {chaptersOf().reduce((a, c) => a + parseFloat(c.min), 0)} {tr("minutes")}</span><span class="tut-chip">{chaptersOf().length} {tr("chapters")}</span></div>
+            <p>{uiText("Every part of the app, one chapter at a time: editing, models, simulation, analysis, modules, reports. Stop at any chapter and pick up later.")}</p>
+            <button class="btn2" onClick={() => openChapters()}>{tr("Start Full tour")}</button></div>
         </div>
         <UpdateNote />
-        <div class="tut-wf"><button class="tut-quiet" onClick={dismissWelcome}>Not now</button><span class="grow" /><span>You can start either one again any time from <b>Help</b>.</span></div>
+        <div class="tut-wf"><button class="tut-quiet" onClick={dismissWelcome}>{tr("Not now")}</button><span class="grow" /><span>{tr("You can start either one again any time from")} <b>{tr("Help")}</b>.</span></div>
       </div>
     </div>
   );
@@ -383,8 +384,8 @@ function Chapters() {
       <div class="tut-dim plain" />
       <div ref={ref} class="tut-card tut-chap tut-ctr" role="dialog" aria-modal="true" aria-labelledby="tut-ct" tabIndex={-1}>
         <div>
-          <div class="tut-h"><span class="eyebrow">Full tour</span></div>
-          <h2 class="tut-t" id="tut-ct">Chapters</h2>
+          <div class="tut-h"><span class="eyebrow">{tr("Full tour")}</span></div>
+          <h2 class="tut-t" id="tut-ct">{tr("Chapters")}</h2>
           <ol>
             {list.map((c, i) => {
               const st = done.has(i) ? 'done' : i === cur ? 'cur' : 'todo';
@@ -392,8 +393,8 @@ function Chapters() {
                 <li key={c.id} class={st}>
                   <button class="row" data-first={i === cur ? '' : undefined} onClick={() => go(i)} aria-label={`${i + 1}. ${c.title}, ${c.steps.length} steps${st === 'done' ? ', done' : ''}`}>
                     <span class={'tut-tick ' + st}>{st === 'done' ? IC.checkSm : null}</span>
-                    <span><b>{i + 1}. {c.title}</b><small>{c.sub}</small></span>
-                    <span class="m">{c.steps.length} steps<br />{c.min}</span>
+                    <span><b>{i + 1}. {tr(c.title)}</b><small>{tr(c.sub)}</small></span>
+                    <span class="m">{c.steps.length} {tr("steps")}<br />{c.min}</span>
                   </button>
                 </li>
               );
@@ -401,15 +402,15 @@ function Chapters() {
           </ol>
         </div>
         <div class="tut-side">
-          <div class="blk" style={{ paddingTop: 44 }}><h4 class="eyebrow" style={{ margin: 0 }}>What it covers</h4>
-            <p>Every area of the app, in the order you meet it: drawing, parts and models, live simulation, the scope, every analysis, sheets and modules, reports and import.</p>
+          <div class="blk" style={{ paddingTop: 44 }}><h4 class="eyebrow" style={{ margin: 0 }}>{tr("What it covers")}</h4>
+            <p>{uiText("Every area of the app, in the order you meet it: drawing, parts and models, live simulation, the scope, every analysis, sheets and modules, reports and import.")}</p>
             <ul>{['Short chapters. Pick any one from the list', 'Hands-on: most steps ask you to do the thing', 'Runs on a practice circuit. Your circuits are never touched', 'Leave at any step and come back to the same place'].map(b => <li key={b}><span style={{ color: 'var(--accent)' }}>{IC.checkSm}</span><span>{b}</span></li>)}</ul></div>
-          <div class="blk"><h4 class="eyebrow" style={{ margin: 0 }}>Your progress</h4>
-            <div class="tut-stat"><div><b>{done.size} / {list.length}</b>chapters</div><div><b>{doneSteps} / {all}</b>steps</div><div><b>{left}</b>left</div></div></div>
-          <div class="tut-f"><div class="tut-prog" role="progressbar" aria-label="Full tour progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * doneSteps / all)}><i style={{ width: Math.round(100 * doneSteps / all) + '%' }} /></div>
-            <div class="tut-row"><span class="tut-count">{doneSteps} of {all} steps done</span></div>
-            <div class="tut-row"><button class="tut-quiet" onClick={() => exit()}>Close</button><span class="grow" />
-              <button class="btn2 pri sm" onClick={() => go(left === 0 ? 0 : target)}>{bigLabel}</button></div></div>
+          <div class="blk"><h4 class="eyebrow" style={{ margin: 0 }}>{tr("Your progress")}</h4>
+            <div class="tut-stat"><div><b>{done.size} / {list.length}</b>{tr("chapters")}</div><div><b>{doneSteps} / {all}</b>{tr("steps")}</div><div><b>{left}</b>{tr("left")}</div></div></div>
+          <div class="tut-f"><div class="tut-prog" role="progressbar" aria-label={tr("Full tour progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * doneSteps / all)}><i style={{ width: Math.round(100 * doneSteps / all) + '%' }} /></div>
+            <div class="tut-row"><span class="tut-count">{doneSteps} {tr("of")} {all} {tr("steps done")}</span></div>
+            <div class="tut-row"><button class="tut-quiet" onClick={() => exit()}>{tr("Close")}</button><span class="grow" />
+              <button class="btn2 pri sm" onClick={() => go(left === 0 ? 0 : target)}>{tr(bigLabel)}</button></div></div>
         </div>
       </div>
     </div>

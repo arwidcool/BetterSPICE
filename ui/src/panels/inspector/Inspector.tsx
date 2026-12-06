@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Inspector: selected part header, live V / I / P, parameters with units and sliders, model picker, AI badge.
 import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
@@ -118,12 +119,12 @@ function Field({ part, d: d0, all }: { part: Part; d: ParamDef; all?: Part[] }) 
   if (d.options) {
     return (
       <div class="insp-field">
-        <label class="insp-lab" for={`f-${d.key}`}>{d.label}</label>
+        <label class="insp-lab" for={`f-${d.key}`}>{tr(d.label)}</label>
         <select id={`f-${d.key}`} class="input" value={mixed ? '' : String(raw)} onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v !== '') set(isFinite(Number(v)) ? Number(v) : v); }}>
-          {mixed && <option value="">mixed</option>}
+          {mixed && <option value="">{tr("mixed")}</option>}
           {/* a value the list does not name (an LED's amber, a doubler) is shown as it is: the select fell back to the first entry */}
           {!mixed && !d.options.includes(String(raw)) && <option value={String(raw)}>{optionName(String(raw))}</option>}
-          {d.options.map(o => <option key={o} value={o}>{yesNo(d.options!) ? (o === '0' ? 'No' : 'Yes') : optionName(o)}</option>)}
+          {d.options.map(o => <option key={o} value={o}>{yesNo(d.options!) ? (o === '0' ? uiText("No") : uiText("Yes")) : optionName(o)}</option>)}
         </select>
         {d.note && <span class="insp-note">{d.note}</span>}
       </div>
@@ -134,8 +135,8 @@ function Field({ part, d: d0, all }: { part: Part; d: ParamDef; all?: Part[] }) 
     const doms = part.type === 'gnd' && d.key === 'net' ? groundNames() : null;
     return (
       <div class="insp-field">
-        <label class="insp-lab" for={`f-${d.key}`}>{d.label}</label>
-        <input id={`f-${d.key}`} class="input insp-in" value={mixed ? '' : String(raw)} placeholder={mixed ? 'mixed' : doms ? 'main ground' : undefined} list={doms ? 'f-gnd-names' : undefined}
+        <label class="insp-lab" for={`f-${d.key}`}>{tr(d.label)}</label>
+        <input id={`f-${d.key}`} class="input insp-in" value={mixed ? '' : String(raw)} placeholder={mixed ? uiText("mixed") : doms ? uiText("main ground") : undefined} list={doms ? 'f-gnd-names' : undefined}
           onKeyDown={e => { const t = e.currentTarget as HTMLInputElement; if (e.key === 'Enter') t.blur(); else if (e.key === 'Escape') { t.value = mixed ? '' : String(raw); t.blur(); } e.stopPropagation(); }}
           // the text is kept as typed (a trailing space is the gap before the next pin of a pin list) and trimmed when the field is left
           onChange={e => set((e.currentTarget as HTMLInputElement).value)}
@@ -169,12 +170,12 @@ function Field({ part, d: d0, all }: { part: Part; d: ParamDef; all?: Part[] }) 
   return (
     <div class={'insp-field' + (d.main ? ' main' : '')}>
       <div class="insp-lc">
-        <ScrubLabel htmlFor={`f-${d.key}`} text={d.label} def={d} v={mixed ? NaN : v} check={check} {...scrub} />
-        {canSlide && !d.main && <SliderToggle part={part} k={d.key} label={d.label} on={slider} />}
-        {changed && <ResetBtn label={d.label} dflt={dfltText} onReset={reset} />}
+        <ScrubLabel htmlFor={`f-${d.key}`} text={tr(d.label)} def={d} v={mixed ? NaN : v} check={check} {...scrub} />
+        {canSlide && !d.main && <SliderToggle part={part} k={d.key} label={tr(d.label)} on={slider} />}
+        {changed && <ResetBtn label={tr(d.label)} dflt={dfltText} onReset={reset} />}
       </div>
-      <ParamInput id={`f-${d.key}`} label={d.label} def={d} value={mixed ? 'mixed' : raw === '' ? '' : isFinite(v) ? String(v) : '∞'} onChange={x => set(x)} onUnset={ut !== undefined ? () => set(undefined) : undefined} check={check} hint={dfltText} soft={softRange(part.type, d.key)} />
-      {slider && <ParamSlider part={part} k={d.key} label={d.label} v={v} unit={d.unit} dmin={d.min} dmax={d.max} def={typeof (typical?.[d.key] ?? d.def) === 'number' ? Number(typical?.[d.key] ?? d.def) : undefined} />}
+      <ParamInput id={`f-${d.key}`} label={tr(d.label)} def={d} value={mixed ? 'mixed' : raw === '' ? '' : isFinite(v) ? String(v) : '∞'} onChange={x => set(x)} onUnset={ut !== undefined ? () => set(undefined) : undefined} check={check} hint={dfltText} soft={softRange(part.type, d.key)} />
+      {slider && <ParamSlider part={part} k={d.key} label={tr(d.label)} v={v} unit={d.unit} dmin={d.min} dmax={d.max} def={typeof (typical?.[d.key] ?? d.def) === 'number' ? Number(typical?.[d.key] ?? d.def) : undefined} />}
       {d.note && <span class="insp-note">{d.note}</span>}
     </div>
   );
@@ -214,8 +215,8 @@ function PotSplit({ part }: { part: Part }) {
   const { ra, rb } = potSplit(part);
   return (
     <div class="insp-read">
-      <div class="stat"><div class="stat-lab">A to wiper</div><div class="stat-fig">{eng(ra, 'Ω')}</div></div>
-      <div class="stat"><div class="stat-lab">Wiper to B</div><div class="stat-fig">{eng(rb, 'Ω')}</div></div>
+      <div class="stat"><div class="stat-lab">{tr("A to wiper")}</div><div class="stat-fig">{eng(ra, 'Ω')}</div></div>
+      <div class="stat"><div class="stat-lab">{tr("Wiper to B")}</div><div class="stat-fig">{eng(rb, 'Ω')}</div></div>
     </div>
   );
 }
@@ -225,12 +226,12 @@ function Readouts({ id }: { id: string }) {
   const r = readingOf(id);
   // a bypassed part has no live values: the simulation leaves it out (the Simulation row above says how)
   const by = bypassOf(doc.value.parts.find(p => p.id === id));
-  if (by) return <div class="insp-read insp-read-byp" data-bypass-read><div class="stat"><div class="stat-lab">Live values</div><div class="stat-fig">Not simulated · bypassed ({by})</div></div></div>;
+  if (by) return <div class="insp-read insp-read-byp" data-bypass-read><div class="stat"><div class="stat-lab">{tr("Live values")}</div><div class="stat-fig">{uiText("Not simulated · bypassed (")}{by})</div></div></div>;
   return (
     <div class="insp-read">
-      <div class="stat" title={r ? eng(r.v, 'V', 6) : undefined}><div class="stat-lab">Voltage</div><div class="stat-fig">{r ? eng(floored(r.v, 'V'), 'V') : '–'}</div></div>
-      <div class="stat" title={r ? eng(r.i, 'A', 6) : undefined}><div class="stat-lab">Current</div><div class="stat-fig">{r ? eng(floored(r.i, 'A'), 'A') : '–'}</div></div>
-      <div class="stat" title={r ? eng(r.p, 'W', 6) : undefined}><div class="stat-lab">Power</div><div class="stat-fig">{r ? eng(floored(r.p, 'W'), 'W') : '–'}</div></div>
+      <div class="stat" title={r ? eng(r.v, 'V', 6) : undefined}><div class="stat-lab">{tr("Voltage")}</div><div class="stat-fig">{r ? eng(floored(r.v, 'V'), 'V') : '–'}</div></div>
+      <div class="stat" title={r ? eng(r.i, 'A', 6) : undefined}><div class="stat-lab">{tr("Current")}</div><div class="stat-fig">{r ? eng(floored(r.i, 'A'), 'A') : '–'}</div></div>
+      <div class="stat" title={r ? eng(r.p, 'W', 6) : undefined}><div class="stat-lab">{tr("Power")}</div><div class="stat-fig">{r ? eng(floored(r.p, 'W'), 'W') : '–'}</div></div>
     </div>
   );
 }
@@ -245,7 +246,7 @@ export function Inspector() {
   const id = sel.find(i => doc.value.parts.some(p => p.id === i)) ?? sel[0];
   const part = id ? doc.value.parts.find(p => p.id === id) : undefined;
   if (!part && sel.length) return <OtherSelection ids={sel} />;
-  if (!part) return <div class="empty">Select a part to edit it while the simulation runs.</div>;
+  if (!part) return <div class="empty">{tr("Select a part to edit it while the simulation runs.")}</div>;
   const who = docAuthor.value[part.id] ?? lastAuthor.value[part.id];
   const tl = tlineDefs(part);
   const defs = tl ?? paramDefs(part) ?? catalogDefs(part.type);
@@ -273,32 +274,32 @@ export function Inspector() {
       <div class="insp-head">
         <span class="insp-icon"><Sym name={part.type === 'gnd' && gndDomain(part.p) ? 'gndIso' : TYPE_SYM[part.type] ?? 'reg'} w={30} h={22} /></span>
         <div class="insp-t">
-          <div class="insp-title"><span class="insp-id" title={group ? group.map(p => p.id).join(', ') : part.id}>{group ? `${group.length} × ${typeName}` : part.id}</span>{!group && who && who.startsWith('ai:') && <span class="ai-badge" title={`Last edited by ${who.slice(3)}`}>AI · {who.slice(3)}</span>}</div>
-          <div class="insp-type">{part.type === 'gnd' ? (gndDomain(part.p) ? `Isolated ground · ${gndDomain(part.p)}` : 'Main ground') : <>{typeName}{part.variant && part.type !== 'xfmr_wdg' ? ` · ${part.variant}` : ''}</>}</div>
-          {!group && model && <div class="insp-mtag" title={`Model: ${model}`}>{model}</div>}
-          {!group && edited && <span class="dsm edited" data-edited-mark title="This part runs an edited copy of the vendor model, kept in the circuit. Simulate uses the copy. The vendor file is untouched.">edited copy</span>}
+          <div class="insp-title"><span class="insp-id" title={group ? group.map(p => p.id).join(', ') : part.id}>{group ? `${group.length} × ${typeName}` : part.id}</span>{!group && who && who.startsWith('ai:') && <span class="ai-badge" title={uiText("Last edited by {1}", who.slice(3))}>{uiText("AI ·") + " "}{who.slice(3)}</span>}</div>
+          <div class="insp-type">{part.type === 'gnd' ? (gndDomain(part.p) ? uiText("Isolated ground · {1}", gndDomain(part.p)) : uiText("Main ground")) : <>{typeName}{part.variant && part.type !== 'xfmr_wdg' ? ` · ${part.variant}` : ''}</>}</div>
+          {!group && model && <div class="insp-mtag" title={uiText("Model: {1}", model)}>{model}</div>}
+          {!group && edited && <span class="dsm edited" data-edited-mark title={tr("This part runs an edited copy of the vendor model, kept in the circuit. Simulate uses the copy. The vendor file is untouched.")}>{tr("edited copy")}</span>}
           {!group && dsm && <span class="dsm" data-ds-mark title={mismatchSentence(dsm)}>{MARK_TEXT}</span>}
           {!group && dsc && <CheckMark c={dsc} />}
         </div>
       </div>
-      {group ? <div class="insp-note multi">Editing {group.map(p => p.id).join(', ')} together. A value set here goes to all of them.</div>
-        : selection.value.length > 1 && <div class="insp-note multi">{selection.value.length} parts selected, showing {part.id}.</div>}
+      {group ? <div class="insp-note multi">{tr("Editing")} {group.map(p => p.id).join(', ')} {tr("together. A value set here goes to all of them.")}</div>
+        : selection.value.length > 1 && <div class="insp-note multi">{selection.value.length} {tr("parts selected, showing")} {part.id}.</div>}
       <BypassToggle part={part} />
       {/* the main ground is 0 V by definition: no readouts and nothing to add to a scope */}
       {!group && !(part.type === 'gnd' && !dom) && <Readouts id={part.id} />}
       {part.type === 'pot' && <PotSplit part={part} />}
       {isCtrl && (
         <div class="insp-tabs" role="tablist">
-          <button role="tab" aria-selected={tab === 'params'} class={tab === 'params' ? 'on' : ''} onClick={() => setTab('params')}>Parameters</button>
-          <button role="tab" aria-selected={tab === 'code'} class={tab === 'code' ? 'on' : ''} onClick={() => setTab('code')}>Code</button>
+          <button role="tab" aria-selected={tab === 'params'} class={tab === 'params' ? 'on' : ''} onClick={() => setTab('params')}>{tr("Parameters")}</button>
+          <button role="tab" aria-selected={tab === 'code'} class={tab === 'code' ? 'on' : ''} onClick={() => setTab('code')}>{tr("Code")}</button>
         </div>
       )}
       {isCtrl && tab === 'code' ? <CodeTab part={part} /> : bare ? null : <>
-        <Section id="params" title={group ? `Parameters · all ${group.length}` : 'Parameters'}>
+        <Section id="params" title={group ? uiText("Parameters · all {1}", group.length) : uiText("Parameters")}>
           <div class="insp-fields">
             {isSourceType(part.type) && (
               <div class="insp-field wide">
-                <label class="insp-lab" for="f-srctype">Source type</label>
+                <label class="insp-lab" for="f-srctype">{tr("Source type")}</label>
                 <select id="f-srctype" class="input" value={part.type} onChange={e => setParam(part.id, 'type', (e.currentTarget as HTMLSelectElement).value)}>
                   {SOURCE_TYPES.map(s => <option key={s.type} value={s.type}>{s.label}</option>)}
                 </select>
@@ -315,46 +316,46 @@ export function Inspector() {
             {part.type === 'cmc' && !group && <CmcCurves part={part} />}
             {kindOf(part) && <PartRating parts={group ?? [part]} />}
             {BLOCK_TABLE_TYPES.has(part.type) && !group && <BlockTable part={part} />}
-            {defs.length === 0 && !BLOCK_TABLE_TYPES.has(part.type) && <div class="insp-note">No editable parameters here.{nAll ? ' The part’s values are in All parameters.' : ''}</div>}
+            {defs.length === 0 && !BLOCK_TABLE_TYPES.has(part.type) && <div class="insp-note">{tr("No editable parameters here.")}{nAll ? " " + uiText("The part’s values are in All parameters.") : ''}</div>}
           </div>
         </Section>
         {!group && part.type !== 'gnd' && (
-          <Section id="model" title="Model" aside={model ? 'vendor' : 'generic'}>
+          <Section id="model" title={tr("Model")} aside={model ? 'vendor' : 'generic'}>
             <div class="insp-model">
-              <span class="mname" title={model || 'No vendor model: the part runs on the parameters above'}>{model || <>Generic <span class="muted">· no vendor model</span></>}</span>
-              <button class="insp-btn sm" onClick={() => openModelDialog(part.id, 'library')}>Assign model…</button>
+              <span class="mname" title={model || uiText("No vendor model: the part runs on the parameters above")}>{model || <>{tr("Generic")} <span class="muted">{uiText("· no vendor model")}</span></>}</span>
+              <button class="insp-btn sm" onClick={() => openModelDialog(part.id, 'library')}>{tr("Assign model…")}</button>
             </div>
             {dsm && <DatasheetNote rec={dsm} />}
             {model && <CheckPanel c={dsc} quiet />}
             <GateCapsHint part={part} />
             <div class="insp-more">
               {/* a resistor's "quick model" only restates its value */}
-              {quickKindOf(part) && <button class="linkbtn" onClick={() => openModelDialog(part.id, 'quick')}>Quick model from datasheet</button>}
+              {quickKindOf(part) && <button class="linkbtn" onClick={() => openModelDialog(part.id, 'quick')}>{tr("Quick model from datasheet")}</button>}
               <button class="linkbtn" onClick={() => openModelDialog(part.id, 'advanced')}>{`All ${nAll} parameter${nAll === 1 ? '' : 's'}`}</button>
-              {hasVendorModel(part) && <button class="linkbtn" data-edit-copy title={edited ? 'The edited copy of the model text' : "Copy the vendor's model text into this circuit and change values in it. The vendor file is untouched"} onClick={() => openModelDialog(part.id, 'text')}>{edited ? 'Model text…' : 'Edit a copy of this model…'}</button>}
-              {model && <button class="linkbtn" title="Back to the generic part: Simulate no longer loads the vendor model. The values stay" onClick={() => removeModel(part)}>Remove model</button>}
+              {hasVendorModel(part) && <button class="linkbtn" data-edit-copy title={edited ? uiText("The edited copy of the model text") : uiText("Copy the vendor's model text into this circuit and change values in it. The vendor file is untouched")} onClick={() => openModelDialog(part.id, 'text')}>{edited ? uiText("Model text…") : uiText("Edit a copy of this model…")}</button>}
+              {model && <button class="linkbtn" title={tr("Back to the generic part: Simulate no longer loads the vendor model. The values stay")} onClick={() => removeModel(part)}>{tr("Remove model")}</button>}
             </div>
           </Section>
         )}
         {!group && !['gnd', 'wireseg', 'label'].includes(part.type) && (
-          <Section id="symbol" title="Symbol" aside={typeof (part as any).symbol === 'string' ? 'own' : 'built-in'}>
+          <Section id="symbol" title={tr("Symbol")} aside={typeof (part as any).symbol === 'string' ? 'own' : 'built-in'}>
             <div class="insp-model">
-              <span class="mname" title="Where the pins sit. Move pins opens the symbol editor: drag the pins to new grid points and Save.">{typeof (part as any).symbol === 'string' ? <>{String((part as any).symbol)} <span class="muted">· own symbol</span></> : <>Built-in <span class="muted">· drag pins in the editor</span></>}</span>
-              <button class="insp-btn sm" data-move-pins onClick={() => { void editPartSymbol(part.id); }}>Move pins…</button>
+              <span class="mname" title={tr("Where the pins sit. Move pins opens the symbol editor: drag the pins to new grid points and Save.")}>{typeof (part as any).symbol === 'string' ? <>{String((part as any).symbol)} <span class="muted">{uiText("· own symbol")}</span></> : <>{tr("Built-in")} <span class="muted">{uiText("· drag pins in the editor")}</span></>}</span>
+              <button class="insp-btn sm" data-move-pins onClick={() => { void editPartSymbol(part.id); }}>{tr("Move pins…")}</button>
             </div>
-            {typeof (part as any).symbol === 'string' && <div class="insp-more"><button class="linkbtn" onClick={() => resetPartSymbol(part.id)}>Use the built-in symbol</button></div>}
+            {typeof (part as any).symbol === 'string' && <div class="insp-more"><button class="linkbtn" onClick={() => resetPartSymbol(part.id)}>{tr("Use the built-in symbol")}</button></div>}
           </Section>
         )}
         {!group && model && part.type !== 'gnd' && (
-          <Section id="figures" title="Key figures" aside="vendor model">
+          <Section id="figures" title={tr("Key figures")} aside="vendor model">
             <PartKeyFigures part={part} />
           </Section>
         )}
       </>}
       {!group && <LiveValues part={part} />}
       <div class="insp-actions">
-        {!bare && !group && !(part.type === 'gnd' && !dom) && <button class="insp-btn" onClick={() => addToScope(part.id, editor.addProbe(part.id))}>Add to scope</button>}
-        <button class="insp-btn ghost" onClick={() => editor.deleteSelection()}>Delete <kbd>Del</kbd></button>
+        {!bare && !group && !(part.type === 'gnd' && !dom) && <button class="insp-btn" onClick={() => addToScope(part.id, editor.addProbe(part.id))}>{tr("Add to scope")}</button>}
+        <button class="insp-btn ghost" onClick={() => editor.deleteSelection()}>{tr("Delete")} <kbd>Del</kbd></button>
       </div>
     </div>
   );
@@ -410,58 +411,52 @@ function OtherSelection({ ids }: { ids: string[] }) {
       <div class="insp-head"><div class="insp-t"><div class="insp-title">{kind}</div><div class="insp-type">{title}</div></div></div>
       {module ? (
         <div class="insp-read">
-          <div class="stat"><div class="stat-lab">Pins</div><div class="stat-fig">{(module.pins || []).length}</div></div>
-          <div class="stat"><div class="stat-lab">Inputs</div><div class="stat-fig">{(module.pins || []).filter(p => p.dir === 'in').length}</div></div>
-          <div class="stat"><div class="stat-lab">Outputs</div><div class="stat-fig">{(module.pins || []).filter(p => p.dir === 'out').length}</div></div>
+          <div class="stat"><div class="stat-lab">{uiText("Pins")}</div><div class="stat-fig">{(module.pins || []).length}</div></div>
+          <div class="stat"><div class="stat-lab">{tr("Inputs")}</div><div class="stat-fig">{(module.pins || []).filter(p => p.dir === 'in').length}</div></div>
+          <div class="stat"><div class="stat-lab">{tr("Outputs")}</div><div class="stat-fig">{(module.pins || []).filter(p => p.dir === 'out').length}</div></div>
         </div>
       ) : (
       <div class="insp-read">
-        <div class="stat" title={isFinite(v) ? eng(v, unit, 6) : undefined}><div class="stat-lab">{what}</div><div class="stat-fig">{probe && probeBypass(probe, doc.value) ? 'bypassed' : isFinite(v) ? (probe?.kind === 'q' ? eng(v, unit) : eng(floored(v, unit), unit)) : '–'}</div></div>
-        <div class="stat"><div class="stat-lab">Items</div><div class="stat-fig">{ids.length}</div></div>
-        <div class="stat"><div class="stat-lab">Grid point</div><div class="stat-fig">{pt ? `${pt[0]}, ${pt[1]}` : '–'}</div></div>
+        <div class="stat" title={isFinite(v) ? eng(v, unit, 6) : undefined}><div class="stat-lab">{tr(what)}</div><div class="stat-fig">{probe && probeBypass(probe, doc.value) ? uiText("bypassed") : isFinite(v) ? (probe?.kind === 'q' ? eng(v, unit) : eng(floored(v, unit), unit)) : '–'}</div></div>
+        <div class="stat"><div class="stat-lab">{tr("Items")}</div><div class="stat-fig">{ids.length}</div></div>
+        <div class="stat"><div class="stat-lab">{tr("Grid point")}</div><div class="stat-fig">{pt ? `${pt[0]}, ${pt[1]}` : '–'}</div></div>
       </div>
       )}
       {first.startsWith('pw:') && ids.length === 1 && <PowerFlagFields id={first} />}
       {module && (
         <div class="insp-note">
-          <b>{module.name}</b> · {(module.pins || []).length} pin{(module.pins || []).length === 1 ? '' : 's'}: {(module.pins || []).filter(p => p.dir === 'in').length} in, {(module.pins || []).filter(p => p.dir === 'out').length} out.
-          Wire it like a part: drag from a pin, or put a net label on a pin and the same label elsewhere.
-        </div>
+          <b>{module.name}</b> · {(module.pins || []).length}{" " + uiText("pin")}{(module.pins || []).length === 1 ? '' : 's'}: {(module.pins || []).filter(p => p.dir === 'in').length}{" " + uiText("in,") + " "}{(module.pins || []).filter(p => p.dir === 'out').length}{" " + uiText("out. Wire it like a part: drag from a pin, or put a net label on a pin and the same label elsewhere.")}</div>
       )}
       {module && (
         <div class="insp-actions">
-          <button class="insp-btn" onClick={() => showModulePins(module.id)}>Module pins…</button>
-          <button class="insp-btn ghost" onClick={() => { showModulePins(module.id); const t = moduleTarget.peek(); if (t) showToast(watchModule(t), 5000); }}>Put its inputs and outputs on a scope</button>
-          <button class="insp-btn ghost" onClick={() => editSubcircuit(first)}>Open inside <kbd>Dbl-click</kbd></button>
+          <button class="insp-btn" onClick={() => showModulePins(module.id)}>{tr("Module pins…")}</button>
+          <button class="insp-btn ghost" onClick={() => { showModulePins(module.id); const t = moduleTarget.peek(); if (t) showToast(watchModule(t), 5000); }}>{tr("Put its inputs and outputs on a scope")}</button>
+          <button class="insp-btn ghost" onClick={() => editSubcircuit(first)}>{tr("Open inside")} <kbd>{tr("Dbl-click")}</kbd></button>
         </div>
       )}
       {probe && (
         <label class="insp-check">
           <input type="checkbox" checked={probe.value === true}
-            onChange={e => applyOps({ op: 'set', id: first, key: 'value', value: (e.currentTarget as HTMLInputElement).checked || undefined } as any, 'user', { summary: `${probe.label}: value ${(e.currentTarget as HTMLInputElement).checked ? 'shown' : 'hidden'} on the schematic` })} />
-          Show value on the schematic
-        </label>
+            onChange={e => applyOps({ op: 'set', id: first, key: 'value', value: (e.currentTarget as HTMLInputElement).checked || undefined } as any, 'user', { summary: `${probe.label}: value ${(e.currentTarget as HTMLInputElement).checked ? 'shown' : 'hidden'} on the schematic` })} />{uiText("Show value on the schematic")}</label>
       )}
       {probe && <ProbeNameField probe={probe} />}
       {probe && <ProbeQuantity probe={probe} />}
       {netLabel && (
         <label class="insp-check">
           <input type="checkbox" checked={netLabel.value === true}
-            onChange={e => applyOps({ op: 'set', id: first, key: 'value', value: (e.currentTarget as HTMLInputElement).checked || undefined } as any, 'user', { summary: `${netLabel.name}: voltage ${(e.currentTarget as HTMLInputElement).checked ? 'shown' : 'hidden'}` })} />
-          Show voltage on the schematic
-        </label>
+            onChange={e => applyOps({ op: 'set', id: first, key: 'value', value: (e.currentTarget as HTMLInputElement).checked || undefined } as any, 'user', { summary: `${netLabel.name}: voltage ${(e.currentTarget as HTMLInputElement).checked ? 'shown' : 'hidden'}` })} />{uiText("Show voltage on the schematic")}</label>
       )}
       {netLabel && (
         <div class="insp-check insp-side">
-          <span class="sp-seg" role="group" aria-label="Side the label points to">
-            <span class="sp-seg-l">Points</span>
+          <span class="sp-seg" role="group" aria-label={tr("Side the label points to")}>
+            <span class="sp-seg-l">{tr("Points")}</span>
             {([['l', '←', 'left'], ['u', '↑', 'up'], ['d', '↓', 'down'], ['r', '→', 'right']] as const).map(([d, a, w]) => (
-              <button key={d} aria-pressed={labelSide(first) === d} aria-label={w} title={`Flag points ${w} (R turns it)`} onClick={() => applyOps({ op: 'set', id: first, key: 'dir', value: d } as any, 'user', { summary: `${netLabel.name}: points ${w}` })}>{a}</button>
+              <button key={d} aria-pressed={labelSide(first) === d} aria-label={w} title={uiText("Flag points {1} (R turns it)", w)} onClick={() => applyOps({ op: 'set', id: first, key: 'dir', value: d } as any, 'user', { summary: `${netLabel.name}: points ${w}` })}>{a}</button>
             ))}
           </span>
         </div>
       )}
-      <div class="insp-actions"><button class="insp-btn ghost" onClick={() => editor.deleteSelection()}>Delete <kbd>Del</kbd></button></div>
+      <div class="insp-actions"><button class="insp-btn ghost" onClick={() => editor.deleteSelection()}>{tr("Delete")} <kbd>Del</kbd></button></div>
     </div>
   );
 }

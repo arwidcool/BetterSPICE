@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // LED driver, Advanced view (0.8.1). Layout of the design mockup (LED driver).
 import { useMemo, useState } from 'preact/hooks';
 import type { AdvViewProps } from '../../types';
@@ -36,9 +37,9 @@ function CornerTable({ r }: { r: LedResult }) {
   const w: Record<string, number[]> = { 'LED current': [0, 2], 'Resistor power': [2], 'Driver power': [2], 'LED Tj': [2] };
   return (
     <>
-      <table class="adv-t"><thead><tr><th class="l">Corner</th>{C.map((c: any, i: number) => <th key={i} style={{ color: LCORC[i] }}>{c.name}</th>)}</tr></thead>
+      <table class="adv-t"><thead><tr><th class="l">{tr("Corner")}</th>{C.map((c: any, i: number) => <th key={i} style={{ color: LCORC[i] }}>{c.name}</th>)}</tr></thead>
         <tbody>{rows.map(([n, f]) => <tr key={n}><td class="l">{n}</td>{C.map((c: any, i: number) => <td key={i} class={(w[n] ?? []).includes(i) && i !== 1 ? 'w' : ''}>{f(c)}</td>)}</tr>)}</tbody></table>
-      <Note>Each corner combines supply, Vf bin, ambient (Vf {eng(L.tc, 'V').replace('-', '−')}/°C) and resistor tolerance in the same direction. Orange: values that set the parts.</Note>
+      <Note>{tr("Each corner combines supply, Vf bin, ambient (Vf")} {eng(L.tc, 'V').replace('-', '−')}/°C) and resistor tolerance in the same direction. Orange: values that set the parts.</Note>
     </>
   );
 }
@@ -67,11 +68,11 @@ function mcPlot(r: LedResult, fill: boolean) {
   return <><Legend items={[['#FF6B00', `${s.length} random builds`], ['#3B82F6', 'worst-case corners', true], ['#22C55E', '99.7 % of builds', true]]} />
     <Plot fill={fill} o={{ series: [], bars, xl: 'LED current', yl: 'share (%)', fx: v => eng(v, 'A', (b - a) / b < 0.1 ? 3 : 2), fy: v => String(+v.toPrecision(2)), y0fix: 0, xr: [a, b],
       vl: [{ x: r.mn.I, c: '#3B82F6', t: `min ${eng(r.mn.I, 'A', 3)}` }, { x: r.mx.I, c: '#3B82F6', t: `max ${eng(r.mx.I, 'A', 3)}` }, { x: r.mc.lo, c: '#22C55E', t: eng(r.mc.lo, 'A', 3), dy: 28 }, { x: r.mc.hi, c: '#22C55E', t: eng(r.mc.hi, 'A', 3), dy: 28 }] }} />
-    {!fill && <Note>Supply and ambient uniform over their ranges, Vf normal inside the bin (bin = ±3σ), tolerances ±3σ. The corners combine all limits at once.</Note>}</>;
+    {!fill && <Note>{uiText("Supply and ambient uniform over their ranges, Vf normal inside the bin (bin = ±3σ), tolerances ±3σ. The corners combine all limits at once.")}</Note>}</>;
 }
 function Strings({ r, full }: { r: LedResult; full: boolean }) {
   const L = r.L, s = r.str;
-  if (s.m < 2) return <Note>One string. Sharing applies from two strings in parallel.</Note>;
+  if (s.m < 2) return <Note>{tr("One string. Sharing applies from two strings in parallel.")}</Note>;
   const bars: any[] = [], marks: any[] = [];
   for (let k = 0; k < s.m; k++) {
     bars.push({ x0: k + 0.08, x1: k + 0.46, y: s.each[k], c: '#3B82F6' }, { x0: k + 0.54, x1: k + 0.92, y: s.shared[k], c: '#FF6B00' });
@@ -84,8 +85,8 @@ function Strings({ r, full }: { r: LedResult; full: boolean }) {
       <Plot o={{ series: [], bars, xr: [0, s.m], yr: [0, ymax], xl: `strings by Vf bin, ${L.vfMin} to ${L.vfMax} V`, yl: 'string current', fx: v => (Number.isInteger(v) && v < s.m ? `Vf ${eng(L.vfTyp + s.devs[v], 'V')}` : ''), fy: v => eng(v, 'A', 2),
         hl: [{ y: L.ifMax, c: '#EF4444', t: 'abs. max' }], pts: marks.map(m => ({ x: m.x, y: m.y, c: m.c })) }} />
       <Table head={['Sharing', 'Per string', 'Shared']} left={[0]} rows={[['Worst bins (all min vs all max)', pct(s.imbEach, 0), pct(s.imbShared, 0)], [`Random bins, 3σ of ${L.n} LEDs`, pct(s.imbStat, 0), pct(s.imbStatSh, 0)], ['Highest string current, hot', eng(Math.max(...s.eachHot), 'A'), eng(Math.max(...s.sharedHot), 'A')]]} />
-      {L.driver !== 'res' && <Note>With a {L.driver === 'sink' ? 'current sink' : 'regulator'} per string, the strings share within its tolerance (±{L.driver === 'sink' ? L.vtol + L.stol : L.ccrTol} %). A shared driver leaves the sharing to Vf alone, worse than the shared resistor below.</Note>}
-      <Note>A shared resistor ({eng(s.rsh, 'Ω')}) sets only the total. The lowest-Vf string takes more current, heats, its Vf drops and its current rises further. Use one resistor or sink per string.</Note>
+      {L.driver !== 'res' && <Note>{tr("With a")} {L.driver === 'sink' ? uiText("current sink") : uiText("regulator")}{" " + uiText("per string, the strings share within its tolerance (±")}{L.driver === 'sink' ? L.vtol + L.stol : L.ccrTol}{" " + uiText("%). A shared driver leaves the sharing to Vf alone, worse than the shared resistor below.")}</Note>}
+      <Note>{tr("A shared resistor (")}{eng(s.rsh, 'Ω')}{uiText(") sets only the total. The lowest-Vf string takes more current, heats, its Vf drops and its current rises further. Use one resistor or sink per string.")}</Note>
     </>
   );
 }
@@ -124,23 +125,23 @@ function Parts({ r, copy }: { r: LedResult; copy: () => void }) {
   const L = r.L, res = L.driver === 'res', mx = r.mx;
   const rows: any[] = res ? [
     { k: 'Resistor', v: <><b>{eng(r.d.R, 'Ω')}</b> {L.series} ±{L.rtol} %, ≤ {L.rtc} ppm/°C</> },
-    { k: 'Power rating (at 70 °C)', v: <>≥ <b>{eng(r.needRating, 'W')}</b>: <b>{r.pkgNeed}</b> or larger</>, sub: true },
+    { k: 'Power rating (at 70 °C)', v: <>≥ <b>{eng(r.needRating, 'W')}</b>: <b>{r.pkgNeed}</b> {tr("or larger")}</>, sub: true },
     { k: 'Working voltage', v: <>≥ <b>{eng(mx.vR * 1.5, 'V')}</b></>, sub: true },
-    ...(r.str.m > 1 ? [{ k: 'Count', v: <><b>{r.str.m}</b>, one per string</>, sub: true }] : []),
-    { k: 'LED', v: <>If max ≥ <b>{eng(mx.I * 1.1, 'A')}</b>, Tj ≥ {degC(mx.T + 10)}</> },
-    { k: 'Vf bin for ≥ 70 % light', v: isFinite(r.devNeed) ? <>Vf max ≤ <b>{eng(L.vfTyp + r.devNeed, 'V')}</b> at {eng(L.ift, 'A')}</> : '–', sub: true },
+    ...(r.str.m > 1 ? [{ k: 'Count', v: <><b>{r.str.m}</b>{uiText(", one per string")}</>, sub: true }] : []),
+    { k: 'LED', v: <>{uiText("If max ≥") + " "}<b>{eng(mx.I * 1.1, 'A')}</b>{uiText(", Tj ≥") + " "}{degC(mx.T + 10)}</> },
+    { k: 'Vf bin for ≥ 70 % light', v: isFinite(r.devNeed) ? <>{uiText("Vf max ≤") + " "}<b>{eng(L.vfTyp + r.devNeed, 'V')}</b> {tr("at")} {eng(L.ift, 'A')}</> : '–', sub: true },
   ] : [
     { k: 'Sense resistor', v: L.driver === 'sink' ? <><b>{eng(r.d.rs, 'Ω')}</b> E96 ±{L.stol} %, {eng(L.iT * L.iT * r.d.rs, 'W')}</> : 'none' },
-    { k: L.driver === 'sink' ? 'Pass transistor' : 'CC regulator', v: <>≥ <b>{eng(L.vsMax, 'V')}</b>, ≥ <b>{eng(mx.pD * r.D * 2, 'W')}</b> (2× margin)</> },
-    { k: 'Headroom', v: <>≤ <b>{eng(r.mn.vq, 'V')}</b> at the lowest corner</>, sub: true },
-    { k: 'LED', v: <>If max ≥ <b>{eng(mx.I * 1.1, 'A')}</b></> }];
-  const dr = ['res', 'sink', 'ccr'].map(k => { const a = r.all[k], sp = (a[2].I - a[0].I) / a[1].I; return [driverName(k) + (k === L.driver ? ' ●' : ''), rangeA(a[0].I, a[2].I), pct(sp, 0), eng(a[2].pD * r.D, 'W'), k === 'res' ? '–' : a[0].drop ? <span class="bad">drops out</span> : <span class="ok">OK</span>]; });
+    { k: L.driver === 'sink' ? 'Pass transistor' : 'CC regulator', v: <>≥ <b>{eng(L.vsMax, 'V')}</b>, ≥ <b>{eng(mx.pD * r.D * 2, 'W')}</b>{" " + uiText("(2× margin)")}</> },
+    { k: 'Headroom', v: <>≤ <b>{eng(r.mn.vq, 'V')}</b> {tr("at the lowest corner")}</>, sub: true },
+    { k: 'LED', v: <>{uiText("If max ≥") + " "}<b>{eng(mx.I * 1.1, 'A')}</b></> }];
+  const dr = ['res', 'sink', 'ccr'].map(k => { const a = r.all[k], sp = (a[2].I - a[0].I) / a[1].I; return [driverName(k) + (k === L.driver ? ' ●' : ''), rangeA(a[0].I, a[2].I), pct(sp, 0), eng(a[2].pD * r.D, 'W'), k === 'res' ? '–' : a[0].drop ? <span class="bad">{tr("drops out")}</span> : <span class="ok">OK</span>]; });
   return (
     <>
       <Spec rows={rows} />
-      <Sub>Driver options</Sub>
+      <Sub>{tr("Driver options")}</Sub>
       <Table head={['Driver', 'Current', 'Spread', 'Loss', 'Regulates']} left={[0]} hl={['res', 'sink', 'ccr'].indexOf(L.driver)} rows={dr} />
-      <Acts><Btn onClick={copy}>Copy</Btn>{L.driver === 'res' && <Btn title="Resistor value, tolerance, package and rating as one line for a bill of materials" onClick={() => navigator.clipboard?.writeText(`${eng(r.d.R, 'Ω', 3)} ±${L.rtol} % ${L.rtc} ppm/°C thick film ${r.pkgNeed} or larger, ≥ ${eng(r.needRating, 'W')} at 70 °C, ≥ ${eng(mx.vR * 1.5, 'V')}, ${L.series}${r.str.m > 1 ? `, ${r.str.m} pcs` : ''}`)}>Copy BOM line</Btn>}{L.driver === 'res' && <Btn title="Show the library with a resistor of this value to place" onClick={() => void findInLibrary(eng(r.d.R, 'Ω', 3).replace(/⁠/g, ''))}>Find resistors</Btn>}</Acts>
+      <Acts><Btn onClick={copy}>{tr("Copy")}</Btn>{L.driver === 'res' && <Btn title={tr("Resistor value, tolerance, package and rating as one line for a bill of materials")} onClick={() => navigator.clipboard?.writeText(`${eng(r.d.R, 'Ω', 3)} ±${L.rtol} % ${L.rtc} ppm/°C thick film ${r.pkgNeed} or larger, ≥ ${eng(r.needRating, 'W')} at 70 °C, ≥ ${eng(mx.vR * 1.5, 'V')}, ${L.series}${r.str.m > 1 ? `, ${r.str.m} pcs` : ''}`)}>{tr("Copy BOM line")}</Btn>}{L.driver === 'res' && <Btn title={tr("Show the library with a resistor of this value to place")} onClick={() => void findInLibrary(eng(r.d.R, 'Ω', 3).replace(/⁠/g, ''))}>{tr("Find resistors")}</Btn>}</Acts>
     </>
   );
 }
@@ -154,34 +155,34 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
   const ci = Math.min(2, Math.max(0, a.corner ?? 1));
   const num = (label: string, k: string, unit: string, scale = 1, extra: object = {}) => <Num label={label} value={a[k]} unit={unit} scale={scale} onChange={x => set({ [k]: x })} {...extra} />;
   const rng = (label: string, k: string) => <Num label={label} value={L[k]} unit="V" onChange={x => set({ vsAuto: false, vsMin: L.vsMin, vsMax: L.vsMax, [k]: x })} />;
-  const cnt = (label: string, k: string, max: number) => <Num label={label} value={a[k]} unit="" max={max} title={`1 to ${max}`} onChange={x => set({ [k]: Math.max(1, Math.round(x)) })} />;
+  const cnt = (label: string, k: string, max: number) => <Num label={label} value={a[k]} unit="" max={max} title={uiText("1 to {1}", max)} onChange={x => set({ [k]: Math.max(1, Math.round(x)) })} />;
   const pills = (k: string, opts: [string, string][], small = true) => <Pills small={small} value={a[k]} options={opts} onChange={v => set({ [k]: v })} />;
 
-  const gSup = <Group key="sup" title="Supply and target">
-    <Sub>Supply</Sub><F3>{rng('Min', 'vsMin')}{num('Nominal', 'vsNom', 'V')}{rng('Max', 'vsMax')}</F3>
-    <Sub>Ambient</Sub><F3>{num('Min', 'taMin', '°C')}{num('Nominal', 'taNom', '°C')}{num('Max', 'taMax', '°C')}</F3>
-    <F2>{num('Target current', 'iT', 'mA', 1e-3)}{res ? <Num label="Resistor" value={r.d.R} unit="Ω" solved /> : L.driver === 'sink' ? <Num label="Sense resistor" value={r.d.rs} unit="Ω" solved /> : null}</F2>
-    {res && <><Sub>Resistor sizing</Sub>{pills('sizeFor', [['typ', 'Typ = target'], ['max', 'Max ≤ target']])}</>}
+  const gSup = <Group key="sup" title={tr("Supply and target")}>
+    <Sub>{tr("Supply")}</Sub><F3>{rng('Min', 'vsMin')}{num('Nominal', 'vsNom', 'V')}{rng('Max', 'vsMax')}</F3>
+    <Sub>{uiText("Ambient")}</Sub><F3>{num('Min', 'taMin', '°C')}{num('Nominal', 'taNom', '°C')}{num('Max', 'taMax', '°C')}</F3>
+    <F2>{num('Target current', 'iT', 'mA', 1e-3)}{res ? <Num label={tr("Resistor")} value={r.d.R} unit="Ω" solved /> : L.driver === 'sink' ? <Num label={tr("Sense resistor")} value={r.d.rs} unit="Ω" solved /> : null}</F2>
+    {res && <><Sub>{tr("Resistor sizing")}</Sub>{pills('sizeFor', [['typ', 'Typ = target'], ['max', 'Max ≤ target']])}</>}
   </Group>;
   const gLed = <Group key="led" title="LED (datasheet)">
     <Pills small value={a.color} options={Object.keys(LCOL).map(k => [k, k.length <= 2 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1)] as [string, string])} onChange={v => set(colourPatch(v))} />
     <F3>{num('Vf min', 'vfMin', 'V')}{num('Vf typ', 'vfTyp', 'V')}{num('Vf max', 'vfMax', 'V')}</F3>
     <F2>{num('At test current', 'ift', 'mA', 1e-3)}{num('Vf tempco', 'tc', 'mV/°C', 1e-3)}{num('If abs. max', 'ifMax', 'mA', 1e-3)}{num('Tj max', 'tjMax', '°C')}{num('Rth j-a (board)', 'rth', '°C/W')}</F2>
   </Group>;
-  const gArr = <Group key="arr" title="Strings" badge={`${r.str.m} × ${L.n}`} badgeState={r.str.m > 1 && sharingL(r) > 0.1 ? 'warn' : 'ok'}>
+  const gArr = <Group key="arr" title={tr("Strings")} badge={`${r.str.m} × ${L.n}`} badgeState={r.str.m > 1 && sharingL(r) > 0.1 ? 'warn' : 'ok'}>
     <F2>{cnt('LEDs per string', 'n', LED_MAX_STRING)}{cnt('Strings in parallel', 'm', 8)}</F2>
     <Sub>Ballast</Sub>{pills('ballast', [['each', res ? 'Resistor per string' : 'Driver per string'], ['shared', res ? 'Shared resistor' : 'Shared driver']])}
   </Group>;
-  const gRes = <Group key="res" title="Resistor" badge={r.pRavg > r.allowed ? 'too small' : 'OK'} badgeState={r.pRavg > r.allowed ? 'bad' : 'ok'}>
-    <Sub>Series</Sub>{pills('series', [['E12', 'E12'], ['E24', 'E24'], ['E96', 'E96']])}
+  const gRes = <Group key="res" title={tr("Resistor")} badge={r.pRavg > r.allowed ? 'too small' : 'OK'} badgeState={r.pRavg > r.allowed ? 'bad' : 'ok'}>
+    <Sub>{uiText("Series")}</Sub>{pills('series', [['E12', 'E12'], ['E24', 'E24'], ['E96', 'E96']])}
     <F3>{num('Tolerance', 'rtol', '±%')}{num('Tempco', 'rtc', 'ppm')}{num('Use at most', 'marg', '%')}</F3>
-    <Sub>Package (thick film, rating at 70 °C)</Sub>{pills('pkg', RPKO.map(k => [k, k] as [string, string]))}
+    <Sub>{tr("Package (thick film, rating at 70 °C)")}</Sub>{pills('pkg', RPKO.map(k => [k, k] as [string, string]))}
   </Group>;
-  const gDrv = <Group key="drv" title={L.driver === 'sink' ? 'Current sink' : L.driver === 'ccr' ? 'CC regulator' : 'Current sink (to compare)'}>
+  const gDrv = <Group key="drv" title={L.driver === 'sink' ? uiText("Current sink") : L.driver === 'ccr' ? uiText("CC regulator") : uiText("Current sink (to compare)")}>
     {L.driver === 'ccr' ? <F3>{num('Accuracy', 'ccrTol', '±%')}{num('Headroom', 'ccrVdo', 'V')}{num('θJA', 'ccrTh', '°C/W')}</F3>
-      : <><F2>{num('Reference', 'vref', 'V')}{num('Reference tol.', 'vtol', '±%')}{num('Sense R tol.', 'stol', '±%')}{num('Min Vds', 'vsat', 'V')}{num('FET θJA', 'qth', '°C/W')}</F2><Note>I = Vref / Rs. The op-amp holds the MOSFET source at Vref.</Note></>}
+      : <><F2>{num('Reference', 'vref', 'V')}{num('Reference tol.', 'vtol', '±%')}{num('Sense R tol.', 'stol', '±%')}{num('Min Vds', 'vsat', 'V')}{num('FET θJA', 'qth', '°C/W')}</F2><Note>{tr("I = Vref / Rs. The op-amp holds the MOSFET source at Vref.")}</Note></>}
   </Group>;
-  const gDim = <Group key="dim" title="PWM and light">{pills('pwm', [['off', 'DC'], ['on', 'PWM']])}<F2>{num('Duty', 'duty', '%')}{num('Frequency', 'fpwm', 'Hz')}{num('Flux at test I', 'flux', 'lm')}{num('Flux exponent', 'gamma', '')}{num('Flux tempco', 'ftc', '%/°C')}</F2></Group>;
+  const gDim = <Group key="dim" title={tr("PWM and light")}>{pills('pwm', [['off', 'DC'], ['on', 'PWM']])}<F2>{num('Duty', 'duty', '%')}{num('Frequency', 'fpwm', 'Hz')}{num('Flux at test I', 'flux', 'lm')}{num('Flux exponent', 'gamma', '')}{num('Flux tempco', 'ftc', '%/°C')}</F2></Group>;
   const order: Record<string, any[]> = { design: [gSup, gLed, gRes], corners: [gSup, gLed, gRes], strings: [gArr, gLed, gSup], driver: [gDrv, gRes, gSup], dim: [gDim, gLed], verify: [gSup, gLed, gArr] };
   const inputs = full ? [gSup, gLed, gArr, gRes, gDrv, gDim] : order[tab] ?? [gSup];
 
@@ -196,35 +197,35 @@ export default function View({ a, set, full, Head, ctx, place }: AdvViewProps) {
   const sel = ctx.selection.find(p => p.type === 'res');
   const mc = useMemo(() => ledMcPlaced(r), [r]);
   const acts = <Acts>
-        <Btn pri disabled={busy} onClick={() => run('Place', c => ledOps(r, r.C[ci], c.placeAt), { view: 'split', live: true, note: `Placed the ${driverName(L.driver).toLowerCase()} circuit at the ${r.C[ci].name.toLowerCase()} corner with a probe on the LED current.` })}>Place and run</Btn>
-        <Btn disabled={busy} title="Three circuits, one per corner, operating point, each current checked against the calculator" onClick={() => run('Run corners', c => cornerOps(r, c.placeAt), { view: 'split', analysis: { kind: 'op', args: {} }, measurements: ['_MIN', '_TYP', '_MAX'].map((sfx, i) => ({ name: `LED current, ${r.C[i].name.toLowerCase()}`, kind: 'value', signal: `I(D_LED1${sfx})`, min: +(r.C[i].I * 0.97).toPrecision(4), max: +(r.C[i].I * 1.03).toPrecision(4) })) })}>Run corners</Btn>
-        <Btn disabled={busy} onClick={() => run('Sweep supply', c => ledOps(r, r.C[1], c.placeAt), { view: 'split', analysis: { kind: 'dc', args: { source: 'V_LED', start: +(L.vsMin * 0.9).toPrecision(4), stop: +(L.vsMax * 1.15).toPrecision(4), step: +((L.vsMax * 1.15 - L.vsMin * 0.9) / 46).toPrecision(3) } } })}>Sweep supply</Btn>
-        <Btn disabled={busy} title="Tolerance analysis, 200 runs: tol on the supply, the driver parts and the LED bin, the ambient at its nominal" onClick={() => run('Monte Carlo', c => ledOps(r, r.C[1], c.placeAt, { mc: true }), { view: 'split', analysis: { kind: 'tol', args: { mode: 'mc', runs: 200, seed: 1, base: 'op' } }, measurements: [{ name: 'LED current', kind: 'value', signal: 'I(D_LED1)', min: +mc.lo.toPrecision(4), max: +mc.hi.toPrecision(4) }] })}>Monte Carlo (200 runs)</Btn>
-        <Btn disabled={!sel || !res} title={sel ? undefined : 'Select a resistor'} onClick={() => run('Apply to R', c => c.selection.filter(p => p.type === 'res').map(p => ({ op: 'set', id: p.id, key: 'r', value: r.d.R }) as any), undefined)}>Apply to R</Btn>
+        <Btn pri disabled={busy} onClick={() => run('Place', c => ledOps(r, r.C[ci], c.placeAt), { view: 'split', live: true, note: `Placed the ${driverName(L.driver).toLowerCase()} circuit at the ${r.C[ci].name.toLowerCase()} corner with a probe on the LED current.` })}>{tr("Place and run")}</Btn>
+        <Btn disabled={busy} title={tr("Three circuits, one per corner, operating point, each current checked against the calculator")} onClick={() => run('Run corners', c => cornerOps(r, c.placeAt), { view: 'split', analysis: { kind: 'op', args: {} }, measurements: ['_MIN', '_TYP', '_MAX'].map((sfx, i) => ({ name: `LED current, ${r.C[i].name.toLowerCase()}`, kind: 'value', signal: `I(D_LED1${sfx})`, min: +(r.C[i].I * 0.97).toPrecision(4), max: +(r.C[i].I * 1.03).toPrecision(4) })) })}>{tr("Run corners")}</Btn>
+        <Btn disabled={busy} onClick={() => run('Sweep supply', c => ledOps(r, r.C[1], c.placeAt), { view: 'split', analysis: { kind: 'dc', args: { source: 'V_LED', start: +(L.vsMin * 0.9).toPrecision(4), stop: +(L.vsMax * 1.15).toPrecision(4), step: +((L.vsMax * 1.15 - L.vsMin * 0.9) / 46).toPrecision(3) } } })}>{tr("Sweep supply")}</Btn>
+        <Btn disabled={busy} title={tr("Tolerance analysis, 200 runs: tol on the supply, the driver parts and the LED bin, the ambient at its nominal")} onClick={() => run('Monte Carlo', c => ledOps(r, r.C[1], c.placeAt, { mc: true }), { view: 'split', analysis: { kind: 'tol', args: { mode: 'mc', runs: 200, seed: 1, base: 'op' } }, measurements: [{ name: 'LED current', kind: 'value', signal: 'I(D_LED1)', min: +mc.lo.toPrecision(4), max: +mc.hi.toPrecision(4) }] })}>{uiText("Monte Carlo (200 runs)")}</Btn>
+        <Btn disabled={!sel || !res} title={sel ? undefined : uiText("Select a resistor")} onClick={() => run('Apply to R', c => c.selection.filter(p => p.type === 'res').map(p => ({ op: 'set', id: p.id, key: 'r', value: r.d.R }) as any), undefined)}>{tr("Apply to R")}</Btn>
       </Acts>;
   const verify = (
     <>
-      <div class="adv-parts-corner"><Sub>Corner</Sub><Pills small value={String(ci)} options={r.C.map((c: any, i: number) => [String(i), c.name] as [string, string])} onChange={v => set({ corner: +v })} /></div>
-      <VerifyTable rows={ledVerify(r, ci)} full={full} extra={<Note>Placed circuit: LED part with vf {eng(L.vfTyp, 'V')} at if_test {eng(L.ift, 'A')}, vf_tol {eng((L.vfMax - L.vfMin) / 2, 'V')} for the bin, rth_ja {L.rth} K/W and tamb per corner. The LED model takes its temperature law from EG and XTI. With the silicon default of 1.11 eV its Vf rises with temperature, so the calculator writes eg = {ledEg(r).toFixed(2)} eV for the datasheet {eng(L.tc, 'V')}/°C. Engine 0.8.1 sets this band gap by itself, an older engine needs the written eg. Simulation column: the engine's temperature law solved for the placed circuit.</Note>} />
+      <div class="adv-parts-corner"><Sub>{tr("Corner")}</Sub><Pills small value={String(ci)} options={r.C.map((c: any, i: number) => [String(i), c.name] as [string, string])} onChange={v => set({ corner: +v })} /></div>
+      <VerifyTable rows={ledVerify(r, ci)} full={full} extra={<Note>{tr("Placed circuit: LED part with vf")} {eng(L.vfTyp, 'V')} {tr("at if_test")} {eng(L.ift, 'A')}{uiText(", vf_tol") + " "}{eng((L.vfMax - L.vfMin) / 2, 'V')} {tr("for the bin, rth_ja")} {L.rth} K/W and tamb per corner. The LED model takes its temperature law from EG and XTI. With the silicon default of 1.11 eV its Vf rises with temperature, so the calculator writes eg = {ledEg(r).toFixed(2)} {tr("eV for the datasheet")} {eng(L.tc, 'V')}/°C. Engine 0.8.1 sets this band gap by itself, an older engine needs the written eg. Simulation column: the engine's temperature law solved for the placed circuit.</Note>} />
       {acts}
     </>
   );
-  const cResult = <Card title="Result" scroll={full} span={full ? undefined : 2}><Tiles items={tiles(r)} />{full && <CornerTable r={r} />}<Warn items={warns} /></Card>;
-  const cIV = <Card title="Operating points" fit>{ivPlot(r, full)}</Card>;
-  const cParts = <Card title="Parts" scroll={full}><Parts r={r} copy={copy} />{full && acts}</Card>;
-  const cChk = <Card title="Checks" scroll={full} span={full ? undefined : 2} right={<StateWord rows={rows} />}><Checks rows={rows} /></Card>;
-  const cVs = <Card title="I(LED) vs supply" fit>{vsPlot(r, full)}</Card>;
-  const cMc = <Card title="Monte Carlo spread" fit>{mcPlot(r, full)}</Card>;
-  const cStr = <Card title="Parallel strings" scroll={full} span={full ? undefined : 2} right={r.str.m > 1 ? `${r.str.m} strings` : ''}><Strings r={r} full={full} /></Card>;
-  const cDer = res ? <Card title="Resistor derating" fit>{deratePlot(r, full)}</Card> : <Card title="Driver loss vs supply" fit>{drvPlot(r, full)}</Card>;
-  const cDim = <Card title="PWM and light" scroll={full} span={full ? undefined : 2}><Dim r={r} fill={false} wave={!full} /></Card>;
+  const cResult = <Card title={tr("Result")} scroll={full} span={full ? undefined : 2}><Tiles items={tiles(r)} />{full && <CornerTable r={r} />}<Warn items={warns} /></Card>;
+  const cIV = <Card title={tr("Operating points")} fit>{ivPlot(r, full)}</Card>;
+  const cParts = <Card title={tr("Parts")} scroll={full}><Parts r={r} copy={copy} />{full && acts}</Card>;
+  const cChk = <Card title={tr("Checks")} scroll={full} span={full ? undefined : 2} right={<StateWord rows={rows} />}><Checks rows={rows} /></Card>;
+  const cVs = <Card title={tr("I(LED) vs supply")} fit>{vsPlot(r, full)}</Card>;
+  const cMc = <Card title={tr("Monte Carlo spread")} fit>{mcPlot(r, full)}</Card>;
+  const cStr = <Card title={tr("Parallel strings")} scroll={full} span={full ? undefined : 2} right={r.str.m > 1 ? `${r.str.m} strings` : ''}><Strings r={r} full={full} /></Card>;
+  const cDer = res ? <Card title={tr("Resistor derating")} fit>{deratePlot(r, full)}</Card> : <Card title={uiText("Driver loss vs supply")} fit>{drvPlot(r, full)}</Card>;
+  const cDim = <Card title={tr("PWM and light")} scroll={full} span={full ? undefined : 2}><Dim r={r} fill={false} wave={!full} /></Card>;
   const panels = full ? <>{cResult}{cIV}{cParts}{cChk}{cVs}{cMc}{cStr}{cDer}{cDim}</> : (
     tab === 'design' ? <>{cResult}{cIV}{cParts}{cChk}</> :
-    tab === 'corners' ? <><Card title="Corners"><CornerTable r={r} /></Card><Card title="Checks" right={<StateWord rows={rows} />}><Checks rows={rows} /></Card>{cVs}{cMc}</> :
+    tab === 'corners' ? <><Card title={tr("Corners")}><CornerTable r={r} /></Card><Card title={tr("Checks")} right={<StateWord rows={rows} />}><Checks rows={rows} /></Card>{cVs}{cMc}</> :
     tab === 'strings' ? cStr :
     tab === 'driver' ? <>{cParts}{cDer}{cChk}</> :
     tab === 'dim' ? cDim :
-    <Card title="Calculator vs simulation" span={2}>{verify}</Card>
+    <Card title={tr("Calculator vs simulation")} span={2}>{verify}</Card>
   );
   void nearest;
   return (

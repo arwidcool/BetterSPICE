@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/appName';
 // Desktop-only shell glue (src-tauri/src/desktop.rs): recent files in the File menu, files opened from Explorer /
 // the command line (file associations, single instance), the unsaved-changes prompt on close, About versions.
 // In the browser only `appInfo` is filled (engine names); everything else is a no-op.
@@ -27,7 +28,7 @@ export const recentFiles = signal<RecentFile[]>([]);
  *  built from (__BS_VERSION__, vite.config.ts); the desktop app replaces this from app_info at start. A fixed "0.2.1"
  *  stood here, so a build without either said 0.2.1 in About and Report a problem. */
 export const builtVersion = (): string => String(import.meta.env?.VITE_BS_VERSION || (typeof __BS_VERSION__ === 'string' ? __BS_VERSION__ : '') || 'unknown');
-export const appInfo = signal<AppInfo>({ app: 'BetterSPICE', version: builtVersion(), engine: 'bs-engine (WebAssembly)', ngspice: 'not available in the browser (desktop app only)', mode: 'browser' });
+export const appInfo = signal<AppInfo>({ app: APP_NAME, version: builtVersion(), engine: 'bs-engine (WebAssembly)', ngspice: 'not available in the browser (desktop app only)', mode: 'browser' });
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import('@tauri-apps/api/core');

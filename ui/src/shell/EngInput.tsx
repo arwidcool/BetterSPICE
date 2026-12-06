@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Text input for engineering values: shows "200 ms" when idle, accepts "200m", "0.2", "1u", "4k7", "1meg" while editing.
 // Keys: Enter applies, Esc cancels (the old value stays), Tab applies and moves on; Up / Down step the value (Shift
 // finer, Ctrl a decade; PageUp / PageDown the next preset or a decade), as does Alt + wheel over the field. A step is
@@ -117,9 +118,9 @@ export function EngInput({ value, unit = '', onChange, class: cls = 'input', lab
     if (onUnset && isUnsetText(text, unset)) { if (value.trim() !== '') onUnset(); return; }
     // text that is not a usable value is not applied: say why instead of silently putting the old value back
     const why = invalidReason(text, unit, validate);
-    if (why) { showToast(`${label}: ${why}. Kept ${isFinite(n) ? engNum(n, unit, 4) : value}.`, 5000, { kind: 'warn' }); return; }
+    if (why) { showToast(uiText("{1}: {2}. Kept {3}.", label, why, isFinite(n) ? engNum(n, unit, 4) : value), 5000, { kind: 'warn' }); return; }
     // an emptied field that cannot be unset keeps its value: say so (it used to snap back without a word)
-    if (text.trim() === '') { showToast(`${label}: nothing typed, so the value stays ${isFinite(n) ? engNum(n, unit, 4) : value}. Type a number to change it.`, 5000, { kind: 'warn' }); return; }
+    if (text.trim() === '') { showToast(uiText("{1}: nothing typed, so the value stays {2}. Type a number to change it.", label, isFinite(n) ? engNum(n, unit, 4) : value), 5000, { kind: 'warn' }); return; }
     const out = text.replace(/\s+/g, '').replace(new RegExp(escapeRe(unit) + '$'), '');
     // commit only a real change: focusing a field and leaving it must not add an undo step
     if (parseEng(out) !== parseEng(value)) onChange(out);

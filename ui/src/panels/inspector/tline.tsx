@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Transmission lines in the inspector (tline, tline_diff; DEVICES_EXT.md B16): the fields of the chosen cross
 // section, a cross-section picker, copper-weight / AWG shortcuts and the live calculator (Z0 or Zdiff / Zodd /
 // Zeven, eps_eff, velocity, delay, R / L / C per metre, loss) from bs-wasm `tlineCalc` as the user types.
@@ -85,13 +86,13 @@ export function TlineGeo({ part }: { part: Part }) {
   return (
     <>
       <div class="insp-field tl-geo">
-        <label class="insp-lab" for="f-tl-geo">Cross section</label>
+        <label class="insp-lab" for="f-tl-geo">{tr("Cross section")}</label>
         <select id="f-tl-geo" class="input" value={v} onChange={e => setVariant((e.currentTarget as HTMLSelectElement).value)}>
           {GEOMS[part.type].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </div>
       {c?.ok && (
-        <div class="insp-read tl-sum" aria-label="Line summary">
+        <div class="insp-read tl-sum" aria-label={tr("Line summary")}>
           {diff ? stat('Zdiff', eng(c.zdiff ?? NaN, 'Ω')) : stat('Z₀', eng(c.z0, 'Ω'))}
           {diff ? stat('Zcm', eng(c.zcm ?? NaN, 'Ω')) : stat('Delay', eng(c.td, 's'))}
           {diff ? stat('Delay', eng(c.tdO ?? NaN, 's')) : stat('Loss', `${num(c.lossDb, 2)} dB`)}
@@ -119,34 +120,34 @@ export function TlineExtra({ part }: { part: Part }) {
     <div class="tl">
       {fields.has('t') && (
         <div class="insp-field">
-          <label class="insp-lab" for="f-tl-oz">Copper weight</label>
+          <label class="insp-lab" for="f-tl-oz">{tr("Copper weight")}</label>
           <select id="f-tl-oz" class="input" value="" onChange={e => { const oz = Number((e.currentTarget as HTMLSelectElement).value); if (oz > 0) set('t', Number((oz * 34.79e-6).toPrecision(4))); }}>
-            <option value="">Set from oz</option>
+            <option value="">{uiText("Set from oz")}</option>
             {[0.5, 1, 2, 3].map(oz => <option key={oz} value={oz}>{oz} oz ({Math.round(oz * 34.79)} µm)</option>)}
           </select>
         </div>
       )}
       {fields.has('d') && (
         <div class="insp-field">
-          <label class="insp-lab" for="f-tl-awg">Wire gauge</label>
+          <label class="insp-lab" for="f-tl-awg">{tr("Wire gauge")}</label>
           <select id="f-tl-awg" class="input" value="" onChange={e => { const n = Number((e.currentTarget as HTMLSelectElement).value); if (isFinite(n) && (e.currentTarget as HTMLSelectElement).value) set('d', Number((0.127e-3 * Math.pow(92, (36 - n) / 39)).toPrecision(4))); }}>
-            <option value="">Set from AWG</option>
+            <option value="">{uiText("Set from AWG")}</option>
             {[10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(n => <option key={n} value={n}>AWG {n}</option>)}
           </select>
         </div>
       )}
       {fields.has('d') && (
         <div class="insp-field">
-          <label class="insp-lab" for="f-tl-mm2">Wire size</label>
+          <label class="insp-lab" for="f-tl-mm2">{tr("Wire size")}</label>
           <select id="f-tl-mm2" class="input" value="" onChange={e => { const a = Number((e.currentTarget as HTMLSelectElement).value); if (a > 0) set('d', Number((2 * Math.sqrt(a * 1e-6 / Math.PI)).toPrecision(4))); }}>
             <option value="">Set from mm²</option>
             {[0.14, 0.25, 0.34, 0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16].map(a => <option key={a} value={a}>{a} mm² (⌀ {(2 * Math.sqrt(a / Math.PI)).toFixed(2)} mm)</option>)}
           </select>
         </div>
       )}
-      <div class="tl-res" aria-label="Computed line parameters">
-        <div class="insp-lab tl-head">Computed</div>
-        {!m && <div class="insp-note">Calculator loads with the engine.</div>}
+      <div class="tl-res" aria-label={tr("Computed line parameters")}>
+        <div class="insp-lab tl-head">{tr("Computed")}</div>
+        {!m && <div class="insp-note">{tr("Calculator loads with the engine.")}</div>}
         {c && !c.ok && <div class="insp-note tl-err">{c.error}</div>}
         {c && c.ok && (
           <>

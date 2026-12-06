@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Suggested probes in the empty scope: for a circuit without any probe (an import, a new circuit), the key nets
 // (keyNets.ts) as one-click chips and "Add these N". Shown once per circuit: Not now, or adding any of them, hides it
 // for that circuit for good; never a pop-up. View > Suggest probes turns it off everywhere.
@@ -100,8 +101,8 @@ export function ProbeSuggest({ scope }: { scope: number }) {
   shownFor = key;
   const show = (s: Suggestion | null) => { if (!s) C.highlight([]); else if (s.k.kind === 'i') C.highlight([s.k.part!]); else if (s.at) C.highlight([], [s.at]); };
   return (
-    <div class="psg" role="group" aria-label="Suggested probes for this circuit">
-      <span class="psg-h">Suggested for this circuit:</span>
+    <div class="psg" role="group" aria-label={tr("Suggested probes for this circuit")}>
+      <span class="psg-h">{tr("Suggested for this circuit:")}</span>
       <span class="psg-chips">
         {list.map((s, k) => {
           // the value sits in a box of its own fixed width, there or not: a reading that changes length while the circuit
@@ -117,8 +118,8 @@ export function ProbeSuggest({ scope }: { scope: number }) {
         })}
       </span>
       <span class="psg-acts">
-        {list.length > 1 && <button type="button" class="btn2 sm pri" onClick={() => addProbes(list, scope)}>Add these {list.length}</button>}
-        <button type="button" class="btn2 sm" title="Hide the suggestion for this circuit. View > Suggest probes for circuits without any turns it off for every circuit." onClick={() => { markDone(); C.highlight([]); }}>Not now</button>
+        {list.length > 1 && <button type="button" class="btn2 sm pri" onClick={() => addProbes(list, scope)}>{tr("Add these")} {list.length}</button>}
+        <button type="button" class="btn2 sm" title={uiText("Hide the suggestion for this circuit. View > Suggest probes for circuits without any turns it off for every circuit.")} onClick={() => { markDone(); C.highlight([]); }}>{uiText("Not now")}</button>
       </span>
     </div>
   );

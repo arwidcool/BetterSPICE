@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Op-amp gain stage, Advanced view (the design mockup, section 1, and its op-amp picker): the stage
 // checked as a whole circuit (swing, input range, slew, flatness, phase margin with the load, DC error budget, noise,
 // step, gain spread), with an op-amp from the library ranked by worst-case DC error. Window: tabs Design, Bandwidth and
@@ -50,7 +51,7 @@ function stageDrawing(r: OpampResult) {
   return <Svg w={520} h={156} svg={g} max={640} />;
 }
 const plotBode = (r: OpampResult, full: boolean, w?: number, h = 200) => {
-  if (!r.T.length) return <Note>Working out.</Note>;
+  if (!r.T.length) return <Note>{tr("Working out.")}</Note>;
   const g = r.FB.map((f, i) => [f, db(cx.abs(r.H[i]))] as [number, number]), tg = r.FB.map((f, i) => [f, db(cx.abs(r.T[i]))] as [number, number]);
   let last: number | null = null;
   const tph = r.FB.map((f, i) => { let a = cx.arg(r.T[i]) * 180 / Math.PI; if (last !== null) { while (a - last > 180) a -= 360; while (a - last < -180) a += 360; } last = a; return [f, clamp(a, -270, 0)] as [number, number]; });
@@ -73,12 +74,12 @@ function budget(r: OpampResult, mpn: string | null) {
   const cols = ['#FF6B00', '#FF8800', '#F59E0B', '#FFE14D', '#A783E3', '#A783E3', '#3B82F6', '#3B82F6', '#22C55E', '#888'], o = r.o;
   return <>
     <Bars items={r.budget.map(([k, v, kind], i) => ({ k: k + (kind === 'gain' ? ' (at full scale)' : ''), v, c: kind === 'gain' ? '#3B82F6' : cols[i], t: eng(v, 'V') }))} />
-    <Bars max={Math.max(o.errMax, r.errWorst)} items={[{ k: <b>Worst-case sum</b>, v: r.errWorst, c: r.errWorst > o.errMax ? '#EF4444' : '#22C55E', t: <b>{eng(r.errWorst, 'V')}</b> }, { k: 'Root-sum-square', v: 0, c: '#888', t: eng(r.errRss, 'V') }]} />
-    <Note>Output-referred at {o.tmin} to {o.tmax} °C, full-scale output {eng(r.voPk, 'V')}. Orange: offset terms. Blue: gain terms, proportional to the signal.{mpn ? ` Op-amp terms from ${mpn}, ${o.basis === 'max' ? 'estimated maximum' : 'model typical'}.` : ''} {o.intype === 'cmos' ? `CMOS / JFET Ib doubles every 10 °C: ${eng(r.ibT, 'A')} at ${o.tmax} °C.` : ''}</Note>
+    <Bars max={Math.max(o.errMax, r.errWorst)} items={[{ k: <b>{tr("Worst-case sum")}</b>, v: r.errWorst, c: r.errWorst > o.errMax ? '#EF4444' : '#22C55E', t: <b>{eng(r.errWorst, 'V')}</b> }, { k: 'Root-sum-square', v: 0, c: '#888', t: eng(r.errRss, 'V') }]} />
+    <Note>{tr("Output-referred at")} {o.tmin} {tr("to")} {o.tmax}{" " + uiText("°C, full-scale output") + " "}{eng(r.voPk, 'V')}{uiText(". Orange: offset terms. Blue: gain terms, proportional to the signal.")}{mpn ? uiText(" Op-amp terms from {1}, {2}.", mpn, o.basis === 'max' ? 'estimated maximum' : 'model typical') : ''} {o.intype === 'cmos' ? `CMOS / JFET Ib doubles every 10 °C: ${eng(r.ibT, 'A')} at ${o.tmax} °C.` : ''}</Note>
   </>;
 }
 const plotNoise = (r: OpampResult, full: boolean, w?: number, h = 190) => {
-  if (!r.FP.length) return <Note>Working out.</Note>;
+  if (!r.FP.length) return <Note>{uiText("Working out.")}</Note>;
   const names = noiseNames(r), ks = NOISE_KEYS.filter(k => r.tot[k] > r.vn * 0.02);
   const tot = r.FP.map((f, i) => [f, Math.sqrt(NOISE_KEYS.reduce((a, k) => a + r.NP[i][k], 0))] as [number, number]), ys = tot.map(p => p[1]);
   return <><Legend items={[['#fff', 'total'], ...ks.map(k => [NOISE_COL[k], names[k], k !== 'en'] as [string, string, boolean])]} />
@@ -86,16 +87,16 @@ const plotNoise = (r: OpampResult, full: boolean, w?: number, h = 190) => {
       xl: 'frequency', yl: 'V/√Hz at the output', fx: v => eng(v, 'Hz', 2), fy: v => eng(v, '', 2), yr: [Math.min(...ys) / 20, Math.max(...ys) * 2], bands: [{ x0: Math.max(r.o.fL, r.FP[0]), x1: r.fH, c: '#FF6B00', op: 0.1 }], vl: [{ x: r.f3, c: '#888', t: `−3 dB ${eng(r.f3, 'Hz')}` }] }} /></>;
 };
 function noiseTable(r: OpampResult) {
-  if (!r.FP.length) return <Note>Working out.</Note>;
+  if (!r.FP.length) return <Note>{uiText("Working out.")}</Note>;
   const names = noiseNames(r), i1 = Math.max(0, r.FP.findIndex(f => f >= 1e3)), d1k = r.NP[i1];
   return <>
     <Table head={['Source', 'at 1 kHz', 'rms in band', 'share']} rows={[...NOISE_KEYS.map(k => [<><Sq c={NOISE_COL[k]} /> {names[k]}</>, eng(Math.sqrt(d1k[k]), 'V/√Hz'), eng(r.tot[k], 'V'), pct(r.tot[k] ** 2 / r.vn ** 2, 0)]),
-      [<b>Total at the output</b>, '', <b>{eng(r.vn, 'V')}</b>, ''], ['At the input (÷ gain)', '', eng(r.vn / r.ga, 'V'), ''], ['Peak-to-peak (≈ 6.6 × rms)', '', eng(r.vn * 6.6, 'V'), '']]} />
-    <Note>Band {eng(r.o.fL, 'Hz')} to {eng(r.fH, 'Hz')} (shaded). Each source passes through its own transfer of the network, including Cf, Cin and the roll-off. No 1.57 noise-bandwidth factor is applied.</Note>
+      [<b>{tr("Total at the output")}</b>, '', <b>{eng(r.vn, 'V')}</b>, ''], ['At the input (÷ gain)', '', eng(r.vn / r.ga, 'V'), ''], ['Peak-to-peak (≈ 6.6 × rms)', '', eng(r.vn * 6.6, 'V'), '']]} />
+    <Note>{tr("Band")} {eng(r.o.fL, 'Hz')} {tr("to")} {eng(r.fH, 'Hz')}{" " + uiText("(shaded). Each source passes through its own transfer of the network, including Cf, Cin and the roll-off. No 1.57 noise-bandwidth factor is applied.")}</Note>
   </>;
 }
 const plotStep = (r: OpampResult, full: boolean, w?: number, h = 190) => {
-  if (!r.stepL.length) return <Note>Working out.</Note>;
+  if (!r.stepL.length) return <Note>{tr("Working out.")}</Note>;
   const dL = r.stL.vf - r.stL.v0, dS = r.stS.vf - r.stS.v0, norm = r.stepS.map(p => [p[0], r.stL.v0 + (p[1] - r.stS.v0) * dL / dS] as [number, number]);
   const span = Math.abs(dL) * 0.6, lo = Math.min(r.stL.v0, r.stL.vf), hi = Math.max(r.stL.v0, r.stL.vf);
   return <><Legend items={[['#FF6B00', `full swing, ${eng(2 * r.o.vinPk, 'V')} in`], ['#3B82F6', 'small step, scaled', true]]} />
@@ -103,7 +104,7 @@ const plotStep = (r: OpampResult, full: boolean, w?: number, h = 190) => {
       xl: 'time (µs)', yl: 'V(out)', fx: v => String(+v.toPrecision(3)), fy: v => eng(v, 'V', 3), hl: [{ y: r.vhi, c: '#EF4444', t: 'swing limit' }, { y: r.vlo, c: '#EF4444', t: '' }].filter(x => x.y < hi + span && x.y > lo - span) }} /></>;
 };
 const plotHist = (r: OpampResult, full: boolean, w?: number, h = 190) => {
-  if (!r.gains.length) return <Note>Working out.</Note>;
+  if (!r.gains.length) return <Note>{tr("Working out.")}</Note>;
   return <><Legend items={[['#FF6B00', `gain error, ${r.gains.length} draws (${r.o.dist === 'gauss' ? 'normal, tol = 3σ' : 'uniform'})`], ['#EF4444', `worst case ±${r.gw.toFixed(2)} %`, true]]} />
     <Plot fill={full} o={{ w, h, series: [{ pts: histPts(r.gains, -r.gw * 1.15, r.gw * 1.15, 36), c: '#FF6B00', area: true, w: 1.4 }], xl: 'gain error (%)', yl: 'count', fx: v => v.toFixed(2), fy: v => v.toFixed(0), y0fix: 0, vl: [{ x: -r.gw, c: '#EF4444', t: '' }, { x: r.gw, c: '#EF4444', t: '' }] }} /></>;
 };
@@ -156,30 +157,30 @@ export default function View(p: AdvViewProps) {
     <Num key={k} label={label} unit={unit} scale={scale} value={extra.value ?? (o[k] as number)} solved={extra.solved} part={!extra.solved && fromPart(k)} signed={extra.signed} onChange={extra.onChange ?? (x => set({ [k]: x }))} />;
   const chip = part && pf
     ? <div class="adv-partchip">
-      <div class="pn">{part.mpn} <span class="pm">{vendorOf(part)} · {(pf.v.intype ?? o.intype) === 'cmos' ? 'CMOS/JFET input' : 'bipolar input'}{part.rating?.vsmax ? ` · rated ${part.rating.vsmax} V` : ''}</span></div>
-      <div class="pm">Vendor model {part.sub ?? part.mpn}, {simText(part)}. Worst case from {o.basis === 'max' ? 'estimated max (typical × 4 for Vos, × 3 for drift and Ib)' : 'model typical'}.</div>
-      <Acts><Btn small onClick={() => set({ 'pick.open': true, 'pick.auto': true, 'pick.place': false, 'pick.sel': o.part })}>Change</Btn><Btn small onClick={detach}>Typed values</Btn><Pills small value={o.basis} options={[['max', 'Est. max'], ['typ', 'Typical']]} onChange={v => use(part, v)} /></Acts>
+      <div class="pn">{part.mpn} <span class="pm">{vendorOf(part)} · {(pf.v.intype ?? o.intype) === 'cmos' ? uiText("CMOS/JFET input") : uiText("bipolar input")}{part.rating?.vsmax ? uiText(" · rated {1} V", part.rating.vsmax) : ''}</span></div>
+      <div class="pm">{tr("Vendor model")} {part.sub ?? part.mpn}, {simText(part)}{uiText(". Worst case from") + " "}{o.basis === 'max' ? uiText("estimated max (typical × 4 for Vos, × 3 for drift and Ib)") : uiText("model typical")}.</div>
+      <Acts><Btn small onClick={() => set({ 'pick.open': true, 'pick.auto': true, 'pick.place': false, 'pick.sel': o.part })}>{tr("Change")}</Btn><Btn small onClick={detach}>{tr("Typed values")}</Btn><Pills small value={o.basis} options={[['max', 'Est. max'], ['typ', 'Typical']]} onChange={v => use(part, v)} /></Acts>
     </div>
-    : <Acts><Btn pri onClick={() => set({ 'pick.open': true, 'pick.auto': true, 'pick.place': false })}>Op-amp from library</Btn></Acts>;
+    : <Acts><Btn pri onClick={() => set({ 'pick.open': true, 'pick.auto': true, 'pick.place': false })}>{uiText("Op-amp from library")}</Btn></Acts>;
   const grp: Record<string, any> = {
-    stage: <Group key="stage" title="Stage and resistors" badge={sgn(r.gerr * 100, 2, ' %')} badgeState={Math.abs(r.gerr) <= o.rtol / 100 ? 'ok' : 'warn'}>
+    stage: <Group key="stage" title={tr("Stage and resistors")} badge={sgn(r.gerr * 100, 2, ' %')} badgeState={Math.abs(r.gerr) <= o.rtol / 100 ? 'ok' : 'warn'}>
       <F3>{N('gain', 'Target gain', 'V/V')}{N('rfAbout', 'Rf about', 'kΩ', 1e3)}{N('rtol', 'Tolerance', '±%')}</F3>
-      <Choice label="Series" value={o.series} options={[['E12', 'E12'], ['E24', 'E24'], ['E96', 'E96']]} onChange={v => set({ series: v })} />
+      <Choice label={uiText("Series")} value={o.series} options={[['E12', 'E12'], ['E24', 'E24'], ['E96', 'E96']]} onChange={v => set({ series: v })} />
       <div class="adv-oa-gap"><F3>{N('r1', 'R1', 'kΩ', 1e3, { solved: sol, value: r.r1, onChange: x => set({ r1: x, rf: r.rf, rsrc: 'typed' }) })}{N('rf', 'Rf', 'kΩ', 1e3, { solved: sol, value: r.rf, onChange: x => set({ rf: x, r1: r.r1, rsrc: 'typed' }) })}{N('tcr', 'TCR each', 'ppm/°C')}</F3></div>
-      <Choice label="Pair tempco" value={o.trk} options={[['discrete', 'Two discrete (2 × TCR)'], ['network', 'Network']]} onChange={v => set({ trk: v })} />
+      <Choice label={uiText("Pair tempco")} value={o.trk} options={[['discrete', 'Two discrete (2 × TCR)'], ['network', 'Network']]} onChange={v => set({ trk: v })} />
       {o.trk === 'network' && <div class="adv-oa-gap"><F2>{N('trkppm', 'Tracking', 'ppm/°C')}</F2></div>}
       {o.mode === 'inv' && <div class="adv-oa-gap"><F2>{N('rcomp', 'R, + input', 'kΩ', 1e3)}</F2></div>}
     </Group>,
-    sig: <Group key="sig" title="Signal and load"><F3>{N('vinPk', 'Input peak', 'V')}{N('vdc', o.mode === 'diff' ? 'Input CM' : 'Input DC', 'V')}{N('fmax', 'Highest f', 'kHz', 1e3)}{N('rs', 'Source R', 'kΩ', 1e3)}{N('rl', 'Load R', 'kΩ', 1e3)}{N('cl', 'Load C', 'pF', 1e-12)}{N('riso', 'Riso', 'Ω')}{N('cf', 'Cf across Rf', 'pF', 1e-12)}</F3></Group>,
-    sup: <Group key="sup" title="Supply, temperature, budget"><F3>{N('vp', 'V+', 'V')}{N('vn', 'V−', 'V')}{N('vref', 'Reference', 'V')}{N('dvs', 'Supply change', 'V')}{N('tmin', 'T min', '°C')}{N('tmax', 'T max', '°C')}</F3><div class="adv-oa-gap"><F2>{N('errMax', 'DC error limit (out)', 'mV', 1e-3)}</F2></div></Group>,
+    sig: <Group key="sig" title={tr("Signal and load")}><F3>{N('vinPk', 'Input peak', 'V')}{N('vdc', o.mode === 'diff' ? 'Input CM' : 'Input DC', 'V')}{N('fmax', 'Highest f', 'kHz', 1e3)}{N('rs', 'Source R', 'kΩ', 1e3)}{N('rl', 'Load R', 'kΩ', 1e3)}{N('cl', 'Load C', 'pF', 1e-12)}{N('riso', 'Riso', 'Ω')}{N('cf', 'Cf across Rf', 'pF', 1e-12)}</F3></Group>,
+    sup: <Group key="sup" title={tr("Supply, temperature, budget")}><F3>{N('vp', 'V+', 'V')}{N('vn', 'V−', 'V')}{N('vref', 'Reference', 'V')}{N('dvs', 'Supply change', 'V')}{N('tmin', 'T min', '°C')}{N('tmax', 'T max', '°C')}</F3><div class="adv-oa-gap"><F2>{N('errMax', 'DC error limit (out)', 'mV', 1e-3)}</F2></div></Group>,
     partc: <Group key="partc" title="Op-amp" badge={part ? 'from library' : undefined} badgeState="ok">{chip}</Group>,
-    part: <Group key="part" title={part ? 'Op-amp, fields from the part' : 'Op-amp (datasheet)'} badge={o.intype === 'cmos' ? 'CMOS input' : 'Bipolar input'} badgeState={cw === 'bad' ? 'bad' : 'ok'}>
+    part: <Group key="part" title={part ? uiText("Op-amp, fields from the part") : uiText("Op-amp (datasheet)")} badge={o.intype === 'cmos' ? 'CMOS input' : 'Bipolar input'} badgeState={cw === 'bad' ? 'bad' : 'ok'}>
       {chip}
       <F3>{N('gbw', 'GBW', 'MHz', 1e6)}{N('a0db', 'Aol', 'dB')}{N('pm', 'Phase margin', '°')}{N('sr', 'Slew rate', 'V/µs', 1e6)}{N('vos', 'Vos max', 'µV', 1e-6)}{N('tcvos', 'Vos drift', 'µV/°C', 1e-6)}{N('ib', 'Ib max', 'pA', 1e-12)}{N('ios', 'Ios max', 'pA', 1e-12)}{N('cmrr', 'CMRR', 'dB')}{N('psrr', 'PSRR', 'dB')}{N('swHi', 'Swing to V+', 'V')}{N('swLo', 'Swing to V−', 'V')}{N('icmHi', 'Input to V+', 'V', 1, { signed: true })}{N('icmLo', 'Input to V−', 'V', 1, { signed: true })}{N('ro', 'Ro open loop', 'Ω')}{N('isc', 'Isc', 'mA', 1e-3)}{N('cin', 'Cin', 'pF', 1e-12)}</F3>
-      <Sub>Noise</Sub><F3>{N('en', 'en', 'nV/√Hz', 1e-9)}{N('fce', '1/f corner', 'Hz')}{N('inn', 'in', 'fA/√Hz', 1e-15)}</F3>
-      {pf?.missing.length ? <Note>Not in the catalog: {pf.missing.map(k => LABEL[k] ?? k).join(', ')}. The typed values are used.</Note> : null}
+      <Sub>{uiText("Noise")}</Sub><F3>{N('en', 'en', 'nV/√Hz', 1e-9)}{N('fce', '1/f corner', 'Hz')}{N('inn', 'in', 'fA/√Hz', 1e-15)}</F3>
+      {pf?.missing.length ? <Note>{tr("Not in the catalog:")} {pf.missing.map(k => LABEL[k] ?? k).join(', ')}{uiText(". The typed values are used.")}</Note> : null}
     </Group>,
-    noise: <Group key="noise" title="Noise band"><Choice label="Integrate" value={o.band} options={[['signal', 'Signal band (to fmax)'], ['full', 'Full bandwidth']]} onChange={v => set({ band: v })} /><div class="adv-oa-gap"><F2>{N('fL', 'From', 'Hz')}</F2></div><Choice label="Monte Carlo distribution" value={o.dist} options={DIST} onChange={v => set({ dist: v })} /></Group>,
+    noise: <Group key="noise" title={tr("Noise band")}><Choice label={uiText("Integrate")} value={o.band} options={[['signal', 'Signal band (to fmax)'], ['full', 'Full bandwidth']]} onChange={v => set({ band: v })} /><div class="adv-oa-gap"><F2>{N('fL', 'From', 'Hz')}</F2></div><Choice label={tr("Monte Carlo distribution")} value={o.dist} options={DIST} onChange={v => set({ dist: v })} /></Group>,
   };
   const order: Record<string, string[]> = { design: ['partc', 'stage', 'sig', 'sup'], bw: ['part', 'sig', 'stage'], dc: ['part', 'sup', 'stage'], noise: ['noise', 'part', 'sig'], verify: ['partc', 'stage', 'sig'] };
   const inputs = (full ? ['part', 'stage', 'sig', 'sup', 'noise'] : order[tab] ?? order.design).map(k => grp[k]);
@@ -192,16 +193,16 @@ export default function View(p: AdvViewProps) {
     <Spec rows={[
       { k: 'R1', v: <><b>{eng(r.r1, 'Ω', 4)}</b> {o.series}, ±{o.rtol} %, {o.tcr} ppm/°C</> },
       { k: 'Rf', v: <><b>{eng(r.rf, 'Ω', 4)}</b> {o.series}, ±{o.rtol} %</> },
-      ...(o.intype === 'bipolar' || o.mode === 'diff' ? [{ k: o.mode === 'diff' ? 'R3 = R1, R4 = Rf' : 'R at + input (bias)', v: o.mode === 'diff' ? `matched to ${o.rtol} % or a network` : <><b>{eng(nearestS(r.rn, 'E96'), 'Ω')}</b> (R1 ∥ Rf)</> }] : []),
-      { k: 'Op-amp GBW', v: <>≥ <b>{eng(gbwFor1pct(r), 'Hz')}</b> (1 % flat to fmax)</> },
-      { k: 'slew rate', sub: true, v: <>≥ <b>{eng(r.srNeed * 1.5, 'V/s')}</b> (needs {eng(r.srNeed, 'V/s')})</> },
-      { k: 'output swing', sub: true, v: <>≤ <b>{eng(swingFromRail, 'V')}</b> from the rails at {eng(o.rl, 'Ω')}</> },
-      { k: 'input range', sub: true, v: <>includes <b>{eng(r.cm0, 'V')}</b> to <b>{eng(r.cm1, 'V')}</b></> },
-      { k: 'offset, max', sub: true, v: vosRoom > 0 ? <>≤ <b>{eng(vosRoom / r.ng, 'V')}</b> for the budget</> : <span class="warn">budget used by other terms</span> },
+      ...(o.intype === 'bipolar' || o.mode === 'diff' ? [{ k: o.mode === 'diff' ? 'R3 = R1, R4 = Rf' : 'R at + input (bias)', v: o.mode === 'diff' ? `matched to ${o.rtol} % or a network` : <><b>{eng(nearestS(r.rn, 'E96'), 'Ω')}</b>{" " + uiText("(R1 ∥ Rf)")}</> }] : []),
+      { k: 'Op-amp GBW', v: <>≥ <b>{eng(gbwFor1pct(r), 'Hz')}</b>{" " + uiText("(1 % flat to fmax)")}</> },
+      { k: 'slew rate', sub: true, v: <>≥ <b>{eng(r.srNeed * 1.5, 'V/s')}</b>{" " + uiText("(needs") + " "}{eng(r.srNeed, 'V/s')})</> },
+      { k: 'output swing', sub: true, v: <>≤ <b>{eng(swingFromRail, 'V')}</b> {tr("from the rails at")} {eng(o.rl, 'Ω')}</> },
+      { k: 'input range', sub: true, v: <>{tr("includes")} <b>{eng(r.cm0, 'V')}</b> {tr("to")} <b>{eng(r.cm1, 'V')}</b></> },
+      { k: 'offset, max', sub: true, v: vosRoom > 0 ? <>≤ <b>{eng(vosRoom / r.ng, 'V')}</b> {tr("for the budget")}</> : <span class="warn">{tr("budget used by other terms")}</span> },
       { k: 'output current', sub: true, v: <>≥ <b>{eng(r.ipk * 1.5, 'A')}</b></> },
-      ...(o.cl > 0 ? [{ k: 'Isolation resistor', v: r.lp.pm >= 45 ? 'none' as any : !done ? '…' : isFinite(r.risoNeed) ? <><b>{eng(nearestS(r.risoNeed, 'E24'), 'Ω')}</b> for {r.pmTarget.toFixed(0)}°</> : 'no value reaches 45°' }] : []),
+      ...(o.cl > 0 ? [{ k: 'Isolation resistor', v: r.lp.pm >= 45 ? 'none' as any : !done ? '…' : isFinite(r.risoNeed) ? <><b>{eng(nearestS(r.risoNeed, 'E24'), 'Ω')}</b> {tr("for")} {r.pmTarget.toFixed(0)}°</> : 'no value reaches 45°' }] : []),
     ]} />
-    <Acts><Btn onClick={copySpec}>Copy</Btn><Btn onClick={findOpamps}>Find op-amps</Btn></Acts>
+    <Acts><Btn onClick={copySpec}>{tr("Copy")}</Btn><Btn onClick={findOpamps}>{tr("Find op-amps")}</Btn></Acts>
   </>;
   type Kind = 'ac' | 'step' | 'worst' | 'plain';
   const LABEL_OF: Record<Kind, string> = { ac: 'Place and run AC', step: 'Place and run step', worst: 'Place and run worst case', plain: 'Place circuit' };
@@ -231,36 +232,36 @@ export default function View(p: AdvViewProps) {
       [r.g < 0 ? 'Fall time, full swing' : 'Rise time, full swing', done ? eng(rise, 's') : '…', `Step run: transient, ${r.g < 0 ? 'fall' : 'rise'} 10-90 % of V(OUT)`, '± 15 %'],
       ['Output, worst case', `${eng(w.min, 'V', 5)} … ${eng(w.max, 'V', 5)}`, `Worst case: operating point, ${eng(w.vin, 'V')} DC in, tol on R1, Rf${o.mode === 'diff' ? ', R3, R4' : ''}, vos_max on the op-amp`, 'every corner inside'],
     ]} />
-    <Acts><Btn pri onClick={() => place('ac')}>Place and run AC</Btn><Btn onClick={() => place('step')}>Place and run step</Btn><Btn onClick={() => place('worst')}>Place and run worst case</Btn><Btn onClick={() => place('plain')}>Place circuit</Btn>{part && <Btn onClick={() => void placeModel(part)}>Place with {part.mpn}</Btn>}<Btn disabled={nRes < 2} onClick={applySel} title="R1 to the first selected resistor, Rf to the second">Apply to selection</Btn></Acts>
+    <Acts><Btn pri onClick={() => place('ac')}>{tr("Place and run AC")}</Btn><Btn onClick={() => place('step')}>{tr("Place and run step")}</Btn><Btn onClick={() => place('worst')}>{tr("Place and run worst case")}</Btn><Btn onClick={() => place('plain')}>{tr("Place circuit")}</Btn>{part && <Btn onClick={() => void placeModel(part)}>{tr("Place with")} {part.mpn}</Btn>}<Btn disabled={nRes < 2} onClick={applySel} title={tr("R1 to the first selected resistor, Rf to the second")}>{tr("Apply to selection")}</Btn></Acts>
     {modelErr ? <Warn items={[modelErr]} /> : null}
-    {part && <Note>Place with {part.mpn} places the vendor model {part.sub ?? part.mpn} instead of the datasheet values. Its gain and offset follow the calculator. Its bandwidth and phase margin come from the vendor model's own poles and output stage, which the two-pole model of the calculator only approximates.</Note>}
+    {part && <Note>{tr("Place with")} {part.mpn} {tr("places the vendor model")} {part.sub ?? part.mpn} {tr("instead of the datasheet values. Its gain and offset follow the calculator. Its bandwidth and phase margin come from the vendor model's own poles and output stage, which the two-pole model of the calculator only approximates.")}</Note>}
     <Note>The placed op-amp carries the datasheet values above (gbw, gain, pm, slew, vos, vos_tc, ib, ios, rail_hi / rail_lo, icmr_hi / icmr_lo, rout, isc, cmrr_db, psrr_db, cin, en, en_fc, inoise). R1 and Rf carry tol and tc1. The load is RL and CL behind Riso. The step run steps the input by 2 % of the swing, then by the full swing. The worst case sets the bias currents off and the other parts exact. Each run marks its measurements pass or fail. The DC error budget terms other than Vos and the resistors (drift, bias current, PSRR, CMRR) stay calculator-only.</Note>
   </>;
   const pmRight = <span class={r.lp.pm < 45 ? 'warn' : 'ok'}>PM {isFinite(r.lp.pm) ? r.lp.pm.toFixed(0) : '–'}°</span>;
-  const errRight = <span class={r.errWorst > o.errMax ? 'warn' : 'ok'}>{eng(r.errWorst, 'V')} worst</span>;
+  const errRight = <span class={r.errWorst > o.errMax ? 'warn' : 'ok'}>{eng(r.errWorst, 'V')} {tr("worst")}</span>;
   let panels: any;
   if (full) panels = <>
-    <Card title="Result"><Tiles items={tiles(r, done)} /><div class="adv-scroll">{stageDrawing(r)}<Warn items={W} /></div></Card>
-    <Card title="Closed loop and loop gain" fit right={pmRight}>{plotBode(r, true)}</Card>
-    <Card title="Parts" scroll>{spec}<Acts><Btn pri onClick={() => place('ac')}>Place and run AC</Btn><Btn onClick={() => place('step')}>Place and run step</Btn><Btn onClick={() => place('worst')}>Place and run worst case</Btn></Acts></Card>
-    <Card title="Checks" scroll right={<StateWord rows={ch} />}><RowChecks rows={ch} /></Card>
-    <Card title="Output swing vs frequency" fit>{plotSwing(r, true)}</Card>
-    <Card title="DC error budget" scroll right={errRight}>{budget(r, part?.mpn ?? null)}</Card>
-    <Card title="Output noise density" fit right={`${eng(r.vn, 'V')} rms`}>{plotNoise(r, true)}</Card>
-    <Card title="Step response" fit right={done ? `overshoot ${pct(r.stS.os, 0)}` : ''}>{plotStep(r, true)}</Card>
-    <Card title="Gain spread, R tolerance" fit>{plotHist(r, true)}</Card>
+    <Card title={tr("Result")}><Tiles items={tiles(r, done)} /><div class="adv-scroll">{stageDrawing(r)}<Warn items={W} /></div></Card>
+    <Card title={tr("Closed loop and loop gain")} fit right={pmRight}>{plotBode(r, true)}</Card>
+    <Card title={tr("Parts")} scroll>{spec}<Acts><Btn pri onClick={() => place('ac')}>{tr("Place and run AC")}</Btn><Btn onClick={() => place('step')}>{tr("Place and run step")}</Btn><Btn onClick={() => place('worst')}>{tr("Place and run worst case")}</Btn></Acts></Card>
+    <Card title={tr("Checks")} scroll right={<StateWord rows={ch} />}><RowChecks rows={ch} /></Card>
+    <Card title={tr("Output swing vs frequency")} fit>{plotSwing(r, true)}</Card>
+    <Card title={tr("DC error budget")} scroll right={errRight}>{budget(r, part?.mpn ?? null)}</Card>
+    <Card title={tr("Output noise density")} fit right={`${eng(r.vn, 'V')} rms`}>{plotNoise(r, true)}</Card>
+    <Card title={tr("Step response")} fit right={done ? `overshoot ${pct(r.stS.os, 0)}` : ''}>{plotStep(r, true)}</Card>
+    <Card title={tr("Gain spread, R tolerance")} fit>{plotHist(r, true)}</Card>
   </>;
   else if (tab === 'design') panels = <>
-    <Card title="Result" span={2}><Tiles items={tiles(r, done)} /><Warn items={W} /></Card>
-    <Card title="Stage" span={2}>{stageDrawing(r)}</Card>
-    <Card title="Checks" right={<StateWord rows={ch} />}><RowChecks rows={ch} /></Card>
-    <Card title="Parts">{spec}</Card>
-    <Card title="Output swing vs frequency" span={2}>{plotSwing(r, false, 1000, 210)}</Card>
+    <Card title={tr("Result")} span={2}><Tiles items={tiles(r, done)} /><Warn items={W} /></Card>
+    <Card title={tr("Stage")} span={2}>{stageDrawing(r)}</Card>
+    <Card title={tr("Checks")} right={<StateWord rows={ch} />}><RowChecks rows={ch} /></Card>
+    <Card title={tr("Parts")}>{spec}</Card>
+    <Card title={tr("Output swing vs frequency")} span={2}>{plotSwing(r, false, 1000, 210)}</Card>
   </>;
-  else if (tab === 'bw') panels = <><Card title="Closed loop and loop gain" span={2} right={pmRight}>{plotBode(r, false, 1000, 300)}</Card><Card title="Step response">{plotStep(r, false, 520, 230)}</Card><Card title="Stability">{stabTable(r)}</Card></>;
-  else if (tab === 'dc') panels = <><Card title="DC error budget" right={errRight}>{budget(r, part?.mpn ?? null)}</Card><Card title="Gain spread, R tolerance">{plotHist(r, false, 520, 230)}</Card></>;
-  else if (tab === 'noise') panels = <><Card title="Output noise density" span={2} right={`${eng(r.vn, 'V')} rms`}>{plotNoise(r, false, 1000, 280)}</Card><Card title="Noise by source" span={2}>{noiseTable(r)}</Card></>;
-  else panels = <Card title="Calculator vs simulation" span={2}>{verify}</Card>;
+  else if (tab === 'bw') panels = <><Card title={tr("Closed loop and loop gain")} span={2} right={pmRight}>{plotBode(r, false, 1000, 300)}</Card><Card title={tr("Step response")}>{plotStep(r, false, 520, 230)}</Card><Card title={tr("Stability")}>{stabTable(r)}</Card></>;
+  else if (tab === 'dc') panels = <><Card title={tr("DC error budget")} right={errRight}>{budget(r, part?.mpn ?? null)}</Card><Card title={tr("Gain spread, R tolerance")}>{plotHist(r, false, 520, 230)}</Card></>;
+  else if (tab === 'noise') panels = <><Card title={tr("Output noise density")} span={2} right={`${eng(r.vn, 'V')} rms`}>{plotNoise(r, false, 1000, 280)}</Card><Card title={tr("Noise by source")} span={2}>{noiseTable(r)}</Card></>;
+  else panels = <Card title={tr("Calculator vs simulation")} span={2}>{verify}</Card>;
   const dots: Record<string, any> = { design: cw, bw: r.lp.pm >= 45 ? 'ok' : r.lp.pm >= 30 ? 'warn' : 'bad', dc: r.errWorst <= o.errMax ? 'ok' : 'warn', noise: r.snr >= 90 ? 'ok' : 'warn', verify: '' };
   const tabs = [{ id: 'design', label: 'Design' }, { id: 'bw', label: 'Bandwidth and stability' }, { id: 'dc', label: 'DC accuracy' }, { id: 'noise', label: 'Noise' }, { id: 'verify', label: 'Verify in simulation' }];
   const overlay = pk.open ? <Picker o={o} r={light} lib={lib} set={set} use={use} place={(q: OpPart) => void placeModel(q)} full={full} /> : undefined;
@@ -280,26 +281,26 @@ function Picker({ o, r, lib, set, use, place, full }: { o: OpampState; r: OpampR
   const ranked = rows?.key === rkey ? rows.rows : quick.slice(0, 30);
   const selId = k.sel && ranked.some(x => x.q.id === k.sel) ? k.sel : (ranked.find(x => !x.fail) ?? ranked[0])?.q.id ?? null;
   const sel = ranked.find(x => x.q.id === selId) ?? null, nPass = quick.filter(x => !x.fail).length;
-  const compact = !full, need = <>{MODE_NAME[o.mode]} {r.g.toPrecision(4)}, {eng(o.vp, 'V')} / {eng(o.vn, 'V')}, {eng(o.fmax, 'Hz')}, {eng(o.rl, 'Ω')} ∥ {eng(o.cl, 'F')} · GBW ≥ <b>{eng(gbwFor1pct(r), 'Hz')}</b> · slew ≥ <b>{eng(r.srNeed, 'V/s')}</b> · swing <b>±{eng(r.voPk, 'V')}</b> · DC error ≤ <b>{eng(o.errMax, 'V')}</b></>;
+  const compact = !full, need = <>{MODE_NAME[o.mode]} {r.g.toPrecision(4)}, {eng(o.vp, 'V')} / {eng(o.vn, 'V')}, {eng(o.fmax, 'Hz')}, {eng(o.rl, 'Ω')} ∥ {eng(o.cl, 'F')}{" " + uiText("· GBW ≥") + " "}<b>{eng(gbwFor1pct(r), 'Hz')}</b>{" " + uiText("· slew ≥") + " "}<b>{eng(r.srNeed, 'V/s')}</b>{" " + uiText("· swing") + " "}<b>±{eng(r.voPk, 'V')}</b>{" " + uiText("· DC error ≤") + " "}<b>{eng(o.errMax, 'V')}</b></>;
   const fnum = (key: keyof typeof k, label: string, unit: string, scale: number) => <Num label={label} unit={unit} scale={scale} value={k[key] as number} onChange={x => set({ [`pick.${key}`]: x, 'pick.auto': false })} />;
   const src = lib?.src === 'picker' ? 'the catalog picker data (figures, bench, rating)' : lib?.src === 'figures' ? 'the catalog bench figures. Ib, CMRR, PSRR, drift, noise, input range, Isc and the rating are not in the catalog yet' : 'a sample of 40 catalog parts, all benched';
   const filters = <>
-    <Group title="Filters from the design" badge={`${nPass} pass`} badgeState="ok">
+    <Group title={tr("Filters from the design")} badge={`${nPass} pass`} badgeState="ok">
       <F2>{fnum('gbwMin', 'GBW ≥', 'MHz', 1e6)}{fnum('srMin', 'Slew ≥', 'V/µs', 1e6)}{fnum('swMax', 'Swing to rail ≤', 'V', 1)}{fnum('iqMax', 'Iq ≤', 'mA', 1e-3)}</F2>
-      <Choice label="Input" value={k.intype} options={[['any', 'Any'], ['cmos', 'CMOS / JFET'], ['bipolar', 'Bipolar']]} onChange={v => set({ 'pick.intype': v })} />
-      <Sub>Vendor</Sub>
+      <Choice label={tr("Input")} value={k.intype} options={[['any', 'Any'], ['cmos', 'CMOS / JFET'], ['bipolar', 'Bipolar']]} onChange={v => set({ 'pick.intype': v })} />
+      <Sub>{tr("Vendor")}</Sub>
       <span class="adv-pills">{VENDORS.map(v => <button key={v} class={'adv-pill sm' + (k.vend[v] !== false ? ' on' : '')} onClick={() => set({ [`pick.vend.${v}`]: k.vend[v] === false })}>{v}</button>)}</span>
-      <div class="adv-oa-gap"><Check label={`Hide parts rated below ${eng(o.vp - o.vn, 'V')}`} on={k.hideOver} onChange={x => set({ 'pick.hideOver': x })} /><Check label="Hide parts that fail" on={k.hideFail} onChange={x => set({ 'pick.hideFail': x })} /></div>
+      <div class="adv-oa-gap"><Check label={uiText("Hide parts rated below {1}", eng(o.vp - o.vn, 'V'))} on={k.hideOver} onChange={x => set({ 'pick.hideOver': x })} /><Check label={tr("Hide parts that fail")} on={k.hideFail} onChange={x => set({ 'pick.hideFail': x })} /></div>
     </Group>
-    <Group title="Library">
-      <div class="adv-stat"><span>Op-amps in the data</span><span>{lib ? lib.rows.length.toLocaleString('en') : '…'}</span></div>
-      <div class="adv-stat"><span>In the filters</span><span>{quick.length.toLocaleString('en')}</span></div>
-      <div class="adv-stat"><span>Nodal analysis on</span><span>{ranked.length} leading rows</span></div>
-      <Note>Data: {src}.</Note>
+    <Group title={uiText("Library")}>
+      <div class="adv-stat"><span>{uiText("Op-amps in the data")}</span><span>{lib ? lib.rows.length.toLocaleString('en') : '…'}</span></div>
+      <div class="adv-stat"><span>{tr("In the filters")}</span><span>{quick.length.toLocaleString('en')}</span></div>
+      <div class="adv-stat"><span>{tr("Nodal analysis on")}</span><span>{ranked.length} {tr("leading rows")}</span></div>
+      <Note>{tr("Data:")} {src}.</Note>
     </Group>
-    <Group title="Sources">
-      <div class="adv-oa-src"><Tag src="m" /> measured on the vendor model<br /><Tag src="h" /> the vendor header lists it as modelled<br /><Tag src="d" /> datasheet value<br /><Tag src="a" /> estimate: typical scaled to a maximum, or a placeholder<br /><Tag src={{ c: 'a', t: 'not in catalog' }} /> the typed value is used</div>
-      <Note>Ranked by worst-case DC error at the output, then by the number of warnings. A part that fails a check is listed last. A part with a figure not in the catalog is ranked with the library's 90th percentile for it (or the typed value if that is worse) and after the parts with every figure.</Note>
+    <Group title={uiText("Sources")}>
+      <div class="adv-oa-src"><Tag src="m" /> {tr("measured on the vendor model")}<br /><Tag src="h" /> {tr("the vendor header lists it as modelled")}<br /><Tag src="d" /> {tr("datasheet value")}<br /><Tag src="a" /> {tr("estimate: typical scaled to a maximum, or a placeholder")}<br /><Tag src={{ c: 'a', t: 'not in catalog' }} /> {tr("the typed value is used")}</div>
+      <Note>{uiText("Ranked by worst-case DC error at the output, then by the number of warnings. A part that fails a check is listed last. A part with a figure not in the catalog is ranked with the library's 90th percentile for it (or the typed value if that is worse) and after the parts with every figure.")}</Note>
     </Group>
   </>;
   let n = 0;
@@ -309,43 +310,43 @@ function Picker({ o, r, lib, set, use, place, full }: { o: OpampState; r: OpampR
     const q = x.q, v = x.pf.v, over = !!q.rating?.vsmax && q.rating.vsmax < span, st = x.fail ? 'bad' : x.nWarn ? 'warn' : 'ok';
     if (!x.fail) n++;
     const vosT = x.pf.tags.vos;
-    return [x.fail ? '–' : n, <>{q.mpn}<span class="adv-oa-sub">{vendorOf(q)} · {(v.intype ?? '') === 'cmos' ? 'CMOS/JFET' : v.intype === 'bipolar' ? 'bipolar' : 'input not in catalog'} · {eng(q.fig.iq, 'A')}</span></>,
+    return [x.fail ? '–' : n, <>{q.mpn}<span class="adv-oa-sub">{vendorOf(q)} · {(v.intype ?? '') === 'cmos' ? uiText("CMOS/JFET") : v.intype === 'bipolar' ? uiText("bipolar") : uiText("input not in catalog")} · {eng(q.fig.iq, 'A')}</span></>,
       q.rating?.vsmax ? <span class={over ? 'bad' : ''}>{q.rating.vsmax} V</span> : <span class="warn">–</span>, eng(q.fig.gbw, 'Hz', 2), ...(compact ? [] : [eng(q.fig.slew, 'V/s', 2)]),
       <>{eng(v.vos ?? o.vos, 'V', 2)}{vosT ? <Tag src={tagOf(vosT === 'a' ? 'a' : vosT)!} /> : null}</>, x.pf.tags.ib === 'n' ? <span class="warn">n/a</span> : eng(v.ibHot || v.ib || 0, 'A', 2),
       ...(compact ? [] : [x.pf.noiseOk ? eng(v.en!, 'V', 2) : <span class="warn">n/a</span>, x.full ? <span class={x.r.lp.pm < 45 ? 'warn' : ''}>{x.r.lp.pm.toFixed(0)}°</span> : '…']),
-      x.gaps.length ? <span title={`Not in the catalog: ${x.gaps.map(g => LABEL[g] ?? g).join(', ')}`}><b class="warn">{eng(x.r.errWorst, 'V')}</b><Tag src={{ c: 'a', t: 'gaps' }} /></span> : <b>{eng(x.r.errWorst, 'V')}</b>, ...(compact ? [] : [x.full ? eng(x.r.vn, 'V') : '…', <Tag src={{ c: q.sim === 'runs' || q.sim === 'converted' ? 'm' : 'a', t: simText(q) }} />]), <Icon st={st} />];
+      x.gaps.length ? <span title={uiText("Not in the catalog: {1}", x.gaps.map(g => LABEL[g] ?? g).join(', '))}><b class="warn">{eng(x.r.errWorst, 'V')}</b><Tag src={{ c: 'a', t: 'gaps' }} /></span> : <b>{eng(x.r.errWorst, 'V')}</b>, ...(compact ? [] : [x.full ? eng(x.r.vn, 'V') : '…', <Tag src={{ c: q.sim === 'runs' || q.sim === 'converted' ? 'm' : 'a', t: simText(q) }} />]), <Icon st={st} />];
   };
   const table = <section class="adv-card">
-    <div class="adv-ct">Ranked parts<span class="r"><span class="ok">{nPass} of {quick.length} pass</span></span></div>
-    <div class="adv-scroll">{!lib ? <Note>Loading the library.</Note> : ranked.length ? <Table cls="adv-oa-rank" left={[1]} head={head} rows={ranked.map(trow)} onRow={i => set({ 'pick.sel': ranked[i].q.id, 'pick.place': false })} rowCls={i => (ranked[i].fail ? 'fail' : '') + (ranked[i].q.id === selId ? ' sel' : '')} title={i => ranked[i].why.join(', ')} /> : <Note>No part passes the filters.</Note>}</div>
+    <div class="adv-ct">{tr("Ranked parts")}<span class="r"><span class="ok">{nPass} {tr("of")} {quick.length}{" " + uiText("pass")}</span></span></div>
+    <div class="adv-scroll">{!lib ? <Note>{tr("Loading the library.")}</Note> : ranked.length ? <Table cls="adv-oa-rank" left={[1]} head={head} rows={ranked.map(trow)} onRow={i => set({ 'pick.sel': ranked[i].q.id, 'pick.place': false })} rowCls={i => (ranked[i].fail ? 'fail' : '') + (ranked[i].q.id === selId ? ' sel' : '')} title={i => ranked[i].why.join(', ')} /> : <Note>{tr("No part passes the filters.")}</Note>}</div>
   </section>;
   const detail = <section class="adv-card">
-    <div class="adv-ct">{sel ? <span class="adv-oa-pn">{sel.q.mpn} <span>{vendorOf(sel.q)}</span></span> : 'Part'}{sel && <span class="r"><span class={sel.fail ? 'bad' : sel.nWarn ? 'warn' : 'ok'}>{sel.fail ? 'Fails' : sel.nWarn ? 'Marginal' : 'Passes'}</span></span>}</div>
-    <div class="adv-scroll">{sel ? <Detail x={sel} o={o} use={use} place={place} setPlace={(on: boolean) => set({ 'pick.place': on })} /> : <Note>Pick a row.</Note>}</div>
+    <div class="adv-ct">{sel ? <span class="adv-oa-pn">{sel.q.mpn} <span>{vendorOf(sel.q)}</span></span> : uiText("Part")}{sel && <span class="r"><span class={sel.fail ? 'bad' : sel.nWarn ? 'warn' : 'ok'}>{sel.fail ? uiText("Fails") : sel.nWarn ? uiText("Marginal") : uiText("Passes")}</span></span>}</div>
+    <div class="adv-scroll">{sel ? <Detail x={sel} o={o} use={use} place={place} setPlace={(on: boolean) => set({ 'pick.place': on })} /> : <Note>{tr("Pick a row.")}</Note>}</div>
   </section>;
-  const budgetTop = <section class="adv-card"><div class="adv-ct">DC error budget, top parts</div><div class="adv-scroll"><BudgetTop rows={ranked} o={o} sel={selId} onSel={id => set({ 'pick.sel': id })} /></div></section>;
-  const how = <section class="adv-card"><div class="adv-ct">Bench per figure</div><div class="adv-scroll">{sel ? <How x={sel} o={o} /> : null}</div></section>;
-  return <PickerShell title="Op-amp from library" need={need} onBack={() => set({ 'pick.open': false })}
-    right={<span class="adv-hp"><span class="l">Worst case from</span><Pills value={o.basis} options={[['max', 'Estimated max'], ['typ', 'Model typical']]} onChange={v => set({ basis: v })} /></span>}
+  const budgetTop = <section class="adv-card"><div class="adv-ct">{tr("DC error budget, top parts")}</div><div class="adv-scroll"><BudgetTop rows={ranked} o={o} sel={selId} onSel={id => set({ 'pick.sel': id })} /></div></section>;
+  const how = <section class="adv-card"><div class="adv-ct">{tr("Bench per figure")}</div><div class="adv-scroll">{sel ? <How x={sel} o={o} /> : null}</div></section>;
+  return <PickerShell title={uiText("Op-amp from library")} need={need} onBack={() => set({ 'pick.open': false })}
+    right={<span class="adv-hp"><span class="l">{tr("Worst case from")}</span><Pills value={o.basis} options={[['max', 'Estimated max'], ['typ', 'Model typical']]} onChange={v => set({ basis: v })} /></span>}
     filters={filters} table={table} detail={detail} bottomLeft={budgetTop} bottomRight={how} />;
 }
 function Detail({ x, o, use, place, setPlace }: { x: Ranked; o: OpampState; use: (q: OpPart) => void; place: (q: OpPart) => void; setPlace: (on: boolean) => void }) {
   const q = x.q, b = q.bench, f = q.fig, v = x.pf.v, t = x.pf.tags, mx = o.basis === 'max', span = o.vp - o.vn, over = !!q.rating?.vsmax && q.rating.vsmax < span, r = x.r;
   const T = (s: SrcTag) => <Tag src={s} />, NIC = <Tag src={{ c: 'a', t: 'not in catalog' }} />;
   const rows: { k: string; v: any }[] = [
-    { k: 'Supply rating', v: q.rating?.vsmax ? <>{q.rating.vsmax} V total{T(q.rating.src === 'h' ? 'h' : 'd')}{over ? <span class="bad"> below {eng(span, 'V')}</span> : null}</> : NIC },
+    { k: 'Supply rating', v: q.rating?.vsmax ? <>{q.rating.vsmax} {tr("V total")}{T(q.rating.src === 'h' ? 'h' : 'd')}{over ? <span class="bad"> {tr("below")} {eng(span, 'V')}</span> : null}</> : NIC },
     { k: 'GBW, slew', v: <>{eng(f.gbw, 'Hz')}, {eng(f.slew, 'V/s')}{T('m')}</> },
     { k: 'Aol, PM, Zout', v: <>{f.a0_db.toFixed(0)} dB, {f.pm.toFixed(0)}°, {eng(f.zout, 'Ω')}{T('m')}</> },
     { k: `Swing at 10 kΩ, ±${f.vs ?? 5} V`, v: <>{eng(f.vout_min, 'V')} … {eng(f.vout_max, 'V')}{T('m')}</> },
-    { k: 'Vos', v: x.pf.vosMod ? <>{eng(Math.abs(b?.vos ?? f.vos), 'V')} model typ{mx ? <> · {eng(v.vos!, 'V')} max{T('a')}</> : T('m')}</> : <>not in the model · {eng(v.vos!, 'V')} used{T('a')}</> },
-    { k: 'Vos drift', v: !b || b.drift === null ? NIC : x.pf.driftMod ? <>{eng(b.drift, 'V/°C')} typ{mx ? <> · {eng(v.tcvos!, 'V/°C')} max{T('a')}</> : T('m')}</> : <>not in the model · {eng(v.tcvos!, 'V/°C')} used{T('a')}</> },
+    { k: 'Vos', v: x.pf.vosMod ? <>{eng(Math.abs(b?.vos ?? f.vos), 'V')} {tr("model typ")}{mx ? <> · {eng(v.vos!, 'V')} {tr("max")}{T('a')}</> : T('m')}</> : <>{uiText("not in the model ·") + " "}{eng(v.vos!, 'V')} {tr("used")}{T('a')}</> },
+    { k: 'Vos drift', v: !b || b.drift === null ? NIC : x.pf.driftMod ? <>{eng(b.drift, 'V/°C')} typ{mx ? <> · {eng(v.tcvos!, 'V/°C')} {tr("max")}{T('a')}</> : T('m')}</> : <>{uiText("not in the model ·") + " "}{eng(v.tcvos!, 'V/°C')} {tr("used")}{T('a')}</> },
     { k: 'Ib, Ios at 25 °C', v: !b || b.ib === null ? NIC : <>{eng(Math.abs(b.ib), 'A')}, {eng(Math.abs(b.ios ?? 0), 'A')}{T('m')}</> },
-    { k: 'Ib at 125 °C', v: !b || !(b.ibHot ?? b.ib125) ? NIC : <>{eng(Math.abs((b.ibHot ?? b.ib125)!), 'A')}{T('m')}{x.pf.ibTemp ? '' : x.pf.cmos ? ' · flat in the model, doubled per 10 °C in the budget' : ''}</> },
+    { k: 'Ib at 125 °C', v: !b || !(b.ibHot ?? b.ib125) ? NIC : <>{eng(Math.abs((b.ibHot ?? b.ib125)!), 'A')}{T('m')}{x.pf.ibTemp ? '' : x.pf.cmos ? " " + uiText("· flat in the model, doubled per 10 °C in the budget") : ''}</> },
     { k: 'CMRR, PSRR', v: !b || b.cmrr === null ? NIC : <>{b.cmrr.toFixed(0)} dB, {b.psrr !== null && b.psrr > 40 ? b.psrr.toFixed(0) + ' dB' : 'n/a'}{T('m')}</> },
-    { k: 'en at 10 Hz, 1 kHz', v: !b || b.en1k === null ? NIC : x.pf.noiseOk ? <>{eng(b.en10 ?? NaN, 'V/√Hz')}, {eng(b.en1k, 'V/√Hz')}{T('m')}</> : <span class="warn">model noise not physical</span> },
-    { k: 'in', v: !b ? NIC : b.in1k ? <>{eng(b.in1k, 'A/√Hz')}{T('m')}</> : <>below the bench resolution{T('a')}</> },
+    { k: 'en at 10 Hz, 1 kHz', v: !b || b.en1k === null ? NIC : x.pf.noiseOk ? <>{eng(b.en10 ?? NaN, 'V/√Hz')}, {eng(b.en1k, 'V/√Hz')}{T('m')}</> : <span class="warn">{tr("model noise not physical")}</span> },
+    { k: 'in', v: !b ? NIC : b.in1k ? <>{eng(b.in1k, 'A/√Hz')}{T('m')}</> : <>{tr("below the bench resolution")}{T('a')}</> },
     { k: 'Input range to the rails', v: !b || b.vcmLo === null ? NIC : <>{eng(b.vcmLo, 'V')} / {eng(b.vcmHi ?? NaN, 'V')}{T('m')}</> },
-    { k: 'Isc, Iq', v: <>{!b || b.isc === null ? 'Isc not in catalog' : eng(b.isc, 'A')}, {eng(f.iq, 'A')}{T('m')}</> },
+    { k: 'Isc, Iq', v: <>{!b || b.isc === null ? uiText("Isc not in catalog") : eng(b.isc, 'A')}, {eng(f.iq, 'A')}{T('m')}</> },
     { k: 'Header lists', v: q.hdr?.length ? <>{q.hdr.map(h => ({ vos: 'Vos', drift: 'drift', ib: 'Ib', ios: 'Ios', cmrr: 'CMRR', psrr: 'PSRR', en: 'en', in: 'in', icm: 'Vcm range', isc: 'Isc' } as Record<string, string>)[h] ?? h).join(', ')}{T('h')}</> : 'no list in the file' },
     { k: 'Simulate', v: `vendor subcircuit ${q.sub ?? q.mpn}, ${simText(q)}` },
     { k: 'Live view', v: q.live ? `${q.live === 'approx' ? 'approximate' : q.live === 'exact' ? 'exact' : 'Simulate only'}${q.fitErr !== null && q.fitErr !== undefined ? `, fit error ${(100 * q.fitErr).toFixed(2)} %` : ''}` : NIC },
@@ -360,7 +361,7 @@ function Detail({ x, o, use, place, setPlace }: { x: Ranked; o: OpampState; use:
       { k: 'Swing spare', v: eng(Math.min(r.headHi, r.headLo), 'V'), s: 'at the rails', state: Math.min(r.headHi, r.headLo) < 0 ? 'bad' : undefined },
     ]} /></div>
     {x.why.length || x.pf.notes.length ? <Warn items={[[...x.why.map(w => `${w}: see Checks.`), ...x.pf.notes].join(' ')]} /> : null}
-    <Acts><Btn pri onClick={() => use(q)}>Use this part</Btn><Btn onClick={() => setPlace(!pl)}>Show what is placed</Btn><Btn onClick={() => place(q)}>Place with this model</Btn></Acts>
+    <Acts><Btn pri onClick={() => use(q)}>{tr("Use this part")}</Btn><Btn onClick={() => setPlace(!pl)}>{tr("Show what is placed")}</Btn><Btn onClick={() => place(q)}>{tr("Place with this model")}</Btn></Acts>
     {pl && <pre class="adv-pre">{`U_OA ${q.sub ?? q.mpn}   vendor subcircuit${q.file ? `, ${q.file}` : ''}
 pins IN+ IN− V+ V− OUT, rails ${eng(o.vp, 'V')} / ${eng(o.vn, 'V')}
 Simulate: the vendor model, ${simText(q)}.
@@ -371,7 +372,7 @@ Load ${eng(o.rl, 'Ω')} ∥ ${eng(o.cl, 'F')}${o.riso > 0 ? ` behind Riso ${eng(
 function BudgetTop({ rows, o, sel, onSel }: { rows: Ranked[]; o: OpampState; sel: string | null; onSel: (id: string) => void }) {
   const top = rows.filter(x => !x.fail).slice(0, 7), s = rows.find(x => x.q.id === sel);
   if (s && !top.includes(s)) top.push(s);
-  if (!top.length) return <Note>No part passes the filters.</Note>;
+  if (!top.length) return <Note>{tr("No part passes the filters.")}</Note>;
   const m = Math.max(...top.map(x => x.r.errWorst), o.errMax);
   const seg: [string, string, number[] | null][] = [['Offset', '#FF6B00', [0]], ['Drift', '#FF8800', [1]], ['Bias current', '#F59E0B', [2]], ['PSRR, CMRR', '#A783E3', [3, 4]], ['Gain terms', '#3B82F6', null]];
   const share = (x: Ranked) => x.r.budget.filter(b => b[2] === 'off' || b[0] === 'Open-loop gain').reduce((a, b) => a + b[1], 0);
@@ -382,13 +383,13 @@ function BudgetTop({ rows, o, sel, onSel }: { rows: Ranked[]; o: OpampState; sel
       const bd = x.r.budget, val = (sg: [string, string, number[] | null]) => (sg[2] ? sg[2].reduce((a, i) => a + bd[i][1], 0) : bd.filter(b => b[2] === 'gain').reduce((a, b) => a + b[1], 0));
       return <div key={x.q.id} class={'row' + (x.q.id === sel ? ' sel' : '')} onClick={() => onSel(x.q.id)}><span class="n">{x.q.mpn}</span><span class="bar">{seg.map(sg => <i key={sg[0]} style={{ width: `${(val(sg) / m) * 100}%`, background: ({ '#FF6B00': 'var(--accent)', '#FF8800': 'var(--accent-hi)', '#F59E0B': 'var(--warn)', '#A783E3': 'var(--ai)', '#3B82F6': 'var(--info)' } as Record<string, string>)[sg[1]] }} />)}<b style={{ left: `${(o.errMax / m) * 100}%` }} /></span><span class="v">{eng(x.r.errWorst, 'V')}</span></div>;
     })}</div>
-    <Note>Worst case at {o.tmin} to {o.tmax} °C, {o.basis === 'max' ? 'estimated maximum values' : 'model typical values'}. The resistors give {eng(resShare, 'V')} of every total. The op-amp adds {eng(Math.min(...top.map(share)), 'V')} to {eng(Math.max(...top.map(share)), 'V')} here.</Note>
+    <Note>{tr("Worst case at")} {o.tmin} {tr("to")} {o.tmax} °C, {o.basis === 'max' ? uiText("estimated maximum values") : uiText("model typical values")}{uiText(". The resistors give") + " "}{eng(resShare, 'V')} {tr("of every total. The op-amp adds")} {eng(Math.min(...top.map(share)), 'V')} {tr("to")} {eng(Math.max(...top.map(share)), 'V')} {tr("here.")}</Note>
   </>;
 }
 function How({ x, o }: { x: Ranked; o: OpampState }) {
   const rows: [string, string, SrcTag][] = [['GBW, slew, Aol, PM, Zout, swing, Iq, Vos', 'catalog bench (model-figures), ±5 V, 10 kΩ', 'm'], ['Ib, Ios, CMRR, input range', 'follower, DC sweep of Vcm from rail to rail', 'm'], ['PSRR', 'V+ changed by ±10 %', 'm'], ['Drift, Ib at temperature', 'DC sweep of TEMP, −40 to 125 °C', 'm'], ['en', '.noise at 10 Hz and 1 kHz, source 0 Ω', 'm'], ['in', '.noise with 1 MΩ at the + input, minus en and 4kTR', 'm'], ['Isc', 'output shorted, input 1 V', 'm'], ['Vos, drift, Ib maxima', o.basis === 'max' ? 'typical × 4 (Vos), × 3 (drift, Ib, Ios), CMRR and PSRR − 10 dB' : 'not used: typical values', 'a'], ['Supply rating, rail-to-rail class', 'datasheet', 'd']];
   return <>
     <Table cls="adv-oa-how" left={[0, 1]} head={['Figure', 'Method', 'Source']} rows={rows.map(([a, b, c]) => [a, b, <Tag src={c} />])} />
-    <Note>{x.q.mpn}: {x.q.bench ? 'about 3 s of ngspice runs on the vendor model' : 'the catalog bench figures only, the bench on the vendor model is not in the catalog yet'}. The vendor model gives typical values (TI's own models match the typical column of the datasheet). The worst case needs the maximum column, a catalog field to add.</Note>
+    <Note>{x.q.mpn}: {x.q.bench ? uiText("about 3 s of ngspice runs on the vendor model") : uiText("the catalog bench figures only, the bench on the vendor model is not in the catalog yet")}{uiText(". The vendor model gives typical values (TI's own models match the typical column of the datasheet). The worst case needs the maximum column, a catalog field to add.")}</Note>
   </>;
 }

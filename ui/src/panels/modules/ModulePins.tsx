@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The module's pin window: Inputs and Outputs in separate groups, each pin with its name, what it ties to inside (a net
 // picked by name, or a click on a wire inside), what it connects to in the parent, and its live voltage and current.
 // Add, remove, rename, change direction, side and order; changes show on the box at once. A second tab, Monitor, shows
@@ -55,25 +56,25 @@ export function ModulePins({ popout }: { popout?: number } = {}) {
   useEffect(() => { note.value = null; }, [key]);
   if (!popout && out) {
     return (
-      <div class="modpins"><div class="mp-empty"><b>The module pins are in their own window.</b>
-        <span><button class="linkbtn" onClick={() => out.win.focus()}>Show it</button> or <button class="linkbtn" onClick={() => dockBack(out.id)}>bring it back here</button>.</span></div></div>
+      <div class="modpins"><div class="mp-empty"><b>{tr("The module pins are in their own window.")}</b>
+        <span><button class="linkbtn" onClick={() => out.win.focus()}>{tr("Show it")}</button>{" " + uiText("or") + " "}<button class="linkbtn" onClick={() => dockBack(out.id)}>{tr("bring it back here")}</button>.</span></div></div>
     );
   }
   return (
-    <div class="modpins" aria-label="Module pins">
+    <div class="modpins" aria-label={tr("Module pins")}>
       <div class="mp-bar">
-        <div class="mp-tabs" role="tablist" aria-label="Module window">
-          <button role="tab" aria-selected={tab.value === 'pins'} class={tab.value === 'pins' ? 'on' : ''} onClick={() => { tab.value = 'pins'; }}>Pins</button>
-          <button role="tab" aria-selected={tab.value === 'monitor'} class={tab.value === 'monitor' ? 'on' : ''} onClick={() => { tab.value = 'monitor'; }}>Monitor</button>
+        <div class="mp-tabs" role="tablist" aria-label={tr("Module window")}>
+          <button role="tab" aria-selected={tab.value === 'pins'} class={tab.value === 'pins' ? 'on' : ''} onClick={() => { tab.value = 'pins'; }}>{uiText("Pins")}</button>
+          <button role="tab" aria-selected={tab.value === 'monitor'} class={tab.value === 'monitor' ? 'on' : ''} onClick={() => { tab.value = 'monitor'; }}>{tr("Monitor")}</button>
         </div>
-        <span class="mp-title">{t ? <><b>{t.sheet.id}</b> {t.sheet.name} <i>{t.how === 'selected' ? 'selected' : t.how === 'open' ? 'open now' : 'pinned'}{t.parentPath.length ? ` · inside ${t.parentPath.map(r => r.id).join(' / ')}` : ''}</i></> : 'No module selected'}</span>
+        <span class="mp-title">{t ? <><b>{t.sheet.id}</b> {t.sheet.name} <i>{t.how === 'selected' ? uiText("selected") : t.how === 'open' ? uiText("open now") : uiText("pinned")}{t.parentPath.length ? uiText(" · inside {1}", t.parentPath.map(r => r.id).join(' / ')) : ''}</i></> : uiText("No module selected")}</span>
         <span class="mp-sp" />
-        {t && <button class={'tb wide-tb' + (t.how === 'pinned' ? ' on' : '')} aria-pressed={t.how === 'pinned'} title={t.how === 'pinned' ? 'The window shows this module even when the selection moves. Click to follow the selection again.' : 'Keep showing this module when the selection moves'}
-          onClick={() => { modulePin.value = t.how === 'pinned' ? null : t.path; }}>{t.how === 'pinned' ? 'Pinned' : 'Pin to this module'}</button>}
-        {popout ? <button class="tb wide-tb" aria-label="Dock back" title="Put the module pins back in the main window" onClick={() => dockBack(popout)}><Icon name="dockin" size={14} />Dock back</button>
-          : <button class="tb" aria-label="Pop out the module pins" title="Open the module pins in their own window, to keep beside the schematic" onClick={() => popOut('modules')}><Icon name="popout" size={14} /></button>}
+        {t && <button class={'tb wide-tb' + (t.how === 'pinned' ? ' on' : '')} aria-pressed={t.how === 'pinned'} title={t.how === 'pinned' ? uiText("The window shows this module even when the selection moves. Click to follow the selection again.") : uiText("Keep showing this module when the selection moves")}
+          onClick={() => { modulePin.value = t.how === 'pinned' ? null : t.path; }}>{t.how === 'pinned' ? uiText("Pinned") : uiText("Pin to this module")}</button>}
+        {popout ? <button class="tb wide-tb" aria-label={tr("Dock back")} title={tr("Put the module pins back in the main window")} onClick={() => dockBack(popout)}><Icon name="dockin" size={14} />{tr("Dock back")}</button>
+          : <button class="tb" aria-label={tr("Pop out the module pins")} title={tr("Open the module pins in their own window, to keep beside the schematic")} onClick={() => popOut('modules')}><Icon name="popout" size={14} /></button>}
       </div>
-      {note.value && <div class={'mp-note' + (note.value.bad ? ' bad' : '')} role={note.value.bad ? 'alert' : 'status'}>{note.value.text}<button class="linkbtn" onClick={() => { note.value = null; }}>Dismiss</button></div>}
+      {note.value && <div class={'mp-note' + (note.value.bad ? ' bad' : '')} role={note.value.bad ? 'alert' : 'status'}>{note.value.text}<button class="linkbtn" onClick={() => { note.value = null; }}>{tr("Dismiss")}</button></div>}
       <div class="mp-body">
         {tab.value === 'monitor' ? <Monitor /> : t ? <Pins t={t} /> : <Empty />}
       </div>
@@ -85,9 +86,9 @@ function Empty() {
   const mods = modulesHere.value;
   return (
     <div class="mp-empty">
-      <b>Select a module on the sheet to see its pins here.</b>
-      <span>A module is a box made with Ctrl+G (Create module from selection). Click its frame, or open it with a double-click and this window follows.</span>
-      {mods.length > 0 && <div class="mp-list">{mods.map(m => <button key={m.id} class="btn2 sm" onClick={() => showModulePins(m.id)}>{m.id} · {m.name} · {m.pins} pin{m.pins === 1 ? '' : 's'}</button>)}</div>}
+      <b>{tr("Select a module on the sheet to see its pins here.")}</b>
+      <span>{tr("A module is a box made with Ctrl+G (Create module from selection). Click its frame, or open it with a double-click and this window follows.")}</span>
+      {mods.length > 0 && <div class="mp-list">{mods.map(m => <button key={m.id} class="btn2 sm" onClick={() => showModulePins(m.id)}>{m.id} · {m.name} · {m.pins}{" " + uiText("pin")}{m.pins === 1 ? '' : 's'}</button>)}</div>}
     </div>
   );
 }
@@ -103,15 +104,15 @@ function Pins({ t }: { t: ModuleTarget }) {
   const group = (title: string, list: PinRow[], dir: PinDir) => (
     <section class="mp-group" aria-label={title}>
       <h3>{title} <span>{list.length}</span></h3>
-      {list.length === 0 ? <p class="mp-none">{dir === 'in' ? 'No input yet. Add one below, or set a pin\'s direction to Input.' : dir === 'out' ? 'No output yet.' : 'No pin that is both.'}</p> : list.map(r => <PinLine key={r.name} t={t} r={r} nets={nets} rm={rm} setRm={setRm} run={run} />)}
+      {list.length === 0 ? <p class="mp-none">{dir === 'in' ? uiText("No input yet. Add one below, or set a pin's direction to Input.") : dir === 'out' ? uiText("No output yet.") : uiText("No pin that is both.")}</p> : list.map(r => <PinLine key={r.name} t={t} r={r} nets={nets} rm={rm} setRm={setRm} run={run} />)}
     </section>
   );
   return (
     <>
       <div class="mp-actions">
-        <button class="btn2 sm" title="Show the inputs and outputs as traces, grouped and named like the module (S1 IN, S1 OUT)" onClick={() => say('', watchModule(t))}>Put inputs and outputs on a scope</button>
-        {watched > 0 && <button class="btn2 sm" onClick={() => say('', unwatchModule(t))}>Take them off the scope ({watched})</button>}
-        {t.how !== 'open' && <button class="btn2 sm" title="Open the module's circuit" onClick={() => { void C.openSheet(t.sheet.id); }}>Open inside</button>}
+        <button class="btn2 sm" title="Show the inputs and outputs as traces, grouped and named like the module (S1 IN, S1 OUT)" onClick={() => say('', watchModule(t))}>{tr("Put inputs and outputs on a scope")}</button>
+        {watched > 0 && <button class="btn2 sm" onClick={() => say('', unwatchModule(t))}>{tr("Take them off the scope (")}{watched})</button>}
+        {t.how !== 'open' && <button class="btn2 sm" title={tr("Open the module's circuit")} onClick={() => { void C.openSheet(t.sheet.id); }}>{tr("Open inside")}</button>}
       </div>
       {group('Inputs', g.in, 'in')}
       {group('Outputs', g.out, 'out')}
@@ -141,38 +142,36 @@ function PinLine({ t, r, nets, rm, setRm, run }: { t: ModuleTarget; r: PinRow; n
   const tiedText = r.tie === 'open' ? 'Not tied inside' : `Tied by ${r.tie === 'port' ? 'a port' : r.tie === 'label' ? 'a net label' : 'a port and a net label'}`;
   const removing = rm === r.name;
   return (
-    <div class={'mp-pin' + (removing ? ' rm' : '')} role="group" aria-label={`Pin ${r.name}`}>
+    <div class={'mp-pin' + (removing ? ' rm' : '')} role="group" aria-label={uiText("Pin {1}", r.name)}>
       <div class="mp-r1">
-        <input class="input mp-name" value={name} maxLength={MAX_PIN_NAME + 1} aria-label={`Name of pin ${r.name}`} aria-invalid={!!bad}
+        <input class="input mp-name" value={name} maxLength={MAX_PIN_NAME + 1} aria-label={uiText("Name of pin {1}", r.name)} aria-invalid={!!bad}
           onInput={e => setDraft((e.currentTarget as HTMLInputElement).value)} onBlur={commit}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); (e.currentTarget as HTMLInputElement).blur(); } else if (e.key === 'Escape' && draft !== null) { e.stopPropagation(); setDraft(null); } }} />
-        <select class="input" aria-label={`Direction of pin ${r.name}`} value={r.dir} onChange={e => run(setPinDir(t, r.name, (e.currentTarget as HTMLSelectElement).value as PinDir))}>
-          <option value="in">Input</option><option value="out">Output</option><option value="io">Both</option>
+        <select class="input" aria-label={uiText("Direction of pin {1}", r.name)} value={r.dir} onChange={e => run(setPinDir(t, r.name, (e.currentTarget as HTMLSelectElement).value as PinDir))}>
+          <option value="in">{tr("Input")}</option><option value="out">{tr("Output")}</option><option value="io">{tr("Both")}</option>
         </select>
-        <select class="input" aria-label={`Side of pin ${r.name}`} value={r.side} onChange={e => run(setPinSide(t, r.name, (e.currentTarget as HTMLSelectElement).value as PinSide))}>
+        <select class="input" aria-label={uiText("Side of pin {1}", r.name)} value={r.side} onChange={e => run(setPinSide(t, r.name, (e.currentTarget as HTMLSelectElement).value as PinSide))}>
           {(['l', 'r', 't', 'b'] as PinSide[]).map(s => <option value={s}>{SIDE[s]}</option>)}
         </select>
-        <button class="tb" aria-label={`Move ${r.name} up`} title="Move up on its side" onClick={() => run(movePin(t, r.name, -1))}>↑</button>
-        <button class="tb" aria-label={`Move ${r.name} down`} title="Move down on its side" onClick={() => run(movePin(t, r.name, 1))}>↓</button>
-        <span class="mp-live" title="Voltage at the pin, and the current that flows into the module through it"><b>{show(v, 'V')}</b><i>{show(i, 'A')}</i></span>
-        <button class="tb" aria-label={`Remove pin ${r.name}`} title="Remove this pin" onClick={() => setRm(removing ? null : r.name)}><Icon name="close" size={14} /></button>
+        <button class="tb" aria-label={uiText("Move {1} up", r.name)} title={tr("Move up on its side")} onClick={() => run(movePin(t, r.name, -1))}>↑</button>
+        <button class="tb" aria-label={uiText("Move {1} down", r.name)} title={tr("Move down on its side")} onClick={() => run(movePin(t, r.name, 1))}>↓</button>
+        <span class="mp-live" title={tr("Voltage at the pin, and the current that flows into the module through it")}><b>{show(v, 'V')}</b><i>{show(i, 'A')}</i></span>
+        <button class="tb" aria-label={uiText("Remove pin {1}", r.name)} title={tr("Remove this pin")} onClick={() => setRm(removing ? null : r.name)}><Icon name="close" size={14} /></button>
       </div>
       {bad && <div class="mp-bad" role="alert">{bad}</div>}
       <div class="mp-r2">
-        <span class={'mp-tie' + (r.tie === 'open' ? ' open' : '')} title="A port on a wire inside, or a net label inside with the pin's name, joins the pin to that net">{tiedText}{r.inside ? ` → ${r.inside}` : ''}</span>
-        <select class="input mp-net" aria-label={`Net inside for pin ${r.name}`} value="" onChange={e => { const n = nets.find(x => String(x.net) === (e.currentTarget as HTMLSelectElement).value); if (n) run(tiePin(t, r.name, n.at), `Tied ${r.name} to ${n.name}`); }}>
-          <option value="">Tie to a net inside…</option>
+        <span class={'mp-tie' + (r.tie === 'open' ? ' open' : '')} title={tr("A port on a wire inside, or a net label inside with the pin's name, joins the pin to that net")}>{tiedText}{r.inside ? ` → ${r.inside}` : ''}</span>
+        <select class="input mp-net" aria-label={uiText("Net inside for pin {1}", r.name)} value="" onChange={e => { const n = nets.find(x => String(x.net) === (e.currentTarget as HTMLSelectElement).value); if (n) run(tiePin(t, r.name, n.at), `Tied ${r.name} to ${n.name}`); }}>
+          <option value="">{uiText("Tie to a net inside…")}</option>
           {nets.map(n => <option value={String(n.net)} selected={r.innerNet === n.net}>{n.name}</option>)}
         </select>
-        <button class="btn2 sm" title="Open the module and click a wire inside to tie this pin to its net" onClick={() => { void pickInside(t, r.name, e => run(e)); }}>Pick on the sheet</button>
-        <span class="mp-out" title="What the pin joins on the sheet outside the module">Outside: {r.outsideOpen ? <i>nothing yet</i> : r.outside}</span>
-        {r.shared.length > 0 && <span class="mp-shared">same net inside as {r.shared.join(', ')}</span>}
+        <button class="btn2 sm" title={tr("Open the module and click a wire inside to tie this pin to its net")} onClick={() => { void pickInside(t, r.name, e => run(e)); }}>{tr("Pick on the sheet")}</button>
+        <span class="mp-out" title={tr("What the pin joins on the sheet outside the module")}>{tr("Outside:")} {r.outsideOpen ? <i>{tr("nothing yet")}</i> : r.outside}</span>
+        {r.shared.length > 0 && <span class="mp-shared">{tr("same net inside as")} {r.shared.join(', ')}</span>}
       </div>
       {removing && (
-        <div class="mp-rm" role="alert">
-          Removing <b>{r.name}</b> cuts {r.outsideOpen ? 'nothing outside' : r.outside} from {r.inside ?? 'nothing inside'}. The wires outside stay, open at the old pin. Ctrl+Z puts it back.
-          <button class="btn2 sm" onClick={() => { setRm(null); run(removePin(t, r.name), `Removed ${r.name}`); }}>Remove pin</button>
-          <button class="btn2 sm" onClick={() => setRm(null)}>Keep it</button>
+        <div class="mp-rm" role="alert">{uiText("Removing") + " "}<b>{r.name}</b>{" " + uiText("cuts") + " "}{r.outsideOpen ? uiText("nothing outside") : r.outside}{" " + uiText("from") + " "}{r.inside ?? uiText("nothing inside")}{uiText(". The wires outside stay, open at the old pin. Ctrl+Z puts it back.")}<button class="btn2 sm" onClick={() => { setRm(null); run(removePin(t, r.name), `Removed ${r.name}`); }}>{tr("Remove pin")}</button>
+          <button class="btn2 sm" onClick={() => setRm(null)}>{tr("Keep it")}</button>
         </div>
       )}
     </div>
@@ -195,18 +194,18 @@ function AddPin({ t, nets, run }: { t: ModuleTarget; nets: ReturnType<typeof inn
   };
   const choose = (d: PinDir) => { setDir(d); setSide(d === 'out' ? 'r' : d === 'in' ? 'l' : side); };
   return (
-    <section class="mp-add" aria-label="Add a pin">
-      <h3>Add a pin</h3>
+    <section class="mp-add" aria-label={tr("Add a pin")}>
+      <h3>{tr("Add a pin")}</h3>
       <div class="mp-r1">
-        <input class="input mp-name" placeholder="Pin name" value={name} maxLength={MAX_PIN_NAME + 1} aria-label="New pin name" aria-invalid={!!bad}
+        <input class="input mp-name" placeholder={tr("Pin name")} value={name} maxLength={MAX_PIN_NAME + 1} aria-label={tr("New pin name")} aria-invalid={!!bad}
           onInput={e => setName((e.currentTarget as HTMLInputElement).value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <select class="input" aria-label="New pin direction" value={dir} onChange={e => choose((e.currentTarget as HTMLSelectElement).value as PinDir)}><option value="in">Input</option><option value="out">Output</option><option value="io">Both</option></select>
-        <select class="input" aria-label="New pin side" value={side} onChange={e => setSide((e.currentTarget as HTMLSelectElement).value as PinSide)}>{(['l', 'r', 't', 'b'] as PinSide[]).map(s => <option value={s}>{SIDE[s]}</option>)}</select>
-        <select class="input mp-net" aria-label="Net inside the new pin ties to" value={net} onChange={e => setNet((e.currentTarget as HTMLSelectElement).value)}>
-          <option value="">Tie to a net inside (optional)…</option>
+        <select class="input" aria-label={tr("New pin direction")} value={dir} onChange={e => choose((e.currentTarget as HTMLSelectElement).value as PinDir)}><option value="in">{tr("Input")}</option><option value="out">{tr("Output")}</option><option value="io">{tr("Both")}</option></select>
+        <select class="input" aria-label={tr("New pin side")} value={side} onChange={e => setSide((e.currentTarget as HTMLSelectElement).value as PinSide)}>{(['l', 'r', 't', 'b'] as PinSide[]).map(s => <option value={s}>{SIDE[s]}</option>)}</select>
+        <select class="input mp-net" aria-label={tr("Net inside the new pin ties to")} value={net} onChange={e => setNet((e.currentTarget as HTMLSelectElement).value)}>
+          <option value="">{uiText("Tie to a net inside (optional)…")}</option>
           {nets.map(n => <option value={String(n.net)}>{n.name}</option>)}
         </select>
-        <button class="btn2 sm pri" disabled={!name.trim() || !!bad} onClick={add}>Add pin</button>
+        <button class="btn2 sm pri" disabled={!name.trim() || !!bad} onClick={add}>{uiText("Add pin")}</button>
       </div>
       {bad && <div class="mp-bad" role="alert">{bad}</div>}
     </section>
@@ -217,7 +216,7 @@ function AddPin({ t, nets, run }: { t: ModuleTarget; nets: ReturnType<typeof inn
 function Monitor() {
   const view = C.doc.value, path = C.sheetPath.value;
   const mods = view.sheets || [];
-  if (!mods.length) return <div class="mp-empty"><b>No module on this sheet.</b><span>Make one with Ctrl+G, or open a sheet that holds modules. Each module's inputs and outputs are listed here, live, with the gain between a chosen pair.</span></div>;
+  if (!mods.length) return <div class="mp-empty"><b>{tr("No module on this sheet.")}</b><span>{tr("Make one with Ctrl+G, or open a sheet that holds modules. Each module's inputs and outputs are listed here, live, with the gain between a chosen pair.")}</span></div>;
   return (
     <div class="mp-mon">
       {mods.map(sh => {
@@ -231,26 +230,26 @@ function Monitor() {
         const on = watchedPins(view, sh.id).length;
         const missing = pins.filter(p => (p.dir === 'in' || p.dir === 'out') && !probeOfPin(view, sh.id, p.name)).length;
         return (
-          <section class="mp-card" key={sh.id} aria-label={`Monitor ${sh.id}`}>
-            <h3><button class="linkbtn" title="Show this module's pins" onClick={() => showModulePins(sh.id)}>{sh.id} · {sh.name}</button>
-              <button class="btn2 sm" onClick={() => say('', watchModule(t))}>{!on ? 'Put on a scope' : missing ? 'Add missing pins to the scope' : 'All pins on the scope'}</button></h3>
-            {!ins.length && !outs.length ? <p class="mp-none">No pin is marked input or output. Mark them in the Pins tab. Direction is only a label.</p> : (
+          <section class="mp-card" key={sh.id} aria-label={uiText("Monitor {1}", sh.id)}>
+            <h3><button class="linkbtn" title={tr("Show this module's pins")} onClick={() => showModulePins(sh.id)}>{sh.id} · {sh.name}</button>
+              <button class="btn2 sm" onClick={() => say('', watchModule(t))}>{!on ? uiText("Put on a scope") : missing ? uiText("Add missing pins to the scope") : uiText("All pins on the scope")}</button></h3>
+            {!ins.length && !outs.length ? <p class="mp-none">{tr("No pin is marked input or output. Mark them in the Pins tab. Direction is only a label.")}</p> : (
               <div class="mp-cols">
-                <div><h4>Inputs</h4>{ins.length ? ins.map(p => <div class="mp-v" key={p.name}><span>{p.name}</span><b>{show(val(p.name), 'V')}</b></div>) : <p class="mp-none">none</p>}</div>
-                <div><h4>Outputs</h4>{outs.length ? outs.map(p => <div class="mp-v" key={p.name}><span>{p.name}</span><b>{show(val(p.name), 'V')}</b></div>) : <p class="mp-none">none</p>}</div>
+                <div><h4>{tr("Inputs")}</h4>{ins.length ? ins.map(p => <div class="mp-v" key={p.name}><span>{p.name}</span><b>{show(val(p.name), 'V')}</b></div>) : <p class="mp-none">{tr("none")}</p>}</div>
+                <div><h4>{tr("Outputs")}</h4>{outs.length ? outs.map(p => <div class="mp-v" key={p.name}><span>{p.name}</span><b>{show(val(p.name), 'V')}</b></div>) : <p class="mp-none">{tr("none")}</p>}</div>
               </div>
             )}
             {ins.length > 0 && outs.length > 0 && (
               <div class="mp-gain">
-                <label>Gain from <select class="input" aria-label={`Input of the gain of ${sh.id}`} value={pick.i} onChange={e => set({ i: (e.currentTarget as HTMLSelectElement).value })}>{ins.map(p => <option>{p.name}</option>)}</select></label>
-                <label>to <select class="input" aria-label={`Output of the gain of ${sh.id}`} value={pick.o} onChange={e => set({ o: (e.currentTarget as HTMLSelectElement).value })}>{outs.map(p => <option>{p.name}</option>)}</select></label>
-                <b class="mp-ratio" aria-label={`Gain of ${sh.id}`}>{Number.isFinite(gain) ? `${+gain.toPrecision(4)} V/V` : 'n/a'}{Number.isFinite(gain) && gain !== 0 ? ` · ${(20 * Math.log10(Math.abs(gain))).toFixed(2)} dB` : ''}</b>
+                <label>{tr("Gain from")} <select class="input" aria-label={uiText("Input of the gain of {1}", sh.id)} value={pick.i} onChange={e => set({ i: (e.currentTarget as HTMLSelectElement).value })}>{ins.map(p => <option>{p.name}</option>)}</select></label>
+                <label>{tr("to")} <select class="input" aria-label={uiText("Output of the gain of {1}", sh.id)} value={pick.o} onChange={e => set({ o: (e.currentTarget as HTMLSelectElement).value })}>{outs.map(p => <option>{p.name}</option>)}</select></label>
+                <b class="mp-ratio" aria-label={uiText("Gain of {1}", sh.id)}>{Number.isFinite(gain) ? `${+gain.toPrecision(4)} V/V` : 'n/a'}{Number.isFinite(gain) && gain !== 0 ? uiText(" · {1} dB", (20 * Math.log10(Math.abs(gain))).toFixed(2)) : ''}</b>
               </div>
             )}
           </section>
         );
       })}
-      <p class="mp-fine">Voltages follow what the sheet shows: the live run, the scope's playhead while paused, or the playhead of a Simulate run. {DIR_NOTE}</p>
+      <p class="mp-fine">{tr("Voltages follow what the sheet shows: the live run, the scope's playhead while paused, or the playhead of a Simulate run.")} {DIR_NOTE}</p>
     </div>
   );
 }

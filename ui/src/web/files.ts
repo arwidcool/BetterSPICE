@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Files in the hosted web app (IS_WEB_APP only), the way the desktop app has them, in browsers with the File System Access
 // API (Chromium). Open keeps the file's handle, Save writes back to it, Save As uses the Save picker, tabs remember their
 // file across a reload (handles live in IndexedDB, web/handleStore.ts), recent files are listed in the File menu, an open
@@ -90,9 +91,9 @@ export async function saveWeb(text: string, tab: number, suggested: string, save
       try { await writeText(b.handle, text); await settle(b); setLastSave('place'); return b.name; }
       catch (e) {
         if (!staleError(e)) throw e;
-        showToast(`${b.name} can no longer be written (it was moved or deleted). Choose where to save it.`, 6000, { kind: 'warn' });
+        showToast(uiText("{1} can no longer be written (it was moved or deleted). Choose where to save it.", b.name), 6000, { kind: 'warn' });
       }
-    } else showToast(`Saving to ${b.name} was not allowed. Choose where to save it.`, 6000, { kind: 'warn' });
+    } else showToast(uiText("Saving to {1} was not allowed. Choose where to save it.", b.name), 6000, { kind: 'warn' });
   }
   let h: any;
   try { h = await win().showSaveFilePicker({ suggestedName: suggested, types: TYPES, id: 'bsc-circuits' }); }
@@ -124,8 +125,8 @@ async function syncRecentMenu(list: Rec[]) {
       // no confirmation: Undo puts the list back
       getStore().clearRecent().then(ids => {
         void refreshRecent();
-        showToast('Cleared the recent files', 6000, { action: { label: 'Undo', run: () => { void getStore().restore(ids).then(refreshRecent); } } });
-      }).catch(e => showToast(`Cannot clear the recent list: ${e instanceof Error ? e.message : e}`));
+        showToast(uiText("Cleared the recent files"), 6000, { action: { label: 'Undo', run: () => { void getStore().restore(ids).then(refreshRecent); } } });
+      }).catch(e => showToast(uiText("Cannot clear the recent list: {1}", e instanceof Error ? e.message : e)));
     }, 'File/Clear recent', { group: 8 });
     registered.push('file.recent.clear');
   }
@@ -139,7 +140,7 @@ export async function openRecent(r: Rec): Promise<boolean> {
     const { openLoaded } = await import('../editor/file');
     return await openHandle(r.handle, openLoaded);
   } catch (e) {
-    if (!staleError(e)) { showToast(`${r.name} could not be opened: ${e instanceof Error ? e.message : e}`, 6000, { kind: 'warn' }); return false; }
+    if (!staleError(e)) { showToast(uiText("{1} could not be opened: {2}", r.name, e instanceof Error ? e.message : e), 6000, { kind: 'warn' }); return false; }
     try { await getStore().forget(r.id); } catch { /* storage unavailable */ }
     void refreshRecent();
     showToast(`${r.name} could not be opened. It was moved or deleted, or access was not allowed, so it is removed from the recent list.`, 7000, { kind: 'warn' });
@@ -184,7 +185,7 @@ export async function lookAtFile(force = false): Promise<void> {
     if (first && C.dirty.peek()) return;
     C.diskChanged(text, b.name);
   } catch (e) {
-    if (staleError(e) && !goneNoted.has(b)) { goneNoted.add(b); showToast(`${b.name} can no longer be read from disk. Save writes it again.`, 6000, { kind: 'warn' }); }
+    if (staleError(e) && !goneNoted.has(b)) { goneNoted.add(b); showToast(uiText("{1} can no longer be read from disk. Save writes it again.", b.name), 6000, { kind: 'warn' }); }
   } finally { looking = false; }
 }
 

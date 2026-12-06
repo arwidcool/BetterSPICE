@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Compare two or three candidate models in the Assign model dialog: their key curves overlaid (diode I-V, MOSFET Id-Vgs
 // and Rds(on), BJT hFE) and their key figures side by side. Lines: the live-view model of each part (its fitted
 // parameters). Dots: the catalog's bench results on the vendor model in ngspice. Curves: compareCurves.ts.
@@ -43,7 +44,7 @@ function Chart({ spec, rows }: { spec: ChartSpec; rows: { color: string; s: Seri
   return (
     <figure class="cmp-chart" data-cmp-chart={spec.id}>
       <figcaption><b>{spec.title}</b><span>{spec.cond}</span></figcaption>
-      {empty ? <div class="insp-note">No curve or bench result for these models.</div> :
+      {empty ? <div class="insp-note">{tr("No curve or bench result for these models.")}</div> :
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${spec.title}: ${rows.map(r => r.mpn).join(', ')}`}>
           {ty.map(v => <line key={'gy' + v} class="cmp-grid" x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} />)}
           {tx.map(v => <line key={'gx' + v} class="cmp-grid" x1={X(v)} x2={X(v)} y1={T} y2={H - B} />)}
@@ -84,23 +85,23 @@ export function ModelCompare({ list, onAssign, onRemove, onClear }: { list: Mode
   return (
     <div class="cmp" data-cmp>
       <div class="cmp-h">
-        <h3>Compare {list.length} models</h3>
-        <button class="linkbtn" onClick={onClear}>Clear</button>
+        <h3>{tr("Compare")} {list.length} {tr("models")}</h3>
+        <button class="linkbtn" onClick={onClear}>{tr("Clear")}</button>
       </div>
       <div class="cmp-legend">
         {list.map((m, i) => (
           <div key={m.id ?? m.mpn} class="cmp-key" data-cmp-key={m.mpn}>
             <i class="cmp-sw" style={{ background: COMPARE_COLORS[i] }} />
             <b>{m.mpn}</b><span class="muted">{m.mfr || m.desc}</span>
-            <button class="btn2" onClick={() => onAssign(m)}>Assign</button>
-            <button class="linkbtn" aria-label={`Remove ${m.mpn} from the comparison`} title="Remove from the comparison" onClick={() => onRemove(m)}>Remove</button>
+            <button class="btn2" onClick={() => onAssign(m)}>{tr("Assign")}</button>
+            <button class="linkbtn" aria-label={uiText("Remove {1} from the comparison", m.mpn)} title={tr("Remove from the comparison")} onClick={() => onRemove(m)}>{tr("Remove")}</button>
           </div>
         ))}
       </div>
-      {!loaded ? <div class="insp-note">Loading the models…</div> : <>
+      {!loaded ? <div class="insp-note">{tr("Loading the models…")}</div> : <>
         {charts.map(c => <Chart key={c.id} spec={c} rows={loaded.map((l, i) => ({ color: COMPARE_COLORS[i], mpn: l.m.mpn, s: seriesFor(c, l.m.kind, l.params, l.bench) }))} />)}
-        {charts.length > 0 && <p class="cmp-note">Lines are the live-view model of each part, from its fitted parameters. Dots are bench results measured on the vendor model in ngspice.{loaded.map(l => ({ l, n: charts.map(c => seriesFor(c, l.m.kind, l.params, l.bench).note).find(Boolean) })).filter(x => x.n).map(x => ` ${x.l.m.mpn}: ${x.n}.`).join('')}</p>}
-        {!charts.length && <p class="cmp-note">{fam ? 'These models are of different kinds, so no curves are drawn.' : 'No curves for this kind of part.'} Their key figures are below.</p>}
+        {charts.length > 0 && <p class="cmp-note">{tr("Lines are the live-view model of each part, from its fitted parameters. Dots are bench results measured on the vendor model in ngspice.")}{loaded.map(l => ({ l, n: charts.map(c => seriesFor(c, l.m.kind, l.params, l.bench).note).find(Boolean) })).filter(x => x.n).map(x => ` ${x.l.m.mpn}: ${x.n}.`).join('')}</p>}
+        {!charts.length && <p class="cmp-note">{fam ? uiText("These models are of different kinds, so no curves are drawn.") : uiText("No curves for this kind of part.")} {tr("Their key figures are below.")}</p>}
         <table class="cmp-tab">
           <thead><tr><th />{loaded.map((l, i) => <th key={i} style={{ borderTopColor: COMPARE_COLORS[i] }}>{l.m.mpn}</th>)}</tr></thead>
           <tbody>
@@ -110,10 +111,10 @@ export function ModelCompare({ list, onAssign, onRemove, onClear }: { list: Mode
                 {loaded.map((l, i) => { const f = l.set?.figures.find(x => x.id === r.id); return <td key={i} class="fig" title={f ? `${f.source}${f.cond ? ', ' + f.cond : ''}` : undefined}>{f ? f.text : '–'}</td>; })}
               </tr>
             ))}
-            <tr><td class="cmp-l">Status</td>{loaded.map((l, i) => <td key={i}>{l.m.status === 'ok' ? 'works' : l.m.status === 'cv' ? 'converted' : l.m.status === 'enc' ? 'encrypted' : l.m.status === 'bad' ? 'fails' : l.m.dialect}</td>)}</tr>
+            <tr><td class="cmp-l">{tr("Status")}</td>{loaded.map((l, i) => <td key={i}>{l.m.status === 'ok' ? uiText("works") : l.m.status === 'cv' ? uiText("converted") : l.m.status === 'enc' ? uiText("encrypted") : l.m.status === 'bad' ? uiText("fails") : l.m.dialect}</td>)}</tr>
           </tbody>
         </table>
-        {!labels.length && <p class="cmp-note">The catalog has no key figures for these models.</p>}
+        {!labels.length && <p class="cmp-note">{tr("The catalog has no key figures for these models.")}</p>}
       </>}
     </div>
   );

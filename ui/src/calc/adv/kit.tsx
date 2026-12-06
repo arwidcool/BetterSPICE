@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The Advanced views' building blocks (0.8.1), the look of the approved mockups (the design mockup*.html) in the
 // app's tokens: the shell (section tabs with a pass / warn / fail dot in the window, every panel at once in full screen),
 // cards, input groups, number fields with units, pills, result tiles, check rows, a parts list, warnings, tables,
@@ -121,7 +122,7 @@ export function Num(p: { label: string; value: number; unit?: string; scale?: nu
           onKeyDown={e => { if (e.key === 'Enter') { commit((e.currentTarget as HTMLInputElement).value); (e.currentTarget as HTMLInputElement).blur(); } if (e.key === 'Escape') { setDraft(null); setMsg(''); (e.currentTarget as HTMLInputElement).blur(); } }} />
         <span class="u">{p.unit ?? ''}</span>
       </div>
-      {msg ? <div class="msg" role="alert">{msg}</div> : !ro && bad && !signed && p.value < 0 && <div class="msg" role="alert">{p.label} cannot be negative.</div>}
+      {msg ? <div class="msg" role="alert">{msg}</div> : !ro && bad && !signed && p.value < 0 && <div class="msg" role="alert">{p.label} {tr("cannot be negative.")}</div>}
     </div>
   );
 }
@@ -167,10 +168,10 @@ export function Tiles({ items, cols = 4 }: { items: Tile[]; cols?: number }) {
   );
 }
 export function Icon({ st }: { st: St }) {
-  if (st === 'ok') return <svg class="adv-ic ok" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-label="passes"><path d="M3 8.5l3 3 7-7" /></svg>;
-  if (st === 'warn') return <svg class="adv-ic warn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-label="marginal"><path d="M8 2l6.5 12h-13zM8 7v3M8 12v.5" /></svg>;
-  if (st === 'bad') return <svg class="adv-ic bad" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-label="fails"><path d="M3 3l10 10M13 3L3 13" /></svg>;
-  return <svg class="adv-ic info" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-label="note"><circle cx="8" cy="8" r="6" /><path d="M8 7v4M8 4.6v.4" /></svg>;
+  if (st === 'ok') return <svg class="adv-ic ok" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-label={uiText("passes")}><path d="M3 8.5l3 3 7-7" /></svg>;
+  if (st === 'warn') return <svg class="adv-ic warn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-label={tr("marginal")}><path d="M8 2l6.5 12h-13zM8 7v3M8 12v.5" /></svg>;
+  if (st === 'bad') return <svg class="adv-ic bad" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-label={tr("fails")}><path d="M3 3l10 10M13 3L3 13" /></svg>;
+  return <svg class="adv-ic info" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-label={tr("note")}><circle cx="8" cy="8" r="6" /><path d="M8 7v4M8 4.6v.4" /></svg>;
 }
 export interface CheckRow { label: ComponentChildren; value: ComponentChildren; limit?: ComponentChildren; st: St; margin: ComponentChildren }
 /** Check rows: icon, what is checked, value against the limit, and the margin in the state's colour. */
@@ -252,7 +253,7 @@ export const Pre = ({ children }: { children?: ComponentChildren }) => <pre clas
 export function PickerShell(p: { title: string; need: ComponentChildren; right?: ComponentChildren; onBack: () => void; filters: ComponentChildren; table: ComponentChildren; detail: ComponentChildren; bottomLeft?: ComponentChildren; bottomRight?: ComponentChildren }) {
   return (
     <div class="adv-picker" role="dialog" aria-label={p.title}>
-      <div class="ph"><button class="adv-btn" onClick={p.onBack}>‹ Back</button><h3>{p.title}</h3><span class="need">{p.need}</span>{p.right && <span class="r">{p.right}</span>}</div>
+      <div class="ph"><button class="adv-btn" onClick={p.onBack}>{uiText("‹ Back")}</button><h3>{p.title}</h3><span class="need">{p.need}</span>{p.right && <span class="r">{p.right}</span>}</div>
       <div class="pb">
         <div class="pf">{p.filters}</div>
         {p.table}

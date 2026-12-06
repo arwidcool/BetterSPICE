@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The shared curve / table editor for curve-shaped part parameters (a capacitor's DC-bias derating, an inductor's
 // saturation, a MOSFET's Rds(on) against temperature, a gate-charge curve ...). One component for every part type.
 //
@@ -28,7 +29,7 @@ function Cell({ k, c, x, ax, label, onCommit, onKey, onPaste }: { k: number; c: 
   // the stored value goes back into the cell whenever it changes (an undo, an agent edit) unless it is being typed in
   useLayoutEffect(() => { const el = ref.current; if (el && document.activeElement !== el && el.value !== text) el.value = text; }, [text]);
   return (
-    <input ref={ref} class="input" data-cell={`${k}-${c}`} aria-label={`Point ${k + 1} ${label}`} defaultValue={text} title={eng(x, ax.unit, 6)} inputMode="decimal"
+    <input ref={ref} class="input" data-cell={`${k}-${c}`} aria-label={uiText("Point {1} {2}", k + 1, label)} defaultValue={text} title={eng(x, ax.unit, 6)} inputMode="decimal"
       onBlur={e => onCommit(k, c, (e.currentTarget as HTMLInputElement).value)} onPaste={onPaste}
       onKeyDown={e => { if (e.key === 'Escape') { (e.currentTarget as HTMLInputElement).value = text; e.stopPropagation(); return; } onKey(e, k, c); }}
       onFocus={e => (e.currentTarget as HTMLInputElement).select()} />
@@ -44,7 +45,7 @@ export function CurvePlot({ pts, spec }: { pts: Pts; spec: CurveSpec }) {
   const X = (v: number) => L + toPx(v, box.x0, box.x1, w, !!spec.x.log), Y = (v: number) => T + h - toPx(v, box.y0, box.y1, h, !!spec.y.log);
   const tick = (v: number, ax: CurveSpec['x']) => ax.scale && ax.scale !== 1 ? `${Number((v * ax.scale).toPrecision(3))}${ax.unit}` : eng(v, ax.unit, 2).replace(/\s/g, '');
   return (
-    <svg class="curve-plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${spec.y.label} against ${spec.x.label.toLowerCase()}`}>
+    <svg class="curve-plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={uiText("{1} against {2}", spec.y.label, spec.x.label.toLowerCase())}>
       {box.xt.map(v => <g key={'x' + v}><line x1={X(v)} x2={X(v)} y1={T} y2={T + h} class="cp-grid" /><text x={X(v)} y={H - 3} class="cp-tick" text-anchor="middle">{tick(v, spec.x)}</text></g>)}
       {box.yt.map(v => <g key={'y' + v}><line x1={L} x2={L + w} y1={Y(v)} y2={Y(v)} class="cp-grid" /><text x={L - 3} y={Y(v) + 3} class="cp-tick" text-anchor="end">{tick(v, spec.y)}</text></g>)}
       <g transform={`translate(${L} ${T})`}><path d={curvePath(pts, spec, box, w, h)} class="cp-line" /></g>
@@ -104,24 +105,24 @@ export function CurveEditor({ part, keyName, spec, compact = false }: { part: Pa
   if (text !== null) {
     return (
       <div class="insp-field wide-col pwl curve" data-curve={keyName}>
-        <label class="insp-lab" for={`cv-ta-${part.id}-${keyName}`}>{spec.title}: {spec.x.label.toLowerCase()} and {spec.y.label.toLowerCase()} per line</label>
+        <label class="insp-lab" for={`cv-ta-${part.id}-${keyName}`}>{spec.title}: {spec.x.label.toLowerCase()} {tr("and")} {spec.y.label.toLowerCase()} {tr("per line")}</label>
         <textarea id={`cv-ta-${part.id}-${keyName}`} class="input pwl-ta" rows={Math.min(24, Math.max(8, pts.length + 3))} spellcheck={false} value={text}
           onInput={e => setText((e.currentTarget as HTMLTextAreaElement).value)} onKeyDown={e => e.stopPropagation()} />
-        <span class="insp-note">{spec.example ? <>e.g. <code>{spec.example}</code>. </> : null}Commas, tabs or spaces between the two columns. A header line is skipped. Values take SI prefixes{spec.x.unit || spec.y.unit ? ' and units' : ''}.</span>
+        <span class="insp-note">{spec.example ? <>e.g. <code>{spec.example}</code>. </> : null}{tr("Commas, tabs or spaces between the two columns. A header line is skipped. Values take SI prefixes")}{spec.x.unit || spec.y.unit ? " " + uiText("and units") : ''}.</span>
         {bad && <span class="insp-note bad" role="alert">{bad}</span>}
         <div class="pwl-bar">
-          <button class="btn2 sm" onClick={() => { if (applyText(text)) setText(null); }}>Apply</button>
-          <button class="btn2 sm ghost" onClick={() => { setText(null); setBad(null); }}>Cancel</button>
+          <button class="btn2 sm" onClick={() => { if (applyText(text)) setText(null); }}>{tr("Apply")}</button>
+          <button class="btn2 sm ghost" onClick={() => { setText(null); setBad(null); }}>{tr("Cancel")}</button>
         </div>
       </div>
     );
   }
   return (
     <div class={'insp-field wide-col pwl curve' + (compact ? ' compact' : '')} data-curve={keyName} onPaste={onPaste}>
-      <div class="pwl-h"><span class="insp-lab">{spec.title} ({pts.length} point{pts.length === 1 ? '' : 's'})</span>
+      <div class="pwl-h"><span class="insp-lab">{spec.title} ({pts.length} {tr("point")}{pts.length === 1 ? '' : 's'})</span>
         <span>
-          <button class="linkbtn" title="Edit or paste the whole table as text" onClick={() => setText(curveText(pts, spec))}>{pts.length ? 'Edit as text' : 'Paste a table'}</button>
-          {pts.length > 0 && <button class="linkbtn" title="Remove the curve: the part goes back to its plain value" onClick={() => save([])}>Clear</button>}
+          <button class="linkbtn" title={tr("Edit or paste the whole table as text")} onClick={() => setText(curveText(pts, spec))}>{pts.length ? uiText("Edit as text") : uiText("Paste a table")}</button>
+          {pts.length > 0 && <button class="linkbtn" title={tr("Remove the curve: the part goes back to its plain value")} onClick={() => save([])}>{tr("Clear")}</button>}
         </span></div>
       {spec.hint && <span class="insp-note">{spec.hint}</span>}
       {pts.length > 0 && (
@@ -133,8 +134,8 @@ export function CurveEditor({ part, keyName, spec, compact = false }: { part: Pa
               <Cell k={k} c={0} x={q[0]} ax={spec.x} label={spec.x.label.toLowerCase()} onCommit={setCell} onKey={key} onPaste={onPaste} />
               <Cell k={k} c={1} x={q[1]} ax={spec.y} label={spec.y.label.toLowerCase()} onCommit={setCell} onKey={key} onPaste={onPaste} />
               <span class="pwl-act">
-                <button class="mini" title="Insert a point after this one" aria-label={`Insert a point after point ${k + 1}`} onClick={() => insertAfter(k)}>+</button>
-                <button class="mini" title="Delete this point" aria-label={`Delete point ${k + 1}`} onClick={() => del(k)}>×</button>
+                <button class="mini" title={tr("Insert a point after this one")} aria-label={uiText("Insert a point after point {1}", k + 1)} onClick={() => insertAfter(k)}>+</button>
+                <button class="mini" title={tr("Delete this point")} aria-label={uiText("Delete point {1}", k + 1)} onClick={() => del(k)}>×</button>
               </span>
             </div>
           ))}
@@ -142,8 +143,8 @@ export function CurveEditor({ part, keyName, spec, compact = false }: { part: Pa
       )}
       {bad && <span class="insp-note bad" role="alert">{bad}</span>}
       <CurvePlot pts={pts} spec={spec} />
-      <div class="pwl-bar"><button class="btn2 sm" onClick={() => insertAfter(pts.length - 1)}>+ Add point</button>
-        <span class="insp-note">{pts.length ? 'Tab or Enter moves between cells. Paste a table into any cell. Values take SI prefixes.' : 'No curve: the part uses its plain value. Add points or paste a datasheet table.'}</span></div>
+      <div class="pwl-bar"><button class="btn2 sm" onClick={() => insertAfter(pts.length - 1)}>{uiText("+ Add point")}</button>
+        <span class="insp-note">{pts.length ? uiText("Tab or Enter moves between cells. Paste a table into any cell. Values take SI prefixes.") : uiText("No curve: the part uses its plain value. Add points or paste a datasheet table.")}</span></div>
     </div>
   );
 }

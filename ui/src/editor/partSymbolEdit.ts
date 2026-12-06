@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // "Move pins / edit symbol" of a placed part: the symbol it shows opens in the symbol editor as a symbol of its own
 // (editor/symbols/fromBuiltin.ts); Save puts it into the circuit with one undo step (op part_symbol). The part keeps its
 // place, orientation, model and parameters; only where its pins sit changes. Wires stay where they are, so a moved pin
@@ -41,7 +42,7 @@ export async function editPartSymbol(partId: string) {
       // the editor may rename the id; keep it unique in this circuit
       const s = sym.id !== id && taken.has(sym.id) ? { ...sym, id: ownSymbolId(part.id, taken) } : sym;
       const symPins = draft.symPins.filter(n => s.pins.some(p => p.number === n)).length === draft.symPins.length ? draft.symPins : undefined;
-      if (tryOps([{ op: 'part_symbol', id: partId, symbol: s, symPins, base: draft.base }], `Symbol of ${partId}`)) showToast(`${partId}: pins moved. Wire the moved pins again where needed.`, 4000);
+      if (tryOps([{ op: 'part_symbol', id: partId, symbol: s, symPins, base: draft.base }], `Symbol of ${partId}`)) showToast(uiText("{1}: pins moved. Wire the moved pins again where needed.", partId), 4000);
     },
   } as any);
 }
@@ -50,5 +51,5 @@ export async function editPartSymbol(partId: string) {
 export function resetPartSymbol(partId: string) {
   const part = doc.peek().parts.find(p => p.id === partId);
   if (!part || typeof (part as any).symbol !== 'string') return;
-  if (tryOps([{ op: 'part_symbol', id: partId, symbol: null }], `Built-in symbol of ${partId}`)) showToast(`${partId} uses its built-in symbol again`, 3000);
+  if (tryOps([{ op: 'part_symbol', id: partId, symbol: null }], `Built-in symbol of ${partId}`)) showToast(uiText("{1} uses its built-in symbol again", partId), 3000);
 }

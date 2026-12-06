@@ -13,9 +13,9 @@
 !include LogicLib.nsh
 !include WinMessages.nsh
 
-!define MUI_WELCOMEPAGE_TITLE "Welcome to BetterSPICE (beta)"
-!define MUI_WELCOMEPAGE_TEXT "Beta build for internal testing.$\r$\n$\r$\nThis sets up BetterSPICE, the live circuit simulator, for your Windows account. No administrator rights are needed.$\r$\n$\r$\nInstalled:$\r$\n  - BetterSPICE with its built-in engine and ngspice 47$\r$\n  - bspice, the command-line tool and AI control server$\r$\n  - examples, the parts library and the user manual$\r$\n  - the vendor model library (Full setup; else a separate setup)$\r$\n  - Start menu shortcut and the .bsc, .bspart, .bssym file types$\r$\n$\r$\nAfterwards it offers PSpice for TI, needed only for TI models encrypted by Cadence.$\r$\n$\r$\nClick Next to continue."
-!define MUI_FINISHPAGE_TITLE "BetterSPICE is installed"
+!define MUI_WELCOMEPAGE_TITLE "Welcome to BetterSPICE Việt hóa"
+!define MUI_WELCOMEPAGE_TEXT "This sets up BetterSPICE Việt hóa, the live circuit simulator, for your Windows account. No administrator rights are needed.$\r$\n$\r$\nInstalled:$\r$\n  - BetterSPICE Việt hóa with its built-in engine and ngspice 47$\r$\n  - bspice, the command-line tool and AI control server$\r$\n  - examples, the parts library and the user manual$\r$\n  - the vendor model library (Full setup; else a separate setup)$\r$\n  - Start menu shortcut and the .bsc, .bspart, .bssym file types$\r$\n$\r$\nAfterwards it offers PSpice for TI, needed only for TI models encrypted by Cadence.$\r$\n$\r$\nClick Next to continue."
+!define MUI_FINISHPAGE_TITLE "BetterSPICE Việt hóa is installed"
 !define MUI_FINISHPAGE_TEXT "Start it from the Start menu or double-click a .bsc circuit.$\r$\n$\r$\nCheck it: open the Examples menu, pick an example, press Simulate (F5). Help > User manual (F1) opens the manual."
 
 !define BS_TI_URL "https://www.ti.com/tool/PSPICE-FOR-TI"

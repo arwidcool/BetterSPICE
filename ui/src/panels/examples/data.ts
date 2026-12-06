@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Examples index: examples/index.json + examples/*.bsc from the repo (AG5), bundled sample as fallback.
 import { signal, computed } from '@preact/signals';
 import sample from '@/shell/samples/examples.json';
@@ -73,7 +74,7 @@ export async function openExample(e: ExampleEntry, replace: boolean) {
   closeDialog();
   let d = await loadBsc(e.path);
   if (!d) {
-    if (examplesSource.value === 'repo') { showToast(`Could not load ${e.path}`); return; }
+    if (examplesSource.value === 'repo') { showToast(uiText("Could not load {1}", e.path)); return; }
     d = { ...(structuredClone(sampleCircuit) as unknown as Doc), name: e.name, category: e.category, description: e.description };
   }
   // Shift+Enter replaces the open circuit, but never one with unsaved changes: replacing clears its undo history
@@ -82,7 +83,7 @@ export async function openExample(e: ExampleEntry, replace: boolean) {
   // for a location (the desktop report resolved it against the app's working folder)
   // the tab is named by the example's title and reads "example" until it is saved
   if (openDoc(d, undefined, { newTab: !replace || keep })) markExample();
-  if (keep) showToast('The open circuit has unsaved changes, so the example opened in a new tab.', 5000);
+  if (keep) showToast(uiText("The open circuit has unsaved changes, so the example opened in a new tab."), 5000);
   // the web app does not ship this example's vendor chip model: say so once, the part itself carries the same notice
   if (IS_WEB_APP && (e.needsVendor || e.tags?.includes('vendor-models'))) showToast(MSG_VENDOR_MISSING, 12000);
 }

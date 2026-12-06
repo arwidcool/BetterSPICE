@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Attenuator pads, Advanced view (the design mockup, section 4): Pi, T, bridged T and the minimum-loss
 // L, power per resistor in four load cases, the match with a mismatched load, the response with the package parasitics,
 // the tolerance spread and the error across settings. Window: tabs Design, Power, Match and tolerance, Frequency,
@@ -59,7 +60,7 @@ const powerTable = (r: AttenResult) => (
   <>
     <Table head={['Resistor', 'Matched', 'Load open', 'Shorted', 'Reverse', 'Needs']}
       rows={r.vals.map((v, i) => [<>{r.ex.names[i].split(' ')[0]} <span class="adv-at-mu">{eng(v, 'Ω', 3)}</span></>, ...r.cases.map(c => { const p = c[1].pw[i]; return <span class={p === r.worstP[i] ? 'adv-at-hot' : ''}>{p < 1e-9 ? '0' : eng(p, 'W')}</span>; }), `${eng(r.need[i], 'W')} · ${pkgFor(r.need[i])}`])} />
-    <Note>The source delivers {r.o.pin} dBm ({eng(r.pW, 'W')}) into a matched pad. An open or shorted load moves the dissipation to other resistors. The rating covers the worst case with ×{r.o.margin} margin at 70 °C (thick film). Derate above 70 °C.</Note>
+    <Note>{tr("The source delivers")} {r.o.pin} dBm ({eng(r.pW, 'W')}{uiText(") into a matched pad. An open or shorted load moves the dissipation to other resistors. The rating covers the worst case with ×")}{r.o.margin}{" " + uiText("margin at 70 °C (thick film). Derate above 70 °C.")}</Note>
   </>
 );
 const specCard = (r: AttenResult, copy: () => void) => (
@@ -67,7 +68,7 @@ const specCard = (r: AttenResult, copy: () => void) => (
     <Spec rows={[...r.vals.map((v, i) => ({ k: r.ex.names[i], v: <><b>{eng(v, 'Ω', 3)}</b> ±{r.o.tol} %, ≥ <b>{eng(r.need[i], 'W')}</b> ({pkgFor(r.need[i])})</> })),
       { k: 'Type', v: r.o.fmax > 500e6 ? 'thin film / RF chip resistors' : 'thick or thin film' },
       { k: 'Parasitics', v: `ESL ${eng(r.o.esl, 'H')}, Cp ${eng(r.o.cp, 'F')} each` }]} />
-    <Acts><Btn onClick={copy}>Copy</Btn></Acts>
+    <Acts><Btn onClick={copy}>{tr("Copy")}</Btn></Acts>
   </>
 );
 
@@ -106,23 +107,23 @@ export default function View(p: AdvViewProps) {
   const head = <p.Head right={<HeadPills groups={[{ label: 'Pad', value: o.topo, options: [['pi', 'Pi'], ['t', 'T'], ['bt', 'Bridged T'], ['L', 'Minimum-loss L']], onChange: v => set(v === 'L' && o.z1 === o.z2 ? { topo: 'L', z1: 75, z2: 50 } : { topo: v as Topo }) }]} />} />;
   const tabs = [{ id: 'design', label: 'Design' }, { id: 'power', label: 'Power' }, { id: 'match', label: 'Match and tolerance' }, { id: 'freq', label: 'Frequency' }, { id: 'verify', label: 'Verify in simulation' }];
 
-  const grpSpec = <Group key="spec" title="Pad" badge={r.bad ? 'Cannot be built' : 'OK'} badgeState={r.bad ? 'bad' : 'ok'}>
+  const grpSpec = <Group key="spec" title={tr("Pad")} badge={r.bad ? 'Cannot be built' : 'OK'} badgeState={r.bad ? 'bad' : 'ok'}>
     <F3>
-      <Num label={o.topo === 'L' ? 'Loss' : 'Attenuation'} unit="dB" value={o.topo === 'L' ? r.ex.lmin : o.db} solved={o.topo === 'L'} onChange={x => set({ db: x })} />
-      <Num label="Port 1 Z" unit="Ω" value={o.z1} min={0} onChange={x => set({ z1: x })} />
-      {o.topo !== 'bt' && <Num label="Port 2 Z" unit="Ω" value={o.z2} min={0} onChange={x => set({ z2: x })} />}
+      <Num label={o.topo === 'L' ? uiText("Loss") : uiText("Attenuation")} unit="dB" value={o.topo === 'L' ? r.ex.lmin : o.db} solved={o.topo === 'L'} onChange={x => set({ db: x })} />
+      <Num label={tr("Port 1 Z")} unit="Ω" value={o.z1} min={0} onChange={x => set({ z1: x })} />
+      {o.topo !== 'bt' && <Num label={tr("Port 2 Z")} unit="Ω" value={o.z2} min={0} onChange={x => set({ z2: x })} />}
     </F3>
-    <Choice label="Values" value={o.series} options={SERIES} onChange={v => set({ series: v })} />
-    <div class="adv-at-gap"><F3><Num label="Tolerance" unit="±%" value={o.tol} onChange={x => set({ tol: x })} /></F3></div>
+    <Choice label={tr("Values")} value={o.series} options={SERIES} onChange={v => set({ series: v })} />
+    <div class="adv-at-gap"><F3><Num label={tr("Tolerance")} unit="±%" value={o.tol} onChange={x => set({ tol: x })} /></F3></div>
   </Group>;
-  const grpPw = <Group key="pw" title="Power">
-    <F3><Num label="Input power" unit="dBm" value={o.pin} onChange={x => set({ pin: x })} /><Num label="Margin" unit="×" value={o.margin} onChange={x => set({ margin: x })} /></F3>
-    <Choice label="Package" value={o.pkg} options={PADPKG_ORDER.map(k => [k, k] as [string, string])} onChange={v => set({ pkg: v })} />
+  const grpPw = <Group key="pw" title={tr("Power")}>
+    <F3><Num label={tr("Input power")} unit="dBm" value={o.pin} onChange={x => set({ pin: x })} /><Num label={tr("Margin")} unit="×" value={o.margin} onChange={x => set({ margin: x })} /></F3>
+    <Choice label={tr("Package")} value={o.pkg} options={PADPKG_ORDER.map(k => [k, k] as [string, string])} onChange={v => set({ pkg: v })} />
   </Group>;
-  const grpHf = <Group key="hf" title="Frequency">
-    <F3><Num label="Up to" unit="GHz" scale={1e9} value={o.fmax} onChange={x => set({ fmax: x })} /><Num label="ESL each" unit="nH" scale={1e-9} value={o.esl} onChange={x => set({ esl: x })} /><Num label="Cp each" unit="pF" scale={1e-12} value={o.cp} onChange={x => set({ cp: x })} /></F3>
-    <Note>Typical package values. Enter datasheet values where known.</Note>
-    <Choice label="Monte Carlo distribution" value={o.dist} options={DIST} onChange={v => set({ dist: v })} />
+  const grpHf = <Group key="hf" title={tr("Frequency")}>
+    <F3><Num label={uiText("Up to")} unit="GHz" scale={1e9} value={o.fmax} onChange={x => set({ fmax: x })} /><Num label={tr("ESL each")} unit="nH" scale={1e-9} value={o.esl} onChange={x => set({ esl: x })} /><Num label={tr("Cp each")} unit="pF" scale={1e-12} value={o.cp} onChange={x => set({ cp: x })} /></F3>
+    <Note>{tr("Typical package values. Enter datasheet values where known.")}</Note>
+    <Choice label={tr("Monte Carlo distribution")} value={o.dist} options={DIST} onChange={v => set({ dist: v })} />
   </Group>;
   const order: Record<string, string[]> = { design: ['spec', 'pw'], power: ['pw', 'spec'], match: ['spec', 'hf'], freq: ['hf', 'spec'], verify: ['spec', 'pw'] };
   const all: Record<string, any> = { spec: grpSpec, pw: grpPw, hf: grpHf };
@@ -130,7 +131,7 @@ export default function View(p: AdvViewProps) {
 
   if (r.bad) {
     return <>{head}<AdvShell full={full} tabs={tabs.map(t => ({ ...t, status: t.id === 'design' ? 'bad' as const : '' as const }))} tab={tab} setTab={t => set({ tab: t })} inputs={inputs}
-      panels={<Card title="Result" span={full ? undefined : 2}><div class="adv-warn adv-at-bad">{atWhyBad(r)}</div></Card>} /></>;
+      panels={<Card title={tr("Result")} span={full ? undefined : 2}><div class="adv-warn adv-at-bad">{atWhyBad(r)}</div></Card>} /></>;
   }
   const ch = atChecks(r), cw = worstOf(ch), W = atWarnings(r);
   const place = (k: 'ac' | 'par' | 'worst' | 'plain') => p.place({ ac: 'Place and run AC', par: 'Place and run with parasitics', worst: 'Place and run worst case', plain: 'Place circuit' }[k], ctx => placeOps(r, ctx.placeAt, k === 'par' ? 'par' : k === 'worst' ? 'worst' : 'sin'),
@@ -145,36 +146,36 @@ export default function View(p: AdvViewProps) {
       ['Gain of V(OUT), worst case', `${worstGains(r).min.toFixed(3)} … ${worstGains(r).max.toFixed(3)} dB`, `Worst case: AC, tol ${o.tol} % on each pad resistor`, 'every corner inside'],
       ['Power per resistor', eng(Math.max(...r.worstP), 'W'), 'calculator only: V²/R from the node voltages the AC run checks, for four load cases', '–'],
     ]} />
-    <Acts><Btn pri onClick={() => place('ac')}>Place and run AC</Btn><Btn onClick={() => place('par')}>Place and run with parasitics</Btn><Btn onClick={() => place('worst')}>Place and run worst case</Btn><Btn onClick={() => place('plain')}>Place circuit</Btn></Acts>
-    <Note>Gain of V(OUT) = pad attenuation + 6.02 dB of the matched source{r.z1 !== r.z2 ? ' and the impedance step 10·log(Z1/Z2)' : ''}. The run marks each measurement pass or fail.</Note>
+    <Acts><Btn pri onClick={() => place('ac')}>{tr("Place and run AC")}</Btn><Btn onClick={() => place('par')}>{tr("Place and run with parasitics")}</Btn><Btn onClick={() => place('worst')}>{tr("Place and run worst case")}</Btn><Btn onClick={() => place('plain')}>{tr("Place circuit")}</Btn></Acts>
+    <Note>Gain of V(OUT) = pad attenuation + 6.02 dB of the matched source{r.z1 !== r.z2 ? " " + uiText("and the impedance step 10·log(Z1/Z2)") : ''}{uiText(". The run marks each measurement pass or fail.")}</Note>
   </>;
   let panels: any;
   if (full) panels = <>
-    <Card title="Result"><Tiles items={tiles(r)} /><div class="adv-scroll"><Warn items={W} />{notes(r)}</div></Card>
+    <Card title={tr("Result")}><Tiles items={tiles(r)} /><div class="adv-scroll"><Warn items={W} />{notes(r)}</div></Card>
     <Card title={titleCircuit} scroll>{schematic(r)}{seriesTable(r)}</Card>
-    <Card title="Parts" scroll>{specCard(r, copy)}</Card>
-    <Card title="Input match vs load match" fit>{plotIso(r, true)}</Card>
-    <Card title="Power per resistor" scroll>{powerTable(r)}</Card>
-    <Card title="Checks" right={<StateWord rows={ch} />} scroll><RowChecks rows={ch} /><Acts><Btn pri onClick={() => place('ac')}>Place and run AC</Btn><Btn onClick={() => place('worst')}>Place and run worst case</Btn></Acts></Card>
-    <Card title="Response with parasitics" fit>{plotFreq(r, true)}</Card>
-    <Card title="Attenuation spread" fit>{plotHist(r, true)}</Card>
-    <Card title={r.topo === 'L' ? 'Minimum loss vs impedance ratio' : 'Error across settings'} fit>{plotAcross(r, true)}</Card>
+    <Card title={tr("Parts")} scroll>{specCard(r, copy)}</Card>
+    <Card title={tr("Input match vs load match")} fit>{plotIso(r, true)}</Card>
+    <Card title={uiText("Power per resistor")} scroll>{powerTable(r)}</Card>
+    <Card title={tr("Checks")} right={<StateWord rows={ch} />} scroll><RowChecks rows={ch} /><Acts><Btn pri onClick={() => place('ac')}>{tr("Place and run AC")}</Btn><Btn onClick={() => place('worst')}>{tr("Place and run worst case")}</Btn></Acts></Card>
+    <Card title={tr("Response with parasitics")} fit>{plotFreq(r, true)}</Card>
+    <Card title={tr("Attenuation spread")} fit>{plotHist(r, true)}</Card>
+    <Card title={r.topo === 'L' ? uiText("Minimum loss vs impedance ratio") : uiText("Error across settings")} fit>{plotAcross(r, true)}</Card>
   </>;
   else if (tab === 'design') panels = <>
-    <Card title="Result" span={2}><Tiles items={tiles(r)} /><Warn items={W} /></Card>
+    <Card title={tr("Result")} span={2}><Tiles items={tiles(r)} /><Warn items={W} /></Card>
     <Card title={titleCircuit}>{schematic(r)}</Card>
-    <Card title="Parts">{specCard(r, copy)}</Card>
-    <Card title="Values by series" span={2}>{seriesTable(r)}</Card>
+    <Card title={tr("Parts")}>{specCard(r, copy)}</Card>
+    <Card title={uiText("Values by series")} span={2}>{seriesTable(r)}</Card>
   </>;
-  else if (tab === 'power') panels = <><Card title="Power per resistor" span={2}>{powerTable(r)}</Card><Card title="Checks" span={2} right={<StateWord rows={ch} />}><RowChecks rows={ch} /></Card></>;
+  else if (tab === 'power') panels = <><Card title={uiText("Power per resistor")} span={2}>{powerTable(r)}</Card><Card title={tr("Checks")} span={2} right={<StateWord rows={ch} />}><RowChecks rows={ch} /></Card></>;
   else if (tab === 'match') panels = <>
-    <Card title="Input match vs load match">{plotIso(r, false, 520, 240)}</Card>
-    <Card title="Attenuation spread">{plotHist(r, false, 520, 240)}</Card>
-    <Card title="Values by series" span={2}>{seriesTable(r)}</Card>
-    <Card title={r.topo === 'L' ? 'Minimum loss vs impedance ratio' : 'Error across settings'} span={2}>{plotAcross(r, false, 1000, 220)}</Card>
+    <Card title={tr("Input match vs load match")}>{plotIso(r, false, 520, 240)}</Card>
+    <Card title={tr("Attenuation spread")}>{plotHist(r, false, 520, 240)}</Card>
+    <Card title={uiText("Values by series")} span={2}>{seriesTable(r)}</Card>
+    <Card title={r.topo === 'L' ? uiText("Minimum loss vs impedance ratio") : uiText("Error across settings")} span={2}>{plotAcross(r, false, 1000, 220)}</Card>
   </>;
-  else if (tab === 'freq') panels = <Card title="Response with parasitics" span={2}>{plotFreq(r, false, 1000, 300)}</Card>;
-  else panels = <Card title="Calculator vs simulation" span={2}>{verify}</Card>;
+  else if (tab === 'freq') panels = <Card title={tr("Response with parasitics")} span={2}>{plotFreq(r, false, 1000, 300)}</Card>;
+  else panels = <Card title={tr("Calculator vs simulation")} span={2}>{verify}</Card>;
   const pw = r.need.every(n => n <= PADPKG[o.pkg].p) ? 'ok' : 'warn';
   const dots: Record<string, any> = { design: cw, power: pw, match: Math.min(...r.rls) >= 20 ? 'ok' : 'warn', freq: r.fBad && r.fBad < o.fmax ? 'warn' : 'ok', verify: '' };
   return <>{head}<AdvShell full={full} tabs={tabs.map(t => ({ ...t, status: dots[t.id] }))} tab={tab} setTab={t => set({ tab: t })} inputs={inputs} panels={panels} /></>;

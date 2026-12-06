@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // From an entry of "My models" to a part on the sheet, and what the web app can honestly say about it.
 //  - a plain .MODEL card of a type the built-in engine has (D, NPN, PNP, NMOS / PMOS level 1-3, VDMOS, NJF, PJF) becomes a
 //    part of that type with the card's numbers as its parameters, under their ngspice names (docs/DEVICES.md, "Full SPICE
@@ -112,7 +113,7 @@ export function placeEntry(e: ModelEntry): boolean {
 /** Part Wizard with the entry's file attached (its nodes mapped to package pins there). */
 export async function openInWizard(e: ModelEntry): Promise<void> {
   const text = await modelText(e.file);
-  if (text === null) { showToast(`${e.file.name} cannot be read now${e.file.kind === 'folder' ? ': allow the folder again under My models' : ''}.`, 6000, { kind: 'warn' }); return; }
+  if (text === null) { showToast(uiText("{1} cannot be read now{2}.", e.file.name, e.file.kind === 'folder' ? ': allow the folder again under My models' : ''), 6000, { kind: 'warn' }); return; }
   const [{ newPartInWizard }, { patch, wiz }, { attachSpiceText }] = await Promise.all([import('@/panels/wizard/open'), import('@/panels/wizard/state'), import('@/panels/wizard/PartWizard')]);
   newPartInWizard();
   patch({ identity: { ...wiz.value.identity, mpn: e.name } });

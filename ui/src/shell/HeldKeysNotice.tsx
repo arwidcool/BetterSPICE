@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The notice after start-up when another program on this PC holds keys the app uses (heldKeys.ts): which commands
 // cannot get their key, a button to Keyboard shortcuts, Don't show again (for that set of keys) and Close.
 import { heldNotice, heldNoticeText, dismissHeldNotice } from './heldKeys';
@@ -11,12 +12,12 @@ export function HeldKeysNotice() {
   if (!uses || dialog.value !== null || openMenu.value !== null || pos.value || chooser.value) return null;
   return (
     <div class="held-note" role="status" aria-live="polite" data-testid="held-keys-notice">
-      <div class="held-note-h"><b>{uses.length === 1 ? 'A key does not reach BetterSPICE' : 'Some keys do not reach BetterSPICE'}</b>
-        <button class="mini-btn" aria-label="Close the notice" title="Close" onClick={() => dismissHeldNotice(false)}>×</button></div>
+      <div class="held-note-h"><b>{uses.length === 1 ? uiText("A key does not reach BetterSPICE") : uiText("Some keys do not reach BetterSPICE")}</b>
+        <button class="mini-btn" aria-label={tr("Close the notice")} title={tr("Close")} onClick={() => dismissHeldNotice(false)}>×</button></div>
       <span>{heldNoticeText(uses)}</span>
       <div class="held-note-a">
-        <button class="btn2 sm pri" onClick={() => { dismissHeldNotice(false); openDialog('shortcuts'); }}>Keyboard shortcuts</button>
-        <button class="btn2 sm" title="Not again for these keys (a key taken later is still announced)" onClick={() => dismissHeldNotice(true)}>Don't show again</button>
+        <button class="btn2 sm pri" onClick={() => { dismissHeldNotice(false); openDialog('shortcuts'); }}>{tr("Keyboard shortcuts")}</button>
+        <button class="btn2 sm" title={tr("Not again for these keys (a key taken later is still announced)")} onClick={() => dismissHeldNotice(true)}>{tr("Don't show again")}</button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Entry points into the Part Wizard that other panels use without loading the dialog itself: edit a saved part, open
 // a .bspart file, start a new part. The state is replaced only after the file reads cleanly (a bad file never wipes a draft).
 import { openDialog, showToast } from '@/state/ui';
@@ -9,11 +10,11 @@ import { bspartToWiz } from './build';
 /** Open a part in the wizard to edit it: My parts items are saved back to their file (a new part number renames it);
  *  library parts open as a copy that saves to My parts. */
 export async function editPartInWizard(it: UserPart): Promise<boolean> {
-  if (it.kind !== 'part' || !it.data) { showToast(`${it.name} is not a part`); return false; }
+  if (it.kind !== 'part' || !it.data) { showToast(uiText("{1} is not a part", it.name)); return false; }
   await loadTemplates();
   try {
     wiz.value = bspartToWiz(it.data, templates.value, it.source === 'user' ? { id: it.id, file: it.file, mpn: it.name } : null);
-  } catch (e) { showToast(`Cannot open ${it.file} in the Part Wizard: ${e instanceof Error ? e.message : e}`); return false; }
+  } catch (e) { showToast(uiText("Cannot open {1} in the Part Wizard: {2}", it.file, e instanceof Error ? e.message : e)); return false; }
   openDialog('wizard');
   return true;
 }

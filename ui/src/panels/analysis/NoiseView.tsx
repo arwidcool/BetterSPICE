@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Result of a noise analysis: the output (or input-referred) noise density on log-log axes with each part's share stacked
 // beneath it, the noise integrated over a band (the sweep, or a band typed here), and a table of what each part adds.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -146,53 +147,51 @@ export function NoiseView({ r }: { r: NoiseRes }) {
   const totalPow = tot ? tot.out ** 2 : 0;
   const bandWords = whole ? `${eng(fmin, 'Hz')} to ${eng(fmax, 'Hz')}` : `${eng(band[0], 'Hz')} to ${eng(band[1], 'Hz')}`;
   return (
-    <div class="nz" aria-label="Noise analysis result">
+    <div class="nz" aria-label={tr("Noise analysis result")}>
       <div class="nz-sum">
-        <span>Noise at <b>{n.output}</b>, input-referred to <b>{n.source}</b>{n.engine === 'ngspice' ? ' (ngspice, vendor models)' : ''}</span>
-        {tot && <span>Total output noise <b class="nz-big">{eng(tot.out, 'V', 4)} rms</b></span>}
-        {tot && <span>Input-referred <b>{eng(tot.inp, n.inputUnit, 4)} rms</b></span>}
-        <span>over <b>{bandWords}</b></span>
+        <span>{tr("Noise at")} <b>{n.output}</b>{uiText(", input-referred to") + " "}<b>{n.source}</b>{n.engine === 'ngspice' ? " " + uiText("(ngspice, vendor models)") : ''}</span>
+        {tot && <span>{tr("Total output noise")} <b class="nz-big">{eng(tot.out, 'V', 4)} rms</b></span>}
+        {tot && <span>{tr("Input-referred")} <b>{eng(tot.inp, n.inputUnit, 4)} rms</b></span>}
+        <span>{uiText("over") + " "}<b>{bandWords}</b></span>
         <span class="grow" />
-        <button class="btn2 sm" onClick={() => saveCsv('noise.csv', noiseCsv(n))}>Export CSV</button>
+        <button class="btn2 sm" onClick={() => saveCsv('noise.csv', noiseCsv(n))}>{tr("Export CSV")}</button>
       </div>
       <div class="nz-tools">
-        <span class="sp-seg" role="radiogroup" aria-label="Noise referred to">
-          <button role="radio" aria-checked={!input} onClick={() => setInput(false)}>Output</button>
-          <button role="radio" aria-checked={input} onClick={() => setInput(true)}>Input-referred</button>
+        <span class="sp-seg" role="radiogroup" aria-label={tr("Noise referred to")}>
+          <button role="radio" aria-checked={!input} onClick={() => setInput(false)}>{tr("Output")}</button>
+          <button role="radio" aria-checked={input} onClick={() => setInput(true)}>{tr("Input-referred")}</button>
         </span>
-        <label class="nz-band">Integrate from
-          <input class={'input' + (badBand ? ' bad' : '')} aria-label="Band start frequency" placeholder={eng(fmin, 'Hz')} value={f1t} onInput={e => setF1((e.currentTarget as HTMLInputElement).value)} />
-          to <input class={'input' + (badBand ? ' bad' : '')} aria-label="Band stop frequency" placeholder={eng(fmax, 'Hz')} value={f2t} onInput={e => setF2((e.currentTarget as HTMLInputElement).value)} />
-          {!whole && !badBand && <button class="linkbtn" onClick={() => { setF1(''); setF2(''); }}>Whole sweep</button>}
-          {badBand && <b class="badtxt">The stop must be above the start.</b>}
+        <label class="nz-band">{uiText("Integrate from")}<input class={'input' + (badBand ? ' bad' : '')} aria-label={tr("Band start frequency")} placeholder={eng(fmin, 'Hz')} value={f1t} onInput={e => setF1((e.currentTarget as HTMLInputElement).value)} />{uiText("to") + " "}<input class={'input' + (badBand ? ' bad' : '')} aria-label={uiText("Band stop frequency")} placeholder={eng(fmax, 'Hz')} value={f2t} onInput={e => setF2((e.currentTarget as HTMLInputElement).value)} />
+          {!whole && !badBand && <button class="linkbtn" onClick={() => { setF1(''); setF2(''); }}>{tr("Whole sweep")}</button>}
+          {badBand && <b class="badtxt">{tr("The stop must be above the start.")}</b>}
         </label>
-        {hover !== null && <span class="nz-read" role="status">At <b>{eng(n.f[hover], 'Hz', 4)}</b>: total <b>{dens(n.onoise[hover] * g(hover), unit)}</b>, gain <b>{eng(n.gain[hover], '', 4)}</b></span>}
+        {hover !== null && <span class="nz-read" role="status">{uiText("At") + " "}<b>{eng(n.f[hover], 'Hz', 4)}</b>{uiText(": total") + " "}<b>{dens(n.onoise[hover] * g(hover), unit)}</b>{uiText(", gain") + " "}<b>{eng(n.gain[hover], '', 4)}</b></span>}
       </div>
       <div class="nz-plot">
-        <canvas ref={cv} class="nz-cv" aria-label="Noise density plot" onMouseMove={onMove} onMouseLeave={() => setHover(null)} />
+        <canvas ref={cv} class="nz-cv" aria-label={tr("Noise density plot")} onMouseMove={onMove} onMouseLeave={() => setHover(null)} />
         <div class="nz-leg">
-          <span><i class="nz-tot" />Total</span>
+          <span><i class="nz-tot" />{tr("Total")}</span>
           {layers.map(l => <span key={l.name} onMouseEnter={() => hoverTrace(`I(${l.name})`)} onMouseLeave={() => hoverTrace(null)}><i style={{ background: l.colour }} />{l.name}{hover !== null ? ` ${dens(l.d[hover], unit)}, ${(100 * (l.d[hover] / (n.onoise[hover] * g(hover))) ** 2).toFixed(1)} %` : ''}</span>)}
         </div>
       </div>
       <div class="nz-card">
-        <h3>What each part adds{whole ? '' : ` from ${bandWords}`}</h3>
+        <h3>{tr("What each part adds")}{whole ? '' : uiText(" from {1}", bandWords)}</h3>
         <table class="nz-tab">
-          <thead><tr><th>Part</th><th>Type</th><th>Output noise rms</th><th>Share of the noise power</th><th>Sources</th></tr></thead>
+          <thead><tr><th>{tr("Part")}</th><th>{tr("Type")}</th><th>{tr("Output noise rms")}</th><th>{tr("Share of the noise power")}</th><th>{tr("Sources")}</th></tr></thead>
           <tbody>
             {tot?.parts.map(({ p, rms }) => (
-              <tr key={p.name} class={open === p.name ? 'on' : ''} title="Click for its noise sources. Hover marks the part on the schematic"
+              <tr key={p.name} class={open === p.name ? 'on' : ''} title={tr("Click for its noise sources. Hover marks the part on the schematic")}
                 onMouseEnter={() => hoverTrace(`I(${p.name})`)} onMouseLeave={() => hoverTrace(null)} onClick={() => setOpen(open === p.name ? null : p.name)}>
                 <td>{p.name}</td><td>{p.type}</td><td>{eng(rms, 'V', 4)}</td>
                 <td><span class="nz-bar"><i style={{ width: `${totalPow > 0 ? Math.min(100, (100 * rms * rms) / totalPow) : 0}%` }} /></span>{totalPow > 0 ? `${((100 * rms * rms) / totalPow).toFixed(1)} %` : '–'}</td>
                 <td class="nz-src">{open === p.name || p.sources.length <= 1
                   ? p.sources.map(s => `${s.name} ${eng(whole ? s.total : bandRms(n.f, s.density, band[0], band[1]), 'V', 3)}`).join(', ')
-                  : `${p.sources.length} sources, click to list`}</td>
+                  : uiText("{1} sources, click to list", p.sources.length)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {n.noiseless.length > 0 && <p class="nz-note">No noise model, left out: {n.noiseless.join(', ')}.</p>}
+        {n.noiseless.length > 0 && <p class="nz-note">{tr("No noise model, left out:")} {n.noiseless.join(', ')}.</p>}
         {r.note && <p class="nz-note">{r.note}</p>}
       </div>
     </div>

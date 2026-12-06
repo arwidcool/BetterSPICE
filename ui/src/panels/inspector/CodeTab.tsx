@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Code tab for the `ctrl` block (Rhai) and the `mcu` part (the MCU language, or an old Rhai program):
 // editor (JetBrains Mono), line numbers, colouring, E_SCRIPT errors underlined at their column; for the MCU language also
 // autocomplete from the part's pins and the language, a hover that shows a pin's live value, the pin map, templates, the
@@ -313,18 +314,18 @@ export function CodeTab({ part }: { part: Part }) {
       )}
       {isMcu && (
         <div class="code-tools">
-          <select class="input" aria-label="Start from a template" value="" onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v !== '') pickTemplate(Number(v)); (e.currentTarget as HTMLSelectElement).value = ''; }}>
-            <option value="">Template…</option>
+          <select class="input" aria-label={tr("Start from a template")} value="" onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v !== '') pickTemplate(Number(v)); (e.currentTarget as HTMLSelectElement).value = ''; }}>
+            <option value="">{uiText("Template…")}</option>
             {TEMPLATES.map((t, k) => <option key={t.name} value={String(k)}>{t.name}</option>)}
           </select>
-          <select class="input" aria-label="Language of the code" title="Auto picks the language from the code. Choose one to fix it." value={tag === 'mcu' || tag === 'rhai' ? tag : 'auto'}
+          <select class="input" aria-label={tr("Language of the code")} title={tr("Auto picks the language from the code. Choose one to fix it.")} value={tag === 'mcu' || tag === 'rhai' ? tag : 'auto'}
             onChange={e => setParam(part.id, 'lang', (e.currentTarget as HTMLSelectElement).value)}>
-            <option value="auto">Auto: {lang === 'mcu' ? 'MCU' : 'Rhai'}</option>
-            <option value="mcu">MCU language</option>
+            <option value="auto">{tr("Auto:")} {lang === 'mcu' ? 'MCU' : 'Rhai'}</option>
+            <option value="mcu">{tr("MCU language")}</option>
             <option value="rhai">Rhai (ctrl API)</option>
           </select>
           {lang === 'mcu' && (
-            <select class="input" aria-label="Export the program as firmware source" title="Save the program as an Arduino sketch or an STM32 HAL file with the same pin names" value=""
+            <select class="input" aria-label={tr("Export the program as firmware source")} title={tr("Save the program as an Arduino sketch or an STM32 HAL file with the same pin names")} value=""
               onChange={e => {
                 const el = e.currentTarget as HTMLSelectElement, kind = el.value as ExportKind;
                 el.value = '';
@@ -332,12 +333,12 @@ export function CodeTab({ part }: { part: Part }) {
                 const r = exportFirmware(text, kind, { variant: part.variant, vdd: Number(pp.vdd ?? 3.3) || 3.3, title: part.id });
                 if (r.ok) { setExportErr(''); downloadText(r.file, r.text, 'text/plain'); } else setExportErr(r.error);
               }}>
-              <option value="">Export…</option>
-              <option value="arduino">Arduino sketch (.ino)</option>
+              <option value="">{uiText("Export…")}</option>
+              <option value="arduino">{tr("Arduino sketch (.ino)")}</option>
               <option value="stm32">STM32 HAL (.c)</option>
             </select>
           )}
-          <span class="code-hint">{lang === 'mcu' ? 'Pins are the names in your code. Type to complete, point at a name to see its value.' : 'Rhai program (old ctrl API, pins from pinmap).'}</span>
+          <span class="code-hint">{lang === 'mcu' ? uiText("Pins are the names in your code. Type to complete, point at a name to see its value.") : uiText("Rhai program (old ctrl API, pins from pinmap).")}</span>
         </div>
       )}
       {dbg && <McuDebugBar part={part} />}
@@ -405,7 +406,7 @@ export function CodeTab({ part }: { part: Part }) {
               else if (e.key === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(); }
             }} />
           {comp && (
-            <ul class="code-comp" role="listbox" aria-label="Completions" style={{ left: Math.max(0, Math.min(comp.x, (ta.current?.clientWidth ?? 300) - 236)) + 'px', top: comp.y + 'px' }}>
+            <ul class="code-comp" role="listbox" aria-label={tr("Completions")} style={{ left: Math.max(0, Math.min(comp.x, (ta.current?.clientWidth ?? 300) - 236)) + 'px', top: comp.y + 'px' }}>
               {comp.items.map((it, k) => (
                 <li key={it.label} role="option" aria-selected={k === comp.sel} class={(k === comp.sel ? 'sel ' : '') + 'k-' + it.kind}
                   onMouseDown={e => { e.preventDefault(); accept(comp, k); }}>
@@ -418,11 +419,11 @@ export function CodeTab({ part }: { part: Part }) {
         </div>
       </div>
       <div class="code-status">
-        {errs.length === 0 ? <span class="ok">{dirty ? 'Edited · applies when you leave the editor or press Ctrl+S' : 'No script errors'}</span> :
+        {errs.length === 0 ? <span class="ok">{dirty ? uiText("Edited · applies when you leave the editor or press Ctrl+S") : uiText("No script errors")}</span> :
           errs.map(({ d, pos }, i) => (
-            <button type="button" key={i} class="bad code-err" title="Go to the line" onClick={() => pos && jump(pos.line, pos.col)}>
-              {pos ? `Line ${pos.line}: ` : ''}{pos ? d.message.replace(/^.*?line \d+(?: col \d+)?: /, '').replace(/ Using the JS live engine.*$/, '') : d.message}
-              {pos && lang === 'mcu' ? ' The program did not start.' : ''}
+            <button type="button" key={i} class="bad code-err" title={tr("Go to the line")} onClick={() => pos && jump(pos.line, pos.col)}>
+              {pos ? uiText("Line {1}: ", pos.line) : ''}{pos ? d.message.replace(/^.*?line \d+(?: col \d+)?: /, '').replace(/ Using the JS live engine.*$/, '') : d.message}
+              {pos && lang === 'mcu' ? " " + uiText("The program did not start.") : ''}
             </button>
           ))}
         {exportErr && <span class="bad">{exportErr}</span>}
@@ -431,9 +432,9 @@ export function CodeTab({ part }: { part: Part }) {
       {dbg && <McuVars part={part} code={text} />}
       {lang === 'mcu' && rows.length > 0 && (
         <details class="code-pins" open>
-          <summary>Pin map</summary>
+          <summary>{uiText("Pin map")}</summary>
           <table>
-            <thead><tr><th>Pin</th><th>Chip</th><th>Role</th><th>Now</th><th></th></tr></thead>
+            <thead><tr><th>{uiText("Pin")}</th><th>Chip</th><th>{tr("Role")}</th><th>{tr("Now")}</th><th></th></tr></thead>
             <tbody>
               {rows.map(r => {
                 const lbl = `${part.id}.${r.name}`;
@@ -441,13 +442,13 @@ export function CodeTab({ part }: { part: Part }) {
                 const at = r.idx >= 0 ? part.pins[r.idx] : null;
                 return (
                   <tr key={r.name}>
-                    <td><button type="button" class="linklike" title={`Go to line ${r.line}`} onClick={() => jump(r.line)}>{r.name}</button></td>
+                    <td><button type="button" class="linklike" title={uiText("Go to line {1}", r.line)} onClick={() => jump(r.line)}>{r.name}</button></td>
                     <td>{r.chip && r.chip !== r.name ? r.chip : ''}</td>
                     <td>{roleWord(r.role)}</td>
                     <td class={'st-' + (r.state || 'none')}>{r.text || '–'}</td>
                     <td class="acts">
-                      <button type="button" class="mini" disabled={!at || onScope} title="Plot the pin voltage in the scope" onClick={() => at && addProbe({ label: lbl, kind: 'v', at: [at[0], at[1]] })}>{onScope ? 'On scope' : 'Scope'}</button>
-                      <button type="button" class="mini" disabled={!at || onLogic} title="Show the pin as a digital trace in the logic analyzer" onClick={() => at && addLogicProbe([at[0], at[1]], lbl + ' (logic)', (frame?.extra?.[part.id]?.vdd ?? 3.3) / 2)}>{onLogic ? 'On analyzer' : 'Logic'}</button>
+                      <button type="button" class="mini" disabled={!at || onScope} title={tr("Plot the pin voltage in the scope")} onClick={() => at && addProbe({ label: lbl, kind: 'v', at: [at[0], at[1]] })}>{onScope ? uiText("On scope") : uiText("Scope")}</button>
+                      <button type="button" class="mini" disabled={!at || onLogic} title={tr("Show the pin as a digital trace in the logic analyzer")} onClick={() => at && addLogicProbe([at[0], at[1]], lbl + ' (logic)', (frame?.extra?.[part.id]?.vdd ?? 3.3) / 2)}>{onLogic ? uiText("On analyzer") : uiText("Logic")}</button>
                     </td>
                   </tr>
                 );
@@ -458,23 +459,23 @@ export function CodeTab({ part }: { part: Part }) {
       )}
       {lang === 'mcu' && (
         <details class="code-ref">
-          <summary>Reference</summary>
+          <summary>{uiText("Reference")}</summary>
           <table class="cheat">
-            <thead><tr><th>Arduino</th><th>MicroPython</th><th>BetterSPICE</th></tr></thead>
+            <thead><tr><th>{tr("Arduino")}</th><th>MicroPython</th><th>BetterSPICE</th></tr></thead>
             <tbody>
               {CHEAT.map(([a, m, b]) => <tr key={a}><td><code>{a}</code></td><td><code>{m}</code></td><td><code>{b}</code></td></tr>)}
             </tbody>
           </table>
-          <p>Pins are the names in your code: <code>pin VOUT = PA0 analog 12bit</code> names the chip pin PA0 for the code and draws VOUT next to it. On a preset chip you can also write the board names (D13, A0). A pin gets its role from how you use it or from <code>pin</code> and <code>pinMode</code>.</p>
-          <p>Numbers take units: 10ms, 100us, 25kHz, 3.3V, 4k7, 50%. A bare number in <code>delay</code> is milliseconds. Comments start with // or #. <code>fn</code> helpers are copied in place at each call.</p>
+          <p>{tr("Pins are the names in your code:")} <code>pin VOUT = PA0 analog 12bit</code> names the chip pin PA0 for the code and draws VOUT next to it. On a preset chip you can also write the board names (D13, A0). A pin gets its role from how you use it or from <code>pin</code> {tr("and")} <code>pinMode</code>.</p>
+          <p>{tr("Numbers take units: 10ms, 100us, 25kHz, 3.3V, 4k7, 50%. A bare number in")} <code>{tr("delay")}</code> {tr("is milliseconds. Comments start with // or #.")} <code>fn</code> {tr("helpers are copied in place at each call.")}</p>
           <details>
-            <summary>Line style</summary>
+            <summary>{uiText("Line style")}</summary>
             <table>
               <tbody>
                 {SYNTAX.map(([c, m]) => <tr key={c}><td><code>{c}</code></td><td>{m}</td></tr>)}
               </tbody>
             </table>
-            <p>The line style stays valid: close every block with end.</p>
+            <p>{tr("The line style stays valid: close every block with end.")}</p>
           </details>
         </details>
       )}

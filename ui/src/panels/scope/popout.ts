@@ -1,3 +1,5 @@
+import { APP_NAME } from '@/appName';
+import { uiText } from '@/locales/language';
 // Detachable scope windows. A pop-out is a real OS window (window.open("about:blank"); the desktop shell allows
 // exactly that, see src-tauri/src/lib.rs create_main_window) that the main window renders into through a Preact
 // portal: same JS state, same signals, no copying of traces. Two kinds:
@@ -57,12 +59,12 @@ export function popOut(kind: 'dock' | 'scopes' | 'analysis' | 'modules' | 'guide
   const left = Math.round((window.screenX || 0) + (window.outerWidth || 1600) - w - 40), top = Math.round((window.screenY || 0) + 120);
   const win = window.open('about:blank', `bs-popout-${id}`, `popup,width=${w},height=${h},left=${left},top=${top}`);
   if (!win) {
-    showToast('The pop-out window could not be opened (pop-ups are blocked in this window).');
+    showToast(uiText("The pop-out window could not be opened (pop-ups are blocked in this window)."));
     return null;
   }
   const d = win.document;
   d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>'); d.close();
-  d.title = title ?? (kind === 'guide' ? 'BetterSPICE · User guide' : kind === 'modules' ? 'BetterSPICE · Modules' : kind === 'analysis' ? 'BetterSPICE · Analysis (Simulate results)' : kind === 'dock' ? 'BetterSPICE · Scopes and analysis' : `BetterSPICE · ${scopes.length > 1 ? 'Scopes ' + scopes.map(s => s + 1).join(', ') : 'Scope ' + (scopes[0] + 1)}`);
+  d.title = title ?? (kind === 'guide' ? `${APP_NAME} · User guide` : kind === 'modules' ? `${APP_NAME} · Modules` : kind === 'analysis' ? `${APP_NAME} · Analysis (Simulate results)` : kind === 'dock' ? `${APP_NAME} · Scopes and analysis` : `${APP_NAME} · ${scopes.length > 1 ? 'Scopes ' + scopes.map(s => s + 1).join(', ') : 'Scope ' + (scopes[0] + 1)}`);
   copyHead(document, d);
   copyRootAttrs(document.documentElement, d.documentElement);
   d.body.className = 'popout-body';

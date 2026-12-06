@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // A tab strip that may be wider than its room (the dock at 1024 px cut off Console, Diagnostics and Activity with no
 // sign they were there): it scrolls, ‹ / › arrows appear on the side that has more tabs, and the selected tab
 // (aria-selected) is scrolled into view.
@@ -35,12 +36,12 @@ export function ScrollTabs({ children, label, cls = 'stabs' }: { children: Compo
   const step = (d: number) => ref.current?.scrollBy({ left: d * Math.max(80, (ref.current.clientWidth * 2) / 3), behavior: 'smooth' });
   return (
     <div class="stabs-wrap">
-      {edge.left && <button class="stabs-arrow" aria-label="Earlier tabs" title="Earlier tabs" onClick={() => step(-1)}>‹</button>}
+      {edge.left && <button class="stabs-arrow" aria-label={tr("Earlier tabs")} title={tr("Earlier tabs")} onClick={() => step(-1)}>‹</button>}
       <div class={cls} role="tablist" aria-label={label} ref={ref}
         onWheel={e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && ref.current) { ref.current.scrollLeft += e.deltaY; e.preventDefault(); } }}>
         {children}
       </div>
-      {edge.right && <button class="stabs-arrow" aria-label="More tabs" title="More tabs" onClick={() => step(1)}>›</button>}
+      {edge.right && <button class="stabs-arrow" aria-label={uiText("More tabs")} title={uiText("More tabs")} onClick={() => step(1)}>›</button>}
     </div>
   );
 }

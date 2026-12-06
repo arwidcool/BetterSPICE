@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The MCU debugger in the Code tab: breakpoints on the line numbers (kept on the part as `breakpoints`, outside the
 // code text), Continue / Pause / Step, where the program stopped, and its variables, pins and buses. Commands go to
 // the live core (state/sim.ts debugCmd, engine/mcuDebugCore.ts); the state comes back in engine/mcuDebug.ts.
@@ -73,14 +74,14 @@ export function McuDebugBar({ part }: { part: Part }) {
   const pauseNext = () => { void debugCmd(eid, { op: 'pause' }); };
   const held = !!h;
   return (
-    <div class={'dbg-bar' + (here ? ' here' : '')} role="toolbar" aria-label={`${part.id} debugger`}>
-      <button type="button" class={'dbg-btn' + (held ? ' pri' : '')} disabled={!held && run && !stepping} title="Run on to the next breakpoint" onClick={cont}>Continue</button>
-      <button type="button" class="dbg-btn" disabled={!run || held || stepping} title="Stop at the next statement this MCU runs" onClick={pauseNext}>Pause</button>
-      <button type="button" class="dbg-btn" disabled={stepping || (!!h && !here)} title="Run to the next statement of this MCU. The circuit runs on as long as that takes." onClick={step}>Step</button>
+    <div class={'dbg-bar' + (here ? ' here' : '')} role="toolbar" aria-label={uiText("{1} debugger", part.id)}>
+      <button type="button" class={'dbg-btn' + (held ? ' pri' : '')} disabled={!held && run && !stepping} title={tr("Run on to the next breakpoint")} onClick={cont}>{tr("Continue")}</button>
+      <button type="button" class="dbg-btn" disabled={!run || held || stepping} title={tr("Stop at the next statement this MCU runs")} onClick={pauseNext}>{tr("Pause")}</button>
+      <button type="button" class="dbg-btn" disabled={stepping || (!!h && !here)} title={tr("Run to the next statement of this MCU. The circuit runs on as long as that takes.")} onClick={step}>{uiText("Step")}</button>
       <span class="dbg-status" aria-live="polite">{text}</span>
-      {h && !here && <button type="button" class="dbg-btn link" onClick={() => { const v = doc.peek().parts.find(p => p.id === h.part || h.part.endsWith('/' + p.id)); if (v) select([v.id]); }}>Show {h.part}</button>}
+      {h && !here && <button type="button" class="dbg-btn link" onClick={() => { const v = doc.peek().parts.find(p => p.id === h.part || h.part.endsWith('/' + p.id)); if (v) select([v.id]); }}>{tr("Show")} {h.part}</button>}
       {note && <span class="dbg-note">{note}</span>}
-      {st && !st.running && !held && <span class="dbg-note">The chip is not running: its supply is below the brown-out level.</span>}
+      {st && !st.running && !held && <span class="dbg-note">{tr("The chip is not running: its supply is below the brown-out level.")}</span>}
     </div>
   );
 }
@@ -140,18 +141,18 @@ export function McuVars({ part, code }: { part: Part; code: string }) {
   const fns = fnNames(code);
   return (
     <details class="dbg-vars" open={open} onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary>Variables{st && !st.halted && running.value ? <span class="dbg-live">live</span> : null}</summary>
-      {!st ? <p class="dbg-empty">Waiting for the program.</p> : (
+      <summary>{tr("Variables")}{st && !st.halted && running.value ? <span class="dbg-live">{tr("live")}</span> : null}</summary>
+      {!st ? <p class="dbg-empty">{tr("Waiting for the program.")}</p> : (
         <>
           <table>
             <tbody>
-              {st.vars.length === 0 && <tr><td class="dbg-empty" colSpan={2}>The program has no variables.</td></tr>}
+              {st.vars.length === 0 && <tr><td class="dbg-empty" colSpan={2}>{tr("The program has no variables.")}</td></tr>}
               {st.vars.map(([n, v]) => <tr key={n} class={ch.has(n) ? 'chg' : ''}><td class="nm">{niceVar(n, fns)}</td><td class="val">{num(v)}</td></tr>)}
             </tbody>
           </table>
           {st.pins.length > 0 && (
             <table class="dbg-pins">
-              <thead><tr><th>Pin</th><th>Role</th><th>Value</th><th class="val">At pin</th></tr></thead>
+              <thead><tr><th>{uiText("Pin")}</th><th>{tr("Role")}</th><th>{tr("Value")}</th><th class="val">{tr("At pin")}</th></tr></thead>
               <tbody>
                 {st.pins.map(p => <tr key={p.name}><td class="nm">{p.name}</td><td>{p.kind}</td><td>{pinValue(p)}</td><td class="val">{p.volts.toFixed(3)} V</td></tr>)}
               </tbody>
@@ -159,13 +160,13 @@ export function McuVars({ part, code }: { part: Part; code: string }) {
           )}
           {st.buses.length > 0 && (
             <table class="dbg-pins">
-              <thead><tr><th>Bus</th><th>Last data</th><th>Now</th></tr></thead>
+              <thead><tr><th>{tr("Bus")}</th><th>{tr("Last data")}</th><th>{tr("Now")}</th></tr></thead>
               <tbody>
                 {st.buses.map(b => (
                   <tr key={b.name}>
                     <td class="nm">{b.name} <span class="dim">{b.kind}</span></td>
-                    <td>{b.bytes.length ? b.bytes.slice(0, 8).map(hex).join(' ') + (b.bytes.length > 8 ? ` +${b.bytes.length - 8}` : '') : 'none'}{b.kind === 'can' && b.id !== undefined ? `, id ${hex(b.id)}` : ''}{b.kind === 'i2c' && b.ack !== undefined ? (b.ack ? ', acked' : ', no ack') : ''}</td>
-                    <td>{b.busy ? 'sending' : 'idle'}{b.queued ? `, ${b.queued} waiting` : ''}{b.rx ? `, ${b.rx} received` : ''}</td>
+                    <td>{b.bytes.length ? b.bytes.slice(0, 8).map(hex).join(' ') + (b.bytes.length > 8 ? ` +${b.bytes.length - 8}` : '') : uiText("none")}{b.kind === 'can' && b.id !== undefined ? uiText(", id {1}", hex(b.id)) : ''}{b.kind === 'i2c' && b.ack !== undefined ? (b.ack ? uiText(", acked") : uiText(", no ack")) : ''}</td>
+                    <td>{b.busy ? uiText("sending") : uiText("idle")}{b.queued ? uiText(", {1} waiting", b.queued) : ''}{b.rx ? uiText(", {1} received", b.rx) : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -173,9 +174,9 @@ export function McuVars({ part, code }: { part: Part; code: string }) {
           )}
           {st.threads.length > 1 && (
             <table class="dbg-pins">
-              <thead><tr><th>Block</th><th>Now</th><th class="val">Line</th></tr></thead>
+              <thead><tr><th>{tr("Block")}</th><th>{tr("Now")}</th><th class="val">{tr("Line")}</th></tr></thead>
               <tbody>
-                {st.threads.map(t => <tr key={t.name} class={t.state === 'paused' ? 'chg' : ''}><td class="nm">{t.name}</td><td>{t.state}{t.until !== null && t.state === 'in wait' ? ` until ${at(t.until)}` : ''}</td><td class="val">{t.line ?? ''}</td></tr>)}
+                {st.threads.map(t => <tr key={t.name} class={t.state === 'paused' ? 'chg' : ''}><td class="nm">{t.name}</td><td>{t.state}{t.until !== null && t.state === 'in wait' ? uiText(" until {1}", at(t.until)) : ''}</td><td class="val">{t.line ?? ''}</td></tr>)}
               </tbody>
             </table>
           )}

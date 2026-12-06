@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Open / save .bsc. Desktop (Tauri): native dialogs through ui/src/agent/desktop.ts (AG2's command wrappers).
 // File watching / reload in place is done by the agent bridge (calls circuit.reloadDoc).
 // Browser: file input + download. Errors become E_FILE diagnostics through circuit.openDoc / docDiags; nothing is swallowed.
@@ -68,7 +69,7 @@ export async function openFile(): Promise<boolean> {
       const ok = await loadShown(r.text, r.path);
       // on the recent list only once it opened (HX4-6), and only a circuit's own file type: one opened by a typed name
       // of another type would be refused when picked from the list
-      if (ok && /\.(bsc|json)$/i.test(r.path)) D.tauriInvoke<void>('add_recent', { path: r.path }).catch(e => showToast(`${r.path} opened, but the recent files list could not be updated: ${e}`));
+      if (ok && /\.(bsc|json)$/i.test(r.path)) D.tauriInvoke<void>('add_recent', { path: r.path }).catch(e => showToast(uiText("{1} opened, but the recent files list could not be updated: {2}", r.path, e)));
       return ok;
     }
     // the hosted web app in Chromium: the picker keeps the file, so Save writes back to it (web/files.ts)

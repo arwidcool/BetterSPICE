@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 import { computed } from '@preact/signals';
 import { badgeDiags, emptySheet } from './CanvasSlot';
 import { dt, usPerStep, nodeCount, fps, engineName, halted, running } from './adapters';
@@ -5,7 +6,7 @@ import { eng } from './format';
 import { runCommand, hotkeyOf, hotkeyParen } from './commands';
 
 /** a command key and what it does, as the user has the key now; nothing when the command has no key */
-const keyed = (id: string, what: string) => { const k = hotkeyOf(id); return k ? `${k} ${what}` : ''; };
+const keyed = (id: string, what: string) => { const k = hotkeyOf(id); return k ? `${k} ${tr(what)}` : ''; };
 const joinHints = (parts: string[]) => parts.filter(Boolean).join(' · ');
 import { tool, probeMeter } from '@/state/circuit';
 import { CATALOG } from '@/editor/symbols/index';
@@ -18,17 +19,17 @@ import { noticeSummary } from '@/panels/library/noticeText';
 
 /** The accurate engine as the backend reports it (desktop: ngspice found or not, from app_info). */
 const accurate = computed(() => {
-  if (!isDesktop()) return { text: 'built-in engine', ok: true, tip: `In the browser Simulate${hotkeyParen('sim.simulate')} runs the built-in engine, ngspice comes with the desktop app` };
+  if (!isDesktop()) return { text: tr('built-in engine'), ok: true, tip: `In the browser Simulate${hotkeyParen('sim.simulate')} runs the built-in engine, ngspice comes with the desktop app` };
   const i = appInfo.value as { mode?: string; ngspiceFound?: boolean; ngspice?: string; pspice?: PspiceInfo };
   // PSpice: Cadence-encrypted vendor models only (under Wine on Linux); without it those parts use fitted models
   const ps = i.pspice;
-  const psText = !ps ? '' : ps.found ? ' · PSpice found' : ' · no PSpice';
+  const psText = !ps ? '' : tr(ps.found ? ' · PSpice found' : ' · no PSpice');
   const psTip = !ps ? '' : ps.found
     ? ` PSpice found (${ps.path ?? 'pspice.exe'}${ps.via === 'wine' ? `, run under Wine ${ps.wine ?? ''}`.trimEnd() : ''}): parts with Cadence-encrypted vendor models run in PSpice.`
     : ` PSpice not found: parts with Cadence-encrypted vendor models (badge "Needs PSpice") use their fitted behavioural models (approximate). ${ps.steps ?? ''}`.trimEnd();
-  if (i.mode !== 'desktop') return { text: 'checking…', ok: true, tip: 'Asking the desktop app whether ngspice is installed' };
-  if (i.ngspiceFound === false) return { text: 'ngspice not found', ok: false, tip: `${i.ngspice ?? 'ngspice is missing'}. Circuits with vendor subcircuit models cannot run in Simulate until ngspice.dll is next to betterspice.exe (vendor\\ngspice\\bin) or BSPICE_NGSPICE points to its folder. The installer ships it.` };
-  return { text: `${i.ngspice?.replace(/^ngspice-?/i, 'ngspice ') ?? 'ngspice'} ready${psText}`, ok: true, tip: `Simulate${hotkeyParen('sim.simulate')} runs ngspice for circuits with vendor models.${psTip}` };
+  if (i.mode !== 'desktop') return { text: tr('checking…'), ok: true, tip: tr('Asking the desktop app whether ngspice is installed') };
+  if (i.ngspiceFound === false) return { text: tr('ngspice not found'), ok: false, tip: `${i.ngspice ?? 'ngspice is missing'}. Circuits with vendor subcircuit models cannot run in Simulate until ngspice.dll is next to betterspice.exe (vendor\\ngspice\\bin) or BSPICE_NGSPICE points to its folder. The installer ships it.` };
+  return { text: uiText('{1} ready{2}', i.ngspice?.replace(/^ngspice-?/i, 'ngspice ') ?? 'ngspice', psText), ok: true, tip: `Simulate${hotkeyParen('sim.simulate')} runs ngspice for circuits with vendor models.${psTip}` };
 });
 
 /** What the active placing / drawing tool does and how to leave it (null for the select tool). */
@@ -62,28 +63,26 @@ const warns = computed(() => badgeDiags.value.filter(d => d.severity !== 'error'
 export function StatusBar() {
   return (
     <footer class={'status' + (toolHint.value ? ' tooling' : '')}>
-      <span title="Live engine: real MNA, Newton, companion models">Engine <b>Live MNA · {emptySheet.value ? 'idle' : engineName.value === 'wasm' ? (engineNative.value ? 'native' : 'WASM') : 'JS'}{emptySheet.value ? '' : halted.value ? ' · halted' : running.value ? ' · running' : ' · paused'}</b></span>
-      <span title={accurate.value.tip} class={accurate.value.ok ? undefined : 'warn'}>Accurate <b>{accurate.value.text}</b></span>
-      {modelNote.value.generic.length > 0 && <span class="warn" title={`The live view has no fitted values for the vendor model of ${modelNote.value.generic.join(', ')}, so it runs a generic device there; ${isDesktop() ? 'Simulate (F5) runs the vendor model' : 'in the browser Simulate (F5) does too, the desktop app runs the vendor model'}. Open Diagnostics for each part.`}>Live view <b>generic model: {modelNote.value.generic.join(', ')}</b></span>}
-      {modelNote.value.retired.length > 0 && <span class="warn" title={`The catalog model of ${modelNote.value.retired.join(', ')} was retired because it does not run, so Simulate cannot load it. Open Diagnostics for the reason.`}>Retired model <b>{modelNote.value.retired.join(', ')}</b></span>}
-      <span class="opt">Step <b>{eng(dt.value, 's')}</b></span><span class="opt">Cost <b>{usPerStep.value && !emptySheet.value ? usPerStep.value.toFixed(1) + ' µs/step' : '–'}</b></span>
-      <span class="opt">Nodes <b>{nodeCount.value}</b></span>
+      <span title={tr("Live engine: real MNA, Newton, companion models")}>{uiText("Engine") + " "}<b>{uiText("Live MNA ·") + " "}{emptySheet.value ? tr("idle") : engineName.value === 'wasm' ? (engineNative.value ? tr("native") : 'WASM') : 'JS'}{emptySheet.value ? '' : halted.value ? tr(" · halted") : running.value ? tr(" · running") : tr(" · paused")}</b></span>
+      <span title={accurate.value.tip} class={accurate.value.ok ? undefined : 'warn'}>{uiText("Accurate") + " "}<b>{accurate.value.text}</b></span>
+      {modelNote.value.generic.length > 0 && <span class="warn" title={uiText("The live view has no fitted values for the vendor model of {1}, so it runs a generic device there; {2}. Open Diagnostics for each part.", modelNote.value.generic.join(', '), isDesktop() ? 'Simulate (F5) runs the vendor model' : 'in the browser Simulate (F5) does too, the desktop app runs the vendor model')}>{tr("Live view")} <b>{tr("generic model:")} {modelNote.value.generic.join(', ')}</b></span>}
+      {modelNote.value.retired.length > 0 && <span class="warn" title={uiText("The catalog model of {1} was retired because it does not run, so Simulate cannot load it. Open Diagnostics for the reason.", modelNote.value.retired.join(', '))}>{tr("Retired model")} <b>{modelNote.value.retired.join(', ')}</b></span>}
+      <span class="opt">{tr("Step")} <b>{eng(dt.value, 's')}</b></span><span class="opt">{tr("Cost")} <b>{usPerStep.value && !emptySheet.value ? usPerStep.value.toFixed(1) + " " + uiText("µs/step") : '–'}</b></span>
+      <span class="opt">{tr("Nodes")} <b>{nodeCount.value}</b></span>
       <span class="opt opt-wide" title={threadsTip()}>
         {lastRunThreads.value != null && <>{threadsLabel(lastRunThreads.value, lastRunKind.value).lead} <b>{threadsLabel(lastRunThreads.value, lastRunKind.value).count}</b> {threadsLabel(lastRunThreads.value, lastRunKind.value).note && `${threadsLabel(lastRunThreads.value, lastRunKind.value).note} `}· </>}
         {parallelLabel().lead} <b>{parallelLabel().count}</b></span>
       {/* paused, the canvas only redraws on demand: a frame count then reads as "2 fps", which looks broken; an empty
           sheet said "Engine … idle" beside "Render 66 fps" and the last circuit's step cost */}
-      <span class="opt">Render <b>{fps.value && running.value && !emptySheet.value ? `${fps.value} fps` : '–'}</b></span>
-      <button class="diag" title="Show diagnostics (Alt+6)" onClick={() => runCommand('view.diagnostics')}>
-        Diagnostics
-        {errs.value > 0 && <span class="count" aria-label={`${errs.value} errors`}>{errs.value}</span>}
-        {warns.value > 0 && <span class="count warn" aria-label={`${warns.value} warnings`}>{warns.value}</span>}
-        {errs.value + warns.value === 0 && <b>none</b>}
+      <span class="opt">{tr("Render")} <b>{fps.value && running.value && !emptySheet.value ? `${fps.value} fps` : '–'}</b></span>
+      <button class="diag" title={tr("Show diagnostics (Alt+6)")} onClick={() => runCommand('view.diagnostics')}>{uiText("Diagnostics")}{errs.value > 0 && <span class="count" aria-label={uiText("{1} errors", errs.value)}>{errs.value}</span>}
+        {warns.value > 0 && <span class="count warn" aria-label={uiText("{1} warnings", warns.value)}>{warns.value}</span>}
+        {errs.value + warns.value === 0 && <b>{tr("none")}</b>}
       </button>
       <span class="grow" />
-      {toolHint.value ? <span class="hint-keys tool-on" role="status">{toolHint.value}</span>
-        : <span class="hint-keys">{joinHints([keyed('sim.toggle', 'run'), keyed('sim.step', 'step'), ['place.res', 'place.cap', 'place.ind', 'place.diode'].map(i => hotkeyOf(i)).filter(Boolean).join(' ') + ' place', keyed('palette', 'everything'), keyed('examples.open', 'examples')])}</span>}
-      <button class="f1-hint" title="Hover anything and press F1: the user guide opens at the section that explains it" onClick={() => runCommand('help.guide')}><kbd>F1</kbd> help</button>
+      {toolHint.value ? <span class="hint-keys tool-on" role="status">{tr(toolHint.value)}</span>
+        : <span class="hint-keys">{joinHints([keyed('sim.toggle', 'run'), keyed('sim.step', 'step'), ['place.res', 'place.cap', 'place.ind', 'place.diode'].map(i => hotkeyOf(i)).filter(Boolean).join(' ') + ' ' + tr('place'), keyed('palette', 'everything'), keyed('examples.open', 'examples')])}</span>}
+      <button class="f1-hint" title={tr("Hover anything and press F1: the user guide opens at the section that explains it")} onClick={() => runCommand('help.guide')}><kbd>F1</kbd> {tr("help")}</button>
     </footer>
   );
 }

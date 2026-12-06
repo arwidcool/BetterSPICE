@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/appName';
 // Making a share link and an Interactive HTML file from the circuit that is open. The page of the viewer (src/viewer) reads
 // them back with the same codec.
 import * as C from '@/state/circuit';
@@ -60,7 +61,7 @@ export async function buildInteractiveHtml(doc: BscDoc, template?: string): Prom
   const payload = await encodeDoc(doc);
   const name = doc.name || 'circuit';
   return t.replace('<!--BS_CIRCUIT-->', () => `<script type="application/octet-stream" id="bs-circuit">${payload}</script>`)
-    .replace('<title>BetterSPICE viewer</title>', () => `<title>${esc(name)} - BetterSPICE</title>`);
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(name)} - ${APP_NAME}</title>`);
 }
 
 export const htmlName = (d: BscDoc) => (d.name || 'circuit').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase().slice(0, 60) || 'circuit';

@@ -1,3 +1,4 @@
+import { exampleText, language, uiText, tr } from '@/locales/language';
 // Left library: search, vendor / dialect chips, taxonomy tree (families -> sub-groups, each an outlined block with its
 // symbol tiles and the vendor models of that group), flat virtualized results for search, and "Show all": one group's
 // models with a search of their own, maker pills and verified models first.
@@ -125,13 +126,13 @@ function VariantGrid({ tiles }: { tiles: Tile[] }) {
         const on = tileKey(p) === placing || !!t.alts?.some(a => tileKey(a.p) === placing);
         const tile = (
           <button key={p.type + (p.variant ?? '') + i} class={'var' + (on ? ' on' : '') + pp.cls} title={pp.title} {...pp.handlers}>
-            <PartSym type={p.type} variant={p.variant} fallback={pp.info.sym} /><span>{label}</span>{pp.so && <em class="so">symbol only</em>}
+            <PartSym type={p.type} variant={p.variant} fallback={pp.info.sym} /><span>{label}</span>{pp.so && <em class="so">{tr("symbol only")}</em>}
           </button>
         );
         if (!t.alts) return tile;
         // a merged tile: the part, and its named variants as pills that place (or drag) each one
         return (
-          <div key={'m' + p.type + i} class={'var-m' + (on ? ' on' : '')} role="group" aria-label={`${label} and its variants`}>
+          <div key={'m' + p.type + i} class={'var-m' + (on ? ' on' : '')} role="group" aria-label={uiText("{1} and its variants", label)}>
             {tile}
             <span class="alts">{t.alts.map(a => {
               const ap = partProps(a.p, `${label}, ${a.label}`);
@@ -148,12 +149,12 @@ function EmptyModels({ r }: { r: Extract<Row, { k: 'z' }> }) {
   const set = (t: string) => { query.value = t; };
   return (
     <div class="lib-empty" role="status">
-      <b>No model matches “{r.q}”{r.filtered ? ` with the ${chips.value.join(' + ')} filter${chips.value.length > 1 ? 's' : ''}` : ''}.</b>
-      {r.filtered && r.withoutFilters > 0 && <span>{r.withoutFilters.toLocaleString('en-US')} match without filters{r.near.length ? `: ${r.near.join(', ')}` : ''}. <button class="more" onClick={() => toggleChip('All')}>Clear filters</button></span>}
-      {r.shorter && <span>Nearest search with results: <button class="more" onClick={() => set(r.shorter!)}>{r.shorter}</button></span>}
+      <b>{tr("No model matches “")}{r.q}”{r.filtered ? uiText(" with the {1} filter{2}", chips.value.join(' + '), chips.value.length > 1 ? 's' : '') : ''}.</b>
+      {r.filtered && r.withoutFilters > 0 && <span>{r.withoutFilters.toLocaleString('en-US')} {tr("match without filters")}{r.near.length ? `: ${r.near.join(', ')}` : ''}. <button class="more" onClick={() => toggleChip('All')}>{tr("Clear filters")}</button></span>}
+      {r.shorter && <span>{tr("Nearest search with results:")} <button class="more" onClick={() => set(r.shorter!)}>{r.shorter}</button></span>}
       {!r.withoutFilters && !r.shorter && <span>Nothing close either. Check the part number, search by function ("ldo 3.3", "opamp rail") or by maker, or build a Quick model from datasheet values (Assign model &gt; Quick model).</span>}
-      {IS_WEB_APP && <span data-web-vendor-note>The web app lists only the open-licensed part of the model library: the makers' own models (TI, Murata, Infineon and others) are not included. Make the part from its datasheet or from the model file you have with the Part Wizard, or use the desktop app, which has the full library. <button class="more" data-web-wizard onClick={() => newPartInWizard()}>Open the Part Wizard</button></span>}
-      <button class="more" onClick={() => set('')}>Clear search</button>
+      {IS_WEB_APP && <span data-web-vendor-note>{tr("The web app lists only the open-licensed part of the model library: the makers' own models (TI, Murata, Infineon and others) are not included. Make the part from its datasheet or from the model file you have with the Part Wizard, or use the desktop app, which has the full library.")} <button class="more" data-web-wizard onClick={() => newPartInWizard()}>{tr("Open the Part Wizard")}</button></span>}
+      <button class="more" onClick={() => set('')}>{tr("Clear search")}</button>
     </div>
   );
 }
@@ -182,10 +183,10 @@ function ModelRow({ m, hl, more }: { m: Model; hl?: boolean; more?: number }) {
   const busy = pickPending.value === pickKey(m);
   return (
     <button class={'mrow' + (m.issue ? ' issue' : '') + (hl ? ' hl' : '') + (busy ? ' busy' : '')} aria-busy={busy || undefined} title={`Place ${rep ? m.replacedBy!.mpn : m.mpn}${bad ? `. ${st}` : ''}${ds ? `. ${mismatchSentence(ds)}` : ''}`} onClick={() => { hoverOff(); placeModelRow(m); }} onMouseEnter={e => hoverOn(m, e.currentTarget as HTMLElement)} onMouseLeave={hoverOff} {...dragFrom(modelItem(m))}>
-      <b>{m.mpn}{ds && <span class="dsm" data-ds-mark>{MARK_TEXT}</span>}{dsc && <CheckMark c={dsc} />}</b><span class="d">{busy ? <span class="mrow-busy" role="status">Reading the model…</span> : rep ? <>{m.origin ? m.origin + ' · ' : ''}{rep}</> : m.issue ? m.issue : <>{m.desc}{m.mfr ? ' · ' + m.mfr : ''}{m.origin ? ' · ' + m.origin : ''}</>}</span>
+      <b>{m.mpn}{ds && <span class="dsm" data-ds-mark>{MARK_TEXT}</span>}{dsc && <CheckMark c={dsc} />}</b><span class="d">{busy ? <span class="mrow-busy" role="status">{tr("Reading the model…")}</span> : rep ? <>{m.origin ? m.origin + ' · ' : ''}{rep}</> : m.issue ? m.issue : <>{m.desc}{m.mfr ? ' · ' + m.mfr : ''}{m.origin ? ' · ' + m.origin : ''}</>}</span>
       {m.pspice && !m.issue ? <em class={'tag psp' + (pspiceAvailable() === true ? '' : ' off')} title={st}>{pspiceBadge()}</em> : <em class="tag">{m.dialect}</em>}<i class={'st ' + (m.issue ? 'bad' : m.status)} title={st} aria-label={st} />
-      {more ? <span class="more mrow-more" role="button" tabIndex={0} title={`Show the other ${more} model${more > 1 ? 's' : ''} named ${m.mpn}`}
-        onClick={e => { e.stopPropagation(); toggleMore(m.mpn); }} onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); toggleMore(m.mpn); } }}>{expanded.value.has(m.mpn.toLowerCase()) ? '− fewer' : `+${more} other model${more > 1 ? 's' : ''}`}</span> : null}
+      {more ? <span class="more mrow-more" role="button" tabIndex={0} title={uiText("Show the other {1} model{2} named {3}", more, more > 1 ? 's' : '', m.mpn)}
+        onClick={e => { e.stopPropagation(); toggleMore(m.mpn); }} onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); toggleMore(m.mpn); } }}>{expanded.value.has(m.mpn.toLowerCase()) ? uiText("− fewer") : uiText("+{1} other model{2}", more, more > 1 ? 's' : '')}</span> : null}
     </button>
   );
 }
@@ -194,7 +195,8 @@ function ModelRow({ m, hl, more }: { m: Model; hl?: boolean; more?: number }) {
 const LEVEL_TIP = 'How closely the live view models this group. Unmarked: exact (the device equations). Behavioural: a model of the function, not the transistors. Pass-through: drawn and exported, simplified in the live view. Placeholder: drawn only.';
 /** "Op-amps" -> "op-amps", "Linear regulators (LDO)" -> "linear regulators (LDO)", "DC/DC converters" stays */
 const inText = (l: string) => /^[A-Z][a-z]/.test(l) ? l[0].toLowerCase() + l.slice(1) : l;
-const plural = (n: number, one: string) => `${fmtCount(n)} ${one}${n === 1 ? '' : 's'}`;
+const plural = (n: number, one: string) =>
+  `${fmtCount(n)} ${language.value === 'vi' ? tr(one) : one + (n === 1 ? '' : 's')}`;
 
 function SubBody({ fam, sub }: { fam: Family; sub: Subcategory }) {
   const kinds = groupKinds(fam, sub);
@@ -217,18 +219,18 @@ function SubBody({ fam, sub }: { fam: Family; sub: Subcategory }) {
   const key = sub.parts[0] ? activeKey(sub.parts[0].type) : undefined;
   const hasModels = kinds.length > 0 && (total > 0 || missing.length > 0);
   return (
-    <section class="subc" aria-label={sub.label}>
+    <section class="subc" aria-label={tr(sub.label)}>
       <h5>
-        <span>{sub.label}</span>{key && <kbd>{key}</kbd>}{sub.level !== 'exact' && <em class={'lvl ' + sub.level} title={LEVEL_TIP}>{LEVEL_LABEL[sub.level] ?? sub.level}</em>}
-        <small class="sn">{plural(tiles.length, 'symbol')}{total > 0 && !missing.length ? ` · ${plural(total, 'model')}` : hasModels ? ' · vendor models' : ''}</small>
+        <span>{tr(sub.label)}</span>{key && <kbd>{key}</kbd>}{sub.level !== 'exact' && <em class={'lvl ' + sub.level} title={LEVEL_TIP}>{tr(LEVEL_LABEL[sub.level] ?? sub.level)}</em>}
+        <small class="sn">{plural(tiles.length, 'symbol')}{total > 0 && !missing.length ? ` · ${plural(total, 'model')}` : hasModels ? " " + uiText("· vendor models") : ''}</small>
       </h5>
-      {tiles.length > 0 && <><div class="zone">Symbols</div><VariantGrid tiles={tiles} /></>}
+      {tiles.length > 0 && <><div class="zone">{tr("Symbols")}</div><VariantGrid tiles={tiles} /></>}
       {hasModels && <>
-        <div class="zone">Models</div>
+        <div class="zone">{tr("Models")}</div>
         {list.slice(0, 3).map((m, i) => <ModelRow key={m.mpn + '|' + m.dialect + '|' + i} m={m} />)}
-        {waiting ? <button class="more sall" title="Loads the catalog's capacitors, inductors, beads and other vendor subcircuits (about 95,000 models) once" onClick={() => { void askKinds(kinds); }}>Load the vendor models of this group</button>
-          : !list.length && <div class="znote">{pending ? 'Loading the models of this group' : 'No model of this group passes the filters'}</div>}
-        {total > 0 && !missing.length && <button class="more sall" onClick={() => { showAll.value = { label: sub.label, kinds, group: g }; }}>Show all <b>{fmtCount(total)}</b> {total === 1 ? 'model' : 'models'} in {inText(sub.label)} →</button>}
+        {waiting ? <button class="more sall" title={tr("Loads the catalog's capacitors, inductors, beads and other vendor subcircuits (about 95,000 models) once")} onClick={() => { void askKinds(kinds); }}>{tr("Load the vendor models of this group")}</button>
+          : !list.length && <div class="znote">{pending ? uiText("Loading the models of this group") : uiText("No model of this group passes the filters")}</div>}
+        {total > 0 && !missing.length && <button class="more sall" onClick={() => { showAll.value = { label: sub.label, kinds, group: g }; }}>{tr("Show all")} <b>{fmtCount(total)}</b> {total === 1 ? uiText("model") : uiText("models")} in {inText(sub.label)} →</button>}
       </>}
     </section>
   );
@@ -263,9 +265,9 @@ function FamilyBody({ fam }: { fam: Family }) {
   return (
     <>
       {fam.subcategories.length > 1 && (
-        <div class="fchips" role="group" aria-label={`${fam.label}: show one group`} onWheel={wheelX}>
-          <button class={'fchip' + (pick ? '' : ' on')} aria-pressed={!pick} onClick={() => setPick('')}>All</button>
-          {fam.subcategories.map(s => <button key={s.id} class={'fchip' + (pick === s.id ? ' on' : '')} aria-pressed={pick === s.id} title={s.label} onClick={() => setPick(pick === s.id ? '' : s.id)}>{chipName(s.label)}</button>)}
+        <div class="fchips" role="group" aria-label={uiText("{1}: show one group", fam.label)} onWheel={wheelX}>
+          <button class={'fchip' + (pick ? '' : ' on')} aria-pressed={!pick} onClick={() => setPick('')}>{tr("All")}</button>
+          {fam.subcategories.map(s => <button key={s.id} class={'fchip' + (pick === s.id ? ' on' : '')} aria-pressed={pick === s.id} title={tr(s.label)} onClick={() => setPick(pick === s.id ? '' : s.id)}>{tr(s.label) === s.label ? chipName(s.label) : tr(s.label)}</button>)}
         </div>
       )}
       <div class="sub">{(subs.length ? subs : fam.subcategories).map(s => <SubBody key={s.id} fam={fam} sub={s} />)}</div>
@@ -290,10 +292,10 @@ function Tree() {
     <div class="tree" ref={ref} onScroll={saveScroll}>
       <RecentFamily />
       <div class={'fam' + (mineOpen ? ' open' : '')}>
-        <button class={'cat' + (mineOpen ? ' open' : '')} aria-expanded={mineOpen} title="Parts and symbols you or an AI saved, and the shared part library" onClick={() => {
+        <button class={'cat' + (mineOpen ? ' open' : '')} aria-expanded={mineOpen} title={tr("Parts and symbols you or an AI saved, and the shared part library")} onClick={() => {
           const s = new Set(openCats.value); mineOpen ? s.delete('myparts') : s.add('myparts'); openCats.value = s;
         }}>
-          <span class="car">{mineOpen ? '▾' : '▸'}</span><PartSym type="subckt" fallback="ic" w={22} h={16} /><span class="cl">My parts</span><em>{nMine ? fmtCount(nMine) : nLib ? `${fmtCount(nLib)} in the part library` : 'empty'}</em>
+          <span class="car">{mineOpen ? '▾' : '▸'}</span><PartSym type="subckt" fallback="ic" w={22} h={16} /><span class="cl">{tr("My parts")}</span><em>{nMine ? fmtCount(nMine) : nLib ? uiText("{1} in the part library", fmtCount(nLib)) : uiText("empty")}</em>
         </button>
         {mineOpen && <MyPartsBody />}
       </div>
@@ -302,10 +304,10 @@ function Tree() {
         const n = userEntries.value.length;
         return (
           <div class={'fam' + (open ? ' open' : '')} data-my-models-family>
-            <button class={'cat' + (open ? ' open' : '')} aria-expanded={open} title="SPICE model files you brought. They stay in this browser." onClick={() => {
+            <button class={'cat' + (open ? ' open' : '')} aria-expanded={open} title={uiText("SPICE model files you brought. They stay in this browser.")} onClick={() => {
               const s = new Set(openCats.value); open ? s.delete('mymodels') : s.add('mymodels'); openCats.value = s;
             }}>
-              <span class="car">{open ? '▾' : '▸'}</span><PartSym type="subckt" fallback="ic" w={22} h={16} /><span class="cl">My models</span><em>{n ? fmtCount(n) : userFiles.value.length ? '0 listed' : 'empty'}</em>
+              <span class="car">{open ? '▾' : '▸'}</span><PartSym type="subckt" fallback="ic" w={22} h={16} /><span class="cl">{tr("My models")}</span><em>{n ? fmtCount(n) : userFiles.value.length ? uiText("0 listed") : uiText("empty")}</em>
             </button>
             {open && <MyModelsBody />}
           </div>
@@ -319,10 +321,10 @@ function Tree() {
         const [st, sv] = FAMILY_SYM[f.id] ?? [f.subcategories[0]?.parts[0]?.type ?? 'subckt'];
         return (
           <div key={f.id} class={'fam' + (open ? ' open' : '')}>
-            <button class={'cat' + (open ? ' open' : '')} aria-expanded={open} title={f.summary} onClick={() => {
+            <button class={'cat' + (open ? ' open' : '')} aria-expanded={open} title={f.summary && tr(f.summary)} onClick={() => {
               const s = new Set(openCats.value); open ? s.delete(f.id) : (s.add(f.id), openedNow.add(f.id)); openCats.value = s;
             }}>
-              <span class="car">{open ? '▾' : '▸'}</span><PartSym type={st} variant={sv} fallback={partInfo({ type: st, variant: sv }).sym} w={22} h={16} /><span class="cl">{f.label}</span><em>{meta}</em>
+              <span class="car">{open ? '▾' : '▸'}</span><PartSym type={st} variant={sv} fallback={partInfo({ type: st, variant: sv }).sym} w={22} h={16} /><span class="cl">{tr(f.label)}</span><em>{meta}</em>
             </button>
             {open && <FamilyBody fam={f} />}
           </div>
@@ -339,14 +341,14 @@ function RecentFamily() {
   const open = openCats.value.has('recent');
   return (
     <div class={'fam' + (open ? ' open' : '')}>
-      <button class={'cat' + (open ? ' open' : '')} aria-expanded={open} title="Parts and models you placed last" onClick={() => {
+      <button class={'cat' + (open ? ' open' : '')} aria-expanded={open} title={uiText("Parts and models you placed last")} onClick={() => {
         const s = new Set(openCats.value); open ? s.delete('recent') : s.add('recent'); openCats.value = s;
       }}>
-        <span class="car">{open ? '▾' : '▸'}</span><PartSym type="res" fallback="res" w={22} h={16} /><span class="cl">Recent</span><em>{list.length}</em>
+        <span class="car">{open ? '▾' : '▸'}</span><PartSym type="res" fallback="res" w={22} h={16} /><span class="cl">{tr("Recent")}</span><em>{list.length}</em>
       </button>
       {open && <div class="sub">{list.map((it, i) => (
-        <button key={i} class="mrow vres" title={`Place ${itemLabel(it)}`} onClick={() => { void placeItem(it).then(ok => { if (!ok) showToast(`${itemLabel(it)} is no longer in the catalog`); }); }} {...dragFrom(it)}>
-          {it.k === 'part' ? <PartSym type={it.type} variant={it.variant} fallback="ic" w={40} h={28} /> : <span class="exi">IC</span>}<b>{itemLabel(it)}</b><span class="d">{it.k === 'part' ? 'Part' : 'Model'}</span>
+        <button key={i} class="mrow vres" title={uiText("Place {1}", itemLabel(it))} onClick={() => { void placeItem(it).then(ok => { if (!ok) showToast(`${itemLabel(it)} is no longer in the catalog`); }); }} {...dragFrom(it)}>
+          {it.k === 'part' ? <PartSym type={it.type} variant={it.variant} fallback="ic" w={40} h={28} /> : <span class="exi">IC</span>}<b>{itemLabel(it)}</b><span class="d">{it.k === 'part' ? uiText("Part") : uiText("Model")}</span>
         </button>
       ))}</div>}
     </div>
@@ -551,7 +553,7 @@ function GroupTools({ label }: { label: string }) {
     <div class="gtools">
       <label class="srch gsrch">
         <Icon name="search" size={16} />
-        <input value={gq.value} placeholder={`Search ${inText(label)}: part number, maker or words`} aria-label={`Search the models in ${inText(label)}`}
+        <input value={gq.value} placeholder={uiText("Search {1}: part number, maker or words", inText(label))} aria-label={uiText("Search the models in {1}", inText(label))}
           onInput={e => { gq.value = (e.currentTarget as HTMLInputElement).value; hlKey.value = null; }}
           onKeyDown={e => {
             if (e.key === 'Escape') { if (gq.value) gq.value = ''; else (e.currentTarget as HTMLInputElement).blur(); hlKey.value = null; e.stopPropagation(); return; }
@@ -559,16 +561,16 @@ function GroupTools({ label }: { label: string }) {
           }} />
       </label>
       {makers.length > 1 && (
-        <div class="pills" role="group" aria-label="Maker" onWheel={wheelX}>
-          <button class={'pill' + (pick ? '' : ' on')} aria-pressed={!pick} onClick={() => { gMaker.value = ''; }}>All makers</button>
+        <div class="pills" role="group" aria-label={tr("Maker")} onWheel={wheelX}>
+          <button class={'pill' + (pick ? '' : ' on')} aria-pressed={!pick} onClick={() => { gMaker.value = ''; }}>{tr("All makers")}</button>
           {[...shown, ...extra].map(([m, c]) => <button key={m} class={'pill' + (pick === m ? ' on' : '')} aria-pressed={pick === m} title={`${m}: ${plural(c, 'model')}`} onClick={() => { gMaker.value = pick === m ? '' : m; hlKey.value = null; }}>{m}</button>)}
-          {makers.length > MAKERS_SHOWN && <button class="pill more-p" aria-expanded={gMakersAll.value} onClick={() => { gMakersAll.value = !gMakersAll.value; }}>{gMakersAll.value ? 'Fewer' : `+${makers.length - MAKERS_SHOWN}`}</button>}
+          {makers.length > MAKERS_SHOWN && <button class="pill more-p" aria-expanded={gMakersAll.value} onClick={() => { gMakersAll.value = !gMakersAll.value; }}>{gMakersAll.value ? uiText("Fewer") : `+${makers.length - MAKERS_SHOWN}`}</button>}
         </div>
       )}
-      <div class="pills" role="group" aria-label="Source">
+      <div class="pills" role="group" aria-label={tr("Source")}>
         {SOURCE_PILLS.map(([c, t]) => <button key={c} class={'pill' + (act.includes(c) ? ' on' : '')} aria-pressed={act.includes(c)} onClick={() => { toggleChip(c); hlKey.value = null; }}>{t}</button>)}
       </div>
-      <div class="gsort"><span>Sort <b>verified, then most common</b></span><span class="gn">{n === all ? plural(all, 'model') : `${fmtCount(n)} of ${fmtCount(all)}`}</span></div>
+      <div class="gsort"><span>{tr("Sort")} <b>{tr("verified, then most common")}</b></span><span class="gn">{n === all ? plural(all, 'model') : uiText("{1} of {2}", fmtCount(n), fmtCount(all))}</span></div>
     </div>
   );
 }
@@ -583,18 +585,18 @@ function Results() {
   const scoped = !q && !!sa?.group;
   return (
     <div class="results">
-      {sa && !q && <button class="back" onClick={() => { showAll.value = null; }}>← {sa.label}</button>}
-      {scoped && <GroupTools label={sa!.label} />}
-      <VirtualList items={shownRows.value} resetOn={scoped ? `g|${sa!.group}|${gq.value}|${gMaker.value}` : sa ?? query.value} focusIndex={h} rowHeight={44} label={scoped ? `Models in ${inText(sa!.label)}` : 'Search results'} class="tree-v" render={(r, i) => {
+      {sa && !q && <button class="back" onClick={() => { showAll.value = null; }}>← {tr(sa.label)}</button>}
+      {scoped && <GroupTools label={tr(sa!.label)} />}
+      <VirtualList items={shownRows.value} resetOn={scoped ? `g|${sa!.group}|${gq.value}|${gMaker.value}` : sa ?? query.value} focusIndex={h} rowHeight={44} label={scoped ? uiText("Models in {1}", inText(sa!.label)) : uiText("Search results")} class="tree-v" render={(r, i) => {
         const on = i === h ? ' hl' : '';
         if (r.k === 'h') return <div class="rh">{r.text}</div>;
         if (r.k === 'm') return <ModelRow m={r.m} hl={!!on} more={r.more} />;
         if (r.k === 'z') return <EmptyModels r={r} />;
-        if (r.k === 'q') return <button class={'mrow vres' + on} title={`Place ${itemLabel(r.it)}`} onClick={() => activate(r)} {...dragFrom(r.it)}>{r.it.k === 'part' && <PartSym type={r.it.type} fallback="res" w={40} h={28} />}<b>{itemLabel(r.it)}</b><span class="d">Enter or click to place</span></button>;
+        if (r.k === 'q') return <button class={'mrow vres' + on} title={uiText("Place {1}", itemLabel(r.it))} onClick={() => activate(r)} {...dragFrom(r.it)}>{r.it.k === 'part' && <PartSym type={r.it.type} fallback="res" w={40} h={28} />}<b>{itemLabel(r.it)}</b><span class="d">{tr("Enter or click to place")}</span></button>;
         if (r.k === 'um') return <UserModelRow e={r.e} hl={!!on} />;
-        if (r.k === 'u') return <button class={'mrow vres' + on} title={r.u.error ?? `Place ${r.u.name}`} onClick={() => placeLibraryItem(r.u)}><span class="usym" aria-hidden="true" dangerouslySetInnerHTML={{ __html: userPartSvg(r.u.id, { width: 40, height: 28 }) }} /><b>{r.u.name}</b><span class="d">{r.u.source === 'user' ? 'My parts' : 'Part library'}{r.u.description ? ' · ' + r.u.description : ''}</span></button>;
-        if (r.k === 'v') return <button class={'mrow vres' + on} onClick={() => placePart(r.p)} {...(TOOL_ITEMS[r.p.type] ? {} : dragFrom(partItem(r.p)))}><PartSym type={r.p.type} variant={r.p.variant} fallback={r.sym} w={40} h={28} /><b>{r.label}</b><span class="d">{r.cat}</span></button>;
-        return <button class={'mrow vres' + on} onClick={() => openExample(r.e, false)}><span class="exi">EX</span><b>{r.e.name}</b><span class="d">{r.e.category}</span></button>;
+        if (r.k === 'u') return <button class={'mrow vres' + on} title={r.u.error ?? uiText("Place {1}", r.u.name)} onClick={() => placeLibraryItem(r.u)}><span class="usym" aria-hidden="true" dangerouslySetInnerHTML={{ __html: userPartSvg(r.u.id, { width: 40, height: 28 }) }} /><b>{r.u.name}</b><span class="d">{r.u.source === 'user' ? 'My parts' : 'Part library'}{r.u.description ? ' · ' + r.u.description : ''}</span></button>;
+        if (r.k === 'v') return <button class={'mrow vres' + on} onClick={() => placePart(r.p)} {...(TOOL_ITEMS[r.p.type] ? {} : dragFrom(partItem(r.p)))}><PartSym type={r.p.type} variant={r.p.variant} fallback={r.sym} w={40} h={28} /><b>{r.label}</b><span class="d">{tr(r.cat)}</span></button>;
+        return <button class={'mrow vres' + on} onClick={() => openExample(r.e, false)}><span class="exi">EX</span><b>{exampleText(r.e.name)}</b><span class="d">{exampleText(r.e.category)}</span></button>;
       }} />
     </div>
   );
@@ -606,13 +608,13 @@ export function Library() {
   const flat = query.value.trim() !== '' || showAll.value !== null;
   const total = totalModels.value;
   return (
-    <aside class="lib" aria-label="Library">
-      <Resizer v="--lib-w" edge="right" min={200} max={() => window.innerWidth * 0.45} label="the library" />
+    <aside class="lib" aria-label={tr("Library")}>
+      <Resizer v="--lib-w" edge="right" min={200} max={() => window.innerWidth * 0.45} label={tr("the library")} />
       <div class="lib-h">
         <label class="srch">
           <Icon name="search" size={18} />
-          <input id="lib-search" placeholder={`Search ${fmtCount(total)} models, parts`} value={query.value}
-            aria-label="Search models, parts and examples"
+          <input id="lib-search" placeholder={uiText("Search {1} models, parts", fmtCount(total))} value={query.value}
+            aria-label={uiText("Search models, parts and examples")}
             onInput={e => { query.value = (e.currentTarget as HTMLInputElement).value; hlKey.value = null; }}
             onKeyDown={e => {
               if (e.key === 'Escape') { query.value = ''; hlKey.value = null; (e.currentTarget as HTMLInputElement).blur(); e.stopPropagation(); }
@@ -620,8 +622,8 @@ export function Library() {
             }} />
           <kbd>/</kbd>
         </label>
-        <div class="chips" role="group" aria-label="Filter by vendor or dialect">
-          {CHIPS.map(c => <button key={c} class={'chip' + (chips.value.includes(c) ? ' on' : '')} aria-pressed={chips.value.includes(c)} onClick={() => toggleChip(c)}>{c}</button>)}
+        <div class="chips" role="group" aria-label={tr("Filter by vendor or dialect")}>
+          {CHIPS.map(c => <button key={c} class={'chip' + (chips.value.includes(c) ? ' on' : '')} aria-pressed={chips.value.includes(c)} onClick={() => toggleChip(c)}>{tr(c)}</button>)}
         </div>
       </div>
       {flat ? <Results /> : <Tree />}

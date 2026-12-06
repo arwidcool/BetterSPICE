@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // One numeric parameter field, shared by the inspector and All parameters: an engineering-notation input (4k7, 10u,
 // 1meg) with the unit shown while typing, a standard-values menu (E-series, supply voltages), the reason a value is
 // refused right under it, and a label that scrubs the value when dragged sideways (Shift: finer).
@@ -59,7 +60,7 @@ export function ParamInput({ id, label, def, value, onChange, class: cls = 'inpu
 export function NudgeHint({ dflt }: { dflt: string }) {
   return (
     <div class="pi-hint">
-      <kbd>↑</kbd><kbd>↓</kbd> one step · <kbd>Shift</kbd> ×10 · <kbd>Ctrl</kbd> fine{dflt ? <> · default {dflt}</> : null}
+      <kbd>↑</kbd><kbd>↓</kbd>{" " + uiText("one step ·") + " "}<kbd>{tr("Shift")}</kbd> ×10 · <kbd>Ctrl</kbd> {tr("fine")}{dflt ? <>{" " + uiText("· default") + " "}{dflt}</> : null}
     </div>
   );
 }
@@ -131,13 +132,13 @@ function PresetMenu({ label, unit, v, values, onPick }: { label: string; unit: s
   };
   return (
     <>
-      <button ref={btn} type="button" class="pi-pre" aria-label={`${label}: standard values`} aria-haspopup="listbox" aria-expanded={!!at} title="Standard values (PageUp / PageDown in the field step through them)"
+      <button ref={btn} type="button" class="pi-pre" aria-label={uiText("{1}: standard values", label)} aria-haspopup="listbox" aria-expanded={!!at} title={tr("Standard values (PageUp / PageDown in the field step through them)")}
         onClick={() => (at ? close() : open())}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" /></svg>
       </button>
       {at && (
         createPortal(
-          <div ref={menu} class="pi-menu" role="listbox" aria-label={`${label} standard values`} onKeyDown={key}>
+          <div ref={menu} class="pi-menu" role="listbox" aria-label={uiText("{1} standard values", label)} onKeyDown={key}>
             {values.map(x => (
               <button key={x} type="button" role="option" aria-selected={x === near} class={(x === near ? 'on' : '') + (isFinite(v) && Math.abs(x - v) <= Math.abs(v) * 1e-6 ? ' cur' : '')}
                 onClick={() => { onPick(x); close(true); }}>{engNum(x, unit, 4)}</button>
@@ -175,7 +176,7 @@ export function ScrubLabel({ htmlFor, text, def, v, onStart, onLive, onEnd, chec
     return x;
   };
   return (
-    <label class={'insp-lab' + (ok ? ' scrub' : '')} for={htmlFor} title={ok ? `${text}: drag sideways to change (Shift: finer). Up / Down in the field step it` : undefined}
+    <label class={'insp-lab' + (ok ? ' scrub' : '')} for={htmlFor} title={ok ? uiText("{1}: drag sideways to change (Shift: finer). Up / Down in the field step it", text) : undefined}
       onPointerDown={e => {
         if (!ok || e.button !== 0) return;
         st.current = { x: e.clientX, v0: v, last: v, moved: false, id: e.pointerId };
@@ -215,7 +216,7 @@ export function sliderShown(part: Part, key: string, main: boolean): boolean {
 /** The small button beside a label that shows or hides the field's slider. */
 export function SliderToggle({ part, k, label, on }: { part: Part; k: string; label: string; on: boolean }) {
   return (
-    <button type="button" class={'insp-sl' + (on ? ' on' : '')} aria-pressed={on} aria-label={`${label}: ${on ? 'hide' : 'show'} slider`} title={on ? 'Hide the slider' : 'Show a slider'}
+    <button type="button" class={'insp-sl' + (on ? ' on' : '')} aria-pressed={on} aria-label={uiText("{1}: {2} slider", label, on ? 'hide' : 'show')} title={on ? uiText("Hide the slider") : uiText("Show a slider")}
       onClick={() => { sliderPref.value = { ...sliderPref.value, [`${part.type}.${k}`]: !on }; }}>
       <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h12" stroke="currentColor" stroke-width="1.5" /><rect x="7" y="2" width="3" height="6" fill="currentColor" /></svg>
     </button>

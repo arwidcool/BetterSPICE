@@ -104,7 +104,8 @@ jobs:
           ROOT="$RUNNER_TEMP/full"
           LIB="$ROOT/Library/Application Support/BetterSPICE"
           mkdir -p "$ROOT/Applications" "$LIB" "$RUNNER_TEMP/m"
-          cp -R target/release/bundle/macos/BetterSPICE.app "$ROOT/Applications/"
+          APP_BUNDLE="$(node -p "require('./src-tauri/tauri.conf.json').productName").app"
+          cp -R "target/release/bundle/macos/$APP_BUNDLE" "$ROOT/Applications/"
           # Python, not ditto or unzip: ditto takes the 54 __MACOSX/._* files in some vendor archives for resource forks and
           # drops them, and Apple's unzip cannot make the 3000 UTF-8 names
           python3 -c "
@@ -135,9 +136,10 @@ jobs:
         run: |
           V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           sudo installer -pkg "dist/BetterSPICE-$V-macOS-arm64-Full.pkg" -target /
-          ls /Applications/BetterSPICE.app/Contents/MacOS
+          APP_BUNDLE="$(node -p "require('./src-tauri/tauri.conf.json').productName").app"
+          ls "/Applications/$APP_BUNDLE/Contents/MacOS"
           echo "installed library: $(find "/Library/Application Support/BetterSPICE/models" -type f | wc -l | tr -d ' ') files"
-          node tools/qa/vendor-follower.cjs /Applications/BetterSPICE.app/Contents/MacOS/bspice | tee shots/vendor.txt
+          node tools/qa/vendor-follower.cjs "/Applications/$APP_BUNDLE/Contents/MacOS/bspice" | tee shots/vendor.txt
           grep -q "RESULT V(OUT) final=1.0001127" shots/vendor.txt
       - name: Update test, an older build updates itself from the newest release
         if: inputs.update_test
@@ -151,9 +153,10 @@ jobs:
           sed -i '' "s/\"version\": \"$V\"/\"version\": \"$OLD\"/" src-tauri/tauri.conf.json
           (cd src-tauri && ../ui/node_modules/.bin/tauri build --bundles app --config tauri.bundle.json --config tauri.update.json 2>&1 | tail -3)
           git checkout -- Cargo.toml Cargo.lock src-tauri/tauri.conf.json
-          INST="$HOME/Applications/BetterSPICE.app"
+          APP_BUNDLE="$(node -p "require('./src-tauri/tauri.conf.json').productName").app"
+          INST="$HOME/Applications/$APP_BUNDLE"
           mkdir -p "$HOME/Applications"; rm -rf "$INST"
-          cp -R target/release/bundle/macos/BetterSPICE.app "$HOME/Applications/"
+          cp -R "target/release/bundle/macos/$APP_BUNDLE" "$HOME/Applications/"
           LOG=$PWD/shots/update-test.txt; rm -f "$LOG"
           BS_UPDATE_AUTOTEST=$LOG "$INST/Contents/MacOS/betterspice" > shots/update-app.log 2>&1 &
           for i in $(seq 1 60); do grep -q "restarted as" "$LOG" 2>/dev/null && break; grep -q "^failed" "$LOG" 2>/dev/null && break; sleep 5; done
@@ -167,7 +170,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          tar czf "dist/BetterSPICE-$V-macOS-arm64.app.tar.gz" -C target/release/bundle/macos BetterSPICE.app
+          APP_BUNDLE="$(node -p "require('./src-tauri/tauri.conf.json').productName").app"
+          tar czf "dist/BetterSPICE-$V-macOS-arm64.app.tar.gz" -C target/release/bundle/macos "$APP_BUNDLE"
           cp target/release/bundle/dmg/*.dmg "dist/BetterSPICE-$V-macOS-arm64.dmg"
           (cd dist && shasum -a 256 * | tee SHA256SUMS.txt)
           gh release view mac-builds > /dev/null 2>&1 || gh release create mac-builds --prerelease --title "Mac builds (not a release)" --notes "Packages from the Mac workflow, before the owner's PC checks them and adds them to a release."

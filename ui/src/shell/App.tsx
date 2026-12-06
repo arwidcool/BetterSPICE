@@ -1,3 +1,5 @@
+import { APP_NAME } from '@/appName';
+import { uiText, tr } from '@/locales/language';
 // App frame: menu, toolbar, library, canvas, side, dock, status.
 import { PhoneNotice } from './PhoneNotice';
 import { Popouts } from '@/panels/scope/Dock';
@@ -76,7 +78,7 @@ installLiveKick();
 // theme attributes change synchronously, before any canvas redraws
 effect(() => { const el = document.documentElement; el.dataset.ground = theme.value; el.dataset.theme = themeId.value; el.dataset.vcolor = voltageColours.value; });
 // window / taskbar title: the open file and an unsaved-changes dot (the desktop window follows document.title)
-effect(() => { document.title = `${docTitle.value}${docSaved.value ? '' : ' •'} - BetterSPICE`; });
+effect(() => { document.title = `${docTitle.value}${docSaved.value ? '' : ' •'} - ${APP_NAME}`; });
 installTestHooks();
 registerTaxonomyHotkeys();
 registerManual().catch(e => console.warn('Help > User manual not offered', e));
@@ -86,17 +88,17 @@ setPanelErrorSink((panel, msg) => pushConsole('BetterSPICE', `The ${panel} panel
 
 function Side() {
   return (
-    <aside class="side" aria-label="Inspector and measurements">
-      <Resizer v="--side-w" edge="left" min={260} max={() => window.innerWidth * 0.45} label="the inspector" />
-      <section class="panel insp-panel"><h2>Inspector</h2><PanelBoundary name="inspector" label="The Inspector"><Inspector /></PanelBoundary></section>
-      <PanelBoundary name="measurements" label="Measurements"><Measurements /></PanelBoundary>
+    <aside class="side" aria-label={tr("Inspector and measurements")}>
+      <Resizer v="--side-w" edge="left" min={260} max={() => window.innerWidth * 0.45} label={uiText("the inspector")} />
+      <section class="panel insp-panel"><h2>{tr("Inspector")}</h2><PanelBoundary name="inspector" label={tr("The Inspector")}><Inspector /></PanelBoundary></section>
+      <PanelBoundary name="measurements" label={tr("Measurements")}><Measurements /></PanelBoundary>
     </aside>
   );
 }
 
 function Center() {
   const m = viewMode.value;
-  if (m === 'analysis') return <div class="center-an"><PanelBoundary name="analysis" label="The Analysis view"><AnalysisView /></PanelBoundary></div>;
+  if (m === 'analysis') return <div class="center-an"><PanelBoundary name="analysis" label={tr("The Analysis view")}><AnalysisView /></PanelBoundary></div>;
   return <div class="center-sch"><DocTabs /><LiveQualityBanner /><LiveKickNotice /><CanvasSlot /></div>;
 }
 
@@ -155,10 +157,10 @@ export function App() {
       class={`app m-${m === 'split' && analysisOut.value ? 'schematic' : m}` + (dockOut.value && (m !== 'split' || analysisOut.value) ? ' dock-out' : '') + hiddenPanes.value.map(p => ' hide-' + p).join('')}>
       <MenuBar />
       <Toolbar />
-      <PanelBoundary name="library" label="The Library" class="lib"><Library /></PanelBoundary>
+      <PanelBoundary name="library" label={tr("The Library")} class="lib"><Library /></PanelBoundary>
       <Center />
       <Side />
-      {m === 'split' && !analysisOut.value ? <div class="split-an"><Resizer v="--split-h" edge="top" min={120} max={() => window.innerHeight - 260} label="the split view" /><PanelBoundary name="analysis" label="The Analysis view"><AnalysisView /></PanelBoundary></div> : <PanelBoundary name="dock" label="The scope dock" class="scope"><Dock /></PanelBoundary>}
+      {m === 'split' && !analysisOut.value ? <div class="split-an"><Resizer v="--split-h" edge="top" min={120} max={() => window.innerHeight - 260} label={tr("the split view")} /><PanelBoundary name="analysis" label={tr("The Analysis view")}><AnalysisView /></PanelBoundary></div> : <PanelBoundary name="dock" label={tr("The scope dock")} class="scope"><Dock /></PanelBoundary>}
       <StatusBar />
       <Popouts />
       <GuideFloat />
@@ -191,7 +193,7 @@ export function App() {
       {toasts.value.length > 0 && (
         <div class="toasts" role="status" aria-live="polite">
           {toasts.value.map((t, i, a) => (
-            <div key={t.id} class={'toast ' + t.kind} title="Click to dismiss" onClick={() => dismissToast(t.id)} onMouseEnter={() => holdToast(t.id, true)} onMouseLeave={() => holdToast(t.id, false)}>
+            <div key={t.id} class={'toast ' + t.kind} title={uiText("Click to dismiss")} onClick={() => dismissToast(t.id)} onMouseEnter={() => holdToast(t.id, true)} onMouseLeave={() => holdToast(t.id, false)}>
               {/* #toast: the newest message's text (tools/e2e and tools/qa read it) */}
               <span id={i === a.length - 1 ? 'toast' : undefined}>{t.text}</span>
               {t.action && <button class="btn2 sm" onClick={e => { e.stopPropagation(); dismissToast(t.id); t.action!.run(); }}>{t.action.label}</button>}

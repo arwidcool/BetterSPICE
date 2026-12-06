@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Help > BetterSPICE website and the link in About: https://bspicesim.com (the live demo, the online manual and the
 // calculators).
 import { isDesktop } from '@/agent/desktop';
@@ -15,9 +16,9 @@ export async function openWebsite() {
   if (isDesktop() && !isBrowserMode()) {
     try {
       await (await import('@/agent/desktop')).tauriInvoke('open_website');
-      showToast(`Opening ${WEBSITE_URL} in your web browser.`, 5000);
+      showToast(uiText("Opening {1} in your web browser.", WEBSITE_URL), 5000);
     } catch (e) {
-      showToast(`Could not open the browser: ${e}. The website is ${WEBSITE_URL}.`, 10000);
+      showToast(uiText("Could not open the browser: {1}. The website is {2}.", e, WEBSITE_URL), 10000);
     }
     return;
   }

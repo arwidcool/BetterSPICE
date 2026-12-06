@@ -1,3 +1,4 @@
+import { uiText, tr as translateLabel } from '@/locales/language';
 // Logic analyzer panel: one row per digital trace (device channels group, probed nets group, user buses), buses as value
 // segments (hex / dec / bin / ASCII), protocol decoders (UART, I2C, SPI) drawn over the waveforms and listed in a table,
 // channel names and colours, timing measurements, cursors, time axis shared with the scope window, edge / pattern trigger.
@@ -420,39 +421,39 @@ export function LogicAnalyzer(props: { class?: string }) {
   };
   const isPat = !/^(rise|fall|any)$/.test(tg.cond);
   return (
-    <div ref={host} class={'bs-logic ' + (props.class || '')} tabIndex={0} onKeyDown={onKey} aria-label="Logic analyzer">
-      <div class="lg-bar" role="toolbar" aria-label="Logic analyzer controls">
-        <button class="chip" title="Follow the live time (L). Double-click the plot too." aria-pressed={lv.end === null} onClick={toggleLive}>{lv.end === null ? 'Live' : 'Hold'}</button>
-        <select class="input sm" aria-label="Bus format" title="How buses and decoded values read (F)" value={fmt} onChange={e => { logicFmt.value = (e.target as HTMLSelectElement).value as LogicFmt; }}>
-          <option value="hex">Hex</option><option value="dec">Dec</option><option value="bin">Bin</option><option value="ascii">ASCII</option>
+    <div ref={host} class={'bs-logic ' + (props.class || '')} tabIndex={0} onKeyDown={onKey} aria-label={translateLabel("Logic analyzer")}>
+      <div class="lg-bar" role="toolbar" aria-label={translateLabel("Logic analyzer controls")}>
+        <button class="chip" title={translateLabel("Follow the live time (L). Double-click the plot too.")} aria-pressed={lv.end === null} onClick={toggleLive}>{lv.end === null ? uiText("Live") : uiText("Hold")}</button>
+        <select class="input sm" aria-label={translateLabel("Bus format")} title={translateLabel("How buses and decoded values read (F)")} value={fmt} onChange={e => { logicFmt.value = (e.target as HTMLSelectElement).value as LogicFmt; }}>
+          <option value="hex">Hex</option><option value="dec">Dec</option><option value="bin">{translateLabel("Bin")}</option><option value="ascii">ASCII</option>
         </select>
         <span class="lg-sep" />
         <span class="lg-lbl">Trigger</span>
-        <select class="input sm" aria-label="Trigger mode" value={tg.mode} onChange={e => { logicTrigger.value = { ...tg, mode: (e.target as HTMLSelectElement).value as TrigMode }; }}>
-          <option value="off">Off</option><option value="normal">Normal</option><option value="single">Single</option>
+        <select class="input sm" aria-label={translateLabel("Trigger mode")} value={tg.mode} onChange={e => { logicTrigger.value = { ...tg, mode: (e.target as HTMLSelectElement).value as TrigMode }; }}>
+          <option value="off">{translateLabel("Off")}</option><option value="normal">{translateLabel("Normal")}</option><option value="single">{translateLabel("Single")}</option>
         </select>
-        <select class="input sm" aria-label="Trigger signal" value={tg.trace} onChange={e => { logicTrigger.value = { ...tg, trace: (e.target as HTMLSelectElement).value }; }}>
-          <option value="">Signal</option>
+        <select class="input sm" aria-label={translateLabel("Trigger signal")} value={tg.trace} onChange={e => { logicTrigger.value = { ...tg, trace: (e.target as HTMLSelectElement).value }; }}>
+          <option value="">{translateLabel("Signal")}</option>
           {traces.map(t => <option key={t.name} value={t.name}>{prefs[t.name]?.label || t.name}</option>)}
         </select>
-        <select class="input sm" aria-label="Trigger condition" value={isPat ? '=' : tg.cond} onChange={e => { const v = (e.target as HTMLSelectElement).value; logicTrigger.value = { ...tg, cond: v === '=' ? '=0' : v }; }}>
-          <option value="rise">Rising edge</option><option value="fall">Falling edge</option><option value="any">Any change</option><option value="=">Value / pattern</option>
+        <select class="input sm" aria-label={translateLabel("Trigger condition")} value={isPat ? '=' : tg.cond} onChange={e => { const v = (e.target as HTMLSelectElement).value; logicTrigger.value = { ...tg, cond: v === '=' ? '=0' : v }; }}>
+          <option value="rise">{translateLabel("Rising edge")}</option><option value="fall">{translateLabel("Falling edge")}</option><option value="any">{translateLabel("Any change")}</option><option value="=">{translateLabel("Value / pattern")}</option>
         </select>
-        {isPat && <input class={'input sm' + (parsePattern(tg.cond.slice(1)) ? '' : ' bad')} style="width:84px" aria-label="Trigger value" title="A number (5), hex (0x1F) or a binary pattern with don't-care bits (b10x1)" value={tg.cond.slice(1)} onInput={e => { logicTrigger.value = { ...tg, cond: '=' + (e.target as HTMLInputElement).value }; }} />}
+        {isPat && <input class={'input sm' + (parsePattern(tg.cond.slice(1)) ? '' : ' bad')} style="width:84px" aria-label={translateLabel("Trigger value")} title={translateLabel("A number (5), hex (0x1F) or a binary pattern with don't-care bits (b10x1)")} value={tg.cond.slice(1)} onInput={e => { logicTrigger.value = { ...tg, cond: '=' + (e.target as HTMLInputElement).value }; }} />}
         <span class="lg-sep" />
         {chip(panel === 'channels', 'Channels', () => pickPanel('channels'), 'Names, colours, visibility and buses (H)')}
-        {chip(panel === 'decoders', <>Decoders{decoderCfgs.value.length ? <b>{decoderCfgs.value.length}</b> : null}</>, () => pickPanel('decoders'), 'UART, I2C, SPI, CAN, 1-Wire, PWM and Manchester decoders (D)')}
+        {chip(panel === 'decoders', <>{translateLabel("Decoders")}{decoderCfgs.value.length ? <b>{decoderCfgs.value.length}</b> : null}</>, () => pickPanel('decoders'), 'UART, I2C, SPI, CAN, 1-Wire, PWM and Manchester decoders (D)')}
         {chip(panel === 'measure', 'Measure', () => pickPanel('measure'), 'Period, frequency, pulse widths and duty of one channel (M)')}
         {chip(table, 'Table', () => { logicTable.value = !table; }, 'List the decoded frames (T)')}
         {chip(false, 'Export', exportEdges, 'Save the channels as a CSV of their edges')}
         {decs.length > 0 && <FindBox decs={decs} fmt={fmt} />}
-        <span class="lg-src">{d.source === 'engine' ? 'engine channels' : d.source === 'threshold' ? 'thresholded outputs' : ''}</span>
+        <span class="lg-src">{d.source === 'engine' ? uiText("engine channels") : d.source === 'threshold' ? uiText("thresholded outputs") : ''}</span>
       </div>
       {panel === 'channels' && <ChannelsPanel traces={d.traces} />}
       {panel === 'decoders' && <DecodersPanel names={d.traces.filter(t => t.width === 1).map(t => t.name).concat(traces.filter(t => t.group === 'bus').map(t => t.name))} />}
       {panel === 'measure' && <MeasurePanel traces={traces} />}
       <div class="lg-body">
-        <div ref={plot} class="lg-plot"><canvas ref={cv} aria-label="Logic analyzer" /></div>
+        <div ref={plot} class="lg-plot"><canvas ref={cv} aria-label={translateLabel("Logic analyzer")} /></div>
         {table && <DecodedTable decs={decs} fmt={fmt} />}
       </div>
       <HistoryBar />
@@ -501,38 +502,38 @@ function ChannelsPanel({ traces }: { traces: DigitalTrace[] }) {
   const toggle = (n: string) => setPick(p => (p.includes(n) ? p.filter(x => x !== n) : [...p, n]));
   const group = () => {
     const ordered = single.map(t => t.name).filter(n => pick.includes(n));
-    if (ordered.length < 2) { showToast('Tick at least two channels to group them as a bus.'); return; }
+    if (ordered.length < 2) { showToast(uiText("Tick at least two channels to group them as a bus.")); return; }
     addBus(name.trim() || 'BUS', msb ? ordered.reverse() : ordered);
     setPick([]); setName('BUS' + (buses.length + 2));
   };
   const cycle = (n: string) => { const sw = ['', 'var(--tr1)', 'var(--tr2)', 'var(--tr3)', 'var(--tr4)', 'var(--tr5)', 'var(--tr6)']; const cur = prefs[n]?.color ?? ''; setChanPref(n, { color: sw[(sw.indexOf(cur) + 1) % sw.length] }); };
   return (
-    <div class="lg-panel" aria-label="Channels">
+    <div class="lg-panel" aria-label={uiText("Channels")}>
       <div class="lg-chans">
         {traces.map(t => {
           const p = prefs[t.name] ?? {}, isBus = t.group === 'bus';
           return (
             <div class="lg-chan" key={t.name}>
-              <input type="checkbox" aria-label={`Show ${t.name}`} title="Show this channel" checked={!p.hidden} onChange={e => setChanPref(t.name, { hidden: !(e.target as HTMLInputElement).checked })} />
-              <input class="input sm" aria-label={`Name of ${t.name}`} placeholder={t.name} value={p.label ?? ''} spellcheck={false} onInput={e => setChanPref(t.name, { label: (e.target as HTMLInputElement).value })} />
-              <button class="lg-sw" aria-label={`Colour of ${t.name}`} title="Colour (click to change)" style={`background:${p.color || 'transparent'}`} onClick={() => cycle(t.name)} />
-              {!isBus && t.width === 1 && <label class="lg-tick" title="Select for a bus"><input type="checkbox" aria-label={`Group ${t.name}`} checked={pick.includes(t.name)} onChange={() => toggle(t.name)} />bus</label>}
-              {isBus && <span class="lg-tag">{t.width} bits</span>}
+              <input type="checkbox" aria-label={uiText("Show {1}", t.name)} title={translateLabel("Show this channel")} checked={!p.hidden} onChange={e => setChanPref(t.name, { hidden: !(e.target as HTMLInputElement).checked })} />
+              <input class="input sm" aria-label={uiText("Name of {1}", t.name)} placeholder={t.name} value={p.label ?? ''} spellcheck={false} onInput={e => setChanPref(t.name, { label: (e.target as HTMLInputElement).value })} />
+              <button class="lg-sw" aria-label={uiText("Colour of {1}", t.name)} title={translateLabel("Colour (click to change)")} style={`background:${p.color || 'transparent'}`} onClick={() => cycle(t.name)} />
+              {!isBus && t.width === 1 && <label class="lg-tick" title={translateLabel("Select for a bus")}><input type="checkbox" aria-label={uiText("Group {1}", t.name)} checked={pick.includes(t.name)} onChange={() => toggle(t.name)} />bus</label>}
+              {isBus && <span class="lg-tag">{t.width}{" " + uiText("bits")}</span>}
             </div>
           );
         })}
-        {!traces.length && <span class="lg-none">No channels yet.</span>}
+        {!traces.length && <span class="lg-none">{translateLabel("No channels yet.")}</span>}
       </div>
       <div class="lg-side">
-        <div class="lg-h">Group ticked channels as a bus</div>
+        <div class="lg-h">{uiText("Group ticked channels as a bus")}</div>
         <div class="lg-row">
-          <input class="input sm" aria-label="Bus name" style="width:90px" value={name} onInput={e => setName((e.target as HTMLInputElement).value)} />
-          <select class="input sm" aria-label="Bit order" value={msb ? 'msb' : 'lsb'} onChange={e => setMsb((e.target as HTMLSelectElement).value === 'msb')}>
-            <option value="lsb">First ticked is bit 0</option><option value="msb">First ticked is the top bit</option>
+          <input class="input sm" aria-label={translateLabel("Bus name")} style="width:90px" value={name} onInput={e => setName((e.target as HTMLInputElement).value)} />
+          <select class="input sm" aria-label={translateLabel("Bit order")} value={msb ? 'msb' : 'lsb'} onChange={e => setMsb((e.target as HTMLSelectElement).value === 'msb')}>
+            <option value="lsb">{translateLabel("First ticked is bit 0")}</option><option value="msb">{translateLabel("First ticked is the top bit")}</option>
           </select>
-          <button class="btn2 sm" onClick={group}>Group</button>
+          <button class="btn2 sm" onClick={group}>{translateLabel("Group")}</button>
         </div>
-        {buses.map(b => <div class="lg-row" key={b.id}><b>{b.name}</b><span class="lg-none">{b.bits.slice().reverse().join(' ')}</span><button class="btn2 sm" aria-label={`Remove bus ${b.name}`} onClick={() => removeBus(b.id)}>Remove</button></div>)}
+        {buses.map(b => <div class="lg-row" key={b.id}><b>{b.name}</b><span class="lg-none">{b.bits.slice().reverse().join(' ')}</span><button class="btn2 sm" aria-label={uiText("Remove bus {1}", b.name)} onClick={() => removeBus(b.id)}>{translateLabel("Remove")}</button></div>)}
       </div>
     </div>
   );
@@ -551,11 +552,11 @@ const ROLES: Record<DecoderKind, { id: string; label: string; optional?: boolean
 function DecodersPanel({ names }: { names: string[] }) {
   const list = decoderCfgs.value;
   return (
-    <div class="lg-panel col" aria-label="Decoders">
+    <div class="lg-panel col" aria-label={uiText("Decoders")}>
       <div class="lg-row">
-        <span class="lg-lbl">Add a decoder</span>
+        <span class="lg-lbl">{uiText("Add a decoder")}</span>
         {DECODER_KINDS.map(k => <button class="btn2 sm" key={k} onClick={() => addDecoder(k)}>{KIND_NAME[k]}</button>)}
-        <span class="lg-none">Frames show over the waveforms and in the table. The decoders are saved with the circuit.</span>
+        <span class="lg-none">{translateLabel("Frames show over the waveforms and in the table. The decoders are saved with the circuit.")}</span>
       </div>
       {list.map(c => <DecoderRow key={c.id} c={c} names={names} />)}
     </div>
@@ -565,72 +566,72 @@ function DecoderRow({ c, names }: { c: DecoderCfg; names: string[] }) {
   const setCh = (role: string, v: string) => updateDecoder(c.id, { ch: { ...c.ch, [role]: v } });
   const num = (v: string, d: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
   return (
-    <div class="lg-row dec" aria-label={`${c.kind} decoder`}>
+    <div class="lg-row dec" aria-label={uiText("{1} decoder", c.kind)}>
       <b>{KIND_NAME[c.kind]}</b>
       {ROLES[c.kind].map(r => (
         <label class="lg-f" key={r.id}><span>{r.label}</span>
-          <select class="input sm" aria-label={`${c.kind} ${r.label} channel`} value={c.ch[r.id] ?? ''} onChange={e => setCh(r.id, (e.target as HTMLSelectElement).value)}>
-            <option value="">{r.optional ? 'none' : 'choose'}</option>
+          <select class="input sm" aria-label={uiText("{1} {2} channel", c.kind, r.label)} value={c.ch[r.id] ?? ''} onChange={e => setCh(r.id, (e.target as HTMLSelectElement).value)}>
+            <option value="">{r.optional ? uiText("none") : uiText("choose")}</option>
             {names.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
       ))}
       {c.kind === 'uart' && <>
         <label class="lg-f"><span>Baud</span>
-          <select class="input sm" aria-label="UART baud rate" value={String(c.uart.baud)} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, baud: num((e.target as HTMLSelectElement).value, 0) } })}>
-            <option value="0">Auto</option>{BAUDS.map(b => <option key={b} value={b}>{b}</option>)}
+          <select class="input sm" aria-label={uiText("UART baud rate")} value={String(c.uart.baud)} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, baud: num((e.target as HTMLSelectElement).value, 0) } })}>
+            <option value="0">{translateLabel("Auto")}</option>{BAUDS.map(b => <option key={b} value={b}>{b}</option>)}
           </select></label>
-        <label class="lg-f"><span>Bits</span>
-          <select class="input sm" aria-label="UART data bits" value={String(c.uart.bits)} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, bits: num((e.target as HTMLSelectElement).value, 8) } })}>
+        <label class="lg-f"><span>{uiText("Bits")}</span>
+          <select class="input sm" aria-label={uiText("UART data bits")} value={String(c.uart.bits)} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, bits: num((e.target as HTMLSelectElement).value, 8) } })}>
             {[5, 6, 7, 8, 9].map(b => <option key={b} value={b}>{b}</option>)}</select></label>
-        <label class="lg-f"><span>Parity</span>
-          <select class="input sm" aria-label="UART parity" value={c.uart.parity} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, parity: (e.target as HTMLSelectElement).value as 'none' | 'even' | 'odd' } })}>
-            <option value="none">None</option><option value="even">Even</option><option value="odd">Odd</option></select></label>
-        <label class="lg-f"><span>Stop</span>
-          <select class="input sm" aria-label="UART stop bits" value={String(c.uart.stop)} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, stop: Number((e.target as HTMLSelectElement).value) === 2 ? 2 : 1 } })}>
+        <label class="lg-f"><span>{uiText("Parity")}</span>
+          <select class="input sm" aria-label={uiText("UART parity")} value={c.uart.parity} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, parity: (e.target as HTMLSelectElement).value as 'none' | 'even' | 'odd' } })}>
+            <option value="none">{translateLabel("None")}</option><option value="even">{translateLabel("Even")}</option><option value="odd">{translateLabel("Odd")}</option></select></label>
+        <label class="lg-f"><span>{uiText("Stop")}</span>
+          <select class="input sm" aria-label={uiText("UART stop bits")} value={String(c.uart.stop)} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, stop: Number((e.target as HTMLSelectElement).value) === 2 ? 2 : 1 } })}>
             <option value="1">1</option><option value="2">2</option></select></label>
-        <label class="lg-f"><span>Order</span>
-          <select class="input sm" aria-label="UART bit order" value={c.uart.msbFirst ? 'msb' : 'lsb'} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, msbFirst: (e.target as HTMLSelectElement).value === 'msb' } })}>
-            <option value="lsb">LSB first</option><option value="msb">MSB first</option></select></label>
-        <label class="lg-tick"><input type="checkbox" aria-label="UART inverted line" checked={c.uart.invert} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, invert: (e.target as HTMLInputElement).checked } })} />inverted</label>
+        <label class="lg-f"><span>{uiText("Order")}</span>
+          <select class="input sm" aria-label={uiText("UART bit order")} value={c.uart.msbFirst ? 'msb' : 'lsb'} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, msbFirst: (e.target as HTMLSelectElement).value === 'msb' } })}>
+            <option value="lsb">{translateLabel("LSB first")}</option><option value="msb">{translateLabel("MSB first")}</option></select></label>
+        <label class="lg-tick"><input type="checkbox" aria-label={uiText("UART inverted line")} checked={c.uart.invert} onChange={e => updateDecoder(c.id, { uart: { ...c.uart, invert: (e.target as HTMLInputElement).checked } })} />{translateLabel("inverted")}</label>
       </>}
       {c.kind === 'spi' && <>
-        <label class="lg-f"><span>Mode</span>
-          <select class="input sm" aria-label="SPI mode" value={`${c.spi.cpol}${c.spi.cpha}`} onChange={e => { const v = (e.target as HTMLSelectElement).value; updateDecoder(c.id, { spi: { ...c.spi, cpol: v[0] === '1' ? 1 : 0, cpha: v[1] === '1' ? 1 : 0 } }); }}>
+        <label class="lg-f"><span>{uiText("Mode")}</span>
+          <select class="input sm" aria-label={translateLabel("SPI mode")} value={`${c.spi.cpol}${c.spi.cpha}`} onChange={e => { const v = (e.target as HTMLSelectElement).value; updateDecoder(c.id, { spi: { ...c.spi, cpol: v[0] === '1' ? 1 : 0, cpha: v[1] === '1' ? 1 : 0 } }); }}>
             <option value="00">0 (CPOL 0, CPHA 0)</option><option value="01">1 (CPOL 0, CPHA 1)</option><option value="10">2 (CPOL 1, CPHA 0)</option><option value="11">3 (CPOL 1, CPHA 1)</option></select></label>
-        <label class="lg-f"><span>Bits</span>
-          <input class="input sm" style="width:46px" aria-label="SPI bits per word" value={String(c.spi.bits)} onChange={e => updateDecoder(c.id, { spi: { ...c.spi, bits: Math.max(2, Math.min(32, Math.round(num((e.target as HTMLInputElement).value, 8)))) } })} /></label>
-        <label class="lg-f"><span>Order</span>
-          <select class="input sm" aria-label="SPI bit order" value={c.spi.msbFirst ? 'msb' : 'lsb'} onChange={e => updateDecoder(c.id, { spi: { ...c.spi, msbFirst: (e.target as HTMLSelectElement).value === 'msb' } })}>
-            <option value="msb">MSB first</option><option value="lsb">LSB first</option></select></label>
-        <label class="lg-tick"><input type="checkbox" aria-label="SPI CS active high" checked={!c.spi.csActiveLow} onChange={e => updateDecoder(c.id, { spi: { ...c.spi, csActiveLow: !(e.target as HTMLInputElement).checked } })} />CS active high</label>
+        <label class="lg-f"><span>{uiText("Bits")}</span>
+          <input class="input sm" style="width:46px" aria-label={uiText("SPI bits per word")} value={String(c.spi.bits)} onChange={e => updateDecoder(c.id, { spi: { ...c.spi, bits: Math.max(2, Math.min(32, Math.round(num((e.target as HTMLInputElement).value, 8)))) } })} /></label>
+        <label class="lg-f"><span>{uiText("Order")}</span>
+          <select class="input sm" aria-label={uiText("SPI bit order")} value={c.spi.msbFirst ? 'msb' : 'lsb'} onChange={e => updateDecoder(c.id, { spi: { ...c.spi, msbFirst: (e.target as HTMLSelectElement).value === 'msb' } })}>
+            <option value="msb">{uiText("MSB first")}</option><option value="lsb">{uiText("LSB first")}</option></select></label>
+        <label class="lg-tick"><input type="checkbox" aria-label="SPI CS active high" checked={!c.spi.csActiveLow} onChange={e => updateDecoder(c.id, { spi: { ...c.spi, csActiveLow: !(e.target as HTMLInputElement).checked } })} />{uiText("CS active high")}</label>
       </>}
       {c.kind === 'can' && (() => { const k = { ...CAN_DEFAULT, ...c.can }; return <>
-        <label class="lg-f"><span>Bit rate</span>
-          <select class="input sm" aria-label="CAN bit rate" value={String(k.rate)} onChange={e => updateDecoder(c.id, { can: { ...k, rate: num((e.target as HTMLSelectElement).value, 0) } })}>
-            <option value="0">Auto</option>{CAN_RATES.map(b => <option key={b} value={b}>{eng(b, 'bit/s', 3)}</option>)}
+        <label class="lg-f"><span>{uiText("Bit rate")}</span>
+          <select class="input sm" aria-label={uiText("CAN bit rate")} value={String(k.rate)} onChange={e => updateDecoder(c.id, { can: { ...k, rate: num((e.target as HTMLSelectElement).value, 0) } })}>
+            <option value="0">{translateLabel("Auto")}</option>{CAN_RATES.map(b => <option key={b} value={b}>{eng(b, 'bit/s', 3)}</option>)}
           </select></label>
-        <label class="lg-f"><span>Sample point</span>
-          <select class="input sm" aria-label="CAN sample point" value={String(k.samplePoint)} onChange={e => updateDecoder(c.id, { can: { ...k, samplePoint: num((e.target as HTMLSelectElement).value, 0.7) } })}>
+        <label class="lg-f"><span>{uiText("Sample point")}</span>
+          <select class="input sm" aria-label={uiText("CAN sample point")} value={String(k.samplePoint)} onChange={e => updateDecoder(c.id, { can: { ...k, samplePoint: num((e.target as HTMLSelectElement).value, 0.7) } })}>
             {[0.5, 0.6, 0.7, 0.75, 0.8, 0.875].map(v => <option key={v} value={v}>{Math.round(v * 1000) / 10} %</option>)}
           </select></label>
       </>; })()}
-      {c.kind === 'onewire' && <label class="lg-tick"><input type="checkbox" aria-label="1-Wire overdrive" checked={!!c.onewire?.overdrive} onChange={e => updateDecoder(c.id, { onewire: { ...ONEWIRE_DEFAULT, ...c.onewire, overdrive: (e.target as HTMLInputElement).checked } })} />overdrive</label>}
-      {c.kind === 'pwm' && <label class="lg-tick"><input type="checkbox" aria-label="PWM active low" checked={!!c.pwm?.activeLow} onChange={e => updateDecoder(c.id, { pwm: { ...PWM_DEFAULT, ...c.pwm, activeLow: (e.target as HTMLInputElement).checked } })} />active low</label>}
+      {c.kind === 'onewire' && <label class="lg-tick"><input type="checkbox" aria-label={translateLabel("1-Wire overdrive")} checked={!!c.onewire?.overdrive} onChange={e => updateDecoder(c.id, { onewire: { ...ONEWIRE_DEFAULT, ...c.onewire, overdrive: (e.target as HTMLInputElement).checked } })} />{translateLabel("overdrive")}</label>}
+      {c.kind === 'pwm' && <label class="lg-tick"><input type="checkbox" aria-label={translateLabel("PWM active low")} checked={!!c.pwm?.activeLow} onChange={e => updateDecoder(c.id, { pwm: { ...PWM_DEFAULT, ...c.pwm, activeLow: (e.target as HTMLInputElement).checked } })} />{translateLabel("active low")}</label>}
       {c.kind === 'manchester' && (() => { const k = { ...MANCHESTER_DEFAULT, ...c.manchester }; return <>
-        <label class="lg-f"><span>Bit rate</span>
-          <input class="input sm" style="width:70px" aria-label="Manchester bit rate" placeholder="Auto" title="Bits per second (10k, 1M). Empty: from the shortest pulse." value={k.rate > 0 ? eng(k.rate, '', 4).replace(/[\u2009\u2060\s]/g, '') : ''}
+        <label class="lg-f"><span>{uiText("Bit rate")}</span>
+          <input class="input sm" style="width:70px" aria-label={translateLabel("Manchester bit rate")} placeholder={translateLabel("Auto")} title={translateLabel("Bits per second (10k, 1M). Empty: from the shortest pulse.")} value={k.rate > 0 ? eng(k.rate, '', 4).replace(/[\u2009\u2060\s]/g, '') : ''}
             onChange={e => { const v = parseEng((e.target as HTMLInputElement).value.trim()); updateDecoder(c.id, { manchester: { ...k, rate: Number.isFinite(v) && v > 0 ? v : 0 } }); }} /></label>
-        <label class="lg-f"><span>A 1 is</span>
-          <select class="input sm" aria-label="Manchester convention" value={k.convention} onChange={e => updateDecoder(c.id, { manchester: { ...k, convention: (e.target as HTMLSelectElement).value === 'thomas' ? 'thomas' : 'ieee' } })}>
-            <option value="ieee">rising mid-bit (IEEE 802.3)</option><option value="thomas">falling mid-bit (G. E. Thomas)</option></select></label>
-        <label class="lg-f"><span>Word</span>
-          <input class="input sm" style="width:46px" aria-label="Manchester bits per word" value={String(k.bits)} onChange={e => updateDecoder(c.id, { manchester: { ...k, bits: Math.max(1, Math.min(32, Math.round(num((e.target as HTMLInputElement).value, 8)))) } })} /></label>
-        <label class="lg-f"><span>Order</span>
-          <select class="input sm" aria-label="Manchester bit order" value={k.msbFirst ? 'msb' : 'lsb'} onChange={e => updateDecoder(c.id, { manchester: { ...k, msbFirst: (e.target as HTMLSelectElement).value === 'msb' } })}>
-            <option value="msb">MSB first</option><option value="lsb">LSB first</option></select></label>
+        <label class="lg-f"><span>{uiText("A 1 is")}</span>
+          <select class="input sm" aria-label={translateLabel("Manchester convention")} value={k.convention} onChange={e => updateDecoder(c.id, { manchester: { ...k, convention: (e.target as HTMLSelectElement).value === 'thomas' ? 'thomas' : 'ieee' } })}>
+            <option value="ieee">rising mid-bit (IEEE 802.3)</option><option value="thomas">{translateLabel("falling mid-bit (G. E. Thomas)")}</option></select></label>
+        <label class="lg-f"><span>{uiText("Word")}</span>
+          <input class="input sm" style="width:46px" aria-label={translateLabel("Manchester bits per word")} value={String(k.bits)} onChange={e => updateDecoder(c.id, { manchester: { ...k, bits: Math.max(1, Math.min(32, Math.round(num((e.target as HTMLInputElement).value, 8)))) } })} /></label>
+        <label class="lg-f"><span>{uiText("Order")}</span>
+          <select class="input sm" aria-label={translateLabel("Manchester bit order")} value={k.msbFirst ? 'msb' : 'lsb'} onChange={e => updateDecoder(c.id, { manchester: { ...k, msbFirst: (e.target as HTMLSelectElement).value === 'msb' } })}>
+            <option value="msb">{uiText("MSB first")}</option><option value="lsb">{uiText("LSB first")}</option></select></label>
       </>; })()}
-      <button class="btn2 sm" aria-label={`Remove ${c.kind} decoder`} onClick={() => removeDecoder(c.id)}>Remove</button>
+      <button class="btn2 sm" aria-label={uiText("Remove {1} decoder", c.kind)} onClick={() => removeDecoder(c.id)}>{translateLabel("Remove")}</button>
     </div>
   );
 }
@@ -649,16 +650,16 @@ function MeasurePanel({ traces }: { traces: DigitalTrace[] }) {
   const cell = (k: string, v: string) => <span class="fft-fig"><i>{k}</i><b>{v}</b></span>;
   const range = (a: number, b: number) => (Number.isFinite(a) && Number.isFinite(b) ? `${eng(a, 's', 3)} to ${eng(b, 's', 3)}` : '–');
   return (
-    <div class="lg-panel col" aria-label="Measurements">
+    <div class="lg-panel col" aria-label={uiText("Measurements")}>
       <div class="lg-row">
-        <label class="lg-f"><span>Channel</span>
-          <select class="input sm" aria-label="Measure channel" value={sel} onChange={e => { measureChan.value = (e.target as HTMLSelectElement).value; }}>
+        <label class="lg-f"><span>{uiText("Channel")}</span>
+          <select class="input sm" aria-label={translateLabel("Measure channel")} value={sel} onChange={e => { measureChan.value = (e.target as HTMLSelectElement).value; }}>
             {one.map(t => <option key={t.name} value={t.name}>{chanPrefs.value[t.name]?.label || t.name}</option>)}
           </select></label>
-        <span class="lg-none">{inCur ? `between the cursors, ${eng(t1 - t0, 's', 4)}` : 'in the window shown. Click for cursor A, shift-click for B to measure between them.'}</span>
+        <span class="lg-none">{inCur ? uiText("between the cursors, {1}", eng(t1 - t0, 's', 4)) : uiText("in the window shown. Click for cursor A, shift-click for B to measure between them.")}</span>
       </div>
-      {!tr ? <div class="lg-none">No 1-bit channel to measure.</div> : !m
-        ? <div class="lg-none">No edges on {sel} in this range.</div>
+      {!tr ? <div class="lg-none">{translateLabel("No 1-bit channel to measure.")}</div> : !m
+        ? <div class="lg-none">{translateLabel("No edges on")} {sel} {translateLabel("in this range.")}</div>
         : <div class="lg-row">
           {cell('Frequency', Number.isFinite(m.freq) ? eng(m.freq, 'Hz', 4) : '–')}
           {cell('Period', Number.isFinite(m.period) ? eng(m.period, 's', 4) : '–')}
@@ -679,21 +680,21 @@ function DecodedTable({ decs, fmt }: { decs: Decoded[]; fmt: LogicFmt }) {
   const uartText = useMemo(() => decs.filter(d => d.cfg.kind === 'uart').map(d => ({ name: d.name, s: d.anns.filter(a => a.kind === 'data' && a.value !== undefined).map(a => (a.value! >= 0x20 && a.value! < 0x7f ? String.fromCharCode(a.value!) : a.value === 10 ? '\n' : a.value === 13 ? '' : '·')).join('') })).filter(u => u.s), [decs]);
   const copy = () => {
     const t = rows.map(r => [eng(r.a.t0, 's', 6), r.a.track, r.a.kind, r.text, r.a.err ?? ''].join('\t')).join('\n');
-    navigator.clipboard?.writeText(t).then(() => showToast(`Copied ${rows.length} decoded row${rows.length === 1 ? '' : 's'}`), () => showToast('The clipboard is not available here', 4000));
+    navigator.clipboard?.writeText(t).then(() => showToast(uiText("Copied {1} decoded row{2}", rows.length, rows.length === 1 ? '' : 's')), () => showToast(uiText("The clipboard is not available here"), 4000));
   };
   const go = (a: Ann) => { logicCursors.value = { a: a.t0, b: a.t1 > a.t0 ? a.t1 : null }; showSpan(a.t0, Math.max(a.t1, a.t0 + 1e-9)); };
   return (
-    <div class="lg-table" aria-label="Decoded frames">
+    <div class="lg-table" aria-label={translateLabel("Decoded frames")}>
       <div class="lg-thead">
-        <b>Decoded</b><span class="lg-none">{rows.length} row{rows.length === 1 ? '' : 's'}. Click a row to move the cursors to it.</span>
-        <button class="btn2 sm" style="margin-left:auto" disabled={!rows.length} onClick={copy}>Copy</button>
-        <button class="btn2 sm" disabled={!rows.length} title="Save the decoded frames as CSV" onClick={() => saveCsvFile('logic-decoded.csv', annsCsv(rows.map(r => r.a), fmt))}>Save CSV</button>
+        <b>{translateLabel("Decoded")}</b><span class="lg-none">{rows.length} {translateLabel("row")}{rows.length === 1 ? '' : 's'}{uiText(". Click a row to move the cursors to it.")}</span>
+        <button class="btn2 sm" style="margin-left:auto" disabled={!rows.length} onClick={copy}>{translateLabel("Copy")}</button>
+        <button class="btn2 sm" disabled={!rows.length} title={translateLabel("Save the decoded frames as CSV")} onClick={() => saveCsvFile('logic-decoded.csv', annsCsv(rows.map(r => r.a), fmt))}>{translateLabel("Save CSV")}</button>
       </div>
-      {uartText.map(u => <div class="lg-text" key={u.name} title={`Text received on ${u.name}`}><i>{u.name}</i><code>{u.s}</code></div>)}
+      {uartText.map(u => <div class="lg-text" key={u.name} title={uiText("Text received on {1}", u.name)}><i>{u.name}</i><code>{u.s}</code></div>)}
       <div class="lg-tlist">
         {rows.length === 0
-          ? <div class="lg-none pad">Nothing decoded yet. Add a decoder in the Decoders tab and pick its channels.</div>
-          : <VirtualList items={rows} rowHeight={20} class="lg-tv" label="Decoded frames" render={r => (
+          ? <div class="lg-none pad">{translateLabel("Nothing decoded yet. Add a decoder in the Decoders tab and pick its channels.")}</div>
+          : <VirtualList items={rows} rowHeight={20} class="lg-tv" label={translateLabel("Decoded frames")} render={r => (
             <div class={'lg-trow' + (r.a.kind === 'error' ? ' err' : '')} onClick={() => go(r.a)}>
               <span class="t">{eng(r.a.t0, 's', 6)}</span><span class="n">{r.a.track}</span><span class="k">{r.a.kind}</span><span class="v">{r.text}</span><span class="e">{r.a.err ?? ''}</span>
             </div>
@@ -721,8 +722,8 @@ function HistoryBar() {
   };
   return (
     <div class="wave-scrub scope-scrub lg-scrub">
-      <label for="logic-goto">Go to</label>
-      <input id="logic-goto" class="ws-t" spellcheck={false} placeholder="time, e.g. 65.5m" title="Type a time and press Enter: the window centres there and cursor A goes there"
+      <label for="logic-goto">{translateLabel("Go to")}</label>
+      <input id="logic-goto" class="ws-t" spellcheck={false} placeholder={translateLabel("time, e.g. 65.5m")} title={translateLabel("Type a time and press Enter: the window centres there and cursor A goes there")}
         value={text ?? (cur.a !== null ? eng(cur.a, 's', 5).replace(/\u2060/g, '') : '')}
         onInput={e => setText((e.target as HTMLInputElement).value)}
         onKeyDown={e => {
@@ -731,7 +732,7 @@ function HistoryBar() {
         }}
         onBlur={() => setText(null)} />
       <span class="ws-end">{eng(first, 's', 4)}</span>
-      <ScrubTrack lo={first} hi={now} value={cur.a} label="Scroll through the logic recording" onChange={goTo} win={[end - span, end]} span={span} />
+      <ScrubTrack lo={first} hi={now} value={cur.a} label={uiText("Scroll through the logic recording")} onChange={goTo} win={[end - span, end]} span={span} />
       <span class="ws-end">{eng(now, 's', 4)}</span>
     </div>
   );
@@ -749,25 +750,25 @@ function FindBox({ decs, fmt }: { decs: Decoded[]; fmt: LogicFmt }) {
   };
   return (
     <span class="lg-find">
-      <input class="input sm" style="width:110px" aria-label="Find a decoded value" placeholder="Find 0x41, A, error" title="Find decoded frames by value (0x41, 65, b101), character or text. Enter: next, Shift+Enter: previous."
+      <input class="input sm" style="width:110px" aria-label={translateLabel("Find a decoded value")} placeholder={translateLabel("Find 0x41, A, error")} title={translateLabel("Find decoded frames by value (0x41, 65, b101), character or text. Enter: next, Shift+Enter: previous.")}
         value={q} onInput={e => { logicFind.value = (e.target as HTMLInputElement).value; }}
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); go(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') { logicFind.value = ''; } }} />
-      <button class="chip" aria-label="Previous match" title="Previous match" disabled={!hits.length} onClick={() => go(-1)}>‹</button>
-      <button class="chip" aria-label="Next match" title="Next match" disabled={!hits.length} onClick={() => go(1)}>›</button>
-      {q.trim() && <span class="lg-none">{hits.length} found</span>}
+      <button class="chip" aria-label={translateLabel("Previous match")} title={translateLabel("Previous match")} disabled={!hits.length} onClick={() => go(-1)}>‹</button>
+      <button class="chip" aria-label={translateLabel("Next match")} title={translateLabel("Next match")} disabled={!hits.length} onClick={() => go(1)}>›</button>
+      {q.trim() && <span class="lg-none">{hits.length} {translateLabel("found")}</span>}
     </span>
   );
 }
 
 async function saveCsvFile(name: string, text: string) {
-  try { const p = await saveUserFile(name, text, { name: 'CSV', extensions: ['csv'] }); if (p) showToast(`Saved ${p}`); }
-  catch (e) { showToast(`Could not save ${name}: ${(e as Error).message || e}`, 6000); }
+  try { const p = await saveUserFile(name, text, { name: 'CSV', extensions: ['csv'] }); if (p) showToast(uiText("Saved {1}", p)); }
+  catch (e) { showToast(uiText("Could not save {1}: {2}", name, (e as Error).message || e), 6000); }
 }
 /** Every shown channel's edges (the whole recording) as CSV. */
 function exportEdges() {
   const prefs = chanPrefs.peek();
   const chans = allTraces().filter(t => !prefs[t.name]?.hidden).map(t => ({ name: prefs[t.name]?.label || t.name, ...edgesOf(t) }));
-  if (!chans.length) { showToast('No channels to save yet'); return; }
+  if (!chans.length) { showToast(uiText("No channels to save yet")); return; }
   saveCsvFile('logic-channels.csv', edgesCsv(chans));
 }
 

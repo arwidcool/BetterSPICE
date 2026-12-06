@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // Console: log() output of ctrl blocks, MCU print lines, text from USB-UART bridges and script errors. Level filters,
 // channels, search, repeated lines grouped with a count, wall and simulated time, click a line to select its part,
 // copy, save, clear, and a Follow switch for the autoscroll.
@@ -42,11 +43,11 @@ function SendBar({ ids }: { ids: string[] }) {
   return (
     <form class="con-send" onSubmit={e => { e.preventDefault(); send(); }}>
       {ids.length > 1
-        ? <select class="input" aria-label="Send to" value={to} onChange={e => { target.value = (e.currentTarget as HTMLSelectElement).value; }}>{ids.map(id => <option key={id} value={id}>{id}</option>)}</select>
+        ? <select class="input" aria-label={tr("Send to")} value={to} onChange={e => { target.value = (e.currentTarget as HTMLSelectElement).value; }}>{ids.map(id => <option key={id} value={id}>{id}</option>)}</select>
         : <span class="con-to">{to}</span>}
-      <input class="input" aria-label={`Text to send through ${to}`} placeholder={`Type text for ${to} to send on TXD. Enter sends it with its line ending`} spellcheck={false}
+      <input class="input" aria-label={uiText("Text to send through {1}", to)} placeholder={uiText("Type text for {1} to send on TXD. Enter sends it with its line ending", to)} spellcheck={false}
         value={draft.value} onInput={e => { draft.value = (e.currentTarget as HTMLInputElement).value; }} />
-      <button class="btn2" type="submit" disabled={!draft.value}>Send</button>
+      <button class="btn2" type="submit" disabled={!draft.value}>{tr("Send")}</button>
     </form>
   );
 }
@@ -89,14 +90,14 @@ export function Console() {
       a.value = t; a.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(a); a.select();
       let done = false; try { done = document.execCommand('copy'); } catch { /* none */ }
       a.remove();
-      if (done) ok(); else showToast('The clipboard is not available here', 4000);
+      if (done) ok(); else showToast(uiText("The clipboard is not available here"), 4000);
     };
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
   };
   const save = async () => {
     const head = 'wall time\tsimulated time\tpart\tlevel\tmessage\n';
-    try { const p = await saveUserFile(`console-${stamp()}.txt`, head + text() + '\n', { name: 'Text', extensions: ['txt'] }); if (p) showToast(`Saved ${p}`); }
-    catch (e) { showToast(`Could not save the console: ${(e as Error).message || e}`, 6000); }
+    try { const p = await saveUserFile(`console-${stamp()}.txt`, head + text() + '\n', { name: 'Text', extensions: ['txt'] }); if (p) showToast(uiText("Saved {1}", p)); }
+    catch (e) { showToast(uiText("Could not save the console: {1}", (e as Error).message || e), 6000); }
   };
   const clear = () => { runCommand('tools.clearConsole'); conSel.value = -1; };
   const select = (g: Group, i: number) => {
@@ -123,38 +124,38 @@ export function Console() {
     <button class={'chip ' + cls + (on ? ' on' : '')} aria-pressed={on} title={title} onClick={click}>{label}</button>;
 
   return (
-    <div class="con-wrap" ref={wrap} tabIndex={0} onKeyDown={onKey} style={`--con-cols: ${cols}`} aria-label="Console">
-      <div class="con-bar" role="toolbar" aria-label="Console filters">
-        {chip(f.levels.info, <>Info <b>{counts.info}</b></>, () => toggleLevel('info'), 'Show or hide information lines')}
-        {chip(f.levels.warn, <>Warnings <b>{counts.warn}</b></>, () => toggleLevel('warn'), 'Show or hide warnings', 'warn')}
-        {chip(f.levels.error, <>Errors <b>{counts.error}</b></>, () => toggleLevel('error'), 'Show or hide errors', 'bad')}
+    <div class="con-wrap" ref={wrap} tabIndex={0} onKeyDown={onKey} style={`--con-cols: ${cols}`} aria-label={tr("Console")}>
+      <div class="con-bar" role="toolbar" aria-label={tr("Console filters")}>
+        {chip(f.levels.info, <>{uiText("Info") + " "}<b>{counts.info}</b></>, () => toggleLevel('info'), 'Show or hide information lines')}
+        {chip(f.levels.warn, <>{tr("Warnings")} <b>{counts.warn}</b></>, () => toggleLevel('warn'), 'Show or hide warnings', 'warn')}
+        {chip(f.levels.error, <>{tr("Errors")} <b>{counts.error}</b></>, () => toggleLevel('error'), 'Show or hide errors', 'bad')}
         <span class="con-sep" />
         {CHANNELS.filter(c => chCount[c.id] > 0 || !f.channels[c.id]).map(c =>
           chip(f.channels[c.id], <>{c.label} <b>{chCount[c.id]}</b></>, () => toggleChannel(c.id),
             c.id === 'log' ? 'ctrl log() lines, script errors and notices' : c.id === 'mcu' ? 'print lines of MCU programs' : 'text received by a USB-UART bridge, and what you sent'))}
-        <input ref={search} class="input sm con-search" type="search" placeholder="Search  (/ or Ctrl+F)" aria-label="Search the console" spellcheck={false}
-          title={'Words must all appear. "a phrase" matches exactly, -word leaves lines out, part:U1 shows one part.'}
+        <input ref={search} class="input sm con-search" type="search" placeholder={tr("Search  (/ or Ctrl+F)")} aria-label={tr("Search the console")} spellcheck={false}
+          title={tr("Words must all appear. \"a phrase\" matches exactly, -word leaves lines out, part:U1 shows one part.")}
           value={f.search} onInput={e => setF({ search: (e.currentTarget as HTMLInputElement).value })} />
         {chip(conGroup.value, 'Group repeats', () => { conGroup.value = !conGroup.value; conSel.value = -1; }, 'Fold identical lines in a row into one line with a count')}
         {chip(conWall.value, 'Clock', () => { conWall.value = !conWall.value; }, 'Show the wall clock time of each line')}
         {chip(conSim.value, 'Sim time', () => { conSim.value = !conSim.value; }, 'Show the simulated time of each line')}
         <span class="con-sep" />
         {chip(conFollow.value, 'Follow', () => { conFollow.value = !conFollow.value; if (conFollow.value) conEndTick.value++; }, 'Scroll to new lines as they arrive (End). Scrolling up turns it off.')}
-        <button class="btn2 sm" title="Copy the lines shown, tab separated (Ctrl+Shift+C)" disabled={!shown.length} onClick={copy}>Copy</button>
-        <button class="btn2 sm" title="Save the lines shown as a text file" disabled={!shown.length} onClick={() => void save()}>Save</button>
-        <button class="btn2 sm" title="Empty the console, with Undo (Ctrl+L)" disabled={!lines.length} onClick={clear}>Clear</button>
+        <button class="btn2 sm" title={tr("Copy the lines shown, tab separated (Ctrl+Shift+C)")} disabled={!shown.length} onClick={copy}>{tr("Copy")}</button>
+        <button class="btn2 sm" title={tr("Save the lines shown as a text file")} disabled={!shown.length} onClick={() => void save()}>{tr("Save")}</button>
+        <button class="btn2 sm" title={tr("Empty the console, with Undo (Ctrl+L)")} disabled={!lines.length} onClick={clear}>{tr("Clear")}</button>
       </div>
       <div class="con-body">
         {!lines.length
           ? <div class="empty pad">{ids.length ? 'Console is empty. Text the MCU sends to a USB-UART bridge appears here. Type below to send text to it.' : 'Console is empty. log("…") calls in ctrl block code, MCU print lines, text received by a USB-UART bridge and script errors appear here.'}</div>
           : !shown.length
-            ? <div class="empty pad">No lines match. <button class="linkbtn" onClick={() => { conFilter.value = FILTER_ALL; }}>Show everything</button></div>
-            : <VirtualList items={shown} rowHeight={22} class="console" label="Console" stickToEnd={conFollow.value} endTick={conEndTick.value} focusIndex={conSel.value}
+            ? <div class="empty pad">{tr("No lines match.")} <button class="linkbtn" onClick={() => { conFilter.value = FILTER_ALL; }}>{tr("Show everything")}</button></div>
+            : <VirtualList items={shown} rowHeight={22} class="console" label={tr("Console")} stickToEnd={conFollow.value} endTick={conEndTick.value} focusIndex={conSel.value}
                 onAtEnd={a => { if (conFollow.value !== a) conFollow.value = a; }} render={(g, i) => {
                 const l = g.first as ConsoleLine & { live?: boolean }, lv = levelOf(l);
                 return (
                   <div class={'con-row' + (lv === 'error' ? ' err' : lv === 'warn' ? ' warn' : '') + (i === conSel.value ? ' sel' : '')} onClick={() => select(g, i)}
-                    title={g.count > 1 ? `${g.count} times, from ${wallTime(g.first.time)} to ${wallTime(g.last.time)}` : undefined}>
+                    title={g.count > 1 ? uiText("{1} times, from {2} to {3}", g.count, wallTime(g.first.time), wallTime(g.last.time)) : undefined}>
                     {conWall.value && <span class="ctime">{l.live ? 'now' : wallTime(l.time)}</span>}
                     {conSim.value && <span class="csim">{simTimeText(l.simTime)}</span>}
                     <span class="cpart">{l.part}</span>

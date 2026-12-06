@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Emitter, Manager, Runtime};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
@@ -30,6 +31,7 @@ pub struct Recent {
 
 #[derive(Default)]
 pub struct DesktopState {
+    vietnamese: AtomicBool,
     recent: Mutex<Option<Vec<Recent>>>,
     pending: Mutex<Vec<String>>,
     /// The window has collected its startup files (`take_open_requests`): files from later launches go to it as
@@ -41,6 +43,18 @@ pub struct DesktopState {
     /// The unsaved-changes question is on screen: a second close click (the box is not modal to the window) must not
     /// stack another one, whose "Save" would start a second save of every tab.
     asking: Mutex<bool>,
+}
+
+#[tauri::command]
+pub fn set_ui_locale(state: tauri::State<'_, DesktopState>, language: String) {
+    state.vietnamese.store(language == "vi", Ordering::Relaxed);
+}
+
+pub(crate) fn local_label<'a, R: Runtime>(app: &tauri::AppHandle<R>, en: &'a str, vi: &'a str) -> &'a str {
+    match app.try_state::<DesktopState>() {
+        Some(state) if state.vietnamese.load(Ordering::Relaxed) => vi,
+        _ => en,
+    }
 }
 
 /// Lock that survives a panic in another holder (a poisoned lock must not take every later command down with it).
@@ -471,6 +485,13 @@ pub fn close_prompt(st: &DesktopState) -> Option<String> {
     if !dirty {
         return None;
     }
+    if st.vietnamese.load(Ordering::Relaxed) {
+        return Some(match titles.len() {
+            0 => "Mạch có thay đổi chưa lưu.".to_string(),
+            1 => format!("{} có thay đổi chưa lưu.", titles[0]),
+            n => format!("{n} mạch có thay đổi chưa lưu: {}.", titles.join(", ")),
+        });
+    }
     Some(match titles.len() {
         0 => "The circuit has unsaved changes.".to_string(),
         1 => format!("{} has unsaved changes.", titles[0]),
@@ -512,25 +533,32 @@ pub fn on_window_event<R: Runtime>(w: &tauri::Window<R>, ev: &tauri::WindowEvent
         *asking = true;
     }
     std::thread::spawn(move || {
-        let message = format!("{what}\n\nSave before closing BetterSPICE?");
+        let en = format!("Save before closing {}?", app.package_info().name);
+        let vi = format!("Bạn có muốn lưu trước khi đóng {}?", app.package_info().name);
+        let question = local_label(&app, &en, &vi);
+        let title = local_label(&app, "Unsaved changes", "Thay đổi chưa lưu");
+        let save = local_label(&app, "Save", "Lưu");
+        let discard = local_label(&app, "Don't save", "Không lưu");
+        let cancel = local_label(&app, "Cancel", "Hủy");
+        let message = format!("{what}\n\n{question}");
         // test builds (feature test-dialogs) with BSPICE_TEST_MESSAGE_FILE set: a queue file presses the button
-        let r = match crate::testdialog::answer("Unsaved changes", &message, &["Save", "Don't save", "Cancel"]) {
+        let r = match crate::testdialog::answer(title, &message, &[save, discard, cancel]) {
             Some(button) => MessageDialogResult::Custom(button),
             None => app
                 .dialog()
                 .message(message)
-                .title("Unsaved changes")
+                .title(title)
                 .kind(MessageDialogKind::Warning)
-                .buttons(MessageDialogButtons::YesNoCancelCustom("Save".into(), "Don't save".into(), "Cancel".into()))
+                .buttons(MessageDialogButtons::YesNoCancelCustom(save.into(), discard.into(), cancel.into()))
                 .blocking_show_with_result(),
         };
         let st = app.state::<DesktopState>();
         *lock(&st.asking) = false;
         match r {
             MessageDialogResult::Yes => save_and_close(&app),
-            MessageDialogResult::Custom(ref s) if s == "Save" => save_and_close(&app),
+            MessageDialogResult::Custom(ref s) if s == save => save_and_close(&app),
             MessageDialogResult::No => { mark_autosave_discarded(&config_dir()); close_now(app.clone(), st) }
-            MessageDialogResult::Custom(ref s) if s == "Don't save" => { mark_autosave_discarded(&config_dir()); close_now(app.clone(), st) }
+            MessageDialogResult::Custom(ref s) if s == discard => { mark_autosave_discarded(&config_dir()); close_now(app.clone(), st) }
             // Cancel: also a restart for an update stays off, until it is asked for again
             _ => { app.state::<crate::update::UpdateState>().restart.store(false, std::sync::atomic::Ordering::SeqCst); }
         }
@@ -556,7 +584,7 @@ fn save_and_close<R: Runtime>(app: &tauri::AppHandle<R>) {
 pub async fn app_info<R: Runtime>(app: tauri::AppHandle<R>) -> Value {
     let (engine, ngspice) = bs_verify::versions();
     json!({
-        "app": "BetterSPICE",
+        "app": app.package_info().name,
         "version": app.package_info().version.to_string(),
         "engine": engine,
         "ngspice": ngspice,

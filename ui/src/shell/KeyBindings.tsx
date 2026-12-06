@@ -1,3 +1,5 @@
+import { uiText, tr } from '@/locales/language';
+import { commandLabel } from './commandLabels';
 // Help > Keyboard shortcuts: every command with its key, grouped by menu, searchable. Each row has an Edit button (the
 // next key combination you press becomes the key, Esc cancels, Backspace clears), a Reset when the key differs from the
 // default, and "Reset all to defaults" is at the top. Your changes are saved with the other preferences (only the
@@ -68,7 +70,7 @@ export function Shortcuts() {
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hit = (...s: string[]) => { const t = s.join(' ').toLowerCase(); return words.every(w => t.includes(w)); };
-  const cmds = allCommands().filter(c => hit(c.label, c.hotkey ?? '', c.defaultHotkey ?? '', c.menuPath ?? ''));
+  const cmds = allCommands().filter(c => hit(commandLabel(c), c.label, c.hotkey ?? '', c.defaultHotkey ?? '', c.menuPath ?? ''));
   // each menu's rows in its menu order (registration order put Next tab first under View, Create subcircuit before Select all)
   const groups = [...MENUS.map(m => ({ m: m as string, list: menuCommands(m).filter(c => cmds.includes(c)) })), { m: 'Other', list: cmds.filter(c => !c.menuPath && c.scope !== 'dialog') }].filter(g => g.list.length);
   const fixed = FIXED_ROWS.filter(k => hit(k.action, k.keys, 'fixed'));
@@ -82,21 +84,20 @@ export function Shortcuts() {
     const fx = fixedReason(c), keys = keysOf(c.hotkey), isEd = editing === c.id, differs = bindingChanged(c.id);
     return (
       <div key={c.id} class={'keys-r' + (isEd ? ' editing' : '')}>
-        <span class="keys-l" title={c.id}>{c.label}</span>
+        <span class="keys-l" title={c.id}>{commandLabel(c)}</span>
         <span class="keys-k">
-          {isEd ? <span class="keys-wait" role="status">Press the new keys · Esc cancels · Backspace clears</span>
-            : keys.length ? keys.map(k => <kbd key={k} class={isHeld(k) ? 'held' : undefined} title={isHeld(k) ? HELD_TEXT : undefined}>{k}</kbd>) : <span class="keys-none">no key</span>}
-          {!isEd && !fx && <button class="btn2 sm" aria-label={`Edit the key of ${c.label}`} onClick={() => edit(c.id)}>Edit</button>}
-          {isEd && <button class="btn2 sm" onClick={() => edit(c.id)}>Cancel</button>}
-          {!isEd && differs && <button class="btn2 sm" aria-label={`Reset the key of ${c.label} to ${c.defaultHotkey || 'no key'}`} title={`Back to ${c.defaultHotkey || 'no key'}`} onClick={() => resetBinding(c.id)}>Reset</button>}
-          {fx && <span class="keys-fix" title={fx}>fixed</span>}
+          {isEd ? <span class="keys-wait" role="status">{tr("Press the new keys · Esc cancels · Backspace clears")}</span>
+            : keys.length ? keys.map(k => <kbd key={k} class={isHeld(k) ? 'held' : undefined} title={isHeld(k) ? HELD_TEXT : undefined}>{k}</kbd>) : <span class="keys-none">{tr("no key")}</span>}
+          {!isEd && !fx && <button class="btn2 sm" aria-label={uiText("Edit the key of {1}", c.label)} onClick={() => edit(c.id)}>{uiText("Edit")}</button>}
+          {isEd && <button class="btn2 sm" onClick={() => edit(c.id)}>{tr("Cancel")}</button>}
+          {!isEd && differs && <button class="btn2 sm" aria-label={uiText("Reset the key of {1} to {2}", c.label, c.defaultHotkey || 'no key')} title={uiText("Back to {1}", c.defaultHotkey || 'no key')} onClick={() => resetBinding(c.id)}>{uiText("Reset")}</button>}
+          {fx && <span class="keys-fix" title={fx}>{tr("fixed")}</span>}
         </span>
         {note?.id === c.id && <div class="keys-msg warn" role="alert">{note.text}</div>}
         {!isEd && note?.id !== c.id && keys.filter(k => isHeld(k)).map(k => <div key={'held' + k} class="keys-msg warn keys-held">{k}: {HELD_TEXT}</div>)}
         {pending?.id === c.id && (
           <div class="keys-msg" role="alert">
-            <b>{pending.key || 'That key'}</b> is already {pending.clash.map(x => x.label).join(' and ')}. Replace moves it here and leaves {pending.clash.length > 1 ? 'those commands' : 'that command'} without it.
-            <span class="keys-act"><button class="btn2 sm pri" onClick={() => { setBinding(pending.id, pending.key, true); warnIfHeld(pending.id, pending.key); setPending(null); }}>Replace</button><button class="btn2 sm" onClick={() => setPending(null)}>Cancel</button></span>
+            <b>{pending.key || uiText("That key")}</b>{" " + uiText("is already") + " "}{pending.clash.map(x => x.label).join(' and ')}{uiText(". Replace moves it here and leaves") + " "}{pending.clash.length > 1 ? uiText("those commands") : uiText("that command")}{" " + uiText("without it.")}<span class="keys-act"><button class="btn2 sm pri" onClick={() => { setBinding(pending.id, pending.key, true); warnIfHeld(pending.id, pending.key); setPending(null); }}>{tr("Replace")}</button><button class="btn2 sm" onClick={() => setPending(null)}>{tr("Cancel")}</button></span>
           </div>
         )}
       </div>
@@ -105,33 +106,33 @@ export function Shortcuts() {
 
   return (
     <div class="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <div class="dlg keys" role="dialog" aria-label="Keyboard shortcuts">
-        <div class="dlg-h"><h2>Keyboard shortcuts</h2>
-          <label class="srch keys-q"><input placeholder="Filter: zoom, scope, ctrl+shift…" aria-label="Filter shortcuts" value={q} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></label>
+      <div class="dlg keys" role="dialog" aria-label={tr("Keyboard shortcuts")}>
+        <div class="dlg-h"><h2>{tr("Keyboard shortcuts")}</h2>
+          <label class="srch keys-q"><input placeholder={tr("Filter: zoom, scope, ctrl+shift…")} aria-label={tr("Filter shortcuts")} value={q} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></label>
           {confirmAll
-            ? <span class="keys-confirm" role="alert">{changed === 1 ? 'Put the changed key back to its default?' : `Put all ${changed} changed keys back to their defaults?`}
-                <button class="btn2 sm pri" onClick={() => { resetAllBindings(); setConfirmAll(false); setPending(null); setNote(null); }}>Reset all keys</button>
-                <button class="btn2 sm" onClick={() => setConfirmAll(false)}>Cancel</button></span>
-            : <button class="btn2 sm" disabled={!changed} title={changed ? `${changed} changed` : 'Every key is at its default'} onClick={() => setConfirmAll(true)}>Reset all to defaults</button>}
-          <span class="x">Edit changes a key · Esc closes{hotkeyOf('palette') ? ` · ${hotkeyOf('palette').replace(/\+/g, ' ')} searches every command` : ''}</span></div>
+            ? <span class="keys-confirm" role="alert">{changed === 1 ? uiText("Put the changed key back to its default?") : uiText("Put all {1} changed keys back to their defaults?", changed)}
+                <button class="btn2 sm pri" onClick={() => { resetAllBindings(); setConfirmAll(false); setPending(null); setNote(null); }}>{tr("Reset all keys")}</button>
+                <button class="btn2 sm" onClick={() => setConfirmAll(false)}>{tr("Cancel")}</button></span>
+            : <button class="btn2 sm" disabled={!changed} title={changed ? uiText("{1} changed", changed) : tr("Every key is at its default")} onClick={() => setConfirmAll(true)}>{tr("Reset all to defaults")}</button>}
+          <span class="x">{uiText("Edit changes a key · Esc closes")}{hotkeyOf('palette') ? uiText(" · {1} searches every command", hotkeyOf('palette').replace(/\+/g, ' ')) : ''}</span></div>
         <div class="keys-b">
           {groups.map(g => (
             <div key={g.m} class="keys-g">
-              <h4>{g.m}</h4>
+              <h4>{tr(g.m)}</h4>
               {g.list.map(row)}
             </div>
           ))}
-          {!groups.length && !canvas.length && !fixed.length && <div class="empty">No shortcut matches “{q}”.</div>}
+          {!groups.length && !canvas.length && !fixed.length && <div class="empty">{tr("No shortcut matches “")}{q}”.</div>}
           {canvas.length > 0 && <div class="keys-g">
-            <h4>Canvas</h4>
+            <h4>{uiText("Canvas")}</h4>
             {canvas.map(k => {
               const live = k.cmds ? k.cmds.map(hotkeyOf).filter(Boolean).join(' / ') : '';
               return <div key={k.keys + k.action} class="keys-r"><span class="keys-l">{k.action}{k.when ? ` (${WHEN[k.when] ?? `while ${k.when}`})` : ''}</span><span class="keys-k"><kbd>{live || k.keys}</kbd></span></div>;
             })}
           </div>}
           {fixed.length > 0 && <div class="keys-g">
-            <h4>Fixed keys</h4>
-            {fixed.map(k => <div key={k.keys} class="keys-r"><span class="keys-l">{k.action}</span><span class="keys-k"><kbd>{k.keys}</kbd><span class="keys-fix" title={k.why}>fixed</span></span></div>)}
+            <h4>{uiText("Fixed keys")}</h4>
+            {fixed.map(k => <div key={k.keys} class="keys-r"><span class="keys-l">{k.action}</span><span class="keys-k"><kbd>{k.keys}</kbd><span class="keys-fix" title={k.why}>{tr("fixed")}</span></span></div>)}
           </div>}
         </div>
       </div>

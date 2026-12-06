@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // The start-up kick in a Simulate transient (oscKick.ts has the rule). A run is never kicked behind the user's back
 // unless it sat still: a transient that moves is shown as it is. One that sat still, in a circuit that could oscillate,
 // is run once more with the kick; when that run leaves the balance the user is told once per circuit ("Kick it",
@@ -116,7 +117,7 @@ export async function afterTran(r: AnalysisResult, doc: BscDoc, maxStep: number,
   if (!how) { stable.push(shape); if (stable.length > 50) stable.shift(); return r; }
   const kicked = asKicked(k, plan, how === 'growing');
   if (auto) {
-    showToast(`${balancedWords(plan.who)}: started it with a ${eng(KICK_DV, 'V').replace(/⁠/g, '')} kick. Simulate > Always kick oscillators turns this off.`, 7000);
+    showToast(uiText("{1}: started it with a {2} kick. Simulate > Always kick oscillators turns this off.", balancedWords(plan.who), eng(KICK_DV, 'V').replace(/⁠/g, '')), 7000);
     return kicked;
   }
   offered.add(key);

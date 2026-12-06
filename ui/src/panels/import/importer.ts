@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // File -> Import (KiCad / EasyEDA Pro / LTspice / Multisim / SPICE netlist). Calls importFile from '@/import' (AG8) when that module exists.
 // Expected shape (tolerant): importFile(file: File) -> { doc | bsc, name?, report?: { matched?: [], unmatched?: [], pinMaps?: [], warnings?: [] } }
 import { signal } from '@preact/signals';
@@ -33,7 +34,7 @@ export function noSourceHint(d: any) {
   const msg = 'This imported circuit has no supply or signal source, so every voltage and current is 0. Schematics usually show supplies as power flags only.';
   C.docDiags.value = [...C.docDiags.peek().filter(x => x.code !== 'W_NO_SOURCE'),
     { severity: 'warning', code: 'W_NO_SOURCE', message: msg, fix: 'Place a DC source (V) on the supply net, e.g. between +3V3 and GND, or import with supplies added for rails named like a voltage.', parts: [], at: [], time: null, source: 'editor' }];
-  showToast('No supply in the imported circuit: add a DC source (see Diagnostics)');
+  showToast(uiText("No supply in the imported circuit: add a DC source (see Diagnostics)"));
 }
 
 /** Open an importer result in a new tab with its report (File > Import and files dropped on the window alike). */
@@ -57,17 +58,17 @@ export function finishImport(file: string, r: any, how = '') {
 
 export async function runImport() {
   const key = Object.keys(mod)[0];
-  if (!key) { showToast('Import is not in this build yet (KiCad / EasyEDA Pro importer, @/import).'); return; }
+  if (!key) { showToast(uiText("Import is not in this build yet (KiCad / EasyEDA Pro importer, @/import).")); return; }
   const m = (await mod[key]()) as { importFile?: (file: File | { name: string; bytes: number[]; path?: string }) => Promise<any>; pickImportFile?: () => Promise<string | null> };
   // desktop: picked by path, so sub-sheets next to the file and the schematic of a .kicad_pro are found
   const path = isDesktop() && m.pickImportFile ? await m.pickImportFile() : undefined;
   if (path === null) return;
   const f = path ? { name: path.split(/[\\/]/).pop()!, bytes: [], path } : await pickFile(IMPORT_ACCEPT);
   if (!f) return;
-  if (importing.peek()) { showToast(`Still importing ${importing.peek()}…`); return; }
+  if (importing.peek()) { showToast(uiText("Still importing {1}…", importing.peek())); return; }
   // busy notice while the importer runs (a big board takes seconds), gone when it is done
   // no timer ends it: it stays while the importer runs, however long (a 120 s timer took the busy sign off a long import)
-  showToast(`Importing ${f.name}…`, 6 * 3600 * 1000, { kind: 'info' });
+  showToast(uiText("Importing {1}…", f.name), 6 * 3600 * 1000, { kind: 'info' });
   const busy = toasts.peek()[toasts.peek().length - 1]?.id;
   importing.value = f.name;
   try {
@@ -77,6 +78,6 @@ export async function runImport() {
     finishImport(f.name, r);
   } catch (e) {
     if (busy !== undefined) dismissToast(busy);
-    showToast(`Import of ${f.name} failed: ${e instanceof Error ? e.message : String(e)}`);
+    showToast(uiText("Import of {1} failed: {2}", f.name, e instanceof Error ? e.message : String(e)));
   } finally { importing.value = null; if (busy !== undefined) dismissToast(busy); }
 }

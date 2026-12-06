@@ -1,3 +1,4 @@
+import { uiText } from '@/locales/language';
 // Help > User manual (QL-10): the PDF manual (docs/manual/BetterSPICE-User-Manual.pdf). The desktop app opens it in the
 // system's PDF viewer (installed next to the app, or found in the repository); a browser opens it when the server
 // serves it. Where there is no manual the item is not offered.
@@ -16,7 +17,7 @@ export async function registerManual() {
   if (D.isDesktop()) {
     const { invoke } = await import('@tauri-apps/api/core');
     const p = await invoke<string | null>('manual_path').catch(() => null);
-    if (p) add(() => { invoke<string>('open_manual').catch(e => showToast(`Cannot open the manual: ${e}`, 8000, { kind: 'error' })); });
+    if (p) add(() => { invoke<string>('open_manual').catch(e => showToast(uiText("Cannot open the manual: {1}", e), 8000, { kind: 'error' })); });
     return;
   }
   // the hosted web app: the manual is the HTML manual on the website (the PDF is too big for the host)

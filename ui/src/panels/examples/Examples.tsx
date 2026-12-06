@@ -1,3 +1,4 @@
+import { language, exampleText, uiText, tr } from '@/locales/language';
 // Examples mega-menu (menu Examples / key E): categories with counts, search, thumbnails, Enter opens in a new tab.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { closeDialog } from '@/state/ui';
@@ -24,9 +25,9 @@ export function Examples() {
   const list = useMemo<ExampleEntry[]>(() => {
     // every word has to be in the name, description or category, in any order ("regulator buck", "op amp filter" found nothing
     // as one phrase while a dozen examples had all the words)
-    if (q) { const words = q.split(/\s+/); return examples.value.filter(e => { const t = `${e.name} ${e.description} ${e.category} ${(e.tags ?? []).join(' ')}`.toLowerCase(); return words.every(w => t.includes(w)); }); }
+    if (q) { const words = q.split(/\s+/); return examples.value.filter(e => { const t = `${e.name} ${e.description} ${e.category} ${(e.tags ?? []).join(' ')}`.toLowerCase(); const local = [exampleText(e.name), exampleText(e.description), exampleText(e.category)].join(' ').toLowerCase(); return words.every(w => t.includes(w) || local.includes(w)); }); }
     return examples.value.filter(e => e.category === cat);
-  }, [q, cat, examples.value]);
+  }, [q, cat, examples.value, language.value]);
   useEffect(() => { setSel(0); }, [q, cat]);
   // while searching, each category counts its matches (the totals did not change as you typed)
   const hits = useMemo(() => {
@@ -48,34 +49,34 @@ export function Examples() {
 
   return (
     <div class="ex-back" onMouseDown={e => { if (e.target === e.currentTarget) closeDialog(); }}>
-      <div class="ex" role="dialog" aria-label="Examples" onKeyDown={onKey}>
+      <div class="ex" role="dialog" aria-label={tr("Examples")} onKeyDown={onKey}>
         <div class="ex-h">
-          <b>Examples</b>
+          <b>{tr("Examples")}</b>
           <label class="srch"><Icon name="search" size={18} />
-            <input ref={input} placeholder={`Search ${examples.value.length} example circuits`} aria-label="Search examples" value={exQuery.value}
+            <input ref={input} placeholder={uiText("Search {1} example circuits", examples.value.length)} aria-label={uiText("Search examples")} value={exQuery.value}
               onInput={e => { exQuery.value = (e.currentTarget as HTMLInputElement).value; }} />
           </label>
         </div>
-        <div class="ex-cats" role="tablist" aria-label="Example categories">
+        <div class="ex-cats" role="tablist" aria-label={tr("Example categories")}>
           {cats.map(c => (
             <button key={c.name} role="tab" aria-selected={!q && c.name === cat} class={!q && c.name === cat ? 'on' : ''}
               onClick={() => { exCategory.value = c.name; exQuery.value = ''; input.current?.focus(); }}>
-              <span>{c.name}</span><em>{hits ? hits.get(c.name) ?? 0 : c.count}</em>
+              <span>{exampleText(c.name)}</span><em>{hits ? hits.get(c.name) ?? 0 : c.count}</em>
             </button>
           ))}
         </div>
-        <div class="ex-list" ref={listRef} role="listbox" aria-label="Examples">
+        <div class="ex-list" ref={listRef} role="listbox" aria-label={tr("Examples")}>
           {list.map((e, i) => (
             <button key={e.path} role="option" aria-selected={i === sel} class={'ex-item' + (i === sel ? ' on' : '')}
-              onMouseMove={() => setSel(i)} onClick={ev => openExample(e, ev.shiftKey)} title={e.description}>
-              <Thumb e={e} /><b>{e.name}{(e.tags?.includes('vendor-models') || e.needsVendor) && (IS_WEB_APP
-              ? <i class="ex-tag" data-ex-vendor title={MSG_VENDOR_MISSING}>needs a vendor model</i>
-              : <i class="ex-tag" title="Simulate runs the vendor chip model from the BetterSPICE Model library. Without that library Simulate says so and the live view leaves the chip's pins open.">needs the model library</i>)}</b><span>{firstSentence(e.description)}</span>
+              onMouseMove={() => setSel(i)} onClick={ev => openExample(e, ev.shiftKey)} title={exampleText(e.description)}>
+              <Thumb e={e} /><b>{exampleText(e.name)}{(e.tags?.includes('vendor-models') || e.needsVendor) && (IS_WEB_APP
+              ? <i class="ex-tag" data-ex-vendor title={MSG_VENDOR_MISSING}>{tr("needs a vendor model")}</i>
+              : <i class="ex-tag" title="Simulate runs the vendor chip model from the BetterSPICE Model library. Without that library Simulate says so and the live view leaves the chip's pins open.">{tr("needs the model library")}</i>)}</b><span>{firstSentence(exampleText(e.description))}</span>
             </button>
           ))}
-          {list.length === 0 && <div class="ex-none">No example matches “{exQuery.value}”.</div>}
+          {list.length === 0 && <div class="ex-none">{tr("No example matches “")}{exQuery.value}”.</div>}
         </div>
-        <div class="ex-f"><span>{q ? `${list.length} result${list.length === 1 ? '' : 's'} · ` : ''}Up and Down to browse · Left and Right to change category · Enter opens in a new tab · Shift Enter replaces</span><span>Every example is verified to converge</span></div>
+        <div class="ex-f"><span>{q ? `${list.length} result${list.length === 1 ? '' : 's'} · ` : ''}{uiText("Up and Down to browse · Left and Right to change category · Enter opens in a new tab · Shift Enter replaces")}</span><span>{tr("Every example is verified to converge")}</span></div>
       </div>
     </div>
   );

@@ -71,7 +71,7 @@ fn create_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
             let label = format!("popout-{}", next.fetch_add(1, Ordering::Relaxed));
             match tauri::WebviewWindowBuilder::new(&app_, label, tauri::WebviewUrl::External(url))
                 .window_features(features)
-                .title("BetterSPICE")
+                .title(&app_.package_info().name)
                 .background_color(tauri::window::Color(13, 13, 13, 255))
                 .theme(Some(tauri::Theme::Dark))
                 .on_document_title_changed(|w, title| {
@@ -97,7 +97,7 @@ fn create_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
 fn create_browser_host(app: &tauri::AppHandle) -> tauri::Result<()> {
     let mut cfg = app.config().app.windows.iter().find(|w| w.label == "main").cloned().ok_or_else(|| tauri::Error::WindowNotFound)?;
     cfg.url = tauri::WebviewUrl::App("browser-host.html".into());
-    cfg.title = "BetterSPICE (browser mode)".into();
+    cfg.title = format!("{} (browser mode)", app.package_info().name);
     cfg.visible = false;
     cfg.skip_taskbar = true;
     cfg.center = false;
@@ -235,6 +235,7 @@ pub fn run() {
             desktop::autosave_discard_done,
             desktop::take_unclean_exit,
             desktop::set_dirty,
+            desktop::set_ui_locale,
             desktop::close_now,
             desktop::quit_app,
             desktop::open_log_folder,

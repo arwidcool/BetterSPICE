@@ -1,3 +1,4 @@
+import { uiText, tr } from '@/locales/language';
 // The timebase control (simulated seconds per real second): slider, value field and unit. Shared by the toolbar and the viewer.
 import { computed, signal } from '@preact/signals';
 import { useRef, useState } from 'preact/hooks';
@@ -38,7 +39,7 @@ function commitTimebase(text: string) {
   const x = plain ? Number(t) * tbUnit.peek() : parseValue(t, 's');
   if (plain && x > 0) setTimebase(x);
   else if (x > 0) setTimebase(x, tbUnitFor(Math.max(TB_MIN, Math.min(TB_MAX, x))));
-  else showToast(`Timebase: "${text.trim()}" is not a time above zero. Try 20, 500 ps, 2 µ or 10m.`, 5000);
+  else showToast(uiText("Timebase: \"{1}\" is not a time above zero. Try 20, 500 ps, 2 µ or 10m.", text.trim()), 5000);
 }
 
 function TimebaseInput() {
@@ -47,8 +48,8 @@ function TimebaseInput() {
   const u = tbUnit.value;
   const idle = String(Number((speed.value / u).toPrecision(4)));
   const shown = edit ?? idle;
-  return <input class="simfield speed-in" aria-label="Simulated time per real second" value={shown} spellcheck={false}
-    title="Type a value in the selected unit (20), or with a unit to switch to it (500 ps, 2 µ, 10m)"
+  return <input class="simfield speed-in" aria-label={uiText("Simulated time per real second")} value={shown} spellcheck={false}
+    title={uiText("Type a value in the selected unit (20), or with a unit to switch to it (500 ps, 2 µ, 10m)")}
     onFocus={e => { cancelled.current = false; setEdit(shown); (e.currentTarget as HTMLInputElement).select(); }}
     onInput={e => setEdit((e.currentTarget as HTMLInputElement).value)}
     onBlur={() => { const text = edit; setEdit(null); if (cancelled.current) { cancelled.current = false; return; } if (text !== null && text.trim() && text.trim() !== idle) commitTimebase(text); }}
@@ -88,12 +89,12 @@ function slideEnd(e: PointerEvent) {
 export function Timebase() {
   const u = tbUnit.value, hi = tbSpan(u);
   return (
-    <div class="speedgrp" role="group" aria-label="Simulation speed" title="Timebase: simulated time per real second (drag the slider, past its ends into the next unit, pick the unit, or type a value)">
-      <small>Timebase</small>
-      <input type="range" class="speed-range" aria-label="Timebase slider" min={0} max={hi} step={0.005}
+    <div class="speedgrp" role="group" aria-label={uiText("Simulation speed")} title={tr("Timebase: simulated time per real second (drag the slider, past its ends into the next unit, pick the unit, or type a value)")}>
+      <small>{uiText("Timebase")}</small>
+      <input type="range" class="speed-range" aria-label={uiText("Timebase slider")} min={0} max={hi} step={0.005}
         value={Math.log10(speed.value / u)} onPointerDown={slideStart} onPointerMove={slideMove} onPointerUp={slideEnd} onPointerCancel={slideEnd} onInput={e => setTimebase(snapMant(Number((e.currentTarget as HTMLInputElement).value)) * u, u)} />
       <TimebaseInput />
-      <select class="simfield speed-unitsel" aria-label="Timebase unit" value={String(u)}
+      <select class="simfield speed-unitsel" aria-label={uiText("Timebase unit")} value={String(u)}
         onChange={e => { const nu = Number((e.currentTarget as HTMLSelectElement).value); setTimebase(unitStep(u, nu), nu); }}>
         {TB_UNITS.map(([name, m]) => <option key={name} value={String(m)}>{name}</option>)}
       </select>
@@ -114,10 +115,10 @@ export const qualityName = (q: LiveQuality) => QUALITIES.find(x => x[0] === q)?.
 
 function QualitySelect() {
   const q = liveQuality.value;
-  return <select class={'simfield tb-quality' + (q !== 'exact' ? ' tb-reduced' : '')} aria-label="Live quality" value={q}
-    title={'Live quality: what the live view may give up to keep the timebase.\n' + QUALITIES.map(x => x[2]).join('\n') + `\nSimulate${hotkeyParen('sim.simulate')} always runs the full circuit.`}
+  return <select class={'simfield tb-quality' + (q !== 'exact' ? ' tb-reduced' : '')} aria-label={uiText("Live quality")} value={q}
+    title={uiText("Live quality: what the live view may give up to keep the timebase.") + "\n" + QUALITIES.map(x => x[2]).join('\n') + uiText("\nSimulate{1} always runs the full circuit.", hotkeyParen('sim.simulate'))}
     onChange={e => setLiveQuality((e.currentTarget as HTMLSelectElement).value as LiveQuality)}>
-    {QUALITIES.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+    {QUALITIES.map(([v, name]) => <option key={v} value={v}>{uiText(name)}</option>)}
   </select>;
 }
 
@@ -134,11 +135,11 @@ function TimebaseNote() {
   if (!running.value) return null;
   const s = liveState();
   if (s.behind) {
-    return <span class="tb-note tb-behind" title={`The live view covers ${eng(s.rate, 's', 3)} per second, not the ${eng(s.sp, 's', 3)} set: this circuit needs more engine steps per second than this computer can run (fast sources, switching edges or ringing keep each step short).` + (s.q === 'exact' ? ' Live quality Balanced or Fast keeps the timebase with reduced accuracy.' : ' Lower the timebase, or run Simulate (F5) for the full time.')}>runs at {eng(s.rate, 's', 2)}/s</span>;
+    return <span class="tb-note tb-behind" title={uiText("The live view covers {1} per second, not the {2} set: this circuit needs more engine steps per second than this computer can run (fast sources, switching edges or ringing keep each step short).", eng(s.rate, 's', 3), eng(s.sp, 's', 3)) + (s.q === 'exact' ? " " + uiText("Live quality Balanced or Fast keeps the timebase with reduced accuracy.") : " " + uiText("Lower the timebase, or run Simulate (F5) for the full time."))}>{uiText("runs at") + " "}{eng(s.rate, 's', 2)}/s</span>;
   }
   if (s.reduced) {
     const parts = [s.raised ? `step ${eng(s.d, 's', 2)}` : '', s.held.list.length ? `${s.held.list.length} averaged` : ''].filter(Boolean).join(' · ');
-    return <span class="tb-note tb-behind" title={`Reduced accuracy (Live quality ${qualityName(s.q)}): see the banner over the schematic.`}>{parts}</span>;
+    return <span class="tb-note tb-behind" title={uiText("Reduced accuracy (Live quality {1}): see the banner over the schematic.", qualityName(s.q))}>{parts}</span>;
   }
   return null;
 }
