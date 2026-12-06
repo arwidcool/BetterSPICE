@@ -250,7 +250,7 @@ Three different checks, kept apart (the full statement, with the numbers and the
 - **A model against its datasheet**: the datasheet program is running and the number grows. In the 1.1.0 catalog, 14,843 of the 160,784 models (9.2 %) carry a datasheet record: 3,528 pass every figure that could be checked, 10,781 pass the figures that could be checked with others not checkable yet, 534 are flagged, with the figure outside the datasheet limit confirmed on the datasheet page. The other 145,941 carry the amber Unverified tag, and 737 models were corrected from their datasheet (tagged Corrected from datasheet, with the vendor file they replace in the tooltip; the vendor files stay as they were). Everything else in the library carries the "works" label only: it simulates and gives plausible values for its kind, which is not "matches the datasheet".
 - **Passives** are checked against the value in their part number, not against tolerance or temperature curves.
 
-Known limits are listed under [Known limits](#known-limits). A bug found by comparing with ngspice or a datasheet is welcome: **Help > Report a problem**.
+A bug found by comparing with ngspice or a datasheet is welcome: **Help > Report a problem**.
 
 ## 160,784 vendor models, ready to assign
 
@@ -527,15 +527,6 @@ Donations pay for my time on BetterSPICE and for running the site and the web ap
 **0.2.1.** Updates from inside the app, and patch files. The scope no longer shimmers, and a fast switching signal draws about ten times faster: 12 to 120 frames a second on a synchronous buck at 2560 x 1400, measured in headless Chrome. The Windows setups unpack the model library with their own unpacker.
 
 **0.2.0 beta.** First beta packages for Windows, Ubuntu, Arch and NixOS, with the vendor model library.
-
-## Known limits
-
-- Mac builds are made on Codemagic's Apple Silicon Macs, started by hand for each release, and every release since 0.5.0 ships for macOS too. There the Full installer puts all 207,849 library files in place and a TI vendor model simulates from them, but no one has used it on their own Mac yet, and the in-app update has not been tried on a Mac. Its ngspice runs on one thread, and the TI follower reads 1.0001127213997085 V, 51 picovolts from the other systems.
-- Datasheet-checked models are 9.2 % of the library today (see [How accurate is it](#how-accurate-is-it-and-what-that-does-not-mean)). The rest is "works", not "matches the datasheet". The stored fits of a part come from the vendor model.
-- PSpice-encrypted TI models need PSpice for TI, on Windows or under Wine on Linux. Without it they use fitted models, and the run's warnings name them.
-- Linux packages are built and tested on Ubuntu 24.04 and current Arch, on a virtual display. The 1.1.0 Debian and Arch patches were applied there to the real 0.2.0 and 0.2.1 packages, and the patched app started and found the update. The AppImage update was built the same way but not run. Other distributions, a real GPU and Wayland are not tested.
-- The Auto maximum step reads the circuit's sources, edges, PWM, time constants and the rings an inductor makes with the capacitance of the semiconductors on its node. It never asks for more than 50,000 steps over the stop time, so a ring too fast for that is left alone, and an oscillator timed by a threshold, such as a neon lamp, reads about 1 % slow: type a smaller step for those.
-- After a patch on Arch, installing a newer package may need `--overwrite /usr/lib/BetterSPICE/update.json`.
 
 ## License
 
