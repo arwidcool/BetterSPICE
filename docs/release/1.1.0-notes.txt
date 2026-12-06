@@ -4,6 +4,7 @@
 - Live view speed you can trust: the toolbar says how fast the live view really runs (0.21× speed), the banner says in one line what Balanced or Fast changed, and the status bar shows the mean step really taken with the allowed maximum beside it. The longer explanation is in the tooltips.
 - Safer SPICE runs: circuit files and model files reach ngspice only through a list of reviewed lines. A line that could read a file, run a shell command or start a program is left out, and the run warns with how many lines and why. File > Export SPICE netlist and bspice export-spice write the same deck Simulate runs. ngspice is loaded only from a fixed list of places, and the browser mode keeps its token file private to your user on Linux and macOS.
 - ngspice help for your system: when ngspice is missing, the app, the command line and the agent tools give the fix for Windows, macOS or Linux, not one text for all.
+- ngspice on macOS: the copy inside the app loads, so Simulate runs vendor models on a Mac.
 - Go back text: the Updates dialog says that releases since 0.6.0 are patches, so going back is the 0.5.0 full setup, then the patch of the version you want.
 - Command line: bspice tran --probes keeps only the named signals in a run with vendor models too, so a large flyback no longer stops at 9.3 GB for 5 compared signals.
 - Agents: every result of bspice mcp comes inside a data marker, so text from circuits, part files and models reaches the agent as data.
