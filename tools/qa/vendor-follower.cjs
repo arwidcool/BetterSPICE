@@ -21,7 +21,9 @@ function start(bin, env) {
     const m = await rpc('tools/call', { name, arguments: args });
     const c = m.result?.content?.[0]?.text;
     if (m.error || m.result?.isError) throw new Error(name + ': ' + (m.error?.message || c));
-    try { return JSON.parse(c); } catch { return c; }
+    // 1.1.0 on: a tool's text comes between <untrusted-data tool="..."> lines (docs/AGENT_API.md)
+    const body = String(c).replace(/^<untrusted-data[^>]*>\r?\n/, '').replace(/\r?\n<\/untrusted-data>\s*$/, '');
+    try { return JSON.parse(body); } catch { return body; }
   };
   return { tool, init: () => rpc('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'vendor-follower', version: '1' } }), close: () => p.kill() };
 }
@@ -32,7 +34,7 @@ function start(bin, env) {
   await c.init();
   const t = c.tool;
   await t('open_circuit', { purpose: 'scratch', json: { bsc: 1, name: 'vendor-test', parts: [], wires: [], labels: [], probes: [] } }); // a check of its own: scratch, no drawing gate
-  for (const a of [{ id: 'V1', type: 'vdc', at: [10, 10], p: { v: 5 } }, { id: 'VIN', type: 'vdc', at: [10, 20], p: { v: 1 } }, { id: 'U1', type: 'opamp', at: [30, 15], p: { model: 'TLV9062', modelId: '03f50a185a153652' } }]) await t('add_part', a);
+  for (const a of [{ id: 'V1', type: 'vdc', at: [10, 10], p: { v: 5 } }, { id: 'VIN', type: 'vdc', at: [10, 20], p: { v: 1 } }, { id: 'U1', type: 'opamp', variant: '5pin', at: [30, 15], p: { model: 'TLV9062', modelId: '03f50a185a153652' } }]) await t('add_part', a);
   const g = await t('get_circuit', {});
   const doc = g.circuit || g.doc || g;
   const P = {};

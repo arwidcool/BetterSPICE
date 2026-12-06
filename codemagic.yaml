@@ -141,8 +141,8 @@ workflows:
           sudo installer -pkg "dist/BetterSPICE-$V-macOS-arm64-Full.pkg" -target /
           ls /Applications/BetterSPICE.app/Contents/MacOS
           echo "installed library: $(find "/Library/Application Support/BetterSPICE/models" -type f | wc -l | tr -d ' ') files"
-          node tools/qa/vendor-follower.cjs /Applications/BetterSPICE.app/Contents/MacOS/bspice | tee shots/vendor.txt
-          grep -q "RESULT V(OUT) final=1.0001127" shots/vendor.txt
+          (set -o pipefail; node tools/qa/vendor-follower.cjs /Applications/BetterSPICE.app/Contents/MacOS/bspice | tee shots/vendor.txt) || exit 1
+          grep -q "RESULT V(OUT) final=1.0001127" shots/vendor.txt || exit 1
           # the installed app's bspice runs ngspice (1.0.0 failed here: library validation refused libngspice.dylib)
           (set -o pipefail; bash tools/qa/mac-ngspice-check.sh /Applications/BetterSPICE.app | tee shots/ngspice-installed.txt) || exit 1
       - name: Update test, an older build updates itself from the newest release
