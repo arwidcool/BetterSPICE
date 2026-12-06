@@ -24,11 +24,12 @@ The release chain, run from the build PC. The full flow, in order, is in [RELEAS
 | `public_push.sh` | Builds the filtered public mirror of the repository and checks it. With `--push` it also pushes `main` and the tags to GitHub. |
 | `qpush.sh` | Quick push of the newest local commits onto the existing filtered mirror, for commits that touch no excluded path. |
 | `release.env.example` | The template of `release.env`: names the locations of the work folder, key file, base installs and archive. It holds no secret. |
-| `release.py` | Publishes releases: `stage`, `publish`, `add`, `latest`, `delete`, `list` and `web`. Signs `app.json` and names packages by rule. `publish` first runs the version sweep (`tools/release/version_sweep.py`) and stops while it fails, unless `--allow-stale-version "<reason>"` is given (logged). |
+| `release.py` | Publishes releases: `stage`, `publish`, `go`, `add`, `latest`, `delete`, `list` and `web`. With `publish --hold` the release stays a draft with every file uploaded, and `go` publishes it, so the release, its email and the website can go out together. Signs `app.json` and names packages by rule. `publish` first runs the version sweep (`tools/release/version_sweep.py`) and stops while it fails, unless `--allow-stale-version "<reason>"` is given (logged). |
 | `smoke_core.sh` | The smoke checks of a built app on Linux and macOS, sourced by `test_linux_smoke.sh` and the Mac smoke script. |
 | `test_linux_patch.sh` | Applies the Linux update patch to a real older package in a clean distro and checks the result. |
 | `test_linux_smoke.sh` | Runs the CLI and a headless start of a built AppImage in a throwaway distro. |
 | `test_release_add.py` | Unit test that `release.py add` deletes the old signed files only after the new ones are uploaded and verified. |
+| `test_release_hold.py` | Unit test that `publish --hold` uploads every file and leaves a draft, and that `go` publishes only a complete draft. |
 | `test_windows_patch.py` | Applies the Windows patch to copies of real older installs and checks that the copy's own files stay and the rest equals the new version. |
 | `wsl-arch.sh` | Inside a clean Arch distro: the `PKGBUILD` steps, the package tree and the Arch update patch. |
 | `wsl-ubuntu.sh` | Inside a clean Ubuntu distro: the `.deb` update patch and the app-only AppImage. |

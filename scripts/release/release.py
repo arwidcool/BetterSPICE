@@ -4,9 +4,11 @@
   stage [--out DIR]       update.json with the read-only token, for the builds to carry beside the app. The token comes from
                           ~/.betterspice/update_token.txt (read-only, this repo only; none needed once the repo is public). No token: the file says so
                           and the app can't check by itself (a patch file still installs).
-  publish --version V --commit C --dir DIR [--notes-file F] [--prerelease] [--dry-run] [--allow-stale-version REASON]
+  publish --version V --commit C --dir DIR [--notes-file F] [--prerelease] [--dry-run] [--allow-stale-version REASON] [--hold]
                           one release, tag betterspice-v<V>: every package found in DIR, app.json and its signature, checked by
-                          name against the rules below. A draft until everything has arrived.
+                          name against the rules below. A draft until everything has arrived. --hold leaves it a draft (nobody sees
+                          it, no release email), so that more files can be added first; go then publishes it.
+  go --version V          publish the held draft of V: from this moment the release is public and the release email goes out
   add --version V --commit C --dir DIR   more packages on a release that is out, and a new signed app.json listing everything in DIR
   latest --version V --commit C --dir DIR [--out OUT]
                           latest.json and latest.json.sig for the site (https://bspicesim.com/update/): the signed manifest of a stable release plus
@@ -243,12 +245,31 @@ def cmd_publish(a):
     call('POST', up + 'SHA256SUMS.txt', tok, ('\n'.join(sums) + '\n').encode(), 'text/plain')
     call('POST', up + 'app.json', tok, open(mpath, 'rb').read())
     call('POST', up + 'app.json.sig', tok, sig.encode(), 'text/plain')
-    call('PATCH', f"{API}/repos/{REPO}/releases/{rel['id']}", tok, json.dumps({'draft': False}).encode())
+    hold = getattr(a, 'hold', False)
+    if not hold:
+        call('PATCH', f"{API}/repos/{REPO}/releases/{rel['id']}", tok, json.dumps({'draft': False}).encode())
     os.remove(mpath)
     os.rmdir(work)
-    print(f"published {tag}{' (pre-release)' if a.prerelease else ''}: {len(m['packages'])} packages + app.json + signature")
+    state = f'held as a draft (publish it with: release.py go --version {a.version})' if hold else 'published'
+    print(f"{state} {tag}{' (pre-release)' if a.prerelease else ''}: {len(m['packages'])} packages + app.json + signature")
     if not a.prerelease:
         write_latest(m, os.path.join(a.dir, 'site-update'), a.bs_patch)
+    return 0
+
+
+def cmd_go(a):
+    tok = write_token()
+    tag = TAG + a.version
+    held = [r for r in releases(tok) if r['tag_name'] == tag]
+    if len(held) != 1 or not held[0]['draft']:
+        sys.exit(f'{tag}: expected exactly one draft, found {len(held)} release(s), drafts: {sum(r["draft"] for r in held)}')
+    assets = held[0]['assets']
+    missing = {'app.json', 'app.json.sig', 'SHA256SUMS.txt'} - {x['name'] for x in assets}
+    half = [x['name'] for x in assets if x.get('state', 'uploaded') != 'uploaded']
+    if missing or half:
+        sys.exit(f'{tag} is not complete, nothing published. Missing: {sorted(missing)}. Not fully uploaded: {half}')
+    call('PATCH', f"{API}/repos/{REPO}/releases/{held[0]['id']}", tok, json.dumps({'draft': False}).encode())
+    print(f'published {tag}: {len(assets)} files')
     return 0
 
 
@@ -412,6 +433,9 @@ def main():
     p.add_argument('--prerelease', action='store_true')
     p.add_argument('--dry-run', action='store_true')
     p.add_argument('--allow-stale-version', default='', metavar='REASON', help='publish although the version sweep fails; the reason is logged')
+    p.add_argument('--hold', action='store_true', help='upload everything but leave the release a draft; publish it later with go')
+    g_ = sub.add_parser('go')
+    g_.add_argument('--version', required=True)
     q = sub.add_parser('add')
     q.add_argument('--version', required=True)
     q.add_argument('--commit', required=True)
@@ -437,7 +461,7 @@ def main():
     g.add_argument('--preview', action='store_true')
     g.add_argument('--live', action='store_true')
     a = ap.parse_args()
-    return {'stage': cmd_stage, 'publish': cmd_publish, 'add': cmd_add, 'latest': cmd_latest, 'delete': cmd_delete, 'list': cmd_list, 'web': cmd_web}[a.cmd](a) or 0
+    return {'stage': cmd_stage, 'publish': cmd_publish, 'go': cmd_go, 'add': cmd_add, 'latest': cmd_latest, 'delete': cmd_delete, 'list': cmd_list, 'web': cmd_web}[a.cmd](a) or 0
 
 
 if __name__ == '__main__':
