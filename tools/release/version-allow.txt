@@ -50,7 +50,7 @@ scripts/release/catalog_snapshot.py ||| catalog-{V} ||| the usage text's example
 
 # ---- dated article checks on the website (they stay dated, the tool version in structured data does not) -------
 *.html ||| (Checked|Written) on \d{1,2} [A-Z][a-z]+ 20\d\d.{0,20}BetterSPICE {V} ||| an article stays dated with the version it was checked against
-*.html ||| [Vv]ersion {V} came out on d ||| release history
+*.html ||| [Vv]ersion {V} came out on \d ||| release history
 # ---- the sweep's own data ------------------------------------------------------------------------------------
 tools/release/version_sweep.py ||| put\(|dependency version ||| the sweep's selftest data
 tools/release/facts.json ||| "about"|"{V}": ||| stored figures of earlier releases
