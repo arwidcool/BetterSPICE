@@ -170,7 +170,8 @@ def scan_versions(text, rx):
 # ---- packaging, by field -------------------------------------------------
 
 RELEASE_FILES = ('Cargo.toml', 'Cargo.lock', 'ui/package.json', 'ui/package-lock.json', 'src-tauri/Cargo.toml', 'src-tauri/tauri.conf*.json',
-                 'crates/bs-*/Cargo.toml', 'crates/bspice*/Cargo.toml', 'nix/default.nix')
+                 'crates/bs-*/Cargo.toml', 'crates/bspice*/Cargo.toml', 'nix/default.nix',
+                 'src-tauri/installer/installer-images.json')
 
 
 def packaging(label, root, rel, text, new, old):
@@ -187,7 +188,16 @@ def _packaging(rel, text, new, root):
     hits = []
     base = os.path.basename(rel)
     lines = text.split('\n')
-    if base == 'Cargo.toml':
+    if base == 'installer-images.json':
+        # the Windows installer pictures: bitmaps cannot be searched, so make_brand.py stamps what it drew
+        try:
+            d = json.loads(text)
+        except ValueError:
+            return [(1, lines[0], 'installer-images.json is not JSON')]
+        want = (load_facts().get('releases', {}).get(new) or {}).get('models')
+        if d.get('version') != new or (want is not None and d.get('models') != want):
+            hits.append((1, lines[0], f"installer pictures show {d.get('version')} and {d.get('models')} models, release is {new} with {want}: run python docs/readme/brand/make_brand.py --installer"))
+    elif base == 'Cargo.toml':
         sec = ''
         for n, line in enumerate(lines, 1):
             s = line.strip()
@@ -449,6 +459,7 @@ def selftest():
         put('site/index.html', '<div class="banner">BetterSPICE 1.0.0 is out</div>\n')
         put('Cargo.toml', '[package]\nname = "x"\nversion = "1.0.0"\n[dependencies]\nfoo = "1.0.0"\n')
         put('ui/package.json', '{"name":"ui","version":"1.0.0","dependencies":{"bar":"1.0.0"}}\n')
+        put('src-tauri/installer/installer-images.json', '{"version": "1.0.0", "models": 1}\n')
         put('allow.txt', 'docs/measure.md ||| measured on 29 November 2026 \\({V}\\) ||| dated measurement\n')
         a = argparse.Namespace(root=d, frm='1.0.0', to='1.1.0', site=[], site_src=os.path.join(d, 'site'), allow=os.path.join(d, 'allow.txt'),
                                no_site_tools=True, chrome_script='', json=False, show_allowed=False)
@@ -460,6 +471,7 @@ def selftest():
             ('stale banner in a site page is caught', ('site/index.html', 'version') in bad),
             ('stale version in a package file is caught', ('Cargo.toml', 'package') in bad),
             ('stale version in package.json is caught', ('ui/package.json', 'package') in bad),
+            ('stale installer pictures are caught', ('src-tauri/installer/installer-images.json', 'package') in bad),
             ('an allowed dated line is not a failure', 'docs/measure.md' in ok and ('docs/measure.md', 'version') not in bad),
             ('dependency version 1.0.0 in Cargo.toml is not a hit', sum(1 for h in hits if h['file'] == 'Cargo.toml') == 1),
             ('11.0.0, 1.0.0.1, a foreign URL and -rc.1 are not matched',
@@ -472,6 +484,8 @@ def selftest():
         put('site/index.html', '<div>BetterSPICE 1.1.0 is out</div>\n')
         put('Cargo.toml', '[package]\nname = "x"\nversion = "1.1.0"\n')
         put('ui/package.json', '{"name":"ui","version":"1.1.0"}\n')
+        models = (load_facts().get('releases', {}).get('1.1.0') or {}).get('models', 1)
+        put('src-tauri/installer/installer-images.json', json.dumps({'version': '1.1.0', 'models': models}) + '\n')
         hits2, _, _ = scan(a)
         checks.append(('a fixed tree passes', not [h for h in hits2 if not h['allowed']]))
     failed = [c for c, ok_ in checks if not ok_]

@@ -216,8 +216,19 @@ def ts_module():
             f"  trace: '{g['trace']}',\n  better: '{g['better']}',\n  spice: '{g['spice']}' }};\n")
 
 
-def installer_svgs(version):
-    """NSIS header (150 x 57) and sidebar (164 x 314) as SVG, rendered to BMP by render_bmp()."""
+def release_models(version):
+    """The model count of this release from tools/release/facts.json (never typed here: the installer pictures must not go stale)."""
+    import json
+    facts = os.path.join(HERE, '..', '..', '..', 'tools', 'release', 'facts.json')
+    with open(facts, encoding='utf-8') as fh:
+        rel = json.load(fh)['releases'].get(version)
+    if not rel:
+        raise SystemExit(f'facts.json has no figures for {version}: run tools/release/version_sweep.py --facts-update --to {version}')
+    return rel['models']
+
+
+def installer_svgs(version, models):
+    """NSIS header (150 x 57), app sidebar and Model Library sidebar (164 x 314) as SVG, rendered to BMP by render_bmp()."""
     g = wordmark_geo()
     def mark(x, y, w):
         k = w / g['w']
@@ -228,15 +239,19 @@ def installer_svgs(version):
     header = (f'<svg xmlns="http://www.w3.org/2000/svg" width="150" height="57" viewBox="0 0 150 57"><rect width="150" height="57" fill="{GROUND}"/>'
               f'{hm.replace("translate(10 0)", f"translate(10 {num((57 - hh) / 2)})")}</svg>')
     sm, sh = mark(14, 0, 136)
-    d1, _ = run(500, 'LIVE CIRCUIT SIMULATOR', 6.4, 14, 160, 0.14)
-    d2, _ = run(400, 'Checked against ngspice.', 8.2, 14, 186, 0.0)
-    d3, _ = run(400, f'{169574:,} vendor models.', 8.2, 14, 202, 0.0)
     d4, _ = run(600, f'VERSION {version}', 7.2, 14, 296, 0.14)
-    sidebar = (f'<svg xmlns="http://www.w3.org/2000/svg" width="164" height="314" viewBox="0 0 164 314"><rect width="164" height="314" fill="{GROUND}"/>'
+
+    def side(label, line1, line2):
+        d1, _ = run(500, label, 6.4, 14, 160, 0.14)
+        d2, _ = run(400, line1, 8.2, 14, 186, 0.0)
+        d3, _ = run(400, line2, 8.2, 14, 202, 0.0)
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="164" height="314" viewBox="0 0 164 314"><rect width="164" height="314" fill="{GROUND}"/>'
                f'{sm.replace("translate(14 0)", "translate(14 70)")}'
                f'<path d="{d1}" fill="{DIM}"/><path d="{d2}" fill="#C8C8C8"/><path d="{d3}" fill="#C8C8C8"/>'
                f'<path d="M0 250 H164" stroke="{EDGE}" stroke-width="1"/><path d="{d4}" fill="{DIM}"/></svg>')
-    return header, sidebar
+
+    return (header, side('LIVE CIRCUIT SIMULATOR', 'Checked against ngspice.', f'{models:,} vendor models.'),
+            side('MODEL LIBRARY', f'{models:,} vendor models', 'ready for Simulate.'))
 
 
 def render_bmp(svg, w, h, out):
@@ -268,8 +283,16 @@ if __name__ == '__main__':
     print('wrote ui/src/shell/wordmark.ts')
     if '--installer' in sys.argv:
         ver = re.search(r'\[workspace\.package\][^\[]*?version = "([^"]+)"', open(os.path.join(ROOT, 'Cargo.toml'), encoding='utf-8').read(), re.S).group(1)
-        hdr, side = installer_svgs(ver)
+        models = release_models(ver)
+        hdr, side, model_side = installer_svgs(ver, models)
         write('installer-header.svg', hdr)
         write('installer-sidebar.svg', side)
-        render_bmp(hdr, 150, 57, os.path.join(ROOT, 'src-tauri', 'installer', 'header.bmp'))
-        render_bmp(side, 164, 314, os.path.join(ROOT, 'src-tauri', 'installer', 'sidebar.bmp'))
+        write('installer-model-sidebar.svg', model_side)
+        inst = os.path.join(ROOT, 'src-tauri', 'installer')
+        render_bmp(hdr, 150, 57, os.path.join(inst, 'header.bmp'))
+        render_bmp(side, 164, 314, os.path.join(inst, 'sidebar.bmp'))
+        render_bmp(model_side, 164, 314, os.path.join(inst, 'model-sidebar.bmp'))
+        import json   # the stamp version_sweep.py reads: it cannot read the pictures themselves
+        with open(os.path.join(inst, 'installer-images.json'), 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump({'version': ver, 'models': models}, fh)
+            fh.write('\n')

@@ -24,6 +24,7 @@ in the release, not later.
 - [ ] Catalog committed at the release commit
 - [ ] Version <version> in every crate (Cargo.toml and Cargo.lock), src-tauri/tauri.conf.json, ui/package.json and
       ui/package-lock.json, nix/default.nix, the Arch package, the Debian control, the installer scripts, codemagic.yaml and the web app's version.json
+- [ ] Windows installer pictures drawn for <version> before the bundle step: `python docs/readme/brand/make_brand.py --installer` (version from Cargo.toml, model count from facts.json), then LOOK at header.bmp, sidebar.bmp and model-sidebar.bmp in src-tauri/installer and commit them with installer-images.json
 - [ ] THIRD-PARTY-NOTICES.md matches Cargo.lock and ui/package-lock.json (`python tools/gen_notices.py --check`)
 
 ## 2. App contents

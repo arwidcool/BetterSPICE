@@ -2,7 +2,6 @@
 - src-tauri/icons/icon.ico: 16/20/24 px use the simplified waveform, 32..256 the logo (run after `tauri icon`,
   which writes every other size from app-1024.png);
 - src-tauri/icons/filetypes/{bsc,bspart,bssym}.ico: file-type icons (installed next to the app, see installer-hooks.nsh);
-- src-tauri/installer/{header,sidebar,model-sidebar}.bmp: NSIS artwork (24-bit BMP);
 - scripts/branding/out/preview.png: every size on light and dark, to check by eye.
 Usage: python scripts/branding/pack-icons.py [--ico-only]"""
 import os
@@ -31,9 +30,7 @@ os.makedirs(inst, exist_ok=True)
 ico(os.path.join(icons, 'icon.ico'), 'app', [16, 20, 24, 32, 48, 64, 256])
 for ext in ['bsc', 'bspart', 'bssym']:
     ico(os.path.join(icons, 'filetypes', f'{ext}.ico'), ext, [16, 24, 32, 48, 64, 256])
-if '--ico-only' not in sys.argv:
-    for src, dst in [('nsis-header.png', 'header.bmp'), ('nsis-sidebar.png', 'sidebar.bmp'), ('model-sidebar.png', 'model-sidebar.bmp')]:
-        Image.open(os.path.join(out, src)).convert('RGB').save(os.path.join(inst, dst), format='BMP')
+# The NSIS installer pictures show the version and the model count: python docs/readme/brand/make_brand.py --installer draws them.
 
 # preview sheet
 sizes = [16, 24, 32, 48, 64, 256]
@@ -56,4 +53,4 @@ for i, n in enumerate(['app', 'bsc', 'bspart', 'bssym']):
     im = png(f'{n}-16.png').resize((128, 128), Image.NEAREST)
     z.paste(im, (8 + i * 136, 8), im)
 z.save(os.path.join(out, 'preview-16x8.png'))
-print('icons packed:', os.path.join(icons, 'icon.ico'), 'and file types; installer bitmaps in', inst)
+print('icons packed:', os.path.join(icons, 'icon.ico'), 'and file types')
