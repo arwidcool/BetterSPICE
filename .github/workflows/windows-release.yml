@@ -1,0 +1,175 @@
+# Build and publish the Windows x64 NSIS installer directly on GitHub Actions.
+# Building in CI gives users verifiable build provenance and keeps release binaries
+# reproducible straight from the public repository.
+name: Windows Release (BetterSPICE Việt hóa)
+
+on:
+  push:
+    tags:
+      - 'v*-vi.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0-vi.2). Leave empty to only upload workflow artifacts.'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Mark GitHub Release as pre-release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Setup Rust toolchain
+        run: |
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+          rustc -V
+          cargo -V
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen*
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: win-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: win-cargo-
+
+      - name: Cache ngspice Windows DLLs
+        id: ngspice-cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/ngspice/bin
+          key: win-ngspice-47-${{ hashFiles('scripts/fetch-ngspice.ps1') }}
+
+      - name: Fetch ngspice Windows DLLs
+        if: steps.ngspice-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File scripts/fetch-ngspice.ps1
+
+      - name: Install UI dependencies
+        shell: pwsh
+        run: |
+          Push-Location ui
+          npm ci --no-audit --no-fund
+          Pop-Location
+
+      - name: Build Windows x64 NSIS installer
+        shell: pwsh
+        env:
+          CI: 'true'
+          RUSTFLAGS: '--remap-path-prefix=${{ runner.workspace }}=~'
+        run: |
+          Push-Location src-tauri
+          & ..\ui\node_modules\.bin\tauri.cmd build --bundles nsis --config tauri.bundle.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Stage release files and run CLI smoke test
+        shell: pwsh
+        run: |
+          $conf = Get-Content src-tauri/tauri.conf.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $version = $conf.version
+          $setup = Get-ChildItem target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'NSIS setup executable not found in target/release/bundle/nsis' }
+
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $outName = "BetterSPICE-Viet-Hoa-$version-Windows-x64-Setup.exe"
+          $outPath = Join-Path dist $outName
+          Copy-Item -LiteralPath $setup.FullName -Destination $outPath -Force
+
+          # Unpack the installer and verify the bundled CLI + ngspice engine on a reference circuit
+          $smoke = Join-Path $env:RUNNER_TEMP 'smoke-check'
+          New-Item -ItemType Directory -Force $smoke | Out-Null
+          & 'C:\Program Files\7-Zip\7z.exe' x -y -bso0 -bsp0 "-o$smoke" $outPath
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip unpack failed' }
+          Push-Location $smoke
+          try {
+            & .\bspice.exe verify examples/basics/voltage-divider.bsc
+            if ($LASTEXITCODE -ne 0) { throw 'bspice.exe smoke test failed' }
+          } finally {
+            Pop-Location
+          }
+
+          $hash = (Get-FileHash -LiteralPath $outPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $outName" | Set-Content -Path dist/SHA256SUMS.txt -Encoding ascii
+          Write-Host "Built $outName ($($setup.Length) bytes)"
+          Write-Host "SHA-256: $hash"
+          "SETUP_NAME=$outName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "SETUP_SHA256=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Generate GitHub Build Provenance Attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'dist/*.exe'
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: BetterSPICE-Viet-Hoa-Windows-x64
+          path: dist/
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = if ('${{ github.ref_type }}' -eq 'tag') { '${{ github.ref_name }}' } else { '${{ inputs.tag }}' }
+          $notes = @"
+          Bản phát hành **BetterSPICE Việt hóa ${{ env.APP_VERSION }}** cho Windows x64 (build trực tiếp trên GitHub Actions).
+
+          - Tải và chạy tệp **${{ env.SETUP_NAME }}**.
+          - Trong ứng dụng, chọn **View → Language → Tiếng Việt**.
+          - **Lưu ý SmartScreen:** Bộ cài miễn phí chưa mua chứng chỉ ký số thương mại nên lần đầu mở Windows có thể hiện cảnh báo *Windows protected your PC*. Bấm **More info (Thông tin thêm)** → **Run anyway (Vẫn chạy)** để cài đặt.
+
+          ### Kiểm tra toàn vẹn (SHA-256)
+          ```text
+          ${{ env.SETUP_SHA256 }}  ${{ env.SETUP_NAME }}
+          ```
+          "@
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $notes | Set-Content -Path $notesFile -Encoding utf8
+
+          $prereleaseFlag = if ('${{ inputs.prerelease }}' -eq 'true') { '--prerelease' } else { '' }
+          gh release view $tag > $null 2>&1
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag "dist/${{ env.SETUP_NAME }}" dist/SHA256SUMS.txt --clobber
+            gh release edit $tag --notes-file $notesFile
+          } else {
+            if ($prereleaseFlag) {
+              gh release create $tag "dist/${{ env.SETUP_NAME }}" dist/SHA256SUMS.txt --title "BetterSPICE Việt hóa ${{ env.APP_VERSION }} (Windows x64)" --notes-file $notesFile --prerelease
+            } else {
+              gh release create $tag "dist/${{ env.SETUP_NAME }}" dist/SHA256SUMS.txt --title "BetterSPICE Việt hóa ${{ env.APP_VERSION }} (Windows x64)" --notes-file $notesFile
+            }
+          }

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: hdann.BetterSPICEVietHoa
+PackageVersion: 1.0.0-vi.1
+PackageLocale: en-US
+Publisher: hdann
+PublisherUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa
+PublisherSupportUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa/issues
+PackageName: BetterSPICE Việt hóa
+PackageUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa
+License: AGPL-3.0 with Commons Clause
+LicenseUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa/blob/viet-hoa/LICENSE
+Copyright: BetterSPICE contributors
+ShortDescription: Live circuit simulator with English and Vietnamese interfaces (based on BetterSPICE).
+Description: BetterSPICE Việt hóa is an English-Vietnamese localized build of BetterSPICE, a live circuit simulator featuring a native MNA engine, ngspice accurate runs, and built-in circuit examples.
+Tags:
+- circuit
+- electronics
+- ngspice
+- simulator
+- spice
+- vietnamese
+ReleaseNotesUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa/releases/tag/v1.0.0-vi.1
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

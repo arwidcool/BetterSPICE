@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.6.0.schema.json
+
+PackageIdentifier: hdann.BetterSPICEVietHoa
+PackageVersion: 1.0.0-vi.1
+PackageLocale: vi-VN
+Publisher: hdann
+PublisherUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa
+PublisherSupportUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa/issues
+PackageName: BetterSPICE Việt hóa
+PackageUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa
+License: AGPL-3.0 with Commons Clause
+LicenseUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa/blob/viet-hoa/LICENSE
+Copyright: BetterSPICE contributors
+ShortDescription: Phần mềm mô phỏng mạch điện trực tiếp có giao diện Anh–Việt (dựa trên BetterSPICE).
+Description: BetterSPICE Việt hóa là bản Việt hóa Anh–Việt của BetterSPICE, phần mềm mô phỏng mạch điện trực tiếp tích hợp bộ giải MNA và ngspice kèm sẵn các mạch ví dụ.
+Tags:
+- mach-dien
+- mo-phong
+- ngspice
+- spice
+- viet-hoa
+ReleaseNotesUrl: https://github.com/hdann/BetterSPICE-Viet-Hoa/releases/tag/v1.0.0-vi.1
+ManifestType: locale
+ManifestVersion: 1.6.0

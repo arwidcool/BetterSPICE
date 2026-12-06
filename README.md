@@ -1,8 +1,20 @@
 # BetterSPICE Việt hóa
 
+Bản Anh–Việt dựa trên [BetterSPICE của Arwid Vasilev](https://github.com/arwidcool/BetterSPICE).
 
+## Tải và cài đặt cho Windows x64
 
-[Tải bộ cài BetterSPICE Việt hóa cho Windows x64](https://github.com/hdann/BetterSPICE-Viet-Hoa/releases/tag/v1.0.0-vi.1).
+- **Tải trực tiếp bộ cài `.exe`:** [BetterSPICE-Viet-Hoa-1.0.0-Windows-x64-Setup.exe (v1.0.0-vi.1)](https://github.com/hdann/BetterSPICE-Viet-Hoa/releases/download/v1.0.0-vi.1/BetterSPICE-Viet-Hoa-1.0.0-Windows-x64-Setup.exe) ([trang phát hành](https://github.com/hdann/BetterSPICE-Viet-Hoa/releases/tag/v1.0.0-vi.1))
+- **Mã kiểm tra SHA-256:**
+  ```text
+  55c8d7dce5a727f845aa22dffc2955c1d7b90db699d197381be81c21c71dce39
+  ```
+  Kiểm tra tính toàn vẹn trên Windows PowerShell:
+  ```powershell
+  Get-FileHash .\BetterSPICE-Viet-Hoa-1.0.0-Windows-x64-Setup.exe -Algorithm SHA256
+  ```
+- **Lưu ý khi gặp màn hình xanh Windows SmartScreen:** Vì đây là dự án miễn phí, mã nguồn công khai và chưa mua chứng chỉ ký số thương mại, lần đầu chạy file `.exe` Windows có thể hiện thông báo *"Windows protected your PC"*. Bạn chỉ cần bấm **More info (Thông tin thêm)** → **Run anyway (Vẫn chạy)** để cài đặt bình thường.
+- **Bật giao diện tiếng Việt:** Sau khi cài và mở phần mềm, chọn **View → Language → Tiếng Việt**.
 
 <p align="center">
   <img src="docs/readme/brand/betterspice-banner.svg" width="100%" alt="BetterSPICE Việt hóa">
