@@ -40,6 +40,11 @@
 </p>
 
 <p align="center">
+  <a href="https://oshwlab.com/arwidvasilev/project_ouufawou"><img src="docs/readme/poweranalyzer.jpg" width="640" alt="PowerAnalyzer, the full instrument and the standalone unit"></a><br>
+  <b><a href="https://oshwlab.com/arwidvasilev/project_ouufawou">The project I wrote BetterSPICE for is finished: PowerAnalyzer, an open 15 V, 3 A power analyzer with 5 nA steps.</a></b>
+</p>
+
+<p align="center">
   <a href="https://oshwlab.com/activities/easyeda-spark-2026"><img src="docs/readme/brand/easyeda-spark.png" height="40" alt="EasyEDA Spark 2026"></a>
   &nbsp;&nbsp;&nbsp;
   <a href="https://easyeda.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/brand/easyeda-white.svg"><img src="docs/readme/brand/easyeda-dark.svg" height="34" alt="EasyEDA"></picture></a>
