@@ -40,6 +40,7 @@ import { eventToHotkey, findCommand, runCommand, allCommands } from '../shell/co
 import { isRated, figures, overOf } from './rating';
 import { Minimap } from './minimap';
 import { SchematicGL } from './gl';
+import { blitPlacement, canvas2dWhileMoving } from './blit';
 import { DotLayer, fillDyn, type DotSegs } from './dotsgl';
 import { FrameDamage } from './damage';
 import { PinCards, PIN_CARD_STYLE, drawCardsCanvas, togglePins } from './pinCards';
@@ -252,8 +253,12 @@ export class Editor {
   pulseAt = 0;
   /** view the cached static layer was rendered for */
   baseView = { ox: NaN, oy: NaN, scale: NaN };
+  /** the origin the last full frame drew at (rounded to the device pixel with the blit) and the view it was for */
+  shown = { ox: NaN, oy: NaN, viewOx: NaN, viewOy: NaN, scale: NaN };
   /** time of the last pan / zoom input (idle detection for the crisp re-render) */
   lastPan = 0;
+  /** the view is moving (pan, zoom): everything is drawn on the Canvas2D layer until it rests (blit.ts canvas2dWhileMoving) */
+  moving = false;
   minimap: Minimap | null = null;
   /** New look: the voltage colour legend in the canvas corner (editor/legend.ts) */
   legend: VoltLegend | null = null;
@@ -270,7 +275,7 @@ export class Editor {
   glNets: { wires: unknown; nop: unknown; a: Int32Array; b: Int32Array } = { wires: null, nop: null, a: new Int32Array(0), b: new Int32Array(0) };
   glJ: { key: unknown; nop: unknown; nets: Int32Array } = { key: null, nop: null, nets: new Int32Array(0) };
   /** True when the GPU layer draws background, grid, wires and junctions (not for exports). */
-  get glOn() { return !!this.gl && !this.gl.lost && !this.exportOpts; }
+  get glOn() { return !!this.gl && !this.gl.lost && !this.exportOpts && !this.moving; }
   /* ---- draw only what changed (u1-live-draw) ----
    * Running, the window used to redraw everything on every animation frame (120 times a second) to move the current dots.
    * Now: the dots tick at DOT_TICK_MS (60 Hz; the display rate when a dot is so fast that 60 Hz would hold it back at the
@@ -591,6 +596,9 @@ export class Editor {
     } else this.aiPos = null;
     // a pan / zoom just paused: one more frame re-renders the cached layer crisp at the final view
     if (this.lastPan && now - this.lastPan > 160 && (this.baseView.scale !== this.scale || this.baseView.ox !== this.ox || this.baseView.oy !== this.oy)) { this.lastPan = 0; this.needDraw = true; this.baseDirty = true; }
+    // moving or resting again: the frame switches between one Canvas2D layer and the GPU layers, so the cached layer is re-rendered
+    const moving = canvas2dWhileMoving(!!this.gl, this.lastPan, now);
+    if (moving !== this.moving) { this.moving = moving; this.baseDirty = true; this.needDraw = true; }
     if (C.highlights.peek()) this.needDraw = true; // pulsing (the base layer redraws while a highlight exists)
     if (this.pendingPreview) {
       const pp = this.pendingPreview;
@@ -707,25 +715,38 @@ export class Editor {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // copy only the visible window of the overscanned layer (same pixel count as the canvas)
-    const sx = Math.round((M - (this.ox - this.baseView.ox)) * d), sy = Math.round((M - (this.oy - this.baseView.oy)) * d);
+    const at = blitPlacement(this.ox, this.oy, this.scale, this.baseView, M, d);
     const cw = this.canvas.width, chh = this.canvas.height;
     // (the base layer is never 0-sized: it has the overscan margin on every side, so its drawImage cannot throw)
     const glOn = this.glOn;
     if (glOn) ctx.clearRect(0, 0, cw, chh);
-    if (this.scale !== this.baseView.scale) {
+    if (at.scaled) {
       const kk = this.scale / this.baseView.scale;
       if (!glOn) { ctx.fillStyle = T.bg; ctx.fillRect(0, 0, cw, chh); }
       ctx.setTransform(kk, 0, 0, kk, d * this.ox - d * (this.baseView.ox + M) * kk, d * this.oy - d * (this.baseView.oy + M) * kk);
       ctx.drawImage(this.base, 0, 0);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-    } else ctx.drawImage(this.base, sx, sy, cw, chh, 0, 0, cw, chh);
+    } else ctx.drawImage(this.base, at.sx, at.sy, cw, chh, 0, 0, cw, chh);
+    // the rest of the frame (GPU wires and dots, Canvas2D overlays) at the origin the blitted symbols show, rounded to
+    // the device pixel like them (blit.ts): at the exact view the wires slid against the pins while panning
+    const view = { ox: this.ox, oy: this.oy };
+    this.shown = { ox: at.ox, oy: at.oy, viewOx: view.ox, viewOy: view.oy, scale: s };
+    this.ox = at.ox; this.oy = at.oy;
+    try { this.drawTop(now, glOn); } finally { this.ox = view.ox; this.oy = view.oy; }
+  }
+
+  /** The frame above the blitted static layer; this.ox / oy are the origin the layer shows (draw). */
+  drawTop(now: number, glOn: boolean) {
+    const T = this.theme, d = this.dpr, s = this.scale, ctx = this.ctx;
     const main = C.doc.peek();
     const mainGeo = this.ensureGeo();
     const pv = this.preview;
     const doc = pv ? pv.doc : main;
     const geo = pv ? pv.geo : mainGeo;
     const f = S.frame.peek();
-    if (glOn) this.drawGL(doc, pv ? pv.topo : C.topology.peek(), f);
+    // while the view moves the Canvas2D layer is opaque and draws the wires itself; the GPU layer under it keeps drawing
+    // them anyway, so it is current (not the view before the pan) when the view rests and it shows again
+    if (glOn || (this.moving && this.gl && !this.gl.lost && !this.exportOpts)) this.drawGL(doc, pv ? pv.topo : C.topology.peek(), f);
     const [gx0, gy0] = this.toWorld(0, 0), [gx1, gy1] = this.toWorld(this.w, this.h);
     const vx0 = gx0 - 40, vy0 = gy0 - 40, vx1 = gx1 + 40, vy1 = gy1 + 40;
     const visible = (r: Rect) => r[2] >= vx0 && r[0] <= vx1 && r[3] >= vy0 && r[1] <= vy1;
@@ -818,6 +839,12 @@ export class Editor {
    *  (the dots above the canvas, the wires, grid and junctions below it). The Canvas2D layer in between is untouched. */
   drawLive(now: number) {
     const f = S.frame.peek();
+    // the Canvas2D layer is the last full frame's: the GPU layers keep the origin it was drawn at (draw, blit.ts)
+    const sh = this.shown, view = { ox: this.ox, oy: this.oy };
+    if (sh.viewOx === view.ox && sh.viewOy === view.oy && sh.scale === this.scale) { this.ox = sh.ox; this.oy = sh.oy; }
+    try { this.drawLiveLayers(now, f); } finally { this.ox = view.ox; this.oy = view.oy; }
+  }
+  drawLiveLayers(now: number, f: S.LiveFrame | null) {
     if (this.wiresDue && f && this.glOn) {
       const pv = this.preview;
       this.drawGL(pv ? pv.doc : C.doc.peek(), pv ? pv.topo : C.topology.peek(), f);
@@ -882,7 +909,7 @@ export class Editor {
     if (!has(c)) return c;
     if (has(this.gl!.canvas)) x.drawImage(this.gl!.canvas, 0, 0);
     x.drawImage(this.canvas, 0, 0);
-    if (this.dotsGL && !this.dotsGL.lost && has(this.dotsGL.canvas)) x.drawImage(this.dotsGL.canvas, 0, 0);
+    if (this.dotsGL && !this.dotsGL.lost && this.dotsGL.visible && has(this.dotsGL.canvas)) x.drawImage(this.dotsGL.canvas, 0, 0);
     return c;
   }
 

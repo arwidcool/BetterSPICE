@@ -41,6 +41,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `csv-write.test.mjs` | The Analysis CSV text is byte-identical to the old export, and the pieces the desktop writes join to the same text. |
 | `curve-editor.test.mjs` | The shared curve editor's pure side: reading pasted tables, units, percent columns, log axes and interpolation. |
 | `damage.test.mjs` | The live frame damage check and the GPU dot pieces: which frames count as a visible change. |
+| `dots-layer-hide.test.mjs` | The GPU current dot layer hides its canvas when emptied (zoomed out below the dot zoom), so the last dots cannot stay on screen frozen. |
 | `datasheet-check.test.mjs` | The Checked against datasheet mark: only a model with a record is marked, and edited copies are not. |
 | `datasheet-mismatch.test.mjs` | The datasheet-mismatch records are the tracked file, are same-vendor and lie outside the documented threshold. |
 | `decimate-exact.test.mjs` | `rangeMinMax` gives exactly the extremes a scan of every sample gives, also at ragged block ends. |
@@ -91,6 +92,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `measure-summary-agree.test.mjs` | The window's agent tools on the Sallen-Key example: the summary's -3 dB point is `bw3db`'s, `allPass` is never true on missing values, `at` reads an AC sweep. |
 | `model-import-card.test.mjs` | The Model found card's figures from real `bspice models import` output. |
 | `model-import-save.test.mjs` | What the Model found card saves and assigns, and how the part reaches a circuit. |
+| `pan-blit.test.mjs` | Panning: the GPU wires are drawn at the origin the blitted symbol layer shows, to the device pixel, so wires do not slide against the pins (`editor/blit.ts`). |
 | `parity-sources.test.mjs` | Audit item 1.6: the JS engine's sources and `engine/sourcewave.ts` give every sample of `tests/fixtures/parity-sources.json`, the file `devices/sources.rs` is checked against too. |
 | `parity-measure.test.mjs` | Audit item 1.6: `panels/measure/measure.ts` (and the scope's `traceStats` for frequency and duty) give every value, unit and verdict of `tests/fixtures/parity-measure.json`, the file `measure.rs` is checked against too. |
 | `parity-hier.test.mjs` | Audit item 1.6: `editor/flatten.ts` and `engine/topology.ts` give the nets of every document in `tests/fixtures/parity-hier.json`, the file `hier.rs` is checked against too. |
